@@ -59,5 +59,7 @@ the repo already carries the epicrolla-derived platform base (SaveManager +
   `verify-cloud-save-hydration` after gameplay state lands in the blob.
 - Phase 6 ads (first-play interstitial, rewarded placements) — after the
   prototype is approved.
-- Gothic 2 roadmap: NPС schedules, dialogue, combat, inventory, chapters —
-  see GDD "Out of scope".
+- Gothic 2 mechanics reimplementation: now planned in detail in
+  **`gothic2-implementation-plan.md`** (14 phases P0-P13, one per session,
+  each verified in the `#/gauntlet` Feature Gauntlet test scene; design
+  reference cached at `docs/gothic2-design-reference.txt`).

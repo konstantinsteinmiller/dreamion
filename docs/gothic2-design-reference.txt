@@ -1,0 +1,698 @@
+Gemini
+Über Gemini
+Wird in einem neuen Fenster geöffnet
+Gemini App herunterladen
+Wird in einem neuen Fenster geöffnet
+Abos
+Wird in einem neuen Fenster geöffnet
+Für Unternehmen
+Wird in einem neuen Fenster geöffnet
+Anmelden
+System Architecture and Gameplay Design Specifications for retro-reimplementation of the Gothic II Engine
+
+This document provides a highly detailed system architecture specification and game design blueprint for the complete recreation of the gameplay, artificial intelligence, combat, script parsing, and interactive world mechanics of Gothic II and its expansion, Night of the Raven. The technical configurations outlined herein are mapped directly to the legacy ZenGin engine behavior and the proprietary Daedalus scripting language to ensure identical replication in a modern drop-in runtime environment.   
+
+Technical Architecture of the Daedalus Scripting Engine and Virtual Machine
+
+The core game logic, class instances, world interaction rules, and artificial intelligence routines of the game run on the proprietary interpreter engine known as Daedalus. Recreating this environment requires a virtual machine capable of parsing and compiling Compiled Daedalus Files (typically compiled into GOTHIC.DAT or OU.BIN formats) and mapping their execution to the underlying rendering, physics, and gameplay loops.   
+
+Lexical Rules and Parser Specifications
+
+The Daedalus scripting language behaves as a hybrid of C, C++, QuakeC, and Pascal. The parser must adhere to the following lexical and syntactic specifications:   
+
+Case Sensitivity: The language is entirely case-insensitive. Identifiers such as C_NPC, c_npc, PC_Hero, and pc_hero must resolve to the identical symbol table entries.   
+
+Whitespace and Comments: Standard whitespace, tab stops, and line breaks are disregarded during tokenization. The compiler supports single-line comments initiated by // and multi-line comments bounded by /* and */.   
+
+Tokenization Limits: Identifiers (names of variables, functions, instances, prototypes, and classes) are not restricted in length. They must begin with an alphabetical character or an underscore, followed by any sequence of letters, digits (0-9), or underscores.   
+
+Variable Declarations: Variables are declared using the var keyword. Inline initialization (e.g., var int x = 10;) is strictly forbidden by the compiler; assignment must occur in a distinct statement after variable declaration. Variables and constants can be declared in a global scope or a local function scope. Local variables are allocated on the function stack frame, whereas global variables must be serialized within the engine's save-game framework to maintain persistent state across sessions.
+
+Control Flow Limitations: The native Daedalus compiler lacks support for for or while loops. Repetitive tasks must be handled via frame-by-frame loop functions (such as AI script states), trigger-script loops, or recursion.   
+
+Data Type	Memory Structure	Default Value	System Utilization
+int	Standard 32-bit signed integer	0	
+
+Primary type for attributes, item counts, states, handles, and Boolean logic (1 for TRUE, 0 for FALSE).
+
+
+float	Standard IEEE-754 32-bit single-precision float	0.0	Used sparingly for timers, visual scaling, and physical ranges.
+string	Null-terminated string literal	""	Character strings for item names, dialogue voice files, and waypoint routing.
+void	Empty data identifier	N/A	Exclusively used to declare functions returning no value.
+func	Callback pointer / Address index	nofunc	Holds references to condition functions, information handlers, or script routines.
+  
+Class Structure Specifications and Memory Layouts
+
+The bridge between the scripting interpreter and the C++ gameplay engine is established via specific, immutable classes defined in scripts. These classes represent data structures that are directly mirrored in the memory of the runtime application. Modifying the variable order or sizes of these classes breaks memory alignment and halts execution.   
+
+The Non-Player Character Class (C_NPC)
+
+The C_NPC class defines the structural blueprint for all human actors, friendly companions, and hostile monsters in the game world. The variables contained within this class are utilized by the engine to manage attribute scaling, visual skeletal attachments, combat stances, and AI behaviors.   
+
+Code-Snippet
+class C_NPC {
+    var int    id;                   // Unique ID of the NPC instance 
+    var string name;              // Display name variations in the UI 
+    var string slot;                 // Current visual skin/slot identifier 
+    var string effect;               // Passive particle effect attached to the skeletal mesh 
+    var int    npcType;              // Classification of NPC role (Ambient, Main, Friend) 
+    var int    flags;                // Attribute flags (e.g., NPC_FLAG_IMMORTAL) 
+    var int    attribute;         // Base stats array (HP, Mana, Strength, Dexterity) 
+    var int    protection;        // Armor defense values against damage types 
+    var int    damage;            // Offensive output multipliers for damage types 
+    var int    damageType;           // Active damage category (Edge, Blunt, Fire) 
+    var int    guild;                // Faction or species index for attitude tables [13]
+    var int    level;                // Experience level 
+    var int    mission;           // Quest tracking registers 
+    var int    fight_tactic;         // Index of the combat AI tactical instance 
+    var int    weapon;               // Currently active weapon mode indicator 
+    var int    voice;                // Voice profile ID mapped to audio resources 
+    var int    voicePitch;           // Modifier for real-time speech modulation 
+    var int    daily_routine;        // Function pointer containing tagesablauf routine 
+    var int    start_aistate;        // Initial state executed upon level load 
+};
+
+The Item Class (C_ITEM)
+
+Every physical object in the world is defined in scripts as an instance of the C_ITEM class. This class dictates how items are sorted, rendered, and equipped.   
+
+Code-Snippet
+class C_Item {
+    var int    id;                   // Unique integer ID for database indexing 
+    var string name;                 // Display string in inventory and tooltips 
+    var string nameID;               // Internal lookup identifier 
+    var int    hp;                   // Current health point value of the item (if destructible) 
+    var int    hp_max;               // Maximum health point ceiling 
+    var int    mainflag;             // Sorting category (ITEM_KAT_NF, ITEM_KAT_FF, ITEM_KAT_MUN, etc.) 
+    var int    flags;                // Secondary structural flags (e.g., ITEM_SWD for swords, ITEM_AXE for axes) 
+    var int    weight;               // Weight value (unused in default systems, reserved for weight limits) 
+    var int    value;                // Trading coin value of the item 
+    var int    damageTotal;          // Cumulative damage applied during combat calculations 
+    var int    damagetype;           // Damage profile index (DAM_EDGE, DAM_BLUNT, DAM_FIRE, etc.) 
+    var int    range;                // Physical hit length in centimeters 
+    var int    cond_atr;          // Array of required attribute indices (e.g., ATR_STRENGTH) 
+    var int    cond_value;        // Array of required values mapping to cond_atr 
+    var int    change_atr;        // Array of attributes modified when equipped 
+    var int    change_value;      // Array of modification values mapping to change_atr 
+    var string visual;               // Path to the 3D visual mesh asset (.3DS) 
+    var string visual_skin;          // Path to the texture wrapper file 
+    var string description;          // Short textual description 
+    var string text;              // Details displayed in the item properties UI 
+    var int    count;             // Numerical values rendered alongside the property lines 
+};
+
+The Dialogue Class (C_INFO)
+
+The C_INFO class is parsed by the engine's dialogue system to dynamically construct conversation trees. The logical routing relies on dynamic callback evaluation.   
+
+Code-Snippet
+class C_Info {
+    var int    npc;                  // Instance ID of the NPC host for this dialogue 
+    var int    nr;                   // Numerical sorting order index in the selection menu 
+    var int    important;            // Flag determining if the NPC initiates dialogue autonomously 
+    var func   condition;            // Pointer to the script evaluation function (returns TRUE/FALSE) 
+    var func   information;          // Pointer to the script execution block containing speech/logic 
+    var string description;          // Text string rendered in the player's dialogue UI 
+    var int    trade;                // Flag specifying if this dialogue triggers the trading inventory 
+    var int    permanent;            // Flag specifying if the dialogue remains available after being chosen 
+};
+
+The Asynchronous AI Command Queue and Finite State Machine
+
+Artificial Intelligence in the engine is modeled using an asynchronous execution queue coupled with a finite state machine. Every NPC in the world possesses an active behavioral state alongside an execution queue that processes scripted instructions sequentially.   
+
+The Three-Phase Script State Machine
+
+NPC behavior is divided into specific script states prefixed with ZS_ (e.g., ZS_SLEEP, ZS_SMALLTALK, ZS_ATTACK). A standardized script state consists of three execution phases:   
+
+The Begin Phase (ZS_StateName): Executed exactly once when the NPC enters the state. It is primarily utilized to initialize temporary configurations, register local perceptions, and issue immediate queue commands (e.g., walking to a target waypoint).   
+
+The Loop Phase (ZS_StateName_Loop): Evaluated once every frame or engine tick. It returns either 0 (LOOP_CONTINUE) to maintain the state or 1 (LOOP_END) to terminate the state and force the NPC to re-evaluate their scheduled daily routine.   
+
+The End Phase (ZS_StateName_End): Executed exactly once when transitioning out of the state. It cleans up animations, releases interactive objects, and detaches temporary variables.   
+
+The AI Command Queue
+
+While a script method runs completely in a single frame, actions such as walking, playing animations, or talking are highly asynchronous. To reconcile this, the engine employs a thread-safe First-In, First-Out (FIFO) queue for each NPC. When script functions (prefixed with AI_) are called in Daedalus, they are not executed instantly; instead, they are pushed to the back of the NPC's AI queue and executed sequentially :   
+
+AI_Wait(C_Npc npc, float s): Pauses the processing of the NPC's queue for s seconds.   
+
+AI_PlayAni(C_Npc npc, string anim): Enqueues a command to execute a skeletal or morph-mesh animation asset.   
+
+AI_StandUpQuick(C_Npc npc): Instantly detaches the NPC from any interactive objects, bypassing standard transition animations.   
+
+AI_LookAtNpc(C_Npc npc, C_Npc other): Establishes a head-tracking vector directing the NPC to look at a target.   
+
+AI_UseItem(C_Npc npc, int itemInstance): Forces the NPC to consume or wield a specified item.   
+
+AI_SetWalkmode(C_Npc npc, int mode): Configures movement speeds (e.g., NPC_RUN, NPC_WALK, or weapons-drawn variations).   
+
+AI_ContinueRoutine(C_Npc npc): Empties the current non-routine queue commands and forces the NPC to return immediately to their daily schedule.   
+
+If a perception event or manual state transition occurs, the engine calls Npc_ClearAIQueue(npc) to purge pending commands, allowing the NPC to react instantly to the environment without completing delayed actions.   
+
+Human and Monster Daily Routines (Tagesablauf) and Pathfinding Networks
+
+Daily Routines (known as Tagesablauf or TA) simulate a living, breathing ecosystem by routing characters between functional locations depending on the in-game clock.   
+
+Waypoint and Freepoint Navigation Networks
+
+The world contains an invisible node-based network constructed of Waypoints (WP) and Freepoints (FP).   
+
+Waypoints: Fixed, globally accessible nodes embedded in the world mesh. They act as coarse positional markers and routing targets for pathfinding algorithms (e.g., A* path searches across the waypoint graph).   
+
+Freepoints: Contextual, direction-oriented virtual markers that are dynamically bound to a nearby Waypoint. They define exact coordinates and orientations where specific activities occur (e.g., a point designated for playing a sweeping animation, smoking, or engaging in conversation).   
+
+When a routine like TA_Smalltalk(10, 00, 12, 00, "WP_CAMPFIRE") activates, the NPC first executes a pathfinding routine to walk to the waypoint "WP_CAMPFIRE". Once there, the AI checks its immediate visual radius for a Freepoint with the name prefix "SMALLTALK".   
+
+If multiple Freepoints exist, the NPC queries their occupancy state. If a Freepoint is vacant, the NPC claims it, faces its designated directional vector, and triggers the dialogue animation cycle. If all matching Freepoints are occupied, the NPC defaults to standing at the parent Waypoint and playing a generic wait loop.   
+
+Code-Snippet
+// Typical Daily Routine Implementation block
+func void Rtn_Start_12345() {
+    // Parameters: StartHour, StartMinute, EndHour, EndMinute, State_Function, Waypoint 
+    TA_Min(00, 00, 06, 00, ZS_Sleep, "WP_CITY_INN_BED_01");
+    TA_Min(06, 00, 12, 00, ZS_Cook, "WP_CITY_MARKET_CAULDRON");
+    TA_Min(12, 00, 18, 00, ZS_Smalltalk, "WP_CITY_GALLOWS_SQUARE");
+    TA_Min(18, 00, 24, 00, ZS_SitAround, "WP_CITY_TAVERN_BENCH");
+};
+
+Perception and Interruptions Handling
+
+Routine states run continuously unless interrupted by Perceptions. Perceptions are sensory hooks registered during state initialization using the command:   
+
+Npc_PercEnable(self, int perceptionID, func evaluationFunction);    
+
+The engine runs a sensory scan cycle at a configurable interval (defined via Npc_SetPercTime) to check for environmental stimuli within a specified radius. If a registered perception matches an event, the NPC's active routine state is instantly suspended. The engine saves the suspended state reference, empties the current AI queue, and pushes the NPC into the reaction state (e.g., entering ZS_TALK when addressed by the player or ZS_ATTACK upon detecting an enemy). Once the interrupting state concludes with AI_ContinueRoutine(self), the engine restores the previous daily routine schedule.   
+
+Monster Routines and Instinctual States
+
+Unlike human NPCs who follow strict scheduling matrices, monster routines are modeled via species-specific state machines linked to their guild IDs. These routines manage behaviors like pack gathering, hunting, grazing, and sleeping.   
+
+For instance, wolves and snappers gather at designated spawn nodes during daylight hours, wandering within a restricted boundary radius around their pack leader node. If a predator monster detects a prey species (such as a wolf spotting a scavenger), its AI suspends the idle routine, triggers a charge animation, and transitions to combat mode.
+
+At nightfall (typically after 22:00), the monsters transition to a sleeping state, playing a lying-down loop and reducing their visual perception cones by 75% to allow stealthy players to bypass them. Territorial monsters (such as shadowbeasts) also feature a threat-evaluation state: if an intruder enters their sensory radius, they do not attack immediately; instead, they play warning animations (such as roaring, growling, or scratching the ground) for 3 to 5 seconds, entering combat state only if the player continues to approach.   
+
+The Dialogue, Gesture, and Speech Systems
+
+The dialogue interface operates as an interactive script sequencer executing within a dedicated UI overlay, freezing the global physical game simulation to focus the camera on the active speakers.   
+
+Conversation Tree Assembly and Execution
+
+When the player activates an NPC, the engine searches the symbol table for all instantiated C_INFO definitions where the npc member matches the target NPC's instance ID. The system evaluates the condition functions pointer for each dialogue; those returning TRUE (1) are added to the selection array.   
+
+Dialogue Ordering: The engine sorts the display list in ascending order based on the nr member variable. Important or critical narrative dialogues feature low integers (e.g., nr = 1), while closing exit commands are mapped to high bounds (e.g., nr = 999), forcing them to sit at the bottom of the list.   
+
+Important Dialogues: If a validated dialogue has important = TRUE, the dialogue selection menu is bypassed. The NPC initiates conversation autonomously, playing their registered script block immediately upon perception detection.   
+
+Speech Output (AI_Output): Conversations execute via sequential output calls: AI_Output(C_NPC self, C_NPC other, string outputName);. The outputName maps to an audio wave asset (e.g., DIA_Diego_01_00.wav) stored inside compiled sound archives and is accompanied by subtitles registered within the dialogue text database.   
+
+Ambient Reactions and the Sound Dialogue System (C_SVM)
+
+Reacting to environmental shifts without pausing the game is handled by the Sound Voice Module (C_SVM) system. SVM files map standardized response types (e.g., reacting to a player drawing a weapon, warning an intruder, or shouting in pain) to localized audio assets based on the NPC's voice profile :   
+
+Code-Snippet
+// Structural definition of C_SVM profile mapped on the engine side
+instance SVM_MIL_1(C_SVM) {
+    // Reacting to a player drawing weapons in town
+    weaponsDown = "SVM_1_Mil_WeaponsDown.wav";   // "Put that away!" 
+    trespassWarning = "SVM_1_Mil_Intruder.wav";  // "Get out of here!" 
+    cheerVictory = "SVM_1_Mil_GotHim.wav";       // "That's the way!" 
+};
+
+Combat Artificial Intelligence, Stances, and Target Selection
+
+The combat design of the engine integrates humans and monsters into a unified target selection and priority-driven execution system. While both entities utilize the same native engine-level fight loops, their behaviors are customized via scripting instances of the C_FightAI class.
+
+Sensory Targets and Fight Modes
+
+Targeting is initiated either via perception events (PERC_ASSESSENEMY) or manually through the script commands:
+
+Npc_GetTarget(C_NPC npc): Evaluates the internal target reference of the NPC, assigning it to the global other symbol if found.   
+
+Npc_GetNextTarget(C_NPC npc): Conducts a localized distance scan for the nearest conscious and living hostile unit, auto-populating the target fields without requiring an explicit sensory preprocessing step.   
+
+Weapon configurations are evaluated by the engine as discrete integers representing the active combat mode. These integers dictate the stance, sensory attack ranges, and animation sets utilized during combat cycles :   
+
+FMODE_NONE (0x0): Peace state; no weapon drawn.   
+
+FMODE_FIST (0x1): Unarmed posture. Monsters are permanently configured in this mode.   
+
+FMODE_MELEE (0x2): Melee weapon (one-handed or two-handed sword, axe, or blunt object) drawn in hand.   
+
+FMODE_FAR (0x5): Ranged weapon (bow or crossbow) drawn and readied.   
+
+FMODE_MAGIC (0x7): Spell scroll or magical rune active in hands.   
+
+The Fight AI Priority Decision Tree
+
+Once an NPC or monster has drawn their weapon and established an active target, the engine parses a tiered priority matrix from top to bottom every combat frame to decide the next action :
+
++----------------------------------------------------------------------------------------+
+|                               COMBAT DECISION MATRIX                                  |
++----------------------------------------------------------------------------------------+
+| PRIORITY 1: IMMEDIATE COUNTER-REACTIVES (Target is striking or closing distance)      |
+|   - If target is executing a front attack, run counter-animations (Parry/Dodge/Strafe) |
+|   - If target is charging (Storm Attack), execute a rapid sidestep (Strafe)            |
++----------------------------------------------------------------------------------------+
+| PRIORITY 2: CLOSE-RANGE ENGAGEMENT (Target is within immediate weapon reach)           |
+|   - If NPC is mid-combo, execute the next strike step based on mastery level           |
+|   - If passive, choose randomly from fight tactic array (Attack, Parry, or Strafe)    |
++----------------------------------------------------------------------------------------+
+| PRIORITY 3: MID-RANGE CLOSING (Target is out of reach but within walking distance)     |
+|   - If target is retreating, transition to running stride to close the gap             |
+|   - If target is flanking, execute turn-in-place animations to maintain frontal focus   |
++----------------------------------------------------------------------------------------+
+| PRIORITY 4: LONG-RANGE OFFENSIVE (Target is in far-fighting range)                     |
+|   - If weapon mode is FMODE_FAR, align target vector and execute reload/fire sequence   |
+|   - If weapon mode is FMODE_MAGIC, begin spell charge sequence                         |
++----------------------------------------------------------------------------------------+
+
+Scripting Fight Tactics and Randomization Arrays
+
+To allow varied difficulty levels and behaviors, combat moves are grouped into instances of the C_FightAI class. The system links these instances to an NPC's combat mastery level (e.g., Rookie, Fighter, Master). The variables represent possible actions in specific scenarios, from which the engine randomly selects a move :
+
+Code-Snippet
+// Master-tier tactic applied to an NPC focusing on an opponent
+instance FA_MY_W_FOCUS_4 (C_FightAI) {
+    move = MOVE_ATTACK;       // High weight on striking 
+    move = MOVE_ATTACK;
+    move = MOVE_WHIRLATTACK;  // Advanced combat combos 
+    move = MOVE_STRAFE;       // Flanking movement 
+    move = MOVE_WAIT;         // Short pause to simulate pacing 
+    move = MOVE_WAIT;
+};
+
+Weapon Wielding, Drawing Dynamics, and Interaction Mechanics
+
+Drawing and managing equipment are tightly bound to character animations and physical collision logic, bridging the gap between dynamic physics and scripted combat AI.   
+
+Drawing Dynamics and AI Warnings
+
+Drawing a weapon immediately updates the character's internal combat state to the corresponding mode (e.g., changing from FMODE_NONE to FMODE_MELEE).   
+
+At the same time, the engine broadcasts a visual perception event (PERC_DRAWWEAPON) to all nearby NPCs within a specified distance (typically 10 to 15 meters). Upon receiving this event, neutral or friendly NPCs execute their reaction scripts: they draw their own weapons, orient themselves toward the player, and bark a warning (such as "Put that weapon away!" or "Draw your weapon and you're dead!") using the C_SVM system. If the player fails to sheathe the weapon within a scripted countdown window (e.g., 5 seconds), the witness NPC shifts their AI state directly to ZS_ATTACK and initiates a combat engagement.   
+
+Physical Item Pickup Mechanics
+
+When the player triggers the interaction command near an item in focus, the engine verifies that the distance between the player's root bone and the item's coordinate does not exceed the interaction limit (typically 150 to 200 centimeters). If the check passes, the engine locks the player's controls and initiates a skeletal pickup animation.   
+
+Midway through this animation—at a precise frame flag indicating the hand has touched the ground—the engine fires an inventory transition: the item is unregistered from the world's physical dynamic entity list, its coordinate fields are cleared, and its instance index is added to the player's internal inventory array. If the item is marked with ownership flags, picking it up triggers the visual theft perception PERC_ASSESSTHEFT for any nearby witness NPCs with active sensory cones.   
+
+Spell Selection and Equipping
+
+To prepare a spell, the player opens the categorized magic inventory or presses a assigned hotkey mapped to a specific rune or scroll slot. This activates the selection process, checking whether the caster satisfies the requirements (such as possessing the item, meeting the minimum mana threshold, or knowing the matching Magic Circle).   
+
+If these requirements are met, the engine equips the spell. When the player draws the spell, the engine transitions the character skeleton to the stance FMODE_MAGIC. It maps the selected spell's visualization assets (such as hand glow particles and projectile meshes) to the character's palm nodes and updates the UI casting indicator.   
+
+Damage Calculation Formulas and Attribute Scaling
+
+Damage mechanics differ significantly between the classic base game and the expansion release, Night of the Raven. A modern engine reimplementation must support both mathematical paradigms, typically toggled via configuration files.   
+
+Night of the Raven (Expansion Edition) Formula
+
+In the expansion, weapon masteries (One-Handed, Two-Handed, Bow, and Crossbow skills) do not act as linear damage multipliers; instead, they represent the exact statistical percentage chance of landing a Critical Hit.   
+
+Melee Combat (Critical Hit)
+
+If a random roll $R \in $ is less than or equal to the weapon handling skill percentage (P
+skill
+	​
+
+) :   
+
+Damage
+melee_crit
+	​
+
+=Strength+WeaponDamage−Resistance
+armor
+	​
+
+
+   
+
+Melee Combat (Regular Hit)
+
+If the roll is greater than the weapon handling skill percentage (P
+skill
+	​
+
+) :   
+
+Damage
+melee_normal
+	​
+
+=
+10
+Strength+WeaponDamage−Resistance
+armor
+	​
+
+−1
+	​
+
+
+   
+
+(Note: The regular hit division operation is an integer division, discarding any fractional remainder. If the final damage output falls below 1, the engine forces a hard-coded minimum damage floor of 5 to guarantee gradual progress ).   
+
+Unarmed Melee Combat (Fist Mode)
+
+Unarmed strikes cannot trigger critical hits and do not factor in weapon damage. They bypass the regular 1/10 damage divisor, dealing full damage calculated as:   
+
+Damage
+fist
+	​
+
+=Strength−Resistance
+armor
+	​
+
+
+   
+
+Ranged Combat (Bows and Crossbows)
+
+Unlike melee combat, ranged attacks always deal full damage if they hit, without checking a critical multiplier. Dexterity acts as the damage modifier instead of Strength. The ranged weapon handling mastery represents the physical accuracy of the projectile over distance rather than a damage multiplier.   
+
+Damage
+ranged
+	​
+
+=Dexterity+WeaponDamage−Resistance
+armor
+	​
+
+
+   
+
+Classic (Base Game) Formula
+
+The original edition calculates damage using a threshold system inherited from the first title, where weapon skills directly modify the scaling ceiling of raw attributes rather than defining a critical hit probability. Melee strikes always deal their full calculated damage value :   
+
+Damage
+classic_melee
+	​
+
+=Strength+WeaponDamage−Resistance
+armor
+	​
+
+
+In this classic mode, weapon proficiencies act as a raw gating mechanic for movesets and attack speed frames rather than a critical hit percentage, making early-game progression much easier.   
+
+Spell and Magic Combat Formula
+
+Spells deal fixed base damage defined in their respective scripting parameters, categorized under distinct damage profiles (e.g., Fire, Magic, or Wind). Spells bypass critical hit checks and do not scale with physical attributes such as Strength or Dexterity. Ranged spells have a guaranteed 100% tracking accuracy if a target is locked, but they are not protected by the physical minimum damage floor (5), meaning a target with matching or higher elemental armor takes exactly 0 damage.   
+
+Damage
+magic
+	​
+
+=SpellBaseDamage−Resistance
+armor_element
+	​
+
+
+   
+
+Inventory Architecture, Categories, and Item Management
+
+The inventory system acts as a direct link between physical world entities and logical script structures, categorizing items and managing how they are processed in game memory.   
+
+Inventory Categories
+
+Items are sorted into dedicated categories to keep the inventory organized. The sorting uses the mainflag member variable of the C_ITEM instance.   
+
+Category Name	mainflag Constant	Engine Identification Code	System Utilization
+Melee Weapons	ITEM_KAT_NF	1 << 1	
+
+One-handed and two-handed swords, axes, maces, and daggers.
+
+
+Ranged Weapons	ITEM_KAT_FF	1 << 2	
+
+Shortbows, longbows, and heavy crossbows.
+
+
+Ammunition	ITEM_KAT_MUN	1 << 3	
+
+Arrows and bolts.
+
+
+Armor	ITEM_KAT_ARMOR	1 << 4	
+
+Full-body visual meshes containing defense protection parameters.
+
+
+Runes & Scrolls	ITEM_KAT_RUNE	1 << 5	
+
+Magical conduits and single-use spell sheets.
+
+
+Magic Accessories	ITEM_KAT_MAGIC	1 << 6	
+
+Rings and amulets modifying baseline attributes when equipped.
+
+
+Potions	ITEM_KAT_POTION	1 << 7	
+
+Health restoratives, mana restoratives, and permanent elixirs.
+
+
+Food & Plants	ITEM_KAT_FOOD	1 << 8	
+
+Consumable raw meats, stews, herbs, and structural berries.
+
+
+Written Documents	ITEM_KAT_DOCS	1 << 9	
+
+Maps, quest logs, letters, and permanent attribute tablets.
+
+
+Miscellaneous	ITEM_KAT_NONE	1	
+
+Keys, lockpicks, torches, and quest items.
+
+  
+Equipment Slots and Skeletal Bone Attachments
+
+Wielding weapons or utilizing items requires placing their 3D meshes in specific attachment slots (known as Slots) on the character's skeleton. These slots are managed by native engine-level calls:   
+
+Npc_GetLeftHandItem(C_NPC npc): Returns the item instance currently attached to the left wrist/hand node.   
+
+Npc_GetRightHandItem(C_NPC npc): Returns the item instance currently attached to the right wrist/hand node.   
+
+Npc_PutInSlot(C_NPC npc, string slotName, C_Item item, int copyInInv): Attaches an item to a named skeletal bone slot (e.g., "RIGHTHAND", "LEFTHAND", "SWORD", "BOW", "MEL_BACK"). The parameter copyInInv dictates if a copy of the item is preserved in the character's inventory array or if the item is removed to prevent duplication exploits.   
+
+Npc_RemoveFromSlot(C_NPC npc, string slotName, int dropIt): Detaches the item from the skeletal slot. If dropIt is configured to TRUE (1), the engine applies a physical impulse vector to the object, dropping it onto the ground mesh; otherwise, it is returned quietly to the inventory array or destroyed.   
+
+Lockpicking Mechanics and Interactive Object (MOBSI) State Machines
+
+The lockpicking system is modeled as a logical path-guessing sequence. Rather than testing physical skill, it presents a sequence-based puzzle requiring players to find a fixed, predefined pattern.   
+
+Sequence Guessing and Pin Progression
+
+Chests feature combinations of Left (L) and Right (R) inputs defined by string properties in the MOBSI's instance data (e.g., "LRRLRL"). When a player uses a lockpick to open a chest :   
+
+The player enters the lockpicking state, triggering the interaction posture.   
+
+The engine listens for directional inputs matching the Left or Right controls.   
+
+If the input matches the next step in the string (e.g., pressing Left when the sequence expects L), the lock registers a correct guess. The pin clicks, and the player advances to the next step.   
+
+If the input is incorrect, the lock resets, forcing all pins to fall. The sequence resets to the first step, and the engine calculates the chance of the lockpick breaking.   
+
+Once the entire sequence is entered correctly, the chest transitions to the unlocked state (S1), and the player is granted access to its inventory contents.   
+
+                    
+                                  |
+                      Does Input Match Sequence?
+                              /       \
+                           (Yes)      (No)
+                           /             \
+                  Advance 1 Step        Reset Sequence to Start
+                         |                       |
+               Is Sequence Complete?    Roll Break Chance: R in 
+                     /       \                   |
+                  (Yes)      (No)       Is R <= (100 - Dexterity)?
+                  /             \                /       \
+          Unlock Chest       Await Input      (Yes)      (No)
+                                              /             \
+                                     Break Lockpick      Keep Lockpick
+
+Dexterity and Tool Breakage Formula
+
+When the player inputs an incorrect direction, the engine evaluates whether their lockpick breaks. This chance scales linearly with the player's Dexterity attribute.   
+
+P
+break
+	​
+
+=100−Dexterity
+
+   
+
+At 10 Dexterity (Base Level): The tool has a 90% chance of breaking upon an incorrect input.   
+
+At 50 Dexterity: The tool has a 50% chance of breaking.   
+
+At 100 Dexterity: The break chance falls to 0%, meaning lockpicks will never break.   
+
+If the break roll succeeds, the engine plays the snap sound asset, decrements the lockpick item count in the inventory, and checks if any lockpicks remain. If the player's lockpicks are depleted, the interaction state is forced to exit immediately.   
+
+Interactive World Objects (MOBSI) State Machines
+
+Interactive environmental objects, known as MOBSIs (e.g., Chests, Doors, Alchemical Benches, Anvils), are integrated into the same skeletal state machine system that controls NPCs.   
+
+Rather than using complex directional path vectors, MOBSIs utilize numerical state markers (e.g., S0 and S1) to manage state transitions. For a standard locked chest, the animation state transition network functions as follows :   
+
+      +------------------+                   +-----------------+
+      |    STATE S0      |                   |    STATE S1     |
+      |  Chest: Closed   |                   |   Chest: Open   |
+      +------------------+                   +-----------------+
+        /              \                       /             \
+ (Access Denied)   (Unlock Transition)  (Close Transition)  (Already Open)
+      /                  \                   /                 \
+T_S0_TRY (Wiggle)   T_S0_2_S1 (Open)    T_S1_2_S0 (Close)       
+
+
+To coordinate these actions visually, the engine links character animations and MOBSI animations. When an NPC or player activates a chest:   
+
+The character snaps to a predefined interaction bone on the MOBSI.   
+
+If the chest is unlocked, the engine triggers the character transition animation alongside the matching MOBSI transition animation (T_S0_2_S1), keeping the character's hands in sync with the opening lid.   
+
+If the chest is locked and cannot be opened, the MOBSI triggers its wiggle animation (T_S0_TRY), while the character triggers a frustration animation (such as kicking or shaking the lock), providing clear visual feedback that the interaction failed.   
+
+Crime, Social Justice, and Faction Punishment Systems
+
+The crime and justice system simulates law and order using visual and auditory sensors to track infractions within designated urban zones.   
+
+Crime Categories and Infractions
+
+The engine classifies crimes into three distinct tiers :   
+
+Theft: Triggered when the player is seen looting chests, picking up items flagged as owned by another entity, or sneaking through private residences without permission.   
+
+Assault: Triggered when the player strikes a non-hostile NPC with a weapon or spell.   
+
+Murder: Triggered when the player inflicts a fatal blow on a knocked-out, unconscious human NPC.   
+
+Sensory Detection Ranges and Portals
+
+The detection of a crime relies on the NPC sensory system. An NPC can only report an infraction if their active perception filters (such as PERC_ASSESSTHEFT or PERC_ASSESSWARN) detect the player's action.   
+
+Visual Line of Sight: The engine traces a line from the NPC's head bone to the player. The visual detection range is 15 meters in standard daylight, which drops during night phases or when the player uses the Sneaking talent.
+
+Auditory Perception: Running or jumping near NPCs triggers sound events. If the sound volume level exceeds the NPC's auditory threshold within their perception range, the NPC wakes or turns to investigate.   
+
+Portal System (Indoor/Outdoor Zoning): Houses and rooms are divided into interior and exterior zones using virtual boundaries known as Portals. If the player crosses an interior portal without the owner's permission, the engine sets an intrusion state. Any owner within the interior instantly barks a warning, and if the player does not exit within a brief timer, the owner triggers an alarm perception to summon guards.   
+
+               
+                                  |
+                    Within Witness Visual Cone?
+                              /       \
+                           (Yes)      (No)
+                           /             \
+                  Log Crime Registry   Within Witness Auditory Radius?
+                                                 /       \
+                                              (Yes)      (No)
+                                              /             \
+                                     Log Crime Registry   No Crime Logged
+
+Crime Resolution and Fines
+
+When a crime is witnessed, the engine logs the infraction in the faction's crime registry and updates local guards' attitudes to hostile. The player can resolve these crimes by talking to the local authority (e.g., Lord Andre in Khorinis or Garond in the Valley of Mines) and paying a gold fine :   
+
+Theft Fine: Calculated as 100 to 250 Gold Coins (depending on the value of the stolen items).
+
+Assault Fine: Calculated as 500 Gold Coins.
+
+Murder Fine: Calculated as 1000 Gold Coins.   
+
+Paying the fine clears the faction's crime registry, resets the guards' attitudes back to neutral, and allows the player to interact with citizens normally.   
+
+Permanent Lockouts and Faction Exceptions
+
+Certain serious crimes cannot be resolved by paying a fine. For example:   
+
+Killing unique, quest-essential characters (such as Gritta) will cause related NPCs (like Thorben) to lock their dialogue states permanently, refusing to speak or trade with the player regardless of their faction standing or any paid fines.   
+
+Killing a fellow novice during the monastery trials will cause the High Council of Fire Mages to permanently hostile-lock the player, blocking their progression in the Mage faction.   
+
+Character Progression, Talents, and Learning Thresholds
+
+Character progression balances training costs by dynamically scaling the Learning Point (LP) requirements for core attributes (Strength, Dexterity, Mana) and weapon proficiencies.   
+
+Learning Point (LP) Scaling Thresholds
+
+Every character level grants the player exactly 10 Learning Points. Training attributes or weapon handle masteries from faction trainers scales in cost based on the current base training level :   
+
+Current Attribute / Mastery Level Range	LP Cost per +1 Stat Increase	LP Cost per +5 Stat Increase
+10 to 29	
+
+1 LP 
+
+	
+
+5 LP 
+
+
+30 to 59	
+
+2 LP 
+
+	
+
+10 LP 
+
+
+60 to 89	
+
+3 LP 
+
+	
+
+15 LP 
+
+
+90 to 119	
+
+4 LP 
+
+	
+
+20 LP 
+
+
+120 and above	
+
+5 LP 
+
+	
+
+25 LP 
+
+  
+The Threshold Leap Strategy
+
+When calculating training costs, the engine evaluates the player's attribute level at the start of the training transaction. This logic allows players to optimize their LP spend using the following method:   
+
+If the player trains their attribute to exactly 29 using +1 increments, the next point (30) will cross into the next tier, raising the cost to 2 LP per point.   
+
+However, if the player trains up to 29 and then purchases a bundle of +5 points at once, the engine calculates the cost based on the active tier (1 LP per point).   
+
+The transaction succeeds, raising the attribute to 34 while consuming only 5 LP, effectively saving 4 LP compared to training in single increments across the threshold.   
+
+Permanent Stat Buff Optimization
+
+Consuming permanent stat-boosting items (such as elixirs, dragon egg potions, Innos shrine blessings, or ancient stone tablets) increases the player's base attribute values.   
+
+Because the engine calculates training costs using these base values, consuming permanent bonuses early in the game will prematurely push the player into higher LP training tiers. To maximize efficiency, players should save all permanent potions, tablets, and food bonuses (such as eating 25 apples for +1 Strength or 50 dark mushrooms for +5 Mana) until they have reached their training limits with trainers (typically around 90 to 120 points). Consuming bonuses after this point allows attributes to reach values of 300 or higher without incurring excessive LP costs.   
+
+Unsicheren Inhalt melden
+Wird in einem neuen Fenster geöffnet
+Gemini Deep Research ausprobieren

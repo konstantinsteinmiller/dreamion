@@ -1,0 +1,470 @@
+# Gothic 2 Mechanics — Multi-Session Implementation Plan
+
+Reimplementation of the complete Gothic II (+ Night of the Raven) gameplay
+systems inside Dreamion's **3D-in-2D** engine (three.js + Vue + TS), one
+feature set per session, each verified in a dedicated **Feature Gauntlet**
+test scene before moving on.
+
+**Source design doc:** `docs/gothic2-design-reference.txt` (cached from the
+Gemini share link — covers Daedalus VM semantics, C_NPC / C_ITEM / C_INFO
+layouts, AI queue + ZS state machine, daily routines & waynet, fight AI
+matrix, damage formulas, inventory categories, lockpicking, MOBSI states,
+crime system, LP progression). Always re-read the relevant section of that
+file before starting a phase.
+
+---
+
+## How to work this plan (read first, every session)
+
+1. **Pick the next unchecked phase** (they are dependency-ordered). One phase
+   ≈ one session. Do NOT start two phases in one pass.
+2. **Visual research is mandatory per phase:** web-image-search how Gothic 2
+   actually presented the feature (`gothic 2 inventory screenshot`,
+   `gothic 2 lockpicking chest`, `gothic 2 dialogue UI`, …), study 2-4
+   screenshots, then REINTERPRET the layout/mood in our pixel-art night style
+   — never copy assets. Add every new bitmap to
+   `scripts/generate-dream-assets.mjs` (procedural, seeded) + `art-todo.md`.
+3. **Extend the Feature Gauntlet** (see below) with a station for the phase,
+   don't build throwaway test code.
+4. **Verify like we did for the prototype:** `pnpm type-check`, smoke script
+   (`scripts/smoke-run.mjs` / `pose-shot.mjs` patterns, `window.__dreamEngine`
+   QA handle), screenshots reviewed against the reference layout, mobile
+   320×658 check for every new UI.
+5. **Update this file** (checkboxes + "session log" line per phase) so the
+   next session can resume cold.
+6. All user-facing strings → i18n (`dream.*` namespace, all 21 locales).
+   All persistent state → fields inside the `dreamion_state` blob
+   (`src/keys.ts` constants, `getState`/`setState`).
+
+### Daedalus → project code-style mapping (the standing contract)
+
+| Gothic (C++ / Daedalus) | Dreamion (TypeScript) |
+| --- | --- |
+| `C_ITEM` / `C_NPC` / `C_INFO` script classes | Plain typed interfaces (`ItemDef`, `NpcDef`, `DialogueDef`) in `src/game/defs/`, instances as `const` data modules — no VM, no parser |
+| Daedalus instances (`instance ItMw_Sword(C_Item)`) | Data literals in `src/game/data/items.ts`, `npcs.ts`, `dialogues.ts` (id-keyed records) |
+| `ZS_*` three-phase script states | `AiState` objects `{ id, enter(npc), tick(npc, dt): 'continue'\|'end', exit(npc) }` in `src/game/ai/states/` |
+| `AI_*` queued commands (FIFO per NPC) | `NpcAgent.queue: AiCommand[]` with async executors (walk, playAnim, wait, say…) |
+| `Npc_PercEnable` perceptions | Typed event bus (`src/game/events.ts`) + per-NPC subscription set with radius/LOS filters |
+| `TA_Min(...)` daily routines | `RoutineEntry[] { fromH, toH, state, waypoint }` tables |
+| Waypoints / Freepoints | Named nodes in the world definition (`waynet.ts`), FPs bound to WPs with orientation + occupancy |
+| MOBSI S0/S1 state machines | `Mobsi { state: 0\|1, transitions }` interactables in `src/game/mobsi/` |
+| Engine globals (`self`, `other`) | Explicit function params — no globals |
+| GOTHIC.DAT serialization | JSON snapshot inside `dreamion_state` |
+
+Case-insensitivity, `var`-only declarations, no-loop restrictions etc. are
+Daedalus VM quirks — **do not replicate**; idiomatic TS instead. Formulas,
+thresholds, category tables, state flows: replicate **exactly** as specced.
+
+### File layout (grows with the phases)
+
+```
+src/game/            # all Gothic-mechanics code (engine-agnostic logic)
+  defs/              # ItemDef, NpcDef, DialogueDef, SpellDef, MobsiDef…
+  data/              # concrete content (items, npcs, dialogues, spells…)
+  systems/           # inventory, equipment, combat, progression, crime…
+  ai/                # agent, queue, states/, perceptions, routines
+  mobsi/             # interactive objects (chest, door, bed, anvil…)
+src/dream/           # existing 3D-in-2D renderer/world/player (unchanged core)
+src/views/DreamScene.vue     # the game scene
+src/views/GauntletScene.vue  # the Feature Gauntlet test scene (Phase 0)
+src/components/game/         # HUD/UI: InventoryPanel, DialogueBox, …
+```
+
+---
+
+## The Feature Gauntlet (test environment)
+
+A separate route **`#/gauntlet`** (never linked from the game; available in
+dev + behind the existing `localStorage.debug` flag on production builds) that
+loads a purpose-built test world: one long walled yard with numbered
+**stations**, one per phase, each with a pixel-art sign (station number) and
+everything needed to exercise that phase's features exhaustively:
+
+- Station signs + a teleport bar (HUD buttons `1…N`) so testers jump straight
+  to a feature without walking.
+- A debug side-panel (reuses `window.__dreamEngine` + a `__gauntlet` handle):
+  give item / set attribute / set clock / reset station.
+- Every station lists its manual test checklist in this file (acceptance
+  criteria) — the smoke scripts automate the core assertions.
+
+---
+
+## Phase status board
+
+- [ ] **P0 — Gauntlet scene + interaction foundation**
+- [ ] **P1 — Items, inventory (categorized tabs), equipment**
+- [ ] **P2 — Containers, lockpicking, doors & keys**
+- [ ] **P3 — Melee combat & damage formulas**
+- [ ] **P4 — Ranged combat & magic**
+- [ ] **P5 — Character progression (XP/LP/trainers)**
+- [ ] **P6 — Dialogue system & SVM barks**
+- [ ] **P7 — Trading**
+- [ ] **P8 — NPC AI: waynet, routines, perceptions, monster instincts**
+- [ ] **P9 — Combat AI (fight tactics, decision matrix)**
+- [ ] **P10 — Crime, ownership & factions**
+- [ ] **P11 — World interactables (MOBSI suite) & crafting**
+- [ ] **P12 — Quest log, journal, chapters, sleep/time skip**
+- [ ] **P13 — Full-game integration pass in the real scene + save/load audit**
+
+**Session log** (append one line per session):
+- 2026-07-05 — Plan created; Gothic 2 design doc fetched and cached to
+  `docs/gothic2-design-reference.txt`. No phase implemented yet — next
+  session starts at P0.
+
+---
+
+## P0 — Gauntlet scene + interaction foundation
+
+The plumbing every later phase depends on. No Gothic feature yet.
+
+**Build:**
+- `GauntletScene.vue` + `src/dream/gauntletWorld.ts`: flat walled test yard
+  (~80×20 m), station slabs with number signs, teleport HUD, reuse
+  engine/player/textures untouched.
+- **Focus system** (Gothic's core interaction): raycast/proximity pick of the
+  nearest interactable in view cone; show its name floating above it
+  (pixel-font label, like G2's white item/NPC name in focus) + "[E] <action>"
+  prompt. Mobile: context action button appears when something is focused.
+- `src/game/events.ts` typed event bus (`percept:*`, `item:*`, `clock:*` …).
+- **Game clock** (day/hour/minute, configurable speed, pausable) — G2 day =
+  6 real-time minutes… we start with 10 min/day; drives sky tint later.
+- `Interactable` registry in the engine (id, kind, worldPos, focusName,
+  onInteract) — items/MOBSIs/NPCs all register through this.
+- Stats scaffold: `PlayerStats` (HP, mana, STR, DEX, gold, LP, XP, level,
+  skills %) with typed accessors persisted in `dreamion_state`
+  (`g2_stats` key) + debug HUD readout (top-right, toggleable).
+- `window.__gauntlet` QA handle: `giveItem`, `setStat`, `setClock`,
+  `teleport(station)`.
+
+**Acceptance:** walk the yard; focused prop shows its name; E-prompt fires
+callback; clock ticks and is settable; stats persist across reload; teleport
+bar works; typecheck/build/smoke green; mobile layout ok.
+
+---
+
+## P1 — Items, inventory (categorized tabs), equipment
+
+**Reference behavior (design doc + G2 screenshots):** `C_ITEM` fields,
+`mainflag` categories, pickup-at-150-200cm with control lock, equip slots,
+attribute conditions (`cond_atr/value`) and equip modifiers
+(`change_atr/value`), gold as item, item properties panel. G2's inventory is
+one long grid ribbon sorted by category — **our improvement: a tabbed panel**,
+one tab per category, grid inside each tab (faster to find items; keeps G2's
+category order and iconography feel).
+
+**Visual research:** `gothic 2 inventory screenshot`, `gothic 2 item focus
+name`, `gothic 2 equip armor screen`. Reinterpret: parchment-dark panel,
+pixel item icons (generated), selected-cell highlight, right-side properties
+box (name, damage/protection lines, value, required STR/DEX).
+
+**Build:**
+- `defs/ItemDef.ts` mirroring C_ITEM semantically: `id, name, category
+  (melee|ranged|ammo|armor|rune|magic|potion|food|docs|misc), flags (sword,
+  axe, 2h…), value, damage, damageType, range, condAtr/condValue,
+  changeAtr/changeValue, visual (sprite key), description, text[]`.
+- `data/items.ts` starter set (~25 items): 1h/2h swords, axe, bow, crossbow,
+  arrows/bolts, 2 armors, rings/amulet, HP/mana potions (+1 permanent
+  elixir), bread/apple/meat, a key, lockpicks, torch, gold, a map, a stone
+  tablet.
+- `systems/inventory.ts`: stacking, add/remove, gold; persisted (`g2_inventory`).
+- `systems/equipment.ts`: slots (rightHand melee, ranged, ammo, armor,
+  ring×2, amulet, rune hotbar later); equip checks `condAtr`; applies
+  `changeAtr`; visible on player later (P3 draws weapons).
+- World pickup: item props in the gauntlet (billboard sprite + bob), focus
+  name, E → control-lock ~0.5 s pickup pause (G2's animation beat) → into
+  inventory (+pickup SFX); ownership flag field exists now (used in P10).
+- `InventoryPanel.vue`: **category tabs** (icons + labels), grid, keyboard/
+  gamepad-ish navigation (arrows + E to use/equip), item properties panel,
+  use/consume (potions heal, food heals less, permanent elixir raises stat),
+  drop (spawns world item back). TAB key / bag button opens. Pauses sim
+  (uses `useGamePause` modal gate).
+- Station 1: tables with one item of every category, a gold pile, an armor
+  stand, signs.
+
+**Acceptance:** pick up every category item; tabs filter correctly; equip
+sword+armor+ring (stat readout changes per `changeAtr`); can't equip
+STR-gated sword until stat raised via `__gauntlet.setStat`; potion consumes
+and heals; permanent elixir raises base stat; drop returns item to world;
+everything survives reload; i18n complete; mobile panel fits 320×658.
+
+---
+
+## P2 — Containers, lockpicking, doors & keys
+
+**Reference:** MOBSI S0/S1 state machine (T_S0_TRY wiggle on locked,
+T_S0_2_S1 open), chest inventory transfer UI, **LR-sequence lockpicking**
+(input Left/Right; wrong input resets sequence AND rolls break chance
+`P_break = 100 − DEX`), keys matching lock ids, doors as MOBSI.
+
+**Visual research:** `gothic 2 chest lockpicking screen`, `gothic 2 open
+chest inventory`. Reinterpret: close-up camera dolly onto chest, center
+"pick" indicator that ticks left/right, snap flash + SFX on break.
+
+**Build:** `mobsi/` framework (state, transitions, focus names per state) +
+chest + door; chest UI (grid of contents, take/take-all); lockpick minigame
+overlay (A/D or ←/→, mobile: two big buttons); key check path; loot tables
+for chests; station 2: 3 chests (open / locked-pickable "LRRL" / locked-key),
+1 locked door + key on a table, pile of lockpicks.
+
+**Acceptance:** unlocked chest opens with lid state change; locked chest
+wiggles + feedback line; pick sequence works exactly (reset on wrong, break
+roll observed at DEX 10 vs DEX 100 via debug), lockpick count decrements,
+0-picks force-exits; key opens keyed door/chest; contents persist (looted
+stays looted) across reload.
+
+---
+
+## P3 — Melee combat & damage formulas
+
+**Reference:** FMODE states, draw/sheathe (1 = melee), attack combos
+(left/right/forward chains gated by skill %), block/parry window, strafe;
+**both formulas** (NotR crit-% model AND classic) behind a config toggle;
+min-damage floor 5 (physical only); fist mode; KO-then-kill distinction
+(humans go unconscious at 0 HP from melee, killing blow is a second action);
+HP bars (player bottom-left, focused enemy top-center — G2 style).
+
+**Visual research:** `gothic 2 combat screenshot hud`, `gothic 2 enemy health
+bar`. Reinterpret bars as chunky pixel frames.
+
+**Build:** player combat controller (draw with `1`/button, LMB attack chains,
+RMB/Q parry, strafe), weapon sprite shown in hand (billboard cross in
+first-person: a held-weapon overlay sprite bottom-right like retro FPS —
+research + decide), hit detection (arc + `range` cm from item), damage
+pipeline `systems/combat.ts` implementing the doc's formulas verbatim,
+training dummies (static NPC shells with HP/armor/guild) + a "sparring
+partner" that only parries, KO/kill states, gore-free knockdown pose sprite.
+Station 3: dummy row with adjustable armor, sparring partner, weapon rack.
+
+**Acceptance:** with fixed seeds/stats, crit vs normal damage numbers match
+the formulas exactly (unit tests in `tests/game/combat.test.ts` — first
+gameplay unit tests); fist path; floor-5 rule; classic-mode toggle changes
+results; KO vs kill flow works; HP bars correct.
+
+---
+
+## P4 — Ranged combat & magic
+
+**Reference:** FMODE_FAR aim (accuracy = ranged skill %, DEX-based damage,
+full damage on hit, no crit), ammo consumption; FMODE_MAGIC: runes
+(permanent, mana cost) vs scrolls (single-use), magic circles gating, spell
+charge-then-release, fixed spell damage vs elemental protection, **no**
+min-floor for magic; mana pool + regen-by-potion only.
+
+**Visual research:** `gothic 2 bow aiming`, `gothic 2 fireball casting`,
+`gothic 2 rune inventory`. Reinterpret: crosshair sway for accuracy, palm
+glow sprite, pixel projectile with particle trail.
+
+**Build:** projectile system (arrow/bolt/spell, gravity for arrows, tracking
+for locked spells), aim mode camera, 4 starter spells (Fire Arrow, Fireball,
+Ice Lance, Light), rune hotbar (keys 4-9 like G2), mana in stats HUD.
+Station 4: archery range with distance markers, target dummies with
+elemental armor variants, rune/scroll table, mana well.
+
+**Acceptance:** accuracy scales with skill (statistical smoke test), arrows
+consume ammo, scroll disappears after cast / rune doesn't, mana gates cast,
+elemental-armor-≥-damage target takes exactly 0, i18n, mobile aim workable.
+
+---
+
+## P5 — Character progression (XP/LP/trainers)
+
+**Reference:** 10 LP per level; LP cost tiers by CURRENT base value (10-29→1,
+30-59→2, 60-89→3, 90-119→4, ≥120→5 per +1; +5 bundles priced at the
+transaction-start tier → the "threshold leap" exploit must work!); trainers
+teach attributes + weapon % + talents; permanent items raise base (and thus
+future costs); level-up = +HP, XP curve.
+
+**Visual research:** `gothic 2 character stats screen`, `gothic 2 trainer
+dialogue`. Reinterpret the stats sheet as a pixel parchment page.
+
+**Build:** `systems/progression.ts` (XP table, level-up, LP wallet, training
+transactions incl. bundle pricing rule), stats screen (B key in G2 → our
+character sheet UI), trainer interaction stub (menu-based until P6 dialogue:
+"Train STR +1 (1 LP)" list), talents registry (sneak, pickpocket, lockpick
+mastery, skinning…). Station 5: XP shrine (+250 XP button), two trainer
+dummies with different offers, pile of permanent tablets.
+
+**Acceptance:** unit tests for tier costs incl. threshold-leap (29 → +5 = 5
+LP → 34) and permanent-potion tier push; level grants exactly 10 LP; sheet
+UI shows all stats/skills/talents; persists.
+
+---
+
+## P6 — Dialogue system & SVM barks
+
+**Reference:** C_INFO (npc, nr ordering, important auto-talk, permanent,
+condition/information fns, trade flag), dialogue UI freezes world, choices
+sorted ascending nr, END at 999; AI_Output sequential lines with subtitles;
+SVM ambient barks (weapon-drawn warning, intruder warning…) without freezing.
+
+**Visual research:** `gothic 2 dialogue screenshot` (black letterbox bars,
+subtitle center-bottom, choice list bottom). Reinterpret with pixel font +
+letterbox, speaker name tag.
+
+**Build:** `defs/DialogueDef.ts` (condition/action as TS closures over a
+`GameApi`), dialogue runner + queue (say lines sequentially with per-line
+duration), choice UI, camera dolly to speaker pair, `important` auto-engage
+via proximity perception, SVM bark system (floating text + optional SFX over
+NPC head, no freeze). Two test NPCs with a branching quest-less conversation
++ one important-greeter + one bark-on-weapon-drawn guard (uses P3 draw
+event). Station 6.
+
+**Acceptance:** ordering/nr, permanent-vs-once choices, condition gating
+(dialog appears only after flag set via another dialog), important
+auto-start, barks trigger on weapon draw and don't freeze sim, letterbox UI
+matches reference layout, mobile tap-to-advance.
+
+---
+
+## P7 — Trading
+
+**Reference:** trade flag on dialogue opens trade screen; G2 trade = two-side
+value balance (drag goods until player side value ≥ merchant side), gold is
+just an item; merchants have typed stock + restock.
+
+**Visual research:** `gothic 2 trading screen`. Reinterpret two-column
+balance UI with the category tabs from P1 on both sides.
+
+**Build:** trade UI, value balancing (accept when playerOffer ≥ merchantOffer
+— G2 lets merchants win the difference), merchant inventory defs + restock on
+chapter/time, "sell everything valueless" guard. Trader NPC at station 7.
+
+**Acceptance:** buy/sell round-trips update both inventories + gold exactly;
+imbalanced offer rejected; restock works when clock advanced; persists.
+
+---
+
+## P8 — NPC AI: waynet, routines, perceptions, monster instincts
+
+**Reference:** WP graph + A*; FPs with occupancy + orientation; TA_ schedule
+tables driving ZS states (three-phase); AI command queue semantics
+(AI_Wait/GotoWp/PlayAni/UseMob/ContinueRoutine, ClearQueue on perception);
+perception scan interval + LOS/radius; monster pack idle/graze/sleep-at-22h
+(−75% perception at night), territorial warn-before-attack (3-5 s).
+
+**Build:** `ai/waynet.ts` (nodes in gauntlet world + A*), `ai/agent.ts`
+(queue + executor), `ai/states/` (ZS_Sleep, ZS_Cook, ZS_Smalltalk,
+ZS_SitAround, ZS_Wander, ZS_Graze, ZS_Warn…), routine scheduler bound to the
+P0 clock, perception registry (assess-player, assess-weapon, hear-sound),
+NPC walking animation = 2-frame sprite swap (generate walk frames for the
+villager + a wolf + a scavenger-like bird). Station 8: mini "village yard"
+(bed, cauldron, bench FPs) with 2 humans on schedules + a wolf pack area +
+a territorial beast pen.
+
+**Acceptance:** advance clock via debug → NPCs migrate bed→cauldron→bench on
+schedule and claim distinct freepoints; approaching wolf pack at night lets
+you sneak closer than at day; territorial beast warns then attacks only if
+you keep approaching; routines resume after interruption
+(AI_ContinueRoutine); perf: 10 agents < 2 ms/frame logic.
+
+---
+
+## P9 — Combat AI (fight tactics, decision matrix)
+
+**Reference:** C_FightAI weighted move arrays per mastery tier; 4-priority
+decision matrix (counter → close-range → mid-close → far/magic); FMODE-aware
+ranges; humans draw weapons via perception, monsters permanent FMODE_FIST.
+
+**Build:** `ai/fightAi.ts` implementing the matrix verbatim, tactic
+instances (rookie/fighter/master + 2 monster tactics), NPC melee attack/
+parry/strafe executors on the P3 combat pipeline, group behavior (multiple
+attackers circle — G2's "one attacks, others strafe"). Station 9: arena with
+spawn buttons (rookie human / master human / wolf ×3), player-vs-NPC and
+NPC-vs-NPC toggles.
+
+**Acceptance:** visible behavioral difference rookie vs master (measured
+parry/attack ratios in a scripted 60 s NPC-vs-NPC fight), wolves circle and
+take turns, retreat is chased, ranged NPC keeps distance; no soft-locks.
+
+---
+
+## P10 — Crime, ownership & factions
+
+**Reference:** theft/assault/murder tiers; witness = visual cone (15 m
+daylight, less at night/sneak) OR auditory radius; portal/private-room
+intrusion warnings then alarm; faction crime registry + guard hostility;
+fines (theft 100-250, assault 500, murder 1000); permanent lockouts list;
+guild attitude table.
+
+**Build:** ownership flags on items/containers/rooms (private-zone volumes as
+"portals"), witness evaluation on the P8 perception system, crime registry in
+state, guard ZS_ArrestWarn/ZS_Attack flow, fine-paying dialogue on an
+authority NPC (uses P6), attitude table (like GIL_ tables) feeding P9
+targeting, sneak talent reducing detection. Station 10: private house with
+owned chest + resident + patrolling guard + authority NPC.
+
+**Acceptance:** stealing unseen = no crime; seen theft → bark → guard
+hostile → pay fine → neutral again; assault vs murder logged separately with
+correct fines; entering private room triggers warn→alarm escalation; night/
+sneak shrink detection measurably.
+
+---
+
+## P11 — World interactables (MOBSI suite) & crafting
+
+**Reference:** beds (sleep → time skip + heal), chairs/benches, anvil/forge/
+grindstone (smithing chain: raw steel → heated → hammered → sword), alchemy
+bench (recipes: herbs+flask→potions), cauldron, bookstands (read → maybe
++skill), pan/cooking, animal-trophy skinning (talent-gated).
+
+**Visual research:** `gothic 2 smithing forge`, `gothic 2 alchemy bench`,
+`gothic 2 sleeping bed`. Reinterpret: interaction locks player to the MOBSI
+with a 2-frame "working" sprite overlay + progress ticks.
+
+**Build:** MOBSI use-states on the P2 framework (occupancy like FPs), recipe
+system `systems/crafting.ts` (data-driven: inputs, station kind, talent
+gate, output), sleep UI (pick wake hour, fade, heal, clock jump — G2 rule:
+sleeping sets you to the chosen hour and refills HP), reading. Station 11:
+full workshop row + bed + herb garden.
+
+**Acceptance:** full smithing chain produces the sword only with the right
+steps/talent; alchemy consumes exact ingredients; sleeping to 8:00 heals and
+moves clock (routines from P8 visibly react); occupancy prevents two users.
+
+---
+
+## P12 — Quest log, journal, chapters, sleep/time skip polish
+
+**Reference:** mission states (RUNNING/SUCCESS/FAILED), journal with topic
+pages sorted by day, chapter transitions (full-screen chapter card), map
+item opens the world map.
+
+**Build:** `systems/quests.ts` (topic, entries with clock stamps, state),
+journal UI (tabs: active/done/notes/map — reuse P1 tab component), 2 real
+test quests spanning dialogue+fetch+kill (wire P6/P1/P3), chapter card
+overlay + chapter variable feeding merchant restock (P7) and routine
+variants (P8). Station 12: quest-giver pair.
+
+**Acceptance:** both quests completable start→journal-updates→turn-in→
+reward; failing path logs FAILED; chapter flip shows card and restocks
+merchant; journal readable on mobile.
+
+---
+
+## P13 — Integration pass into the game scene + save/load audit
+
+Fold the verified systems into the actual Dreamion world (`DreamScene`):
+place NPCs with routines, owned houses, chests, a merchant, a trainer, a
+small quest chain in the existing dream-garden (grown as needed). Then:
+
+- Save-audit: every `g2_*` key round-trips through `dreamion_state`;
+  cross-check with `verify-cloud-save-hydration` skill (real-browser reload
+  proof) once platform builds matter.
+- Perf pass (agent count, draw calls from item sprites), small-viewport QA,
+  i18n sweep, `art-todo.md`/`sound-todo.md` refresh.
+- Retire/keep gauntlet: keep, behind debug flag — it is the permanent
+  regression environment.
+
+---
+
+## Standing conventions established in earlier sessions (do not regress)
+
+- Texture filtering: `NearestFilter` mag + `NearestMipmapLinearFilter` min +
+  aniso 8, cutout `alphaTest 0.4` (motion-sickness fix — see memory).
+- Vegetation = static X-cross quads; characters/collectibles = billboards.
+- Sky = vertex-colored dome + `Points` stars (never an equirect sky texture).
+- Internal render res = CSS/3 (cap 700 px) with `image-rendering: pixelated`.
+- All assets procedural via `scripts/generate-dream-assets.mjs`, drop-in
+  overridable under `public/images/dream/`.
+- QA handles: `window.__dreamEngine`, (P0 adds `window.__gauntlet`).
+- Verification scripts: `scripts/smoke-run.mjs`, `scripts/pose-shot.mjs`.
