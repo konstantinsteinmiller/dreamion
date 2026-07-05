@@ -3,6 +3,24 @@
 // this folder mirror the shape. Vite ships each non-English locale as its own
 // lazy chunk (see `src/i18n/index.ts`).
 export default {
+  'dream': {
+    'hints': {
+      'move': '(WASD) Move',
+      'run': '(Shift) Run',
+      'jump': '(Space) Jump',
+      'jumpTouch': 'Jump',
+      'joystick': 'Left stick: Move',
+      'dragLook': 'Drag right side: Look'
+    },
+    'objective': 'Find the Dream Shards',
+    'clickToLook': 'Click to look around',
+    'npcLine': 'Psst… the dream is fading. Gather the glowing shards!',
+    'complete': {
+      'title': 'The dream deepens…',
+      'body': 'You found every dream shard. The dreamscape will remember you.',
+      'again': 'Dream again'
+    }
+  },
   'gameName': 'dreamion',
   'cancel': 'Cancel',
   'close': 'Close',

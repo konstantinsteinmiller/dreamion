@@ -1,4 +1,22 @@
 export default {
+  'dream': {
+    'hints': {
+      'move': '(WASD) 이동',
+      'run': '(Shift) 달리기',
+      'jump': '(스페이스) 점프',
+      'jumpTouch': '점프',
+      'joystick': '왼쪽 스틱: 이동',
+      'dragLook': '오른쪽 드래그: 시점'
+    },
+    'objective': '꿈의 조각을 찾아라',
+    'clickToLook': '클릭하여 둘러보기',
+    'npcLine': '쉿… 꿈이 흐려지고 있어. 빛나는 조각을 모아줘!',
+    'complete': {
+      'title': '꿈이 깊어진다…',
+      'body': '꿈의 조각을 모두 찾았어. 꿈의 세계가 너를 기억할 거야.',
+      'again': '다시 꿈꾸기'
+    }
+  },
   'ads': {
     'watch': '시청', 'revive': '부활', 'secondChance': '두 번째 기회', 'doubleCoins': '2× 코인', 'plusCoins': '+{n} 코인'
   },

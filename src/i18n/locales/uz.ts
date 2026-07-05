@@ -1,4 +1,22 @@
 export default {
+  'dream': {
+    'hints': {
+      'move': '(WASD) Harakat',
+      'run': '(Shift) Yugurish',
+      'jump': '(Probel) Sakrash',
+      'jumpTouch': 'Sakrash',
+      'joystick': 'Chap stik: harakat',
+      'dragLook': 'Oʻngda suring: qarash'
+    },
+    'objective': 'Tush parchalarini top',
+    'clickToLook': 'Atrofga qarash uchun bosing',
+    'npcLine': 'Tss… tush xiralashmoqda. Porlayotgan parchalarni yigʻ!',
+    'complete': {
+      'title': 'Tush chuqurlashmoqda…',
+      'body': 'Sen barcha tush parchalarini topding. Tushlar olami seni eslab qoladi.',
+      'again': 'Yana tush koʻrish'
+    }
+  },
   'ads': {
     'watch': 'Koʻrish', 'revive': 'Tiriltirish', 'secondChance': 'Ikkinchi imkon', 'doubleCoins': '2× tanga', 'plusCoins': '+{n} tanga'
   },

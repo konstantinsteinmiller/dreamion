@@ -1,4 +1,22 @@
 export default {
+  'dream': {
+    'hints': {
+      'move': '(WASD) التحرك',
+      'run': '(Shift) الجري',
+      'jump': '(مسافة) القفز',
+      'jumpTouch': 'قفز',
+      'joystick': 'العصا اليسرى: تحرك',
+      'dragLook': 'اسحب يمينًا: انظر'
+    },
+    'objective': 'اعثر على شظايا الحلم',
+    'clickToLook': 'انقر للنظر حولك',
+    'npcLine': 'بسّ… الحلم يتلاشى. اجمع الشظايا المتوهجة!',
+    'complete': {
+      'title': 'يزداد الحلم عمقًا…',
+      'body': 'لقد وجدت كل شظايا الحلم. سيتذكرك عالم الأحلام.',
+      'again': 'احلم من جديد'
+    }
+  },
   'ads': {
     'watch': 'مشاهدة', 'revive': 'إحياء', 'secondChance': 'فرصة ثانية', 'doubleCoins': 'عملات ×2', 'plusCoins': '+{n} عملة'
   },

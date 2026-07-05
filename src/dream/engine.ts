@@ -1,0 +1,335 @@
+import * as THREE from 'three'
+import { buildWorld, type DreamWorld } from './world'
+import { PlayerController, EYE_HEIGHT, type MoveInput } from './player'
+import { cutoutMaterial, disposeTextureCache, setMaxAnisotropy } from './textures'
+
+/**
+ * The Dreamion render/logic engine.
+ *
+ * • Renders at a REDUCED internal resolution (≈1/3 of CSS pixels, capped)
+ *   and lets the canvas upscale with `image-rendering: pixelated` — this is
+ *   what gives even 3D geometry edges the chunky pixel look of the
+ *   reference, and it slashes fill-rate cost on mobile for free.
+ * • One RAF loop: clamped-dt logic step (skipped while paused) + render.
+ * • Y-billboarding pass for all sprite props, water UV scroll, shard
+ *   bob/spin, pooled pickup-sparkle particles.
+ *
+ * The engine owns keyboard + pointer-lock mouse input; the Vue scene feeds
+ * touch input in through `setTouchMove` / `addTouchLook` / `pressJump`.
+ */
+
+const PIXEL_SCALE = 3
+const MAX_INTERNAL_WIDTH = 700
+const SHARD_PICKUP_RADIUS = 1.3
+const NPC_NEAR_RADIUS = 3.2
+
+interface Shard {
+  id: string
+  mesh: THREE.Mesh
+  baseY: number
+  collected: boolean
+}
+
+interface Sparkle {
+  mesh: THREE.Mesh
+  vx: number
+  vy: number
+  vz: number
+  life: number
+  active: boolean
+}
+
+export interface EngineCallbacks {
+  onShardCollected: (id: string) => void
+  onNpcNear: (near: boolean) => void
+}
+
+export class DreamEngine {
+  private renderer: THREE.WebGLRenderer
+  private scene = new THREE.Scene()
+  private camera: THREE.PerspectiveCamera
+  private world: DreamWorld
+  readonly player = new PlayerController()
+  private callbacks: EngineCallbacks
+  private canvas: HTMLCanvasElement
+
+  private rafId = 0
+  private lastT = 0
+  private time = 0
+  private paused = false
+  private disposed = false
+
+  private keys = new Set<string>()
+  private touchMove = { x: 0, y: 0 } // joystick: y>0 = forward, x>0 = right
+  private jumpQueued = false
+  private lookDx = 0
+  private lookDy = 0
+
+  private shards: Shard[] = []
+  private sparkles: Sparkle[] = []
+  private npcWasNear = false
+
+  constructor(canvas: HTMLCanvasElement, collectedShardIds: string[], callbacks: EngineCallbacks) {
+    this.canvas = canvas
+    this.callbacks = callbacks
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'low-power' })
+    this.renderer.setPixelRatio(1)
+    this.camera = new THREE.PerspectiveCamera(70, 1, 0.1, 500)
+    this.scene.fog = new THREE.Fog(0x0a1420, 22, 78)
+    this.scene.background = new THREE.Color(0x05080f)
+
+    // must be known BEFORE buildWorld loads any texture (aniso is per-texture)
+    setMaxAnisotropy(this.renderer.capabilities.getMaxAnisotropy())
+    this.world = buildWorld()
+    // QA handle (same pattern as window.__saveManager): lets smoke scripts /
+    // live QA reposition the player and inspect engine state.
+    ;(window as unknown as { __dreamEngine?: DreamEngine }).__dreamEngine = this
+    this.scene.add(this.world.group)
+    this.buildShards(collectedShardIds)
+    this.buildSparklePool()
+
+    this.resize()
+    window.addEventListener('resize', this.resize)
+    window.addEventListener('keydown', this.onKeyDown)
+    window.addEventListener('keyup', this.onKeyUp)
+    document.addEventListener('mousemove', this.onMouseMove)
+    window.addEventListener('blur', this.onBlur)
+  }
+
+  // ─── shards ────────────────────────────────────────────────────────────
+  private buildShards(collectedIds: string[]): void {
+    for (const spot of this.world.shardSpots) {
+      const geo = new THREE.PlaneGeometry(0.52, 0.78)
+      const mesh = new THREE.Mesh(geo, cutoutMaterial('shard', { doubleSide: true }))
+      const baseY = 0.9
+      mesh.position.set(spot.x, baseY, spot.z)
+      const collected = collectedIds.includes(spot.id)
+      mesh.visible = !collected
+      this.scene.add(mesh)
+      this.shards.push({ id: spot.id, mesh, baseY, collected })
+    }
+  }
+
+  /** Reset all shards to uncollected (the "dream again" loop). */
+  resetShards(): void {
+    for (const s of this.shards) {
+      s.collected = false
+      s.mesh.visible = true
+    }
+  }
+
+  // ─── sparkle particle pool (shard pickup burst) ────────────────────────
+  private sparkleMaterial = new THREE.MeshBasicMaterial({
+    color: 0xbdf6ff,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide
+  })
+
+  private buildSparklePool(): void {
+    for (let i = 0; i < 24; i++) {
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.09), this.sparkleMaterial)
+      mesh.visible = false
+      this.scene.add(mesh)
+      this.sparkles.push({ mesh, vx: 0, vy: 0, vz: 0, life: 0, active: false })
+    }
+  }
+
+  private burstSparkles(x: number, y: number, z: number): void {
+    let spawned = 0
+    for (const s of this.sparkles) {
+      if (s.active) continue
+      s.active = true
+      s.life = 0.55 + Math.random() * 0.25
+      const ang = Math.random() * Math.PI * 2
+      const sp = 1.2 + Math.random() * 1.6
+      s.vx = Math.cos(ang) * sp
+      s.vz = Math.sin(ang) * sp
+      s.vy = 1.5 + Math.random() * 2
+      s.mesh.position.set(x, y, z)
+      s.mesh.visible = true
+      if (++spawned >= 14) break
+    }
+  }
+
+  private stepSparkles(dt: number): void {
+    for (const s of this.sparkles) {
+      if (!s.active) continue
+      s.life -= dt
+      if (s.life <= 0) {
+        s.active = false
+        s.mesh.visible = false
+        continue
+      }
+      s.vy -= 5 * dt
+      s.mesh.position.x += s.vx * dt
+      s.mesh.position.y += s.vy * dt
+      s.mesh.position.z += s.vz * dt
+      s.mesh.rotation.y = Math.atan2(
+        this.camera.position.x - s.mesh.position.x,
+        this.camera.position.z - s.mesh.position.z
+      )
+      const f = Math.min(1, s.life / 0.3)
+      s.mesh.scale.setScalar(f)
+    }
+  }
+
+  // ─── input ─────────────────────────────────────────────────────────────
+  private onKeyDown = (e: KeyboardEvent): void => {
+    const tgt = e.target
+    if (tgt instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tgt.tagName)) return
+    this.keys.add(e.code)
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault()
+  }
+
+  private onKeyUp = (e: KeyboardEvent): void => {
+    this.keys.delete(e.code)
+  }
+
+  private onBlur = (): void => {
+    this.keys.clear()
+  }
+
+  private onMouseMove = (e: MouseEvent): void => {
+    if (document.pointerLockElement !== this.canvas) return
+    this.lookDx += e.movementX * 0.0023
+    this.lookDy += e.movementY * 0.0023
+  }
+
+  /** Touch joystick vector: x right, y forward, each -1..1 (may exceed → run). */
+  setTouchMove(x: number, y: number): void {
+    this.touchMove.x = x
+    this.touchMove.y = y
+  }
+
+  addTouchLook(dxPx: number, dyPx: number): void {
+    this.lookDx += dxPx * 0.0042
+    this.lookDy += dyPx * 0.0042
+  }
+
+  pressJump(): void {
+    this.jumpQueued = true
+  }
+
+  private gatherInput(): MoveInput {
+    const k = this.keys
+    let forward = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0)
+    let strafe = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0)
+    let run = k.has('ShiftLeft') || k.has('ShiftRight')
+    const tm = Math.hypot(this.touchMove.x, this.touchMove.y)
+    if (tm > 0.08) {
+      forward = this.touchMove.y
+      strafe = this.touchMove.x
+      run = tm > 0.92 // push the stick to its edge to run
+    }
+    const jump = this.jumpQueued || k.has('Space')
+    this.jumpQueued = false
+    return { forward, strafe, run, jump }
+  }
+
+  // ─── lifecycle ─────────────────────────────────────────────────────────
+  setPaused(paused: boolean): void {
+    this.paused = paused
+  }
+
+  start(): void {
+    this.lastT = 0
+    this.rafId = requestAnimationFrame(this.loop)
+  }
+
+  resize = (): void => {
+    const w = this.canvas.clientWidth || window.innerWidth
+    const h = this.canvas.clientHeight || window.innerHeight
+    let iw = Math.round(w / PIXEL_SCALE)
+    if (iw > MAX_INTERNAL_WIDTH) iw = MAX_INTERNAL_WIDTH
+    const ih = Math.max(1, Math.round(iw * (h / Math.max(1, w))))
+    this.renderer.setSize(iw, ih, false)
+    this.camera.aspect = iw / ih
+    this.camera.updateProjectionMatrix()
+  }
+
+  private loop = (t: number): void => {
+    if (this.disposed) return
+    this.rafId = requestAnimationFrame(this.loop)
+    const dt = this.lastT ? Math.min((t - this.lastT) / 1000, 0.05) : 1 / 60
+    this.lastT = t
+
+    if (!this.paused) {
+      this.time += dt
+      this.step(dt)
+    }
+    this.render()
+  }
+
+  private step(dt: number): void {
+    // look (mouse + touch deltas accumulated since last frame)
+    this.player.addLook(this.lookDx, this.lookDy)
+    this.lookDx = 0
+    this.lookDy = 0
+    this.player.update(dt, this.gatherInput(), this.world.colliders, this.world.bounds)
+
+    // water scroll
+    this.world.waterTexture.offset.x = this.time * 0.018
+    this.world.waterTexture.offset.y = this.time * 0.008
+
+    // shards: bob + spin + pickup check
+    for (const s of this.shards) {
+      if (s.collected) continue
+      s.mesh.position.y = s.baseY + Math.sin(this.time * 2.2 + s.baseY * 7 + s.mesh.position.x) * 0.14
+      s.mesh.rotation.y += dt * 2.4
+      const dx = s.mesh.position.x - this.player.x
+      const dz = s.mesh.position.z - this.player.z
+      if (dx * dx + dz * dz < SHARD_PICKUP_RADIUS * SHARD_PICKUP_RADIUS) {
+        s.collected = true
+        s.mesh.visible = false
+        this.burstSparkles(s.mesh.position.x, s.mesh.position.y, s.mesh.position.z)
+        this.callbacks.onShardCollected(s.id)
+      }
+    }
+    this.stepSparkles(dt)
+
+    // NPC proximity edge
+    const ndx = this.world.npcPos.x - this.player.x
+    const ndz = this.world.npcPos.z - this.player.z
+    const near = ndx * ndx + ndz * ndz < NPC_NEAR_RADIUS * NPC_NEAR_RADIUS
+    if (near !== this.npcWasNear) {
+      this.npcWasNear = near
+      this.callbacks.onNpcNear(near)
+    }
+  }
+
+  private render(): void {
+    const p = this.player
+    this.camera.position.set(p.x, p.y + EYE_HEIGHT + p.bobOffset, p.z)
+    this.camera.rotation.order = 'YXZ'
+    this.camera.rotation.y = p.yaw
+    this.camera.rotation.x = p.pitch
+
+    // Y-billboard every sprite toward the camera
+    for (const b of this.world.billboards) {
+      b.rotation.y = Math.atan2(this.camera.position.x - b.position.x, this.camera.position.z - b.position.z)
+    }
+
+    this.renderer.render(this.scene, this.camera)
+  }
+
+  dispose(): void {
+    this.disposed = true
+    cancelAnimationFrame(this.rafId)
+    window.removeEventListener('resize', this.resize)
+    window.removeEventListener('keydown', this.onKeyDown)
+    window.removeEventListener('keyup', this.onKeyUp)
+    document.removeEventListener('mousemove', this.onMouseMove)
+    window.removeEventListener('blur', this.onBlur)
+    this.scene.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        obj.geometry.dispose()
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material]
+        for (const m of mats) m.dispose()
+      }
+    })
+    disposeTextureCache()
+    this.renderer.dispose()
+  }
+}

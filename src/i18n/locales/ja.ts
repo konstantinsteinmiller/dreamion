@@ -1,4 +1,22 @@
 export default {
+  'dream': {
+    'hints': {
+      'move': '(WASD) 移動',
+      'run': '(Shift) 走る',
+      'jump': '(スペース) ジャンプ',
+      'jumpTouch': 'ジャンプ',
+      'joystick': '左スティック：移動',
+      'dragLook': '右側をドラッグ：視点'
+    },
+    'objective': '夢のかけらを見つけよう',
+    'clickToLook': 'クリックして見回す',
+    'npcLine': 'シーッ…夢が消えかけている。光るかけらを集めて！',
+    'complete': {
+      'title': '夢が深まっていく…',
+      'body': 'すべての夢のかけらを見つけた。夢の世界はあなたを忘れない。',
+      'again': 'もう一度夢を見る'
+    }
+  },
   'ads': {
     'watch': '見る', 'revive': '復活', 'secondChance': 'セカンドチャンス', 'doubleCoins': '2× コイン', 'plusCoins': '+{n} コイン'
   },

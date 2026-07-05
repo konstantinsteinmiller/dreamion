@@ -1,4 +1,22 @@
 export default {
+  'dream': {
+    'hints': {
+      'move': '(WASD) Bewegen',
+      'run': '(Shift) Rennen',
+      'jump': '(Leertaste) Springen',
+      'jumpTouch': 'Springen',
+      'joystick': 'Linker Stick: Bewegen',
+      'dragLook': 'Rechts wischen: Umsehen'
+    },
+    'objective': 'Finde die Traumsplitter',
+    'clickToLook': 'Klicke, um dich umzusehen',
+    'npcLine': 'Psst… der Traum verblasst. Sammle die leuchtenden Splitter!',
+    'complete': {
+      'title': 'Der Traum vertieft sich…',
+      'body': 'Du hast jeden Traumsplitter gefunden. Die Traumwelt wird sich an dich erinnern.',
+      'again': 'Weiterträumen'
+    }
+  },
   'ads': {
     'watch': 'Ansehen', 'revive': 'Wiederbeleben', 'secondChance': 'Zweite Chance', 'doubleCoins': '2× Münzen', 'plusCoins': '+{n} Münzen'
   },

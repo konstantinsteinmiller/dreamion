@@ -1,4 +1,22 @@
 export default {
+  'dream': {
+    'hints': {
+      'move': '(WASD) Ruch',
+      'run': '(Shift) Bieg',
+      'jump': '(Spacja) Skok',
+      'jumpTouch': 'Skok',
+      'joystick': 'Lewa gałka: ruch',
+      'dragLook': 'Przeciągnij po prawej: rozglądanie'
+    },
+    'objective': 'Znajdź odłamki snu',
+    'clickToLook': 'Kliknij, aby się rozejrzeć',
+    'npcLine': 'Psst… sen blaknie. Zbierz świecące odłamki!',
+    'complete': {
+      'title': 'Sen się pogłębia…',
+      'body': 'Znalazłeś wszystkie odłamki snu. Kraina snów cię zapamięta.',
+      'again': 'Śnij dalej'
+    }
+  },
   'ads': {
     'watch': 'Obejrzyj', 'revive': 'Wskrześ', 'secondChance': 'Druga szansa', 'doubleCoins': '2× monety', 'plusCoins': '+{n} monet'
   },

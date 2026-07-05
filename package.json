@@ -29,6 +29,7 @@
     "@vueuse/core": "^14.2.1",
     "@wvdsh/sdk-js": "^0.0.38",
     "lodash.clonedeep": "^4.5.0",
+    "three": "^0.185.1",
     "vue": "^3.5.29",
     "vue-i18n": "^11.2.8",
     "vue-router": "^5.0.3"
@@ -40,6 +41,7 @@
     "@tsconfig/node24": "^24.0.4",
     "@types/lodash.clonedeep": "^4.5.9",
     "@types/node": "^24.11.0",
+    "@types/three": "^0.185.0",
     "@vitejs/plugin-vue": "^6.0.4",
     "@vue/language-plugin-pug": "^3.2.5",
     "@vue/test-utils": "^2.4.6",
@@ -49,6 +51,7 @@
     "npm-run-all2": "^8.0.4",
     "postcss": "^8.5.8",
     "pug": "^3.0.3",
+    "puppeteer-core": "^25.3.0",
     "sass": "^1.97.3",
     "sass-loader": "^16.0.7",
     "tailwindcss": "^4.2.1",

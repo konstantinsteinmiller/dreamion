@@ -1,4 +1,22 @@
 export default {
+  'dream': {
+    'hints': {
+      'move': '(WASD) Se déplacer',
+      'run': '(Maj) Courir',
+      'jump': '(Espace) Sauter',
+      'jumpTouch': 'Sauter',
+      'joystick': 'Stick gauche : bouger',
+      'dragLook': 'Glisser à droite : regarder'
+    },
+    'objective': 'Trouve les éclats de rêve',
+    'clickToLook': 'Clique pour regarder autour de toi',
+    'npcLine': 'Psst… le rêve s’estompe. Rassemble les éclats lumineux !',
+    'complete': {
+      'title': 'Le rêve s’approfondit…',
+      'body': 'Tu as trouvé tous les éclats de rêve. Le monde onirique se souviendra de toi.',
+      'again': 'Rêver encore'
+    }
+  },
   'ads': {
     'watch': 'Regarder', 'revive': 'Revivre', 'secondChance': 'Seconde chance', 'doubleCoins': '2× pièces', 'plusCoins': '+{n} pièces'
   },

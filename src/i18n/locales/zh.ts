@@ -1,4 +1,22 @@
 export default {
+  'dream': {
+    'hints': {
+      'move': '(WASD) 移动',
+      'run': '(Shift) 奔跑',
+      'jump': '(空格) 跳跃',
+      'jumpTouch': '跳跃',
+      'joystick': '左摇杆：移动',
+      'dragLook': '右侧拖动：视角'
+    },
+    'objective': '寻找梦境碎片',
+    'clickToLook': '点击环顾四周',
+    'npcLine': '嘘……梦境正在消散。收集发光的碎片吧！',
+    'complete': {
+      'title': '梦境更深了……',
+      'body': '你找到了所有梦境碎片。梦境世界会记住你。',
+      'again': '再次入梦'
+    }
+  },
   'ads': {
     'watch': '观看', 'revive': '复活', 'secondChance': '第二次机会', 'doubleCoins': '2× 金币', 'plusCoins': '+{n} 金币'
   },

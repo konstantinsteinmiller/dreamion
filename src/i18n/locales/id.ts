@@ -1,4 +1,22 @@
 export default {
+  'dream': {
+    'hints': {
+      'move': '(WASD) Bergerak',
+      'run': '(Shift) Lari',
+      'jump': '(Spasi) Lompat',
+      'jumpTouch': 'Lompat',
+      'joystick': 'Stik kiri: bergerak',
+      'dragLook': 'Seret di kanan: melihat'
+    },
+    'objective': 'Temukan Pecahan Mimpi',
+    'clickToLook': 'Klik untuk melihat sekeliling',
+    'npcLine': 'Psst… mimpinya memudar. Kumpulkan pecahan yang bersinar!',
+    'complete': {
+      'title': 'Mimpi semakin dalam…',
+      'body': 'Kamu menemukan semua pecahan mimpi. Dunia mimpi akan mengingatmu.',
+      'again': 'Bermimpi lagi'
+    }
+  },
   'ads': {
     'watch': 'Tonton', 'revive': 'Hidupkan', 'secondChance': 'Kesempatan Kedua', 'doubleCoins': '2× koin', 'plusCoins': '+{n} koin'
   },

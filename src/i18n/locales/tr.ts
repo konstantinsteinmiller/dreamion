@@ -1,4 +1,22 @@
 export default {
+  'dream': {
+    'hints': {
+      'move': '(WASD) Hareket',
+      'run': '(Shift) Koş',
+      'jump': '(Boşluk) Zıpla',
+      'jumpTouch': 'Zıpla',
+      'joystick': 'Sol çubuk: hareket',
+      'dragLook': 'Sağda sürükle: bak'
+    },
+    'objective': 'Rüya kırıklarını bul',
+    'clickToLook': 'Etrafa bakmak için tıkla',
+    'npcLine': 'Psst… rüya soluyor. Parlayan kırıkları topla!',
+    'complete': {
+      'title': 'Rüya derinleşiyor…',
+      'body': 'Tüm rüya kırıklarını buldun. Rüya âlemi seni hatırlayacak.',
+      'again': 'Yeniden rüya gör'
+    }
+  },
   'ads': {
     'watch': 'İzle', 'revive': 'Canlandır', 'secondChance': 'İkinci Şans', 'doubleCoins': '2× Para', 'plusCoins': '+{n} para'
   },

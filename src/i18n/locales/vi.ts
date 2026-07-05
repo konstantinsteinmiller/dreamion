@@ -1,4 +1,22 @@
 export default {
+  'dream': {
+    'hints': {
+      'move': '(WASD) Di chuyển',
+      'run': '(Shift) Chạy',
+      'jump': '(Space) Nhảy',
+      'jumpTouch': 'Nhảy',
+      'joystick': 'Cần trái: di chuyển',
+      'dragLook': 'Kéo bên phải: nhìn'
+    },
+    'objective': 'Tìm những mảnh giấc mơ',
+    'clickToLook': 'Nhấp để nhìn xung quanh',
+    'npcLine': 'Suỵt… giấc mơ đang phai dần. Hãy thu thập những mảnh phát sáng!',
+    'complete': {
+      'title': 'Giấc mơ sâu hơn…',
+      'body': 'Bạn đã tìm thấy mọi mảnh giấc mơ. Thế giới mộng mơ sẽ nhớ đến bạn.',
+      'again': 'Mơ tiếp'
+    }
+  },
   'ads': {
     'watch': 'Xem', 'revive': 'Hồi sinh', 'secondChance': 'Cơ hội thứ hai', 'doubleCoins': '2× xu', 'plusCoins': '+{n} xu'
   },

@@ -1,4 +1,22 @@
 export default {
+  'dream': {
+    'hints': {
+      'move': '(WASD) Moverse',
+      'run': '(Shift) Correr',
+      'jump': '(Espacio) Saltar',
+      'jumpTouch': 'Saltar',
+      'joystick': 'Stick izquierdo: moverse',
+      'dragLook': 'Desliza a la derecha: mirar'
+    },
+    'objective': 'Encuentra los fragmentos de sueño',
+    'clickToLook': 'Haz clic para mirar alrededor',
+    'npcLine': 'Psst… el sueño se desvanece. ¡Reúne los fragmentos brillantes!',
+    'complete': {
+      'title': 'El sueño se hace más profundo…',
+      'body': 'Encontraste todos los fragmentos de sueño. El mundo onírico te recordará.',
+      'again': 'Soñar de nuevo'
+    }
+  },
   'ads': {
     'watch': 'Ver', 'revive': 'Revivir', 'secondChance': 'Segunda oportunidad', 'doubleCoins': '2× monedas', 'plusCoins': '+{n} monedas'
   },

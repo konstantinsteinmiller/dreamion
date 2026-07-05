@@ -1,4 +1,22 @@
 export default {
+  'dream': {
+    'hints': {
+      'move': '(WASD) Mover',
+      'run': '(Shift) Correr',
+      'jump': '(Espaço) Pular',
+      'jumpTouch': 'Pular',
+      'joystick': 'Analógico esquerdo: mover',
+      'dragLook': 'Arraste à direita: olhar'
+    },
+    'objective': 'Encontre os Fragmentos de Sonho',
+    'clickToLook': 'Clique para olhar ao redor',
+    'npcLine': 'Psiu… o sonho está desaparecendo. Reúna os fragmentos brilhantes!',
+    'complete': {
+      'title': 'O sonho se aprofunda…',
+      'body': 'Você encontrou todos os fragmentos de sonho. O mundo dos sonhos vai se lembrar de você.',
+      'again': 'Sonhar de novo'
+    }
+  },
   'ads': {
     'watch': 'Assistir', 'revive': 'Reviver', 'secondChance': 'Segunda chance', 'doubleCoins': '2× moedas', 'plusCoins': '+{n} moedas'
   },

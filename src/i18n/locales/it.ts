@@ -1,4 +1,22 @@
 export default {
+  'dream': {
+    'hints': {
+      'move': '(WASD) Muoviti',
+      'run': '(Shift) Corri',
+      'jump': '(Spazio) Salta',
+      'jumpTouch': 'Salta',
+      'joystick': 'Stick sinistro: muoviti',
+      'dragLook': 'Trascina a destra: guarda'
+    },
+    'objective': 'Trova i frammenti di sogno',
+    'clickToLook': 'Clicca per guardarti intorno',
+    'npcLine': 'Psst… il sogno sta svanendo. Raccogli i frammenti luminosi!',
+    'complete': {
+      'title': 'Il sogno si fa più profondo…',
+      'body': 'Hai trovato tutti i frammenti di sogno. Il mondo onirico si ricorderà di te.',
+      'again': 'Sogna ancora'
+    }
+  },
   'ads': {
     'watch': 'Guarda', 'revive': 'Rinasci', 'secondChance': 'Seconda chance', 'doubleCoins': '2× monete', 'plusCoins': '+{n} monete'
   },

@@ -32,6 +32,11 @@ export const ACHIEVEMENTS_KEY = 'epic_achievements'
 // Skin IDs the player has already seen in the Skin shop — drives the "NEW!"
 // badge on freshly-owned / newly-unlocked skins (roadmap #12). string[].
 export const SKINS_SEEN_KEY = 'epic_skins_seen'
+// ─── Dreamion (first-person dream exploration) ──────────────────────────────
+// IDs of the dream shards collected in the current dream (string[]).
+export const DREAM_SHARDS_KEY = 'dream_shards_found'
+// How many times the player has completed a full dream (collected all shards).
+export const DREAM_COMPLETIONS_KEY = 'dream_completions'
 // Mobile-only hard audio mute (boolean). On phones the OS volume rocker owns the
 // device level and the Web Audio gain has no effect, so the on-screen mute is a
 // silence toggle instead: suspend all audio + block new music/SFX. Persisted so

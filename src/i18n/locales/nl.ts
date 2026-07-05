@@ -1,4 +1,22 @@
 export default {
+  'dream': {
+    'hints': {
+      'move': '(WASD) Bewegen',
+      'run': '(Shift) Rennen',
+      'jump': '(Spatie) Springen',
+      'jumpTouch': 'Springen',
+      'joystick': 'Linkerstick: bewegen',
+      'dragLook': 'Sleep rechts: rondkijken'
+    },
+    'objective': 'Vind de droomscherven',
+    'clickToLook': 'Klik om rond te kijken',
+    'npcLine': 'Psst… de droom vervaagt. Verzamel de gloeiende scherven!',
+    'complete': {
+      'title': 'De droom wordt dieper…',
+      'body': 'Je hebt alle droomscherven gevonden. De droomwereld zal je onthouden.',
+      'again': 'Droom opnieuw'
+    }
+  },
   'ads': {
     'watch': 'Bekijk', 'revive': 'Herleven', 'secondChance': 'Tweede kans', 'doubleCoins': '2× munten', 'plusCoins': '+{n} munten'
   },
