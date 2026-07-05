@@ -42,6 +42,10 @@ export const DREAM_COMPLETIONS_KEY = 'dream_completions'
 export const G2_STATS_KEY = 'g2_stats'
 // In-game clock { day, hour, minute } (see src/game/clock.ts).
 export const G2_CLOCK_KEY = 'g2_clock'
+// Inventory entries [{ id, count }] (see src/game/systems/inventory.ts).
+export const G2_INVENTORY_KEY = 'g2_inventory'
+// Equipment slots { melee, ranged, armor, ring1, ring2, amulet } → item id.
+export const G2_EQUIPMENT_KEY = 'g2_equipment'
 // Mobile-only hard audio mute (boolean). On phones the OS volume rocker owns the
 // device level and the Web Audio gain has no effect, so the on-screen mute is a
 // silence toggle instead: suspend all audio + block new music/SFX. Persisted so

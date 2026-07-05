@@ -7,6 +7,39 @@ export default {
       'read': 'อ่าน',
       'talk': 'คุย'
     },
+    'inv': {
+      'title': 'คลังไอเทม',
+      'empty': 'ยังไม่มีอะไรที่นี่',
+      'equip': 'สวมใส่',
+      'unequip': 'ถอด',
+      'use': 'ใช้',
+      'drop': 'ทิ้ง',
+      'equipped': 'สวมใส่อยู่',
+      'damage': 'ความเสียหาย',
+      'protection': 'การป้องกัน',
+      'value': 'มูลค่า',
+      'requires': 'ต้องการ',
+      'twoHanded': 'สองมือ',
+      'str': 'พลัง',
+      'dex': 'ความคล่องแคล่ว',
+      'maxHp': 'HP สูงสุด',
+      'maxMana': 'มานาสูงสุด',
+      'categories': {
+        'melee': 'ประชิด', 'ranged': 'ระยะไกล', 'ammo': 'กระสุน', 'armor': 'เกราะ', 'rune': 'รูน',
+        'magic': 'เวทมนตร์', 'potion': 'ยา', 'food': 'อาหาร', 'docs': 'เอกสาร', 'misc': 'อื่น ๆ'
+      }
+    },
+    'items': {
+      'dagger': 'กริช', 'swordShort': 'ดาบสั้น', 'swordWar': 'ดาบสงคราม', 'axeBattle': 'ขวานรบ',
+      'bowShort': 'ธนูสั้น', 'crossbowLight': 'หน้าไม้เบา', 'arrow': 'ลูกธนู', 'bolt': 'ลูกหน้าไม้',
+      'armorLeather': 'เกราะหนัง', 'armorGuard': 'เกราะทหารยาม',
+      'runeFire': 'รูนลูกศรไฟ', 'scrollFire': 'ม้วนคัมภีร์ลูกศรไฟ',
+      'ringStr': 'แหวนพลัง', 'ringDex': 'แหวนความคล่องแคล่ว', 'amuletMana': 'เครื่องรางมานา',
+      'potionHp': 'สารสกัดรักษา', 'potionMana': 'สารสกัดมานา', 'elixirStr': 'อิลิกเซอร์พลัง',
+      'apple': 'แอปเปิล', 'bread': 'ขนมปัง', 'meat': 'เนื้อย่าง',
+      'map': 'แผนที่ดินแดนแห่งฝัน', 'tabletDex': 'แผ่นศิลาโบราณ',
+      'keyRusty': 'กุญแจขึ้นสนิม', 'lockpick': 'เหล็กงัดกุญแจ', 'torch': 'คบเพลิง', 'gold': 'เหรียญทอง'
+    },
     'hints': {
       'move': '(WASD) เดิน',
       'run': '(Shift) วิ่ง',

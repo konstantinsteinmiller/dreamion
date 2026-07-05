@@ -7,6 +7,39 @@ export default {
       'read': 'Leer',
       'talk': 'Hablar'
     },
+    'inv': {
+      'title': 'Inventario',
+      'empty': 'Nada por aquí todavía',
+      'equip': 'Equipar',
+      'unequip': 'Quitar',
+      'use': 'Usar',
+      'drop': 'Tirar',
+      'equipped': 'Equipado',
+      'damage': 'Daño',
+      'protection': 'Protección',
+      'value': 'Valor',
+      'requires': 'Requiere',
+      'twoHanded': 'A dos manos',
+      'str': 'Fuerza',
+      'dex': 'Destreza',
+      'maxHp': 'Vida máx.',
+      'maxMana': 'Maná máx.',
+      'categories': {
+        'melee': 'Cuerpo a cuerpo', 'ranged': 'A distancia', 'ammo': 'Munición', 'armor': 'Armadura', 'rune': 'Runas',
+        'magic': 'Magia', 'potion': 'Pociones', 'food': 'Comida', 'docs': 'Documentos', 'misc': 'Varios'
+      }
+    },
+    'items': {
+      'dagger': 'Daga', 'swordShort': 'Espada corta', 'swordWar': 'Espada de guerra', 'axeBattle': 'Hacha de batalla',
+      'bowShort': 'Arco corto', 'crossbowLight': 'Ballesta ligera', 'arrow': 'Flecha', 'bolt': 'Virote',
+      'armorLeather': 'Armadura de cuero', 'armorGuard': 'Armadura de guardia',
+      'runeFire': 'Runa de flecha de fuego', 'scrollFire': 'Pergamino de flecha de fuego',
+      'ringStr': 'Anillo de fuerza', 'ringDex': 'Anillo de destreza', 'amuletMana': 'Amuleto de poder',
+      'potionHp': 'Esencia curativa', 'potionMana': 'Esencia de maná', 'elixirStr': 'Elixir de fuerza',
+      'apple': 'Manzana', 'bread': 'Hogaza de pan', 'meat': 'Carne asada',
+      'map': 'Mapa del mundo onírico', 'tabletDex': 'Antigua tabla de piedra',
+      'keyRusty': 'Llave oxidada', 'lockpick': 'Ganzúa', 'torch': 'Antorcha', 'gold': 'Monedas de oro'
+    },
     'hints': {
       'move': '(WASD) Moverse',
       'run': '(Shift) Correr',

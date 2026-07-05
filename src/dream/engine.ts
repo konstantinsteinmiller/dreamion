@@ -71,6 +71,7 @@ export class DreamEngine {
   private jumpQueued = false
   private lookDx = 0
   private lookDy = 0
+  private controlsLockedUntil = 0
 
   private shards: Shard[] = []
   private sparkles: Sparkle[] = []
@@ -238,7 +239,17 @@ export class DreamEngine {
     return this.world
   }
 
+  /** Freeze movement for `ms` — Gothic's pickup-animation control lock
+   *  (the design doc's "engine locks the player's controls and initiates
+   *  a skeletal pickup animation" beat). Look stays free. */
+  lockControls(ms: number): void {
+    this.controlsLockedUntil = performance.now() + ms
+  }
+
   private gatherInput(): MoveInput {
+    if (performance.now() < this.controlsLockedUntil) {
+      return { forward: 0, strafe: 0, run: false, jump: false }
+    }
     const k = this.keys
     let forward = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0)
     let strafe = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0)

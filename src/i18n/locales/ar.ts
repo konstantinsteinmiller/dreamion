@@ -7,6 +7,39 @@ export default {
       'read': 'اقرأ',
       'talk': 'تحدث'
     },
+    'inv': {
+      'title': 'المخزون',
+      'empty': 'لا شيء هنا بعد',
+      'equip': 'تجهيز',
+      'unequip': 'نزع',
+      'use': 'استخدام',
+      'drop': 'رمي',
+      'equipped': 'مُجهَّز',
+      'damage': 'الضرر',
+      'protection': 'الحماية',
+      'value': 'القيمة',
+      'requires': 'يتطلب',
+      'twoHanded': 'بيدين',
+      'str': 'القوة',
+      'dex': 'الرشاقة',
+      'maxHp': 'أقصى صحة',
+      'maxMana': 'أقصى مانا',
+      'categories': {
+        'melee': 'قتال قريب', 'ranged': 'قتال بعيد', 'ammo': 'ذخيرة', 'armor': 'درع', 'rune': 'رونات',
+        'magic': 'سحر', 'potion': 'جرعات', 'food': 'طعام', 'docs': 'وثائق', 'misc': 'متنوع'
+      }
+    },
+    'items': {
+      'dagger': 'خنجر', 'swordShort': 'سيف قصير', 'swordWar': 'سيف حرب', 'axeBattle': 'فأس معركة',
+      'bowShort': 'قوس قصير', 'crossbowLight': 'قوس نشاب خفيف', 'arrow': 'سهم', 'bolt': 'نبلة',
+      'armorLeather': 'درع جلدي', 'armorGuard': 'درع الحارس',
+      'runeFire': 'رونة سهم النار', 'scrollFire': 'لفيفة سهم النار',
+      'ringStr': 'خاتم القوة', 'ringDex': 'خاتم الرشاقة', 'amuletMana': 'تميمة القدرة',
+      'potionHp': 'جوهر الشفاء', 'potionMana': 'جوهر المانا', 'elixirStr': 'إكسير القوة',
+      'apple': 'تفاحة', 'bread': 'رغيف خبز', 'meat': 'لحم مشوي',
+      'map': 'خريطة عالم الأحلام', 'tabletDex': 'لوح حجري قديم',
+      'keyRusty': 'مفتاح صدئ', 'lockpick': 'أداة فتح الأقفال', 'torch': 'مشعل', 'gold': 'عملات ذهبية'
+    },
     'hints': {
       'move': '(WASD) التحرك',
       'run': '(Shift) الجري',

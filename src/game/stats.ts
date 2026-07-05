@@ -94,11 +94,14 @@ export const setSkill = (skill: SkillId, value: number): void => {
   persist()
 }
 
-/** HP/mana never exceed their ceilings nor drop below 0. */
+/** HP/mana never drop below 0. Upper bounds are enforced at the healing /
+ *  restoration sites against the EFFECTIVE maxima (base + equip bonuses,
+ *  see equipment.ts) — clamping to the base max here would silently undo
+ *  a mana-amulet's raised ceiling. */
 const clampVitals = (): void => {
   const s = playerStats.value
-  const hp = Math.max(0, Math.min(s.hpMax, s.hp))
-  const mana = Math.max(0, Math.min(s.manaMax, s.mana))
+  const hp = Math.max(0, s.hp)
+  const mana = Math.max(0, s.mana)
   if (hp !== s.hp || mana !== s.mana) {
     playerStats.value = { ...s, hp, mana }
   }

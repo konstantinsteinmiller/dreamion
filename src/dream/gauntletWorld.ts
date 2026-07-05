@@ -60,7 +60,12 @@ export const GAUNTLET_STATIONS: ReadonlyArray<{ n: number; title: string }> = [
 export const GAUNTLET_PROPS = {
   lantern: { x: stationX(0) - 1.6, z: -4.5 },
   crate: { x: stationX(0) + 1.6, z: -4.5 },
-  npc: { x: stationX(0), z: -8.6 }
+  npc: { x: stationX(0), z: -8.6 },
+  // station 1 — item tables + armor stand (P1)
+  table1: { x: stationX(1) - 2.2, z: -4.6, h: 0.8 },
+  table2: { x: stationX(1) + 1.2, z: -4.6, h: 0.8 },
+  armorStand: { x: stationX(1) + 3.6, z: -5.4 },
+  goldPile: { x: stationX(1), z: -8.4 }
 } as const
 
 export const buildGauntletWorld = (): GauntletWorld => {
@@ -112,6 +117,19 @@ export const buildGauntletWorld = (): GauntletWorld => {
   const npcMesh = billboard(group, billboards, 'npc', npcPos.x, npcPos.z, 0.95, 1.55)
   props.set('npc', npcMesh)
   colliders.push({ x0: npcPos.x - 0.35, z0: npcPos.z - 0.35, x1: npcPos.x + 0.35, z1: npcPos.z + 0.35 })
+
+  // ── station 1 furniture: two item tables + an armor stand ──
+  const tableMat = tiledMaterial('floor-wood', 1, 1)
+  for (const key of ['table1', 'table2'] as const) {
+    const tbl = GAUNTLET_PROPS[key]
+    box(group, colliders, tbl.x, tbl.h / 2, tbl.z, 2.4, tbl.h, 1.1, tableMat)
+  }
+  {
+    const st = GAUNTLET_PROPS.armorStand
+    const post = new THREE.MeshBasicMaterial({ color: 0x6e4523 })
+    box(group, colliders, st.x, 0.9, st.z, 0.16, 1.8, 0.16, post)
+    box(group, null, st.x, 1.45, st.z, 1.0, 0.12, 0.14, post) // shoulder bar
+  }
 
   // ── set dressing: sparse pines outside the walls ──
   const rnd = makeRng(31)

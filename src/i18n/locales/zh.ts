@@ -7,6 +7,39 @@ export default {
       'read': '阅读',
       'talk': '交谈'
     },
+    'inv': {
+      'title': '物品栏',
+      'empty': '这里还没有东西',
+      'equip': '装备',
+      'unequip': '卸下',
+      'use': '使用',
+      'drop': '丢弃',
+      'equipped': '已装备',
+      'damage': '伤害',
+      'protection': '防护',
+      'value': '价值',
+      'requires': '需要',
+      'twoHanded': '双手',
+      'str': '力量',
+      'dex': '敏捷',
+      'maxHp': '最大生命',
+      'maxMana': '最大法力',
+      'categories': {
+        'melee': '近战', 'ranged': '远程', 'ammo': '弹药', 'armor': '护甲', 'rune': '符文',
+        'magic': '魔法', 'potion': '药水', 'food': '食物', 'docs': '文书', 'misc': '杂项'
+      }
+    },
+    'items': {
+      'dagger': '匕首', 'swordShort': '短剑', 'swordWar': '战剑', 'axeBattle': '战斧',
+      'bowShort': '短弓', 'crossbowLight': '轻弩', 'arrow': '箭', 'bolt': '弩矢',
+      'armorLeather': '皮甲', 'armorGuard': '卫兵铠甲',
+      'runeFire': '火焰箭符文', 'scrollFire': '火焰箭卷轴',
+      'ringStr': '力量之戒', 'ringDex': '敏捷之戒', 'amuletMana': '法力护符',
+      'potionHp': '治疗精华', 'potionMana': '法力精华', 'elixirStr': '力量药剂',
+      'apple': '苹果', 'bread': '面包', 'meat': '烤肉',
+      'map': '梦境地图', 'tabletDex': '远古石板',
+      'keyRusty': '生锈的钥匙', 'lockpick': '撬锁器', 'torch': '火把', 'gold': '金币'
+    },
     'hints': {
       'move': '(WASD) 移动',
       'run': '(Shift) 奔跑',

@@ -7,6 +7,39 @@ export default {
       'read': '읽기',
       'talk': '대화'
     },
+    'inv': {
+      'title': '소지품',
+      'empty': '아직 아무것도 없음',
+      'equip': '장착',
+      'unequip': '해제',
+      'use': '사용',
+      'drop': '버리기',
+      'equipped': '장착됨',
+      'damage': '공격력',
+      'protection': '방어력',
+      'value': '가치',
+      'requires': '필요',
+      'twoHanded': '양손',
+      'str': '힘',
+      'dex': '민첩',
+      'maxHp': '최대 HP',
+      'maxMana': '최대 마나',
+      'categories': {
+        'melee': '근접', 'ranged': '원거리', 'ammo': '화살류', 'armor': '방어구', 'rune': '룬',
+        'magic': '마법', 'potion': '물약', 'food': '음식', 'docs': '문서', 'misc': '기타'
+      }
+    },
+    'items': {
+      'dagger': '단검', 'swordShort': '짧은 검', 'swordWar': '전쟁 검', 'axeBattle': '전투 도끼',
+      'bowShort': '짧은 활', 'crossbowLight': '경량 석궁', 'arrow': '화살', 'bolt': '볼트',
+      'armorLeather': '가죽 갑옷', 'armorGuard': '경비병 갑옷',
+      'runeFire': '화염 화살 룬', 'scrollFire': '화염 화살 두루마리',
+      'ringStr': '힘의 반지', 'ringDex': '민첩의 반지', 'amuletMana': '마나의 부적',
+      'potionHp': '치유의 정수', 'potionMana': '마나의 정수', 'elixirStr': '힘의 비약',
+      'apple': '사과', 'bread': '빵', 'meat': '구운 고기',
+      'map': '꿈나라 지도', 'tabletDex': '고대 석판',
+      'keyRusty': '녹슨 열쇠', 'lockpick': '자물쇠 따개', 'torch': '횃불', 'gold': '금화'
+    },
     'hints': {
       'move': '(WASD) 이동',
       'run': '(Shift) 달리기',

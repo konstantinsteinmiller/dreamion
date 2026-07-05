@@ -7,6 +7,39 @@ export default {
       'read': 'Leggi',
       'talk': 'Parla'
     },
+    'inv': {
+      'title': 'Inventario',
+      'empty': 'Ancora niente qui',
+      'equip': 'Equipaggia',
+      'unequip': 'Rimuovi',
+      'use': 'Usa',
+      'drop': 'Getta',
+      'equipped': 'Equipaggiato',
+      'damage': 'Danno',
+      'protection': 'Protezione',
+      'value': 'Valore',
+      'requires': 'Richiede',
+      'twoHanded': 'A due mani',
+      'str': 'Forza',
+      'dex': 'Destrezza',
+      'maxHp': 'PS max',
+      'maxMana': 'Mana max',
+      'categories': {
+        'melee': 'Mischia', 'ranged': 'Distanza', 'ammo': 'Munizioni', 'armor': 'Armatura', 'rune': 'Rune',
+        'magic': 'Magia', 'potion': 'Pozioni', 'food': 'Cibo', 'docs': 'Documenti', 'misc': 'Varie'
+      }
+    },
+    'items': {
+      'dagger': 'Pugnale', 'swordShort': 'Spada corta', 'swordWar': 'Spada da guerra', 'axeBattle': 'Ascia da battaglia',
+      'bowShort': 'Arco corto', 'crossbowLight': 'Balestra leggera', 'arrow': 'Freccia', 'bolt': 'Dardo',
+      'armorLeather': 'Armatura di cuoio', 'armorGuard': 'Armatura da guardia',
+      'runeFire': 'Runa freccia di fuoco', 'scrollFire': 'Pergamena freccia di fuoco',
+      'ringStr': 'Anello della forza', 'ringDex': 'Anello della destrezza', 'amuletMana': 'Amuleto del potere',
+      'potionHp': 'Essenza curativa', 'potionMana': 'Essenza di mana', 'elixirStr': 'Elisir di forza',
+      'apple': 'Mela', 'bread': 'Pagnotta', 'meat': 'Carne arrostita',
+      'map': 'Mappa del mondo dei sogni', 'tabletDex': 'Antica tavola di pietra',
+      'keyRusty': 'Chiave arrugginita', 'lockpick': 'Grimaldello', 'torch': 'Torcia', 'gold': 'Monete d’oro'
+    },
     'hints': {
       'move': '(WASD) Muoviti',
       'run': '(Shift) Corri',

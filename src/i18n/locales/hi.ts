@@ -7,6 +7,39 @@ export default {
       'read': 'पढ़ें',
       'talk': 'बात करें'
     },
+    'inv': {
+      'title': 'वस्तु-सूची',
+      'empty': 'अभी यहाँ कुछ नहीं',
+      'equip': 'धारण करें',
+      'unequip': 'उतारें',
+      'use': 'उपयोग करें',
+      'drop': 'फेंकें',
+      'equipped': 'धारण किया',
+      'damage': 'क्षति',
+      'protection': 'सुरक्षा',
+      'value': 'मूल्य',
+      'requires': 'आवश्यक',
+      'twoHanded': 'दो-हाथ वाला',
+      'str': 'शक्ति',
+      'dex': 'दक्षता',
+      'maxHp': 'अधिकतम HP',
+      'maxMana': 'अधिकतम माना',
+      'categories': {
+        'melee': 'नज़दीकी लड़ाई', 'ranged': 'दूरी की लड़ाई', 'ammo': 'गोला-बारूद', 'armor': 'कवच', 'rune': 'रून',
+        'magic': 'जादू', 'potion': 'औषधियाँ', 'food': 'भोजन', 'docs': 'दस्तावेज़', 'misc': 'विविध'
+      }
+    },
+    'items': {
+      'dagger': 'कटार', 'swordShort': 'छोटी तलवार', 'swordWar': 'युद्ध तलवार', 'axeBattle': 'युद्ध कुल्हाड़ी',
+      'bowShort': 'छोटा धनुष', 'crossbowLight': 'हल्का क्रॉसबो', 'arrow': 'तीर', 'bolt': 'बोल्ट',
+      'armorLeather': 'चमड़े का कवच', 'armorGuard': 'रक्षक कवच',
+      'runeFire': 'अग्नि बाण रून', 'scrollFire': 'अग्नि बाण स्क्रॉल',
+      'ringStr': 'शक्ति की अंगूठी', 'ringDex': 'दक्षता की अंगूठी', 'amuletMana': 'शक्ति का ताबीज़',
+      'potionHp': 'उपचार सार', 'potionMana': 'माना सार', 'elixirStr': 'शक्ति का अमृत',
+      'apple': 'सेब', 'bread': 'रोटी', 'meat': 'भुना मांस',
+      'map': 'स्वप्नलोक का नक्शा', 'tabletDex': 'प्राचीन पत्थर की पट्टिका',
+      'keyRusty': 'जंग लगी चाबी', 'lockpick': 'ताला-तोड़क', 'torch': 'मशाल', 'gold': 'सोने के सिक्के'
+    },
     'hints': {
       'move': '(WASD) चलें',
       'run': '(Shift) दौड़ें',

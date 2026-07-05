@@ -7,6 +7,39 @@ export default {
       'read': 'Lire',
       'talk': 'Parler'
     },
+    'inv': {
+      'title': 'Inventaire',
+      'empty': 'Rien ici pour l’instant',
+      'equip': 'Équiper',
+      'unequip': 'Retirer',
+      'use': 'Utiliser',
+      'drop': 'Jeter',
+      'equipped': 'Équipé',
+      'damage': 'Dégâts',
+      'protection': 'Protection',
+      'value': 'Valeur',
+      'requires': 'Requiert',
+      'twoHanded': 'À deux mains',
+      'str': 'Force',
+      'dex': 'Dextérité',
+      'maxHp': 'PV max',
+      'maxMana': 'Mana max',
+      'categories': {
+        'melee': 'Mêlée', 'ranged': 'Distance', 'ammo': 'Munitions', 'armor': 'Armure', 'rune': 'Runes',
+        'magic': 'Magie', 'potion': 'Potions', 'food': 'Nourriture', 'docs': 'Documents', 'misc': 'Divers'
+      }
+    },
+    'items': {
+      'dagger': 'Dague', 'swordShort': 'Épée courte', 'swordWar': 'Épée de guerre', 'axeBattle': 'Hache de bataille',
+      'bowShort': 'Arc court', 'crossbowLight': 'Arbalète légère', 'arrow': 'Flèche', 'bolt': 'Carreau',
+      'armorLeather': 'Armure de cuir', 'armorGuard': 'Armure de garde',
+      'runeFire': 'Rune de flèche de feu', 'scrollFire': 'Parchemin de flèche de feu',
+      'ringStr': 'Anneau de force', 'ringDex': 'Anneau de dextérité', 'amuletMana': 'Amulette de pouvoir',
+      'potionHp': 'Essence de soin', 'potionMana': 'Essence de mana', 'elixirStr': 'Élixir de force',
+      'apple': 'Pomme', 'bread': 'Miche de pain', 'meat': 'Viande grillée',
+      'map': 'Carte du monde des rêves', 'tabletDex': 'Ancienne tablette de pierre',
+      'keyRusty': 'Clé rouillée', 'lockpick': 'Crochet', 'torch': 'Torche', 'gold': 'Pièces d’or'
+    },
     'hints': {
       'move': '(WASD) Se déplacer',
       'run': '(Maj) Courir',

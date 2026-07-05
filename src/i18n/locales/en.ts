@@ -11,6 +11,39 @@ export default {
       'read': 'Read',
       'talk': 'Talk'
     },
+    'inv': {
+      'title': 'Inventory',
+      'empty': 'Nothing here yet',
+      'equip': 'Equip',
+      'unequip': 'Unequip',
+      'use': 'Use',
+      'drop': 'Drop',
+      'equipped': 'Equipped',
+      'damage': 'Damage',
+      'protection': 'Protection',
+      'value': 'Value',
+      'requires': 'Requires',
+      'twoHanded': 'Two-handed',
+      'str': 'Strength',
+      'dex': 'Dexterity',
+      'maxHp': 'Max. HP',
+      'maxMana': 'Max. Mana',
+      'categories': {
+        'melee': 'Melee', 'ranged': 'Ranged', 'ammo': 'Ammo', 'armor': 'Armor', 'rune': 'Runes',
+        'magic': 'Magic', 'potion': 'Potions', 'food': 'Food', 'docs': 'Documents', 'misc': 'Misc'
+      }
+    },
+    'items': {
+      'dagger': 'Dagger', 'swordShort': 'Short Sword', 'swordWar': 'War Sword', 'axeBattle': 'Battle Axe',
+      'bowShort': 'Short Bow', 'crossbowLight': 'Light Crossbow', 'arrow': 'Arrow', 'bolt': 'Bolt',
+      'armorLeather': 'Leather Armor', 'armorGuard': 'Guard Armor',
+      'runeFire': 'Fire Arrow Rune', 'scrollFire': 'Fire Arrow Scroll',
+      'ringStr': 'Ring of Strength', 'ringDex': 'Ring of Dexterity', 'amuletMana': 'Amulet of Power',
+      'potionHp': 'Essence of Healing', 'potionMana': 'Essence of Mana', 'elixirStr': 'Elixir of Strength',
+      'apple': 'Apple', 'bread': 'Loaf of Bread', 'meat': 'Fried Meat',
+      'map': 'Map of the Dreamland', 'tabletDex': 'Ancient Stone Tablet',
+      'keyRusty': 'Rusty Key', 'lockpick': 'Lockpick', 'torch': 'Torch', 'gold': 'Gold Coins'
+    },
     'hints': {
       'move': '(WASD) Move',
       'run': '(Shift) Run',

@@ -7,6 +7,39 @@ export default {
       'read': 'Oku',
       'talk': 'Konuş'
     },
+    'inv': {
+      'title': 'Envanter',
+      'empty': 'Burada henüz bir şey yok',
+      'equip': 'Kuşan',
+      'unequip': 'Çıkar',
+      'use': 'Kullan',
+      'drop': 'At',
+      'equipped': 'Kuşanıldı',
+      'damage': 'Hasar',
+      'protection': 'Koruma',
+      'value': 'Değer',
+      'requires': 'Gerekli',
+      'twoHanded': 'Çift elli',
+      'str': 'Güç',
+      'dex': 'Çeviklik',
+      'maxHp': 'Maks. can',
+      'maxMana': 'Maks. mana',
+      'categories': {
+        'melee': 'Yakın dövüş', 'ranged': 'Menzilli', 'ammo': 'Mühimmat', 'armor': 'Zırh', 'rune': 'Rünler',
+        'magic': 'Büyü', 'potion': 'İksirler', 'food': 'Yiyecek', 'docs': 'Belgeler', 'misc': 'Çeşitli'
+      }
+    },
+    'items': {
+      'dagger': 'Hançer', 'swordShort': 'Kısa kılıç', 'swordWar': 'Savaş kılıcı', 'axeBattle': 'Savaş baltası',
+      'bowShort': 'Kısa yay', 'crossbowLight': 'Hafif arbalet', 'arrow': 'Ok', 'bolt': 'Arbalet oku',
+      'armorLeather': 'Deri zırh', 'armorGuard': 'Muhafız zırhı',
+      'runeFire': 'Ateş oku rünü', 'scrollFire': 'Ateş oku parşömeni',
+      'ringStr': 'Güç yüzüğü', 'ringDex': 'Çeviklik yüzüğü', 'amuletMana': 'Kudret tılsımı',
+      'potionHp': 'Şifa özü', 'potionMana': 'Mana özü', 'elixirStr': 'Güç iksiri',
+      'apple': 'Elma', 'bread': 'Somun ekmek', 'meat': 'Kızarmış et',
+      'map': 'Rüya diyarı haritası', 'tabletDex': 'Kadim taş tablet',
+      'keyRusty': 'Paslı anahtar', 'lockpick': 'Maymuncuk', 'torch': 'Meşale', 'gold': 'Altın sikkeler'
+    },
     'hints': {
       'move': '(WASD) Hareket',
       'run': '(Shift) Koş',

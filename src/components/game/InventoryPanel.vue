@@ -1,0 +1,383 @@
+<script setup lang="ts">
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { ITEM_CATEGORIES, type ItemCategory } from '@/game/defs/ItemDef'
+import { itemDef, GOLD_ID } from '@/game/data/items'
+import { inventory, goldCount, countOf, removeItem } from '@/game/systems/inventory'
+import {
+  equipItem,
+  unequipItem,
+  equippedSlotOf,
+  effectiveStat,
+  ensureUnequippedIfGone
+} from '@/game/systems/equipment'
+import { useItem } from '@/game/systems/useItem'
+import { prependBaseUrl } from '@/utils/function'
+
+/**
+ * The categorized inventory — Gothic 2's inventory reinterpreted: instead
+ * of the original single scrolling ribbon (which even spawned the CatInv
+ * community patch), items live under one TAB PER C_ITEM CATEGORY in the
+ * original ITEM_KAT order, with G2's dark translucent panel + golden
+ * selection frame + properties box at the bottom.
+ */
+
+const props = defineProps<{ open: boolean }>()
+const emit = defineEmits<{
+  close: []
+  /** Scene spawns the world item in front of the player. */
+  drop: [itemId: string]
+  feedback: [text: string]
+}>()
+
+const { t } = useI18n()
+
+const activeCategory = ref<ItemCategory>('melee')
+const selectedId = ref<string | null>(null)
+
+const entriesInCategory = computed(() =>
+  inventory.value.filter((e) => itemDef(e.id)?.category === activeCategory.value)
+)
+
+const categoryCounts = computed<Record<string, number>>(() => {
+  const counts: Record<string, number> = {}
+  for (const e of inventory.value) {
+    const cat = itemDef(e.id)?.category
+    if (cat) counts[cat] = (counts[cat] ?? 0) + e.count
+  }
+  return counts
+})
+
+/** Tab glyphs — one representative item icon per category. */
+const CATEGORY_ICONS: Record<ItemCategory, string> = {
+  melee: 'sword-short',
+  ranged: 'bow-short',
+  ammo: 'arrow',
+  armor: 'armor-leather',
+  rune: 'rune-fire',
+  magic: 'ring-str',
+  potion: 'potion-hp',
+  food: 'apple',
+  docs: 'map',
+  misc: 'key-rusty'
+}
+
+const iconSrc = (icon: string): string => prependBaseUrl(`/images/dream/item-${icon}.png`)
+
+const selectedDef = computed(() => (selectedId.value ? itemDef(selectedId.value) : undefined))
+const selectedEquippedSlot = computed(() =>
+  selectedId.value ? equippedSlotOf(selectedId.value) : null
+)
+const requirementMet = computed(() => {
+  const cond = selectedDef.value?.cond
+  if (!cond) return true
+  return effectiveStat(cond.attr) >= cond.value
+})
+
+const bonusLines = computed(() => {
+  const bonus = selectedDef.value?.equipBonus
+  if (!bonus) return []
+  const label: Record<string, string> = {
+    strength: t('dream.inv.str'),
+    dexterity: t('dream.inv.dex'),
+    hpMax: t('dream.inv.maxHp'),
+    manaMax: t('dream.inv.maxMana')
+  }
+  return Object.entries(bonus).map(([attr, n]) => `+${n} ${label[attr] ?? attr}`)
+})
+
+// keep the selection valid as stock changes / tabs switch
+watch([entriesInCategory, () => props.open], () => {
+  const entries = entriesInCategory.value
+  if (!entries.some((e) => e.id === selectedId.value)) {
+    selectedId.value = entries[0]?.id ?? null
+  }
+}, { immediate: true })
+
+const selectCategory = (cat: ItemCategory): void => {
+  activeCategory.value = cat
+  selectedId.value = entriesInCategory.value[0]?.id ?? null
+}
+
+// ── actions ────────────────────────────────────────────────────────────────
+const primaryAction = computed<'use' | 'equip' | 'unequip' | null>(() => {
+  const def = selectedDef.value
+  if (!def) return null
+  if (def.use) return 'use'
+  if (def.equipKind) return selectedEquippedSlot.value ? 'unequip' : 'equip'
+  return null
+})
+
+const doPrimary = (): void => {
+  const id = selectedId.value
+  const def = selectedDef.value
+  if (!id || !def) return
+  if (def.use) {
+    const res = useItem(id)
+    if (res.ok) {
+      const name = t(`dream.items.${def.nameKey}`)
+      emit('feedback', res.effect === 'read' ? `${t('dream.inv.use')}: ${name}` : `${name} ✓`)
+    }
+    return
+  }
+  if (def.equipKind) {
+    if (selectedEquippedSlot.value) {
+      unequipItem(id)
+      return
+    }
+    const res = equipItem(id)
+    if (!res.ok && res.reason === 'requires' && def.cond) {
+      const attrName = def.cond.attr === 'strength' ? t('dream.inv.str') : t('dream.inv.dex')
+      emit('feedback', `${t('dream.inv.requires')}: ${attrName} ${def.cond.value}`)
+    }
+  }
+}
+
+const doDrop = (): void => {
+  const id = selectedId.value
+  if (!id) return
+  if (removeItem(id, 1)) {
+    ensureUnequippedIfGone(id)
+    emit('drop', id)
+  }
+}
+
+// ── keyboard navigation ────────────────────────────────────────────────────
+const GRID_COLS = 5
+const onKey = (e: KeyboardEvent): void => {
+  if (!props.open) return
+  const entries = entriesInCategory.value
+  const idx = entries.findIndex((en) => en.id === selectedId.value)
+  const move = (delta: number): void => {
+    const next = Math.max(0, Math.min(entries.length - 1, (idx < 0 ? 0 : idx) + delta))
+    selectedId.value = entries[next]?.id ?? null
+  }
+  switch (e.code) {
+    case 'Escape':
+      emit('close')
+      break
+    case 'ArrowLeft': move(-1); break
+    case 'ArrowRight': move(1); break
+    case 'ArrowUp': move(-GRID_COLS); break
+    case 'ArrowDown': move(GRID_COLS); break
+    case 'KeyE':
+    case 'Enter':
+      doPrimary()
+      break
+    case 'KeyQ':
+      doDrop()
+      break
+    default:
+      return
+  }
+  e.preventDefault()
+  e.stopPropagation()
+}
+
+onMounted(() => window.addEventListener('keydown', onKey, { capture: true }))
+onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }))
+</script>
+
+<template lang="pug">
+  Transition(name="inv-fade")
+    div.fixed.inset-0.flex.justify-end(v-if="open" class="z-[100] bg-black/40")
+      //- click-away on the dimmed world half
+      div.flex-1(@click="emit('close')")
+      div.inv-panel.flex.flex-col.h-full(class="w-full sm:w-[26rem] max-w-full")
+        //- header: title + gold
+        div.flex.items-center.justify-between.px-3.pt-3.pb-2(
+          :style="{ paddingTop: 'calc(0.75rem + env(safe-area-inset-top, 0px))' }"
+        )
+          div.inv-title {{ t('dream.inv.title') }}
+          div.flex.items-center.gap-1
+            img.inv-icon-sm(:src="iconSrc('gold')" alt="")
+            span.inv-text {{ goldCount }}
+          button.inv-btn(@click="emit('close')") ✕
+
+        //- category tabs
+        div.flex.flex-wrap.gap-1.px-3.pb-2
+          button.inv-tab(
+            v-for="cat in ITEM_CATEGORIES"
+            :key="cat"
+            :class="{ 'inv-tab-active': cat === activeCategory }"
+            :title="t(`dream.inv.categories.${cat}`)"
+            @click="selectCategory(cat)"
+          )
+            img.inv-icon-sm(:src="iconSrc(CATEGORY_ICONS[cat])" alt="")
+            span.inv-tab-count(v-if="categoryCounts[cat]") {{ categoryCounts[cat] }}
+
+        div.inv-text.px-3.pb-1.opacity-70(class="!text-[0.68rem] uppercase tracking-wider") {{ t(`dream.inv.categories.${activeCategory}`) }}
+
+        //- item grid
+        div.flex-1.overflow-y-auto.px-3
+          div.inv-text.opacity-60.py-6.text-center(v-if="entriesInCategory.length === 0") {{ t('dream.inv.empty') }}
+          div.grid.grid-cols-5.gap-1(v-else)
+            button.inv-cell(
+              v-for="entry in entriesInCategory"
+              :key="entry.id"
+              :class="{ 'inv-cell-selected': entry.id === selectedId }"
+              @click="selectedId = entry.id"
+              @dblclick="doPrimary()"
+            )
+              img.inv-icon(:src="iconSrc(itemDef(entry.id).icon)" :alt="t(`dream.items.${itemDef(entry.id).nameKey}`)")
+              span.inv-count(v-if="entry.count > 1") {{ entry.count }}
+              span.inv-equipped(v-if="equippedSlotOf(entry.id)") ●
+
+        //- properties box (G2's bottom info panel)
+        div.inv-props.mx-3.mb-2.px-3.py-2(v-if="selectedDef")
+          div.inv-title(class="!text-sm") {{ t(`dream.items.${selectedDef.nameKey}`) }}
+            span.inv-text.opacity-70.ml-2(v-if="selectedEquippedSlot") ({{ t('dream.inv.equipped') }})
+          div.inv-text(v-if="selectedDef.damage != null") {{ t('dream.inv.damage') }}: {{ selectedDef.damage }}
+          div.inv-text(v-if="selectedDef.twoHanded") {{ t('dream.inv.twoHanded') }}
+          div.inv-text(v-if="selectedDef.protection != null") {{ t('dream.inv.protection') }}: {{ selectedDef.protection }}
+          div.inv-text(v-for="line in bonusLines" :key="line") {{ line }}
+          div.inv-text(
+            v-if="selectedDef.cond"
+            :class="requirementMet ? '' : 'inv-unmet'"
+          ) {{ t('dream.inv.requires') }}: {{ selectedDef.cond.attr === 'strength' ? t('dream.inv.str') : t('dream.inv.dex') }} {{ selectedDef.cond.value }}
+          div.inv-text.opacity-80 {{ t('dream.inv.value') }}: {{ selectedDef.value }}
+
+        //- actions
+        div.flex.gap-2.px-3.pb-3(
+          :style="{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }"
+        )
+          button.inv-btn.flex-1(
+            v-if="primaryAction"
+            :disabled="primaryAction === 'equip' && !requirementMet"
+            @click="doPrimary()"
+          ) {{ t(`dream.inv.${primaryAction}`) }}
+          button.inv-btn.flex-1(
+            v-if="selectedId && selectedId !== GOLD_ID"
+            @click="doDrop()"
+          ) {{ t('dream.inv.drop') }}
+</template>
+
+<style scoped lang="sass">
+.inv-panel
+  background: linear-gradient(180deg, rgba(16, 14, 22, 0.96), rgba(8, 8, 14, 0.97))
+  border-left: 2px solid rgba(232, 178, 58, 0.35)
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.6)
+
+.inv-title
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 1rem
+  color: #e8b23a
+  text-shadow: 1px 1px 0 #000
+
+.inv-text
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.78rem
+  color: #e8e2d0
+  text-shadow: 1px 1px 0 #000
+
+.inv-unmet
+  color: #ff6a5a
+
+.inv-btn
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.8rem
+  color: #e8e2d0
+  background: rgba(60, 48, 28, 0.8)
+  border: 1px solid rgba(232, 178, 58, 0.45)
+  border-radius: 0.3rem
+  padding: 0.35rem 0.7rem
+  cursor: pointer
+  &:hover
+    background: rgba(90, 72, 40, 0.9)
+  &:active
+    transform: scale(0.97)
+  &:disabled
+    opacity: 0.45
+    cursor: not-allowed
+
+.inv-tab
+  position: relative
+  display: flex
+  align-items: center
+  justify-content: center
+  width: 2.15rem
+  height: 2.15rem
+  background: rgba(30, 26, 20, 0.85)
+  border: 1px solid rgba(232, 178, 58, 0.25)
+  border-radius: 0.3rem
+  cursor: pointer
+  &:hover
+    border-color: rgba(232, 178, 58, 0.6)
+
+.inv-tab-active
+  background: rgba(70, 56, 30, 0.95)
+  border-color: #e8b23a
+
+.inv-tab-count
+  position: absolute
+  bottom: -0.15rem
+  right: -0.15rem
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.58rem
+  color: #0a0a10
+  background: #e8b23a
+  border-radius: 0.5rem
+  padding: 0 0.22rem
+  line-height: 0.9rem
+
+.inv-cell
+  position: relative
+  aspect-ratio: 1
+  display: flex
+  align-items: center
+  justify-content: center
+  background: rgba(255, 255, 255, 0.05)
+  border: 1px solid rgba(255, 255, 255, 0.12)
+  border-radius: 0.3rem
+  cursor: pointer
+  &:hover
+    border-color: rgba(232, 178, 58, 0.5)
+
+.inv-cell-selected
+  border: 2px solid #e8b23a
+  background: rgba(232, 178, 58, 0.12)
+
+.inv-icon
+  width: 70%
+  height: 70%
+  image-rendering: pixelated
+  pointer-events: none
+
+.inv-icon-sm
+  width: 1.15rem
+  height: 1.15rem
+  image-rendering: pixelated
+  pointer-events: none
+
+.inv-count
+  position: absolute
+  bottom: 0.05rem
+  right: 0.2rem
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.62rem
+  color: #fff
+  text-shadow: 1px 1px 0 #000
+
+.inv-equipped
+  position: absolute
+  top: -0.05rem
+  left: 0.15rem
+  color: #e8b23a
+  font-size: 0.7rem
+  text-shadow: 1px 1px 0 #000
+
+.inv-props
+  background: rgba(255, 255, 255, 0.05)
+  border: 1px solid rgba(232, 178, 58, 0.3)
+  border-radius: 0.4rem
+
+.inv-fade-enter-active, .inv-fade-leave-active
+  transition: opacity 0.2s ease
+.inv-fade-enter-from, .inv-fade-leave-to
+  opacity: 0
+</style>

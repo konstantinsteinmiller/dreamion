@@ -7,6 +7,39 @@ export default {
       'read': 'Czytaj',
       'talk': 'Rozmawiaj'
     },
+    'inv': {
+      'title': 'Ekwipunek',
+      'empty': 'Jeszcze nic tu nie ma',
+      'equip': 'Załóż',
+      'unequip': 'Zdejmij',
+      'use': 'Użyj',
+      'drop': 'Wyrzuć',
+      'equipped': 'Założone',
+      'damage': 'Obrażenia',
+      'protection': 'Ochrona',
+      'value': 'Wartość',
+      'requires': 'Wymaga',
+      'twoHanded': 'Dwuręczny',
+      'str': 'Siła',
+      'dex': 'Zręczność',
+      'maxHp': 'Maks. HP',
+      'maxMana': 'Maks. mana',
+      'categories': {
+        'melee': 'Broń biała', 'ranged': 'Dystansowa', 'ammo': 'Amunicja', 'armor': 'Zbroja', 'rune': 'Runy',
+        'magic': 'Magia', 'potion': 'Mikstury', 'food': 'Jedzenie', 'docs': 'Dokumenty', 'misc': 'Różne'
+      }
+    },
+    'items': {
+      'dagger': 'Sztylet', 'swordShort': 'Krótki miecz', 'swordWar': 'Miecz bojowy', 'axeBattle': 'Topór bojowy',
+      'bowShort': 'Krótki łuk', 'crossbowLight': 'Lekka kusza', 'arrow': 'Strzała', 'bolt': 'Bełt',
+      'armorLeather': 'Skórzana zbroja', 'armorGuard': 'Zbroja strażnika',
+      'runeFire': 'Runa ognistej strzały', 'scrollFire': 'Zwój ognistej strzały',
+      'ringStr': 'Pierścień siły', 'ringDex': 'Pierścień zręczności', 'amuletMana': 'Amulet mocy',
+      'potionHp': 'Esencja lecznicza', 'potionMana': 'Esencja many', 'elixirStr': 'Eliksir siły',
+      'apple': 'Jabłko', 'bread': 'Bochenek chleba', 'meat': 'Pieczone mięso',
+      'map': 'Mapa krainy snów', 'tabletDex': 'Starożytna kamienna tablica',
+      'keyRusty': 'Zardzewiały klucz', 'lockpick': 'Wytrych', 'torch': 'Pochodnia', 'gold': 'Złote monety'
+    },
     'hints': {
       'move': '(WASD) Ruch',
       'run': '(Shift) Bieg',

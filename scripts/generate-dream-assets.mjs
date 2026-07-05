@@ -896,6 +896,274 @@ const genLantern = () => {
   img.save('lantern.png')
 }
 
+// ═══ ITEM ICONS (P1 inventory — 16×16, drawn per icon) ═════════════════════
+// Visual language: 1px dark contour, 2-3 value shades per material, single
+// top-left highlight. Reinterpreted from the G2 item meshes/textures in the
+// modkit (reference only — nothing copied).
+
+const genItemIcons = () => {
+  const save = (img, name) => img.save(`item-${name}.png`)
+  const steel = hex('#c8ccd4')
+  const steelD = hex('#868c9a')
+  const steelDD = hex('#4a4f5c')
+  const gold = hex('#e8b23a')
+  const goldD = hex('#a87818')
+  const wood = hex('#8a5a30')
+  const woodD = hex('#5a3a1c')
+  const leather = hex('#7a4e26')
+  const cream = hex('#e8e2d0')
+  const creamD = hex('#b9b09a')
+
+  // — blade weapons: diagonal blade builder —
+  const blade = (img, len, tint, tintD) => {
+    for (let i = 0; i < len; i++) {
+      const x = 4 + i
+      const y = 11 - i
+      img.set(x, y, tint)
+      img.set(x + 1, y, tintD)
+      if (i === len - 1) img.set(x + 1, y - 1, tint) // tip
+    }
+    // guard + grip + pommel
+    img.set(4, 9, gold); img.set(5, 10, gold); img.set(3, 10, gold); img.set(4, 11, gold)
+    img.set(3, 12, woodD); img.set(2, 13, woodD)
+    img.set(1, 14, goldD)
+  }
+  { const img = new Img(16, 16); blade(img, 7, steel, steelD); save(img, 'dagger') }
+  { const img = new Img(16, 16); blade(img, 9, steel, steelD); save(img, 'sword-short') }
+  { const img = new Img(16, 16); blade(img, 11, hex('#c4d0e8'), hex('#8092b8')); save(img, 'sword-war') }
+
+  { // battle axe (2H): center haft, double heads
+    const img = new Img(16, 16)
+    for (let y = 2; y <= 14; y++) { img.set(7, y, wood); img.set(8, y, woodD) }
+    for (const [x0, mirror] of [[2, false], [9, true]]) {
+      for (let y = 2; y <= 7; y++) {
+        const w = y <= 3 || y >= 6 ? 3 : 4
+        for (let i = 0; i < w; i++) {
+          const x = mirror ? x0 + i : x0 + (4 - w) + i
+          img.set(x, y, i === (mirror ? w - 1 : 0) ? steel : steelD)
+        }
+      }
+    }
+    img.set(7, 2, goldD); img.set(8, 2, goldD)
+    save(img, 'axe-battle')
+  }
+
+  { // short bow: left arc + string
+    const img = new Img(16, 16)
+    const arcX = [6, 5, 4, 4, 3, 3, 3, 4, 4, 5, 6]
+    for (let i = 0; i < arcX.length; i++) {
+      img.set(arcX[i], 2 + i, wood)
+      img.set(arcX[i] + 1, 2 + i, woodD)
+    }
+    for (let y = 2; y <= 12; y++) img.set(11, y, creamD) // string
+    img.set(11, 2, woodD); img.set(11, 12, woodD) // nocks tie to limbs
+    img.set(4, 7, leather) // grip wrap
+    save(img, 'bow-short')
+  }
+
+  { // light crossbow: T shape
+    const img = new Img(16, 16)
+    for (let x = 2; x <= 13; x++) img.set(x, 4, x < 4 || x > 11 ? woodD : wood) // bow
+    for (let x = 3; x <= 12; x++) img.set(x, 5, steelDD) // string
+    for (let y = 3; y <= 13; y++) { img.set(7, y, woodD); img.set(8, y, wood) } // stock
+    img.set(9, 10, steel) // trigger
+    save(img, 'crossbow-light')
+  }
+
+  { // arrow
+    const img = new Img(16, 16)
+    for (let i = 0; i < 10; i++) img.set(3 + i, 12 - i, wood)
+    img.set(13, 2, steel); img.set(12, 3, steel); img.set(13, 3, steelD)
+    img.set(3, 13, hex('#c03030')); img.set(2, 13, hex('#902020')); img.set(3, 14, hex('#902020'))
+    save(img, 'arrow')
+  }
+  { // bolt: shorter, thicker
+    const img = new Img(16, 16)
+    for (let i = 0; i < 7; i++) { img.set(4 + i, 11 - i, woodD); img.set(5 + i, 11 - i, wood) }
+    img.set(12, 4, steel); img.set(11, 5, steelD)
+    img.set(4, 12, creamD); img.set(3, 12, creamD)
+    save(img, 'bolt')
+  }
+
+  // — armors: torso silhouette builder —
+  const torso = (img, base, baseD, bandColor) => {
+    img.rect(3, 3, 10, 2, base) // shoulders
+    img.rect(2, 4, 2, 3, baseD)
+    img.rect(12, 4, 2, 3, baseD)
+    img.rect(4, 5, 8, 8, base)
+    img.rect(4, 12, 8, 1, baseD)
+    img.rect(6, 3, 4, 1, [12, 10, 14, 255]) // neck hole
+    if (bandColor) img.rect(4, 7, 8, 2, bandColor)
+    for (let y = 5; y <= 12; y += 2) img.set(4, y, baseD) // stitch hints
+  }
+  { const img = new Img(16, 16); torso(img, leather, hex('#5a3a1c'), null); save(img, 'armor-leather') }
+  { const img = new Img(16, 16); torso(img, hex('#9aa0ac'), hex('#666c7a'), hex('#7d3841')); save(img, 'armor-guard') }
+
+  { // fire rune: stone tile + glowing glyph
+    const img = new Img(16, 16)
+    img.rect(2, 2, 12, 12, hex('#4a4d55'))
+    img.rect(2, 2, 12, 1, hex('#5c6068'))
+    img.rect(2, 13, 12, 1, hex('#34373c'))
+    const glow = hex('#ff9a3c')
+    for (let y = 4; y <= 11; y++) img.set(6, y, glow)
+    img.set(7, 5, glow); img.set(8, 6, glow)
+    img.set(7, 8, glow); img.set(8, 9, glow)
+    img.set(6, 4, hex('#ffd28a'))
+    save(img, 'rune-fire')
+  }
+  { // fire scroll: rolled parchment + wax seal
+    const img = new Img(16, 16)
+    img.rect(4, 2, 8, 12, cream)
+    img.rect(4, 2, 8, 1, creamD)
+    img.rect(4, 13, 8, 1, creamD)
+    img.rect(3, 2, 1, 12, creamD) // roll edge
+    img.rect(12, 2, 1, 12, creamD)
+    for (let y = 5; y <= 10; y += 2) img.rect(6, y, 4, 1, hex('#8a8070')) // script lines
+    img.set(10, 11, hex('#c03030')); img.set(11, 11, hex('#902020')); img.set(10, 12, hex('#902020'))
+    save(img, 'scroll-fire')
+  }
+
+  // — rings —
+  { // ring of strength (red gem)
+    const img = new Img(16, 16)
+    img.ellipse(8, 10, 4, 4, goldD)
+    img.ellipse(8, 10, 3, 3, gold)
+    img.ellipse(8, 10, 1.6, 1.6, [0, 0, 0, 0])
+    img.rect(7, 3, 3, 3, hex('#902020'))
+    img.set(7, 3, hex('#ff5a5a')); img.set(8, 4, hex('#c03030'))
+    save(img, 'ring-str')
+  }
+  { // ring of dexterity (green gem)
+    const img = new Img(16, 16)
+    img.ellipse(8, 10, 4, 4, goldD)
+    img.ellipse(8, 10, 3, 3, gold)
+    img.ellipse(8, 10, 1.6, 1.6, [0, 0, 0, 0])
+    img.rect(7, 3, 3, 3, hex('#1e7a2a'))
+    img.set(7, 3, hex('#5ad46a')); img.set(8, 4, hex('#2f9038'))
+    save(img, 'ring-dex')
+  }
+  { // mana amulet: chain + blue diamond pendant
+    const img = new Img(16, 16)
+    for (let i = 0; i <= 6; i++) {
+      img.set(2 + i, 6 - i * 0.7, steelD)
+      img.set(13 - i, 6 - i * 0.7, steelD)
+    }
+    img.set(7, 7, gold); img.set(8, 7, goldD)
+    const blue = hex('#4a7fd4'); const blueL = hex('#9dc2ff')
+    for (let dy = 0; dy <= 3; dy++) {
+      for (let dx = -dy; dx <= dy; dx++) if (dy <= 1 || Math.abs(dx) <= 3 - dy) img.set(7.5 + dx, 8 + dy, dx < 0 ? blueL : blue)
+    }
+    img.set(7, 12, hex('#2f5aa8'))
+    save(img, 'amulet-mana')
+  }
+
+  // — flasks —
+  const flask = (name, liquid, liquidD, tall = false) => {
+    const img = new Img(16, 16)
+    const topY = tall ? 1 : 2
+    img.rect(7, topY, 2, 2, creamD) // cork
+    img.rect(6, topY + 2, 4, 2, hex('#aab4c4')) // neck glass
+    const cy = tall ? 10 : 10
+    const r = tall ? 4.4 : 4
+    img.ellipse(8, cy, r, r, hex('#aab4c4'))
+    img.ellipse(8, cy + 0.5, r - 1, r - 1.2, liquid)
+    img.ellipse(8, cy + 1.4, r - 2, r - 2.2, liquidD)
+    img.set(6, cy - 2, hex('#e8f0ff')) // glass highlight
+    save(img, name)
+  }
+  flask('potion-hp', hex('#c03030'), hex('#8a1a1a'))
+  flask('potion-mana', hex('#3050c8'), hex('#1e3488'))
+  flask('elixir-str', hex('#8a3ac0'), hex('#5a2088'), true)
+
+  { // apple
+    const img = new Img(16, 16)
+    img.ellipse(8, 9, 4.4, 4.2, hex('#c03030'))
+    img.ellipse(6.6, 8, 2, 2.4, hex('#e05a4a'))
+    for (let y = 6; y <= 12; y++) img.set(11, y, hex('#8a1a1a'))
+    img.set(8, 4, woodD); img.set(8, 3, woodD)
+    img.set(10, 3, hex('#3f8f2f')); img.set(11, 4, hex('#2c6428'))
+    save(img, 'apple')
+  }
+  { // bread loaf
+    const img = new Img(16, 16)
+    img.ellipse(8, 9, 5.6, 3.4, hex('#c89858'))
+    img.ellipse(7, 8, 3.4, 2, hex('#e0b878'))
+    for (const [sx, sy] of [[5, 8], [8, 7], [11, 8]]) { img.set(sx, sy, hex('#8a6030')); img.set(sx + 1, sy + 1, hex('#8a6030')) }
+    img.ellipse(8, 11.6, 5, 1, hex('#8a6030'))
+    save(img, 'bread')
+  }
+  { // fried meat (drumstick)
+    const img = new Img(16, 16)
+    img.ellipse(6, 9, 3.8, 3.2, hex('#8a4e26'))
+    img.ellipse(5.4, 8.4, 2, 1.6, hex('#b06a36'))
+    for (let i = 0; i < 4; i++) { img.set(10 + i, 8 - i * 0.5, cream); img.set(10 + i, 9 - i * 0.5, creamD) }
+    img.set(14, 5, cream); img.set(14, 7, cream)
+    save(img, 'meat')
+  }
+
+  { // map
+    const img = new Img(16, 16)
+    img.rect(2, 3, 12, 10, cream)
+    img.rect(2, 3, 12, 1, creamD)
+    img.rect(2, 12, 12, 1, creamD)
+    img.rect(6, 3, 1, 10, creamD) // fold
+    img.rect(10, 3, 1, 10, creamD)
+    img.set(4, 6, hex('#4a7fd4')); img.set(5, 7, hex('#4a7fd4')) // river
+    img.set(12, 5, hex('#c03030')); img.set(11, 6, hex('#c03030')) // X marks
+    img.set(12, 6, hex('#c03030')); img.set(11, 5, hex('#c03030'))
+    save(img, 'map')
+  }
+  { // ancient stone tablet
+    const img = new Img(16, 16)
+    img.rect(3, 2, 10, 13, hex('#5c6068'))
+    img.rect(4, 1, 8, 1, hex('#5c6068')) // rounded top
+    img.rect(3, 2, 10, 1, hex('#767c88'))
+    img.rect(3, 14, 10, 1, hex('#3a3d46'))
+    for (let y = 4; y <= 12; y += 2) {
+      for (let x = 5; x <= 10; x += 2) img.set(x, y, hex('#2c2e33'))
+    }
+    img.set(3, 12, hex('#3f8f2f')) // moss
+    save(img, 'tablet-dex')
+  }
+
+  { // rusty key
+    const img = new Img(16, 16)
+    const rust = hex('#a06030'); const rustD = hex('#6e4020')
+    img.ellipse(5, 5, 3, 3, rust)
+    img.ellipse(5, 5, 1.4, 1.4, [0, 0, 0, 0])
+    for (let i = 0; i < 7; i++) img.set(7 + i, 7 + i * 0.7, i % 2 ? rust : rustD)
+    img.set(13, 12, rust); img.set(13, 13, rustD); img.set(11, 12, rustD)
+    save(img, 'key-rusty')
+  }
+  { // lockpick
+    const img = new Img(16, 16)
+    for (let i = 0; i < 8; i++) img.set(4 + i, 11 - i, steel)
+    img.set(12, 3, steelD); img.set(13, 4, steelD) // hook bend
+    img.rect(2, 12, 3, 2, woodD) // handle
+    save(img, 'lockpick')
+  }
+  { // torch
+    const img = new Img(16, 16)
+    for (let i = 0; i < 8; i++) { img.set(6 + i * 0.4, 14 - i, wood); img.set(7 + i * 0.4, 14 - i, woodD) }
+    img.rect(7, 7, 3, 1, leather) // wrap
+    const fl = [[8, 2], [7, 3], [9, 3], [8, 3], [8, 4], [7, 4], [9, 4], [8, 5]]
+    for (const [fx, fy] of fl) img.set(fx, fy, hex('#ff9a3c'))
+    img.set(8, 3, hex('#ffd28a')); img.set(8, 2, hex('#fff0c0'))
+    save(img, 'torch')
+  }
+  { // gold coin pile
+    const img = new Img(16, 16)
+    for (const [cx, cy] of [[5, 11], [10, 11], [7.5, 12.5]]) {
+      img.ellipse(cx, cy, 3, 1.8, goldD)
+      img.ellipse(cx, cy - 0.6, 2.6, 1.3, gold)
+    }
+    img.ellipse(7.5, 8.5, 3, 1.8, goldD)
+    img.ellipse(7.5, 8, 2.6, 1.4, gold)
+    img.set(6, 7, hex('#ffe9a0'))
+    save(img, 'gold')
+  }
+}
+
 // ═══ SKY ════════════════════════════════════════════════════════════════════
 // The sky itself is procedural in-engine (vertex-colored gradient dome +
 // crisp star Points) — an equirect texture on a sphere pinched into radial
@@ -1026,4 +1294,5 @@ genTentFront()
 genMountains()
 genSigns(14)
 genLantern()
+genItemIcons()
 console.log('Done.')

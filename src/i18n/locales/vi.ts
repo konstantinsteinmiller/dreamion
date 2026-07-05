@@ -7,6 +7,39 @@ export default {
       'read': 'Đọc',
       'talk': 'Nói chuyện'
     },
+    'inv': {
+      'title': 'Túi đồ',
+      'empty': 'Chưa có gì ở đây',
+      'equip': 'Trang bị',
+      'unequip': 'Tháo',
+      'use': 'Dùng',
+      'drop': 'Vứt',
+      'equipped': 'Đang trang bị',
+      'damage': 'Sát thương',
+      'protection': 'Phòng thủ',
+      'value': 'Giá trị',
+      'requires': 'Yêu cầu',
+      'twoHanded': 'Hai tay',
+      'str': 'Sức mạnh',
+      'dex': 'Khéo léo',
+      'maxHp': 'HP tối đa',
+      'maxMana': 'Mana tối đa',
+      'categories': {
+        'melee': 'Cận chiến', 'ranged': 'Tầm xa', 'ammo': 'Đạn dược', 'armor': 'Giáp', 'rune': 'Rune',
+        'magic': 'Phép thuật', 'potion': 'Thuốc', 'food': 'Thức ăn', 'docs': 'Tài liệu', 'misc': 'Linh tinh'
+      }
+    },
+    'items': {
+      'dagger': 'Dao găm', 'swordShort': 'Kiếm ngắn', 'swordWar': 'Kiếm chiến', 'axeBattle': 'Rìu chiến',
+      'bowShort': 'Cung ngắn', 'crossbowLight': 'Nỏ nhẹ', 'arrow': 'Mũi tên', 'bolt': 'Mũi nỏ',
+      'armorLeather': 'Giáp da', 'armorGuard': 'Giáp vệ binh',
+      'runeFire': 'Rune mũi tên lửa', 'scrollFire': 'Cuộn giấy mũi tên lửa',
+      'ringStr': 'Nhẫn sức mạnh', 'ringDex': 'Nhẫn khéo léo', 'amuletMana': 'Bùa mana',
+      'potionHp': 'Tinh chất hồi máu', 'potionMana': 'Tinh chất mana', 'elixirStr': 'Tiên dược sức mạnh',
+      'apple': 'Táo', 'bread': 'Ổ bánh mì', 'meat': 'Thịt nướng',
+      'map': 'Bản đồ xứ mộng', 'tabletDex': 'Phiến đá cổ',
+      'keyRusty': 'Chìa khóa gỉ', 'lockpick': 'Que móc khóa', 'torch': 'Đuốc', 'gold': 'Tiền vàng'
+    },
     'hints': {
       'move': '(WASD) Di chuyển',
       'run': '(Shift) Chạy',

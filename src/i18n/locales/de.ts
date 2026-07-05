@@ -7,6 +7,39 @@ export default {
       'read': 'Lesen',
       'talk': 'Reden'
     },
+    'inv': {
+      'title': 'Inventar',
+      'empty': 'Noch nichts hier',
+      'equip': 'Ausrüsten',
+      'unequip': 'Ablegen',
+      'use': 'Benutzen',
+      'drop': 'Wegwerfen',
+      'equipped': 'Angelegt',
+      'damage': 'Schaden',
+      'protection': 'Schutz',
+      'value': 'Wert',
+      'requires': 'Benötigt',
+      'twoHanded': 'Zweihändig',
+      'str': 'Stärke',
+      'dex': 'Geschick',
+      'maxHp': 'Max. Leben',
+      'maxMana': 'Max. Mana',
+      'categories': {
+        'melee': 'Nahkampf', 'ranged': 'Fernkampf', 'ammo': 'Munition', 'armor': 'Rüstung', 'rune': 'Runen',
+        'magic': 'Magie', 'potion': 'Tränke', 'food': 'Nahrung', 'docs': 'Dokumente', 'misc': 'Sonstiges'
+      }
+    },
+    'items': {
+      'dagger': 'Dolch', 'swordShort': 'Kurzschwert', 'swordWar': 'Kriegsschwert', 'axeBattle': 'Streitaxt',
+      'bowShort': 'Kurzbogen', 'crossbowLight': 'Leichte Armbrust', 'arrow': 'Pfeil', 'bolt': 'Bolzen',
+      'armorLeather': 'Lederrüstung', 'armorGuard': 'Gardistenrüstung',
+      'runeFire': 'Feuerpfeil-Rune', 'scrollFire': 'Feuerpfeil-Schriftrolle',
+      'ringStr': 'Ring der Kraft', 'ringDex': 'Ring der Geschicklichkeit', 'amuletMana': 'Amulett der Macht',
+      'potionHp': 'Heilessenz', 'potionMana': 'Manaessenz', 'elixirStr': 'Elixier der Stärke',
+      'apple': 'Apfel', 'bread': 'Laib Brot', 'meat': 'Gebratenes Fleisch',
+      'map': 'Karte des Traumlands', 'tabletDex': 'Uralte Steintafel',
+      'keyRusty': 'Rostiger Schlüssel', 'lockpick': 'Dietrich', 'torch': 'Fackel', 'gold': 'Goldmünzen'
+    },
     'hints': {
       'move': '(WASD) Bewegen',
       'run': '(Shift) Rennen',

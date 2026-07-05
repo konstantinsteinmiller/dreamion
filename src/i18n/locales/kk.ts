@@ -7,6 +7,39 @@ export default {
       'read': 'Оқу',
       'talk': 'Сөйлесу'
     },
+    'inv': {
+      'title': 'Инвентарь',
+      'empty': 'Әзірге бос',
+      'equip': 'Жабдықтау',
+      'unequip': 'Шешу',
+      'use': 'Пайдалану',
+      'drop': 'Тастау',
+      'equipped': 'Жабдықталған',
+      'damage': 'Зақым',
+      'protection': 'Қорғаныс',
+      'value': 'Құны',
+      'requires': 'Қажет',
+      'twoHanded': 'Екі қолды',
+      'str': 'Күш',
+      'dex': 'Ептілік',
+      'maxHp': 'Макс. өмір',
+      'maxMana': 'Макс. мана',
+      'categories': {
+        'melee': 'Жақын ұрыс', 'ranged': 'Алыс ұрыс', 'ammo': 'Оқ-дәрі', 'armor': 'Сауыт', 'rune': 'Руналар',
+        'magic': 'Сиқыр', 'potion': 'Дәрілер', 'food': 'Тамақ', 'docs': 'Құжаттар', 'misc': 'Басқа'
+      }
+    },
+    'items': {
+      'dagger': 'Қанжар', 'swordShort': 'Қысқа семсер', 'swordWar': 'Соғыс семсері', 'axeBattle': 'Айбалта',
+      'bowShort': 'Қысқа садақ', 'crossbowLight': 'Жеңіл арбалет', 'arrow': 'Жебе', 'bolt': 'Болт',
+      'armorLeather': 'Былғары сауыт', 'armorGuard': 'Күзетші сауыты',
+      'runeFire': 'От жебесі рунасы', 'scrollFire': 'От жебесі шиыршығы',
+      'ringStr': 'Күш сақинасы', 'ringDex': 'Ептілік сақинасы', 'amuletMana': 'Құдірет тұмары',
+      'potionHp': 'Емдік эссенция', 'potionMana': 'Мана эссенциясы', 'elixirStr': 'Күш эликсирі',
+      'apple': 'Алма', 'bread': 'Нан', 'meat': 'Қуырылған ет',
+      'map': 'Түс әлемінің картасы', 'tabletDex': 'Көне тас тақта',
+      'keyRusty': 'Тот басқан кілт', 'lockpick': 'Құлып ашқыш', 'torch': 'Алау', 'gold': 'Алтын теңгелер'
+    },
     'hints': {
       'move': '(WASD) Қозғалу',
       'run': '(Shift) Жүгіру',

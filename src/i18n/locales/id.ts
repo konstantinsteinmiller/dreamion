@@ -7,6 +7,39 @@ export default {
       'read': 'Baca',
       'talk': 'Bicara'
     },
+    'inv': {
+      'title': 'Inventaris',
+      'empty': 'Belum ada apa-apa di sini',
+      'equip': 'Pasang',
+      'unequip': 'Lepas',
+      'use': 'Gunakan',
+      'drop': 'Buang',
+      'equipped': 'Terpasang',
+      'damage': 'Kerusakan',
+      'protection': 'Perlindungan',
+      'value': 'Nilai',
+      'requires': 'Butuh',
+      'twoHanded': 'Dua tangan',
+      'str': 'Kekuatan',
+      'dex': 'Ketangkasan',
+      'maxHp': 'HP maks.',
+      'maxMana': 'Mana maks.',
+      'categories': {
+        'melee': 'Jarak dekat', 'ranged': 'Jarak jauh', 'ammo': 'Amunisi', 'armor': 'Zirah', 'rune': 'Rune',
+        'magic': 'Sihir', 'potion': 'Ramuan', 'food': 'Makanan', 'docs': 'Dokumen', 'misc': 'Lain-lain'
+      }
+    },
+    'items': {
+      'dagger': 'Belati', 'swordShort': 'Pedang pendek', 'swordWar': 'Pedang perang', 'axeBattle': 'Kapak perang',
+      'bowShort': 'Busur pendek', 'crossbowLight': 'Panah silang ringan', 'arrow': 'Anak panah', 'bolt': 'Baut panah',
+      'armorLeather': 'Zirah kulit', 'armorGuard': 'Zirah pengawal',
+      'runeFire': 'Rune panah api', 'scrollFire': 'Gulungan panah api',
+      'ringStr': 'Cincin kekuatan', 'ringDex': 'Cincin ketangkasan', 'amuletMana': 'Jimat kekuatan',
+      'potionHp': 'Esens penyembuh', 'potionMana': 'Esens mana', 'elixirStr': 'Eliksir kekuatan',
+      'apple': 'Apel', 'bread': 'Roti', 'meat': 'Daging panggang',
+      'map': 'Peta dunia mimpi', 'tabletDex': 'Lempeng batu kuno',
+      'keyRusty': 'Kunci berkarat', 'lockpick': 'Pengait kunci', 'torch': 'Obor', 'gold': 'Koin emas'
+    },
     'hints': {
       'move': '(WASD) Bergerak',
       'run': '(Shift) Lari',

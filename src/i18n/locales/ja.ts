@@ -7,6 +7,39 @@ export default {
       'read': '読む',
       'talk': '話す'
     },
+    'inv': {
+      'title': '所持品',
+      'empty': 'まだ何もない',
+      'equip': '装備',
+      'unequip': '外す',
+      'use': '使う',
+      'drop': '捨てる',
+      'equipped': '装備中',
+      'damage': '攻撃力',
+      'protection': '防御力',
+      'value': '価値',
+      'requires': '必要',
+      'twoHanded': '両手持ち',
+      'str': '力',
+      'dex': '器用さ',
+      'maxHp': '最大HP',
+      'maxMana': '最大マナ',
+      'categories': {
+        'melee': '近接', 'ranged': '遠距離', 'ammo': '矢弾', 'armor': '防具', 'rune': 'ルーン',
+        'magic': '魔法', 'potion': 'ポーション', 'food': '食料', 'docs': '文書', 'misc': 'その他'
+      }
+    },
+    'items': {
+      'dagger': '短剣', 'swordShort': 'ショートソード', 'swordWar': 'ウォーソード', 'axeBattle': 'バトルアックス',
+      'bowShort': 'ショートボウ', 'crossbowLight': '軽クロスボウ', 'arrow': '矢', 'bolt': 'ボルト',
+      'armorLeather': '革の鎧', 'armorGuard': '衛兵の鎧',
+      'runeFire': '火の矢のルーン', 'scrollFire': '火の矢の巻物',
+      'ringStr': '力の指輪', 'ringDex': '器用さの指輪', 'amuletMana': 'マナの護符',
+      'potionHp': '治癒のエッセンス', 'potionMana': 'マナのエッセンス', 'elixirStr': '力のエリクサー',
+      'apple': 'リンゴ', 'bread': 'パン', 'meat': '焼き肉',
+      'map': '夢の国の地図', 'tabletDex': '古代の石板',
+      'keyRusty': 'さびた鍵', 'lockpick': 'ロックピック', 'torch': 'たいまつ', 'gold': '金貨'
+    },
     'hints': {
       'move': '(WASD) 移動',
       'run': '(Shift) 走る',

@@ -7,6 +7,39 @@ export default {
       'read': 'Oʻqish',
       'talk': 'Gaplashish'
     },
+    'inv': {
+      'title': 'Inventar',
+      'empty': 'Hozircha boʻsh',
+      'equip': 'Jihozlash',
+      'unequip': 'Yechish',
+      'use': 'Ishlatish',
+      'drop': 'Tashlash',
+      'equipped': 'Jihozlangan',
+      'damage': 'Zarar',
+      'protection': 'Himoya',
+      'value': 'Qiymat',
+      'requires': 'Talab',
+      'twoHanded': 'Ikki qoʻllik',
+      'str': 'Kuch',
+      'dex': 'Chaqqonlik',
+      'maxHp': 'Maks. jon',
+      'maxMana': 'Maks. mana',
+      'categories': {
+        'melee': 'Yaqin jang', 'ranged': 'Uzoq jang', 'ammo': 'Oʻq-dori', 'armor': 'Sovut', 'rune': 'Runalar',
+        'magic': 'Sehr', 'potion': 'Iksirlar', 'food': 'Oziq-ovqat', 'docs': 'Hujjatlar', 'misc': 'Boshqa'
+      }
+    },
+    'items': {
+      'dagger': 'Xanjar', 'swordShort': 'Kalta qilich', 'swordWar': 'Jang qilichi', 'axeBattle': 'Jang boltasi',
+      'bowShort': 'Kalta kamon', 'crossbowLight': 'Yengil arbalet', 'arrow': 'Oʻq', 'bolt': 'Arbalet oʻqi',
+      'armorLeather': 'Teri sovut', 'armorGuard': 'Soqchi sovuti',
+      'runeFire': 'Olov oʻqi runasi', 'scrollFire': 'Olov oʻqi oʻrami',
+      'ringStr': 'Kuch uzugi', 'ringDex': 'Chaqqonlik uzugi', 'amuletMana': 'Qudrat tumori',
+      'potionHp': 'Shifo essensiyasi', 'potionMana': 'Mana essensiyasi', 'elixirStr': 'Kuch eliksiri',
+      'apple': 'Olma', 'bread': 'Non', 'meat': 'Qovurilgan goʻsht',
+      'map': 'Tushlar olami xaritasi', 'tabletDex': 'Qadimiy tosh lavha',
+      'keyRusty': 'Zanglagan kalit', 'lockpick': 'Qulf ochgich', 'torch': 'Mashʼal', 'gold': 'Oltin tangalar'
+    },
     'hints': {
       'move': '(WASD) Harakat',
       'run': '(Shift) Yugurish',

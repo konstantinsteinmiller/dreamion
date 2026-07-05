@@ -19,11 +19,15 @@ import {
 import { tickClock, setClock, clockDay, clockHour, clockMinute, clockSpeed } from '@/game/clock'
 import { playerStats, setAttribute, addAttribute, setSkill, type SkillId } from '@/game/stats'
 import { gameEvents } from '@/game/events'
+import { spawnWorldItem } from '@/game/worldItems'
+import { itemDef } from '@/game/data/items'
+import { addItem, goldCount } from '@/game/systems/inventory'
 import { isGamePaused } from '@/use/useGamePause'
 import { isDebug } from '@/use/useMatch'
 import { mobileCheck } from '@/utils/function'
 import useSounds from '@/use/useSound'
 import TouchControls from '@/components/game/TouchControls.vue'
+import InventoryPanel from '@/components/game/InventoryPanel.vue'
 import FMuteButton from '@/components/atoms/FMuteButton.vue'
 
 /**
@@ -121,6 +125,81 @@ const registerStationInteractables = (world: GauntletWorld): void => {
   })
 }
 
+// ─── Station 1: item tables, ground items, armor stand, gold pile ───────────
+const itemName = (id: string, count = 1): string => {
+  const def = itemDef(id)
+  const name = def ? t(`dream.items.${def.nameKey}`) : id
+  return count > 1 ? `${name} (${count})` : name
+}
+
+const spawnStationItem = (id: string, x: number, z: number, opts: { count?: number; y?: number } = {}): void => {
+  if (!engine) return
+  spawnWorldItem(engine, id, x, z, {
+    count: opts.count,
+    y: opts.y,
+    label: () => itemName(id, opts.count ?? 1),
+    prompt: () => t('dream.actions.pickUp'),
+    onPickedUp: (pickedId, count) => {
+      playSound('level-up', 0.05)
+      toast(`+ ${itemName(pickedId, count)}`)
+    }
+  })
+}
+
+const spawnStation1Items = (): void => {
+  const { table1, table2, armorStand, goldPile } = GAUNTLET_PROPS
+  // table 1 — weapons
+  const t1: Array<[string, number, number]> = [
+    ['dagger', -0.8, -0.25], ['swordShort', 0, -0.25], ['swordWar', 0.8, -0.25],
+    ['axeBattle', -0.8, 0.25], ['bowShort', 0, 0.25], ['crossbowLight', 0.8, 0.25]
+  ]
+  for (const [id, dx, dz] of t1) spawnStationItem(id, table1.x + dx, table1.z + dz, { y: table1.h })
+  // table 2 — potions, magic, runes
+  const t2: Array<[string, number, number, number?]> = [
+    ['potionHp', -0.8, -0.25, 3], ['potionMana', 0, -0.25, 3], ['elixirStr', 0.8, -0.25],
+    ['ringStr', -0.8, 0.25], ['ringDex', -0.27, 0.25], ['amuletMana', 0.27, 0.25], ['runeFire', 0.8, 0.25]
+  ]
+  for (const [id, dx, dz, count] of t2) spawnStationItem(id, table2.x + dx, table2.z + dz, { y: table2.h, count })
+  // armor stand
+  spawnStationItem('armorLeather', armorStand.x - 0.3, armorStand.z, { y: 0.75 })
+  spawnStationItem('armorGuard', armorStand.x + 0.35, armorStand.z, { y: 0.75 })
+  // ground row — food, docs, misc, ammo
+  const ground: Array<[string, number, number, number?]> = [
+    ['apple', stationX(1) - 2.6, -7.6, 2], ['bread', stationX(1) - 2.0, -7.9], ['meat', stationX(1) - 1.4, -7.6],
+    ['arrow', stationX(1) - 0.6, -7.9, 20], ['bolt', stationX(1) - 0.1, -7.6, 20],
+    ['map', stationX(1) + 0.6, -7.9], ['tabletDex', stationX(1) + 1.2, -7.6],
+    ['keyRusty', stationX(1) + 1.8, -7.9], ['lockpick', stationX(1) + 2.4, -7.6, 3],
+    ['scrollFire', stationX(1) + 3.0, -7.9, 2], ['torch', stationX(1) + 3.6, -7.6]
+  ]
+  for (const [id, x, z, count] of ground) spawnStationItem(id, x, z, { count })
+  spawnStationItem('gold', goldPile.x, goldPile.z, { count: 100 })
+}
+
+// ─── Inventory panel ─────────────────────────────────────────────────────────
+const showInventory = ref(false)
+
+const toggleInventory = (): void => {
+  showInventory.value = !showInventory.value
+  if (showInventory.value && document.pointerLockElement) document.exitPointerLock()
+}
+
+const onInventoryKey = (e: KeyboardEvent): void => {
+  if (e.code !== 'Tab' && e.code !== 'KeyI') return
+  const tgt = e.target
+  if (tgt instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tgt.tagName)) return
+  e.preventDefault()
+  toggleInventory()
+}
+
+const onDropItem = (id: string): void => {
+  if (!engine) return
+  // drop 1.4 m in front of the player, back into the world
+  const dx = -Math.sin(engine.player.yaw) * 1.4
+  const dz = -Math.cos(engine.player.yaw) * 1.4
+  spawnStationItem(id, engine.player.x + dx, engine.player.z + dz)
+  toast(`− ${itemName(id)}`)
+}
+
 // ─── Teleport ───────────────────────────────────────────────────────────────
 const teleport = (n: number): void => {
   if (!engine) return
@@ -140,8 +219,9 @@ const onPointerLockChange = (): void => {
   isPointerLocked.value = document.pointerLockElement === canvasRef.value
 }
 
-// ─── Pause bridge ───────────────────────────────────────────────────────────
-watch(isGamePaused, (paused) => engine?.setPaused(paused))
+// ─── Pause bridge (platform pause OR any panel open) ────────────────────────
+const isSimPaused = computed(() => isGamePaused.value || showInventory.value)
+watch(isSimPaused, (paused) => engine?.setPaused(paused))
 
 // ─── Lifecycle ──────────────────────────────────────────────────────────────
 onMounted(() => {
@@ -177,9 +257,11 @@ onMounted(() => {
   engine.player.z = 3
   engine.player.yaw = 0
   registerStationInteractables(world)
-  engine.setPaused(isGamePaused.value)
+  spawnStation1Items()
+  engine.setPaused(isSimPaused.value)
   engine.start()
   document.addEventListener('pointerlockchange', onPointerLockChange)
+  window.addEventListener('keydown', onInventoryKey)
 
   // QA handle for smoke scripts + manual console testing
   ;(window as unknown as { __gauntlet?: unknown }).__gauntlet = {
@@ -188,7 +270,11 @@ onMounted(() => {
     setStat: setAttribute,
     addStat: addAttribute,
     setSkill: (s: SkillId, v: number) => setSkill(s, v),
-    giveItem: (id: string) => toast(`giveItem("${id}") — stub until P1`),
+    giveItem: (id: string, count = 1) => {
+      if (addItem(id, count)) toast(`+ ${itemName(id, count)}`)
+      else toast(`unknown item id: ${id}`)
+    },
+    toggleInventory,
     stats: playerStats,
     stations: GAUNTLET_STATIONS,
     events: gameEvents
@@ -196,6 +282,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  window.removeEventListener('keydown', onInventoryKey)
   document.removeEventListener('pointerlockchange', onPointerLockChange)
   if (document.pointerLockElement) document.exitPointerLock()
   clearInteractables()
@@ -260,7 +347,7 @@ onUnmounted(() => {
         div HP {{ playerStats.hp }}/{{ playerStats.hpMax }} · MP {{ playerStats.mana }}/{{ playerStats.manaMax }}
         div STR {{ playerStats.strength }} · DEX {{ playerStats.dexterity }}
         div LVL {{ playerStats.level }} · XP {{ playerStats.xp }} · LP {{ playerStats.lp }}
-        div Gold {{ playerStats.gold }}
+        div Gold {{ goldCount }}
         div.mt-1.opacity-70 1H {{ playerStats.skills.oneHand }}% · 2H {{ playerStats.skills.twoHand }}%
         div.opacity-70 Bow {{ playerStats.skills.bow }}% · Xbow {{ playerStats.skills.crossbow }}%
         div.mt-1.flex.flex-wrap.items-center.gap-1
@@ -308,6 +395,24 @@ onUnmounted(() => {
       }"
     )
       FMuteButton
+
+    //- inventory bag button (TAB / I on desktop)
+    button.absolute.pointer-events-auto.gauntlet-btn(
+      class="!text-base !px-3 !py-1.5"
+      :style="{\
+        bottom: isTouch ? 'calc(12rem + env(safe-area-inset-bottom, 0px))' : 'calc(3rem + env(safe-area-inset-bottom, 0px))',\
+        left: 'calc(0.75rem + env(safe-area-inset-left, 0px))'\
+      }"
+      :aria-label="t('dream.inv.title')"
+      @click="toggleInventory"
+    ) 🎒
+
+    InventoryPanel(
+      :open="showInventory"
+      @close="showInventory = false"
+      @drop="onDropItem"
+      @feedback="toast"
+    )
 </template>
 
 <style scoped lang="sass">

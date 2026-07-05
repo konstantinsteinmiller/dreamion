@@ -100,7 +100,7 @@ everything needed to exercise that phase's features exhaustively:
 ## Phase status board
 
 - [x] **P0 — Gauntlet scene + interaction foundation** ✅ 2026-07-05
-- [ ] **P1 — Items, inventory (categorized tabs), equipment**
+- [x] **P1 — Items, inventory (categorized tabs), equipment** ✅ 2026-07-05
 - [ ] **P2 — Containers, lockpicking, doors & keys**
 - [ ] **P3 — Melee combat & damage formulas**
 - [ ] **P4 — Ranged combat & magic**
@@ -130,6 +130,28 @@ everything needed to exercise that phase's features exhaustively:
   `scripts/gauntlet-smoke.mjs` all green (focus label, E-pickup, clock set,
   STR persist across reload, teleport), mobile 320×658 fixed (teleport bar
   top, title hidden). Next session: **P1**.
+- 2026-07-05 — **P1 done.** Research: authentic stats pulled from modkit
+  Daedalus sources (`Tuning_Melee_Weapons.d`, `IT_Potions.d`, `IT_Food.d`,
+  `IT_Ringe.d` — dagger 5/50/5, HP essence +50/25g, perm STR elixir +3/800g,
+  apple +3, short bow 15 dmg/DEX 10, ring = equip/unequip attr delta).
+  `src/game/defs/ItemDef.ts` (C_ITEM port), `data/items.ts` (27 items, all
+  10 ITEM_KAT categories), `systems/inventory.ts` (id-stacking, gold item,
+  `g2_inventory`), `systems/equipment.ts` (6 slots, cond vs EFFECTIVE stats,
+  equipBonus never mutates base, `g2_equipment`), `systems/useItem.ts`
+  (restore clamped to effective max, permanents raise base);
+  13 unit tests green (`tests/game/inventory.test.ts`). 26 16×16 item icons
+  in the generator (+`scripts/icon-sheet.mjs` QA tool). `worldItems.ts`
+  pickup billboards with G2's 450 ms control lock (`engine.lockControls`).
+  `InventoryPanel.vue`: category TABS (our CatInv-style improvement over
+  G2's single ribbon), grid + golden selection, properties box with red
+  unmet requirements, Use/Equip/Drop, arrows/E/Q keys, TAB/I/bag-button
+  toggle, sim pauses while open. Station 1: 2 tables + armor stand + gold
+  pile, all 27 items placed. i18n: `dream.inv.*` + `dream.items.*` ×21
+  locales. P1 smoke (`scripts/p1-smoke.mjs`) 9/9 green incl. equip gating
+  (STR 40) and reload persistence; mobile OK. Known issue (PRE-EXISTING,
+  verified on base commit): `tests/save/GlitchStrategy.test.ts` "degrades
+  to a pure local mirror" times out — inherited from the epicrolla base,
+  address in the platform phase. Next session: **P2**.
 
 ---
 

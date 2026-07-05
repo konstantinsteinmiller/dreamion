@@ -1,0 +1,81 @@
+/**
+ * TypeScript port of Gothic's `C_ITEM` class (see `Gothic 2 game design.md`
+ * and the original Daedalus sources in the modkit's
+ * `Scripts\Content\Items\*.d`).
+ *
+ * Mapping notes:
+ *  • `mainflag` (ITEM_KAT_*) → `category` union (same ten categories).
+ *  • `cond_atr/cond_value` arrays → single `cond` object (G2 items in
+ *    practice gate on one attribute).
+ *  • `change_atr/change_value` + on_equip/on_unequip handlers → `equipBonus`
+ *    (applied as *effective-stat* modifiers while equipped, never mutating
+ *    the persisted base — same observable behavior as G2's
+ *    Npc_ChangeAttribute pairs, but save-corruption-proof).
+ *  • `on_state[0]` use handlers → declarative `use` effect.
+ *  • `visual` mesh path → `icon` sprite key (`public/images/dream/item-*.png`).
+ */
+
+/** G2 `ITEM_KAT_*` order — tabs render in this order. */
+export const ITEM_CATEGORIES = [
+  'melee', // ITEM_KAT_NF
+  'ranged', // ITEM_KAT_FF
+  'ammo', // ITEM_KAT_MUN
+  'armor', // ITEM_KAT_ARMOR
+  'rune', // ITEM_KAT_RUNE
+  'magic', // ITEM_KAT_MAGIC
+  'potion', // ITEM_KAT_POTIONS
+  'food', // ITEM_KAT_FOOD
+  'docs', // ITEM_KAT_DOCS
+  'misc' // ITEM_KAT_NONE
+] as const
+export type ItemCategory = (typeof ITEM_CATEGORIES)[number]
+
+export type DamageType = 'edge' | 'blunt' | 'point' | 'fire' | 'ice' | 'magic'
+
+export type BonusAttr = 'strength' | 'dexterity' | 'hpMax' | 'manaMax'
+
+export type UseEffect =
+  | { kind: 'restoreHp'; amount: number }
+  | { kind: 'restoreMana'; amount: number }
+  | { kind: 'permStrength'; amount: number }
+  | { kind: 'permDexterity'; amount: number }
+  | { kind: 'permHpMax'; amount: number }
+  | { kind: 'permManaMax'; amount: number }
+  | { kind: 'read' }
+
+export interface ItemDef {
+  id: string
+  /** i18n key suffix — display name lives at `dream.items.<nameKey>`. */
+  nameKey: string
+  category: ItemCategory
+  /** Trading value in gold (G2 `value`). */
+  value: number
+  /** ITEM_MULTI — identical items merge into one counted stack. */
+  stackable?: boolean
+  /** Sprite key: `item-<icon>` in public/images/dream/. */
+  icon: string
+
+  // ── weapons ──
+  damage?: number
+  damageType?: DamageType
+  /** Physical reach in cm (G2 `range`). */
+  range?: number
+  twoHanded?: boolean
+  /** Ranged weapon's ammo item id (bow → arrow, crossbow → bolt). */
+  usesAmmo?: string
+
+  // ── armor ──
+  protection?: number
+
+  // ── equipping ──
+  equipKind?: 'melee' | 'ranged' | 'armor' | 'ring' | 'amulet'
+  /** Attribute requirement (G2 cond_atr/cond_value). */
+  cond?: { attr: 'strength' | 'dexterity'; value: number }
+  /** Effective-stat modifiers while equipped (G2 change_atr / on_equip). */
+  equipBonus?: Partial<Record<BonusAttr, number>>
+
+  // ── consuming / reading ──
+  use?: UseEffect
+  /** Consumed on use (potions/food yes, maps no). Default true when `use`. */
+  consumable?: boolean
+}

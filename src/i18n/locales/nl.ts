@@ -7,6 +7,39 @@ export default {
       'read': 'Lezen',
       'talk': 'Praten'
     },
+    'inv': {
+      'title': 'Inventaris',
+      'empty': 'Nog niets hier',
+      'equip': 'Uitrusten',
+      'unequip': 'Afdoen',
+      'use': 'Gebruiken',
+      'drop': 'Weggooien',
+      'equipped': 'Uitgerust',
+      'damage': 'Schade',
+      'protection': 'Bescherming',
+      'value': 'Waarde',
+      'requires': 'Vereist',
+      'twoHanded': 'Tweehandig',
+      'str': 'Kracht',
+      'dex': 'Behendigheid',
+      'maxHp': 'Max. HP',
+      'maxMana': 'Max. mana',
+      'categories': {
+        'melee': 'Nabij', 'ranged': 'Afstand', 'ammo': 'Munitie', 'armor': 'Harnas', 'rune': 'Runen',
+        'magic': 'Magie', 'potion': 'Drankjes', 'food': 'Voedsel', 'docs': 'Documenten', 'misc': 'Overig'
+      }
+    },
+    'items': {
+      'dagger': 'Dolk', 'swordShort': 'Kort zwaard', 'swordWar': 'Oorlogszwaard', 'axeBattle': 'Strijdbijl',
+      'bowShort': 'Korte boog', 'crossbowLight': 'Lichte kruisboog', 'arrow': 'Pijl', 'bolt': 'Bout',
+      'armorLeather': 'Leren harnas', 'armorGuard': 'Wachterharnas',
+      'runeFire': 'Vuurpijl-rune', 'scrollFire': 'Vuurpijl-perkament',
+      'ringStr': 'Ring van kracht', 'ringDex': 'Ring van behendigheid', 'amuletMana': 'Amulet van macht',
+      'potionHp': 'Helende essence', 'potionMana': 'Mana-essence', 'elixirStr': 'Elixer van kracht',
+      'apple': 'Appel', 'bread': 'Brood', 'meat': 'Gebraden vlees',
+      'map': 'Kaart van de droomwereld', 'tabletDex': 'Oude stenen tablet',
+      'keyRusty': 'Roestige sleutel', 'lockpick': 'Loper', 'torch': 'Toorts', 'gold': 'Goudstukken'
+    },
     'hints': {
       'move': '(WASD) Bewegen',
       'run': '(Shift) Rennen',
