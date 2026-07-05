@@ -9,7 +9,22 @@ export default {
       'pickUp': 'Pick up',
       'open': 'Open',
       'read': 'Read',
-      'talk': 'Talk'
+      'talk': 'Talk',
+      'pickLock': 'Pick lock'
+    },
+    'mobsi': {
+      'chest': 'Chest',
+      'door': 'Door',
+      'picking': 'Picking the lock…',
+      'take': 'Take',
+      'takeAll': 'Take all',
+      'empty': 'Empty',
+      'needKey': 'Locked. You need the right key.',
+      'keyUsed': 'Unlocked with the key.',
+      'unlockedToast': 'Unlocked!',
+      'lockpickBroke': 'Your lockpick broke!',
+      'noLockpicks': 'No lockpicks left.',
+      'lockpicksLeft': 'Lockpicks'
     },
     'inv': {
       'title': 'Inventory',

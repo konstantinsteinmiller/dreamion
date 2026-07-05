@@ -5,7 +5,22 @@ export default {
       'pickUp': 'Ramasser',
       'open': 'Ouvrir',
       'read': 'Lire',
-      'talk': 'Parler'
+      'talk': 'Parler',
+      'pickLock': 'Crocheter'
+    },
+    'mobsi': {
+      'chest': 'Coffre',
+      'door': 'Porte',
+      'picking': 'Crochetage…',
+      'take': 'Prendre',
+      'takeAll': 'Tout prendre',
+      'empty': 'Vide',
+      'needKey': 'Verrouillé. Il faut la bonne clé.',
+      'keyUsed': 'Déverrouillé avec la clé.',
+      'unlockedToast': 'Déverrouillé !',
+      'lockpickBroke': 'Ton crochet s’est cassé !',
+      'noLockpicks': 'Plus de crochets.',
+      'lockpicksLeft': 'Crochets'
     },
     'inv': {
       'title': 'Inventaire',

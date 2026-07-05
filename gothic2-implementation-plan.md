@@ -101,7 +101,7 @@ everything needed to exercise that phase's features exhaustively:
 
 - [x] **P0 — Gauntlet scene + interaction foundation** ✅ 2026-07-05
 - [x] **P1 — Items, inventory (categorized tabs), equipment** ✅ 2026-07-05
-- [ ] **P2 — Containers, lockpicking, doors & keys**
+- [x] **P2 — Containers, lockpicking, doors & keys** ✅ 2026-07-05
 - [ ] **P3 — Melee combat & damage formulas**
 - [ ] **P4 — Ranged combat & magic**
 - [ ] **P5 — Character progression (XP/LP/trainers)**
@@ -158,6 +158,20 @@ everything needed to exercise that phase's features exhaustively:
   gauntlet debug panel got L/M/H buttons + `__gauntlet.setDetail`; verified
   via `scripts/detail-compare.mjs` (low vs high clearly distinct, all P0/P1
   smokes still green).
+- 2026-07-05 — **P2 done.** `systems/lockpicking.ts` (pure LR-sequence logic:
+  reset-on-error + `P_break = 100 − DEX`, injectable RNG) +
+  `systems/mobsi.ts` (chest/door S0/S1 states, key locks via inventory,
+  materialized loot, persisted `g2_mobsi`); 8 unit tests
+  (`tests/game/lockpicking.test.ts`) verify exact formula edges (DEX 10/50/
+  100). `LockpickPanel.vue` (CSS lock plate + tilting pick + snap animation,
+  ←/→ + A/D + touch buttons, uses EFFECTIVE dexterity so a Ring of DEX
+  helps) + `ContainerPanel.vue` (loot rows, Take / Take-all). Station 2:
+  three chests (open / pickable "LRRL" / key-locked) with hinged-lid
+  animations + T_S0_TRY wiggle on locked, walled pen with hinged door
+  (dynamic collider add/remove), lockpick pile + rusty key + tablet prize.
+  `dream.mobsi.*` + `pickLock` i18n ×21. `scripts/p2-smoke.mjs` 10/10 green
+  (incl. walk-through-open-door and looted-chest-stays-empty after reload).
+  Next session: **P3**.
 
 ---
 

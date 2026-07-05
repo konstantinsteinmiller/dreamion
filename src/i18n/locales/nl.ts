@@ -5,7 +5,22 @@ export default {
       'pickUp': 'Oppakken',
       'open': 'Openen',
       'read': 'Lezen',
-      'talk': 'Praten'
+      'talk': 'Praten',
+      'pickLock': 'Slot kraken'
+    },
+    'mobsi': {
+      'chest': 'Kist',
+      'door': 'Deur',
+      'picking': 'Slot kraken…',
+      'take': 'Pakken',
+      'takeAll': 'Alles pakken',
+      'empty': 'Leeg',
+      'needKey': 'Op slot. Je hebt de juiste sleutel nodig.',
+      'keyUsed': 'Geopend met de sleutel.',
+      'unlockedToast': 'Ontgrendeld!',
+      'lockpickBroke': 'Je loper is gebroken!',
+      'noLockpicks': 'Geen lopers meer.',
+      'lockpicksLeft': 'Lopers'
     },
     'inv': {
       'title': 'Inventaris',

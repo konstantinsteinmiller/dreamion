@@ -5,7 +5,22 @@ export default {
       'pickUp': 'Podnieś',
       'open': 'Otwórz',
       'read': 'Czytaj',
-      'talk': 'Rozmawiaj'
+      'talk': 'Rozmawiaj',
+      'pickLock': 'Otwórz wytrychem'
+    },
+    'mobsi': {
+      'chest': 'Skrzynia',
+      'door': 'Drzwi',
+      'picking': 'Otwieranie zamka…',
+      'take': 'Weź',
+      'takeAll': 'Weź wszystko',
+      'empty': 'Pusto',
+      'needKey': 'Zamknięte. Potrzebujesz właściwego klucza.',
+      'keyUsed': 'Otwarto kluczem.',
+      'unlockedToast': 'Otwarte!',
+      'lockpickBroke': 'Wytrych się złamał!',
+      'noLockpicks': 'Brak wytrychów.',
+      'lockpicksLeft': 'Wytrychy'
     },
     'inv': {
       'title': 'Ekwipunek',

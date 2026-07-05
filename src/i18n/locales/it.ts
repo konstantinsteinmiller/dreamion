@@ -5,7 +5,22 @@ export default {
       'pickUp': 'Raccogli',
       'open': 'Apri',
       'read': 'Leggi',
-      'talk': 'Parla'
+      'talk': 'Parla',
+      'pickLock': 'Scassina'
+    },
+    'mobsi': {
+      'chest': 'Baule',
+      'door': 'Porta',
+      'picking': 'Scassinando…',
+      'take': 'Prendi',
+      'takeAll': 'Prendi tutto',
+      'empty': 'Vuoto',
+      'needKey': 'Chiuso. Serve la chiave giusta.',
+      'keyUsed': 'Aperto con la chiave.',
+      'unlockedToast': 'Aperto!',
+      'lockpickBroke': 'Il grimaldello si è rotto!',
+      'noLockpicks': 'Niente più grimaldelli.',
+      'lockpicksLeft': 'Grimaldelli'
     },
     'inv': {
       'title': 'Inventario',

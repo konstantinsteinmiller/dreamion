@@ -5,7 +5,22 @@ export default {
       'pickUp': 'Aufheben',
       'open': 'Öffnen',
       'read': 'Lesen',
-      'talk': 'Reden'
+      'talk': 'Reden',
+      'pickLock': 'Schloss knacken'
+    },
+    'mobsi': {
+      'chest': 'Truhe',
+      'door': 'Tür',
+      'picking': 'Knacke das Schloss…',
+      'take': 'Nehmen',
+      'takeAll': 'Alles nehmen',
+      'empty': 'Leer',
+      'needKey': 'Verschlossen. Du brauchst den passenden Schlüssel.',
+      'keyUsed': 'Mit dem Schlüssel geöffnet.',
+      'unlockedToast': 'Aufgeschlossen!',
+      'lockpickBroke': 'Dein Dietrich ist abgebrochen!',
+      'noLockpicks': 'Keine Dietriche mehr.',
+      'lockpicksLeft': 'Dietriche'
     },
     'inv': {
       'title': 'Inventar',

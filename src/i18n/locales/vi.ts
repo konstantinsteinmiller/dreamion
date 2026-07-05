@@ -5,7 +5,22 @@ export default {
       'pickUp': 'Nhặt',
       'open': 'Mở',
       'read': 'Đọc',
-      'talk': 'Nói chuyện'
+      'talk': 'Nói chuyện',
+      'pickLock': 'Cạy khóa'
+    },
+    'mobsi': {
+      'chest': 'Rương',
+      'door': 'Cửa',
+      'picking': 'Đang cạy khóa…',
+      'take': 'Lấy',
+      'takeAll': 'Lấy hết',
+      'empty': 'Trống',
+      'needKey': 'Bị khóa. Cần đúng chìa.',
+      'keyUsed': 'Đã mở bằng chìa khóa.',
+      'unlockedToast': 'Đã mở!',
+      'lockpickBroke': 'Que móc khóa gãy rồi!',
+      'noLockpicks': 'Hết que móc khóa.',
+      'lockpicksLeft': 'Que móc khóa'
     },
     'inv': {
       'title': 'Túi đồ',

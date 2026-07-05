@@ -5,7 +5,22 @@ export default {
       'pickUp': '拾う',
       'open': '開ける',
       'read': '読む',
-      'talk': '話す'
+      'talk': '話す',
+      'pickLock': '鍵をこじ開ける'
+    },
+    'mobsi': {
+      'chest': '宝箱',
+      'door': '扉',
+      'picking': '解錠中…',
+      'take': '取る',
+      'takeAll': 'すべて取る',
+      'empty': '空',
+      'needKey': '施錠されている。正しい鍵が必要だ。',
+      'keyUsed': '鍵で開けた。',
+      'unlockedToast': '開いた!',
+      'lockpickBroke': 'ロックピックが折れた!',
+      'noLockpicks': 'ロックピックがなくなった。',
+      'lockpicksLeft': 'ロックピック'
     },
     'inv': {
       'title': '所持品',

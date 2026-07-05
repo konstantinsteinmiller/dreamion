@@ -5,7 +5,22 @@ export default {
       'pickUp': 'उठाएँ',
       'open': 'खोलें',
       'read': 'पढ़ें',
-      'talk': 'बात करें'
+      'talk': 'बात करें',
+      'pickLock': 'ताला खोलें'
+    },
+    'mobsi': {
+      'chest': 'संदूक',
+      'door': 'दरवाज़ा',
+      'picking': 'ताला खोला जा रहा है…',
+      'take': 'लें',
+      'takeAll': 'सब लें',
+      'empty': 'खाली',
+      'needKey': 'बंद है। सही चाबी चाहिए।',
+      'keyUsed': 'चाबी से खुल गया।',
+      'unlockedToast': 'खुल गया!',
+      'lockpickBroke': 'ताला-तोड़क टूट गया!',
+      'noLockpicks': 'कोई ताला-तोड़क नहीं बचा।',
+      'lockpicksLeft': 'ताला-तोड़क'
     },
     'inv': {
       'title': 'वस्तु-सूची',

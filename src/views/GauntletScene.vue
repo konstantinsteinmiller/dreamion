@@ -8,8 +8,12 @@ import {
   type GauntletWorld,
   GAUNTLET_STATIONS,
   GAUNTLET_PROPS,
+  DOOR_PEN_COLLIDER,
   stationX
 } from '@/dream/gauntletWorld'
+import { defineMobsi, tryOpenMobsi, unlockMobsi, mobsiState } from '@/game/systems/mobsi'
+import LockpickPanel from '@/components/game/LockpickPanel.vue'
+import ContainerPanel from '@/components/game/ContainerPanel.vue'
 import {
   registerInteractable,
   clearInteractables,
@@ -21,7 +25,7 @@ import { playerStats, setAttribute, addAttribute, setSkill, type SkillId } from 
 import { gameEvents } from '@/game/events'
 import { spawnWorldItem } from '@/game/worldItems'
 import { itemDef } from '@/game/data/items'
-import { addItem, goldCount } from '@/game/systems/inventory'
+import { addItem, goldCount, countOf } from '@/game/systems/inventory'
 import { isGamePaused } from '@/use/useGamePause'
 import { detailLevel, setDetailLevel, DETAIL_LEVELS } from '@/use/useDetailLevel'
 import { isDebug } from '@/use/useMatch'
@@ -176,6 +180,168 @@ const spawnStation1Items = (): void => {
   spawnStationItem('gold', goldPile.x, goldPile.z, { count: 100 })
 }
 
+// ─── Station 2: chests, lockpicking, locked door (P2) ────────────────────────
+const showLockpick = ref(false)
+const lockpickSequence = ref('')
+const lockpickTarget = ref<string | null>(null)
+const showContainer = ref(false)
+const containerTarget = ref<string | null>(null)
+
+// tiny rAF rotation tweener — independent of the sim loop so lids/doors
+// still animate while a panel has the world paused
+const animateRot = (obj: { rotation: Record<'x' | 'y' | 'z', number> }, axis: 'x' | 'y' | 'z', target: number, speed = 7): void => {
+  let last = performance.now()
+  const step = (now: number): void => {
+    const dt = Math.min((now - last) / 1000, 0.05)
+    last = now
+    const cur = obj.rotation[axis]
+    const next = cur + Math.sign(target - cur) * Math.min(Math.abs(target - cur), speed * dt)
+    obj.rotation[axis] = next
+    if (Math.abs(next - target) > 0.001) requestAnimationFrame(step)
+    else obj.rotation[axis] = target
+  }
+  requestAnimationFrame(step)
+}
+
+/** Locked feedback: G2's T_S0_TRY wiggle. */
+const wiggle = (obj: { rotation: Record<'x' | 'y' | 'z', number> } | undefined, axis: 'x' | 'y' | 'z'): void => {
+  if (!obj) return
+  animateRot(obj, axis, 0.09, 3)
+  window.setTimeout(() => animateRot(obj, axis, 0, 3), 180)
+}
+
+const CHEST_LIDS: Record<string, string> = {
+  'chest-open': 'lid-chest-open',
+  'chest-pick': 'lid-chest-pick',
+  'chest-key': 'lid-chest-key'
+}
+const LID_OPEN_ROT = -1.7
+const DOOR_OPEN_ROT = -1.9
+
+const setDoorCollider = (world: GauntletWorld, closed: boolean): void => {
+  const idx = world.colliders.indexOf(DOOR_PEN_COLLIDER)
+  if (closed && idx < 0) world.colliders.push(DOOR_PEN_COLLIDER)
+  if (!closed && idx >= 0) world.colliders.splice(idx, 1)
+}
+
+const openChestVisual = (world: GauntletWorld, id: string, instant = false): void => {
+  const lid = world.props.get(CHEST_LIDS[id] ?? '')
+  if (!lid) return
+  if (instant) lid.rotation.x = LID_OPEN_ROT
+  else animateRot(lid, 'x', LID_OPEN_ROT)
+}
+
+const setupStation2 = (world: GauntletWorld): void => {
+  defineMobsi({ id: 'chest-open', kind: 'chest', loot: [{ id: 'gold', count: 50 }, { id: 'apple', count: 2 }] })
+  defineMobsi({ id: 'chest-pick', kind: 'chest', lock: { sequence: 'LRRL' }, loot: [{ id: 'swordShort', count: 1 }, { id: 'potionHp', count: 2 }] })
+  defineMobsi({ id: 'chest-key', kind: 'chest', lock: { keyId: 'keyRusty' }, loot: [{ id: 'ringDex', count: 1 }, { id: 'gold', count: 120 }] })
+  defineMobsi({ id: 'door-pen', kind: 'door', lock: { keyId: 'keyRusty' } })
+
+  // restore persisted visual states
+  for (const id of Object.keys(CHEST_LIDS)) {
+    if (mobsiState(id)?.open) openChestVisual(world, id, true)
+  }
+  const door = world.props.get('door-pen')
+  const doorOpen = mobsiState('door-pen')?.open === true
+  if (door && doorOpen) door.rotation.y = DOOR_OPEN_ROT
+  setDoorCollider(world, !doorOpen)
+
+  const interactChest = (id: string): void => {
+    const st = mobsiState(id)
+    if (st?.open) {
+      containerTarget.value = id
+      showContainer.value = true
+      return
+    }
+    const res = tryOpenMobsi(id)
+    if (res.kind === 'opened' || res.kind === 'unlockedWithKey') {
+      if (res.kind === 'unlockedWithKey') toast(t('dream.mobsi.keyUsed'))
+      openChestVisual(world, id)
+      playSound('clash-1', 0.03, 0.8)
+      containerTarget.value = id
+      showContainer.value = true
+    } else if (res.kind === 'lockedPickable') {
+      if (countOf('lockpick') > 0) {
+        lockpickTarget.value = id
+        lockpickSequence.value = 'LRRL'
+        showLockpick.value = true
+      } else {
+        toast(t('dream.mobsi.noLockpicks'))
+        wiggle(world.props.get(CHEST_LIDS[id] ?? ''), 'x')
+      }
+    } else if (res.kind === 'lockedNeedsKey') {
+      toast(t('dream.mobsi.needKey'))
+      wiggle(world.props.get(CHEST_LIDS[id] ?? ''), 'x')
+    }
+  }
+
+  for (const [id, pos] of [
+    ['chest-open', GAUNTLET_PROPS.chestOpen],
+    ['chest-pick', GAUNTLET_PROPS.chestPick],
+    ['chest-key', GAUNTLET_PROPS.chestKey]
+  ] as const) {
+    registerInteractable({
+      id: `mobsi-${id}`,
+      kind: 'mobsi',
+      x: pos.x,
+      z: pos.z,
+      labelY: 1.1,
+      focusName: () => t('dream.mobsi.chest'),
+      prompt: () => {
+        const st = mobsiState(id)
+        return !st?.unlocked && id === 'chest-pick'
+          ? t('dream.actions.pickLock')
+          : t('dream.actions.open')
+      },
+      onInteract: () => interactChest(id)
+    })
+  }
+
+  registerInteractable({
+    id: 'mobsi-door-pen',
+    kind: 'mobsi',
+    x: GAUNTLET_PROPS.doorPen.x,
+    z: GAUNTLET_PROPS.doorPen.z + 1.6,
+    labelY: 2.0,
+    radius: 2.4,
+    focusName: () => t('dream.mobsi.door'),
+    prompt: () => t('dream.actions.open'),
+    onInteract: () => {
+      const res = tryOpenMobsi('door-pen')
+      const door = world.props.get('door-pen')
+      if (res.kind === 'opened' || res.kind === 'unlockedWithKey') {
+        if (res.kind === 'unlockedWithKey') toast(t('dream.mobsi.keyUsed'))
+        if (door) animateRot(door, 'y', DOOR_OPEN_ROT)
+        setDoorCollider(world, false)
+        playSound('clash-1', 0.03, 0.7)
+      } else if (res.kind === 'closed') {
+        if (door) animateRot(door, 'y', 0)
+        setDoorCollider(world, true)
+      } else {
+        toast(t('dream.mobsi.needKey'))
+        wiggle(door, 'y')
+      }
+    }
+  })
+
+  // pickup props: lockpicks, the rusty key, and the pen's prize
+  spawnStationItem('lockpick', GAUNTLET_PROPS.lockpickPile.x, GAUNTLET_PROPS.lockpickPile.z, { count: 5 })
+  spawnStationItem('keyRusty', GAUNTLET_PROPS.keySpot.x, GAUNTLET_PROPS.keySpot.z)
+  spawnStationItem('tabletDex', GAUNTLET_PROPS.doorPen.x, GAUNTLET_PROPS.doorPen.z - 0.4)
+}
+
+const onLockpickUnlocked = (): void => {
+  showLockpick.value = false
+  const id = lockpickTarget.value
+  if (!id || !engine) return
+  unlockMobsi(id)
+  toast(t('dream.mobsi.unlockedToast'))
+  const world = engine.getWorld() as GauntletWorld
+  openChestVisual(world, id)
+  containerTarget.value = id
+  showContainer.value = true
+}
+
 // ─── Inventory panel ─────────────────────────────────────────────────────────
 const showInventory = ref(false)
 
@@ -221,7 +387,9 @@ const onPointerLockChange = (): void => {
 }
 
 // ─── Pause bridge (platform pause OR any panel open) ────────────────────────
-const isSimPaused = computed(() => isGamePaused.value || showInventory.value)
+const isSimPaused = computed(() =>
+  isGamePaused.value || showInventory.value || showLockpick.value || showContainer.value
+)
 watch(isSimPaused, (paused) => engine?.setPaused(paused))
 
 // detail level also changes the internal render resolution
@@ -262,6 +430,7 @@ onMounted(() => {
   engine.player.yaw = 0
   registerStationInteractables(world)
   spawnStation1Items()
+  setupStation2(world)
   engine.setPaused(isSimPaused.value)
   engine.start()
   document.addEventListener('pointerlockchange', onPointerLockChange)
@@ -425,6 +594,21 @@ onUnmounted(() => {
       @close="showInventory = false"
       @drop="onDropItem"
       @feedback="toast"
+    )
+
+    LockpickPanel(
+      :open="showLockpick"
+      :sequence="lockpickSequence"
+      @close="showLockpick = false"
+      @unlocked="onLockpickUnlocked"
+      @feedback="toast"
+    )
+
+    ContainerPanel(
+      :open="showContainer"
+      :mobsi-id="containerTarget"
+      @close="showContainer = false"
+      @taken="toast"
     )
 </template>
 

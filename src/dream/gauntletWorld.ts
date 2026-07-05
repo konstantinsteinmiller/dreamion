@@ -65,8 +65,24 @@ export const GAUNTLET_PROPS = {
   table1: { x: stationX(1) - 2.2, z: -4.6, h: 0.8 },
   table2: { x: stationX(1) + 1.2, z: -4.6, h: 0.8 },
   armorStand: { x: stationX(1) + 3.6, z: -5.4 },
-  goldPile: { x: stationX(1), z: -8.4 }
+  goldPile: { x: stationX(1), z: -8.4 },
+  // station 2 — chests + locked door pen (P2)
+  chestOpen: { x: stationX(2) - 2.2, z: -4.6 },
+  chestPick: { x: stationX(2), z: -4.6 },
+  chestKey: { x: stationX(2) + 2.2, z: -4.6 },
+  lockpickPile: { x: stationX(2) - 2.2, z: -2.8 },
+  keySpot: { x: stationX(2) + 2.2, z: -2.8 },
+  doorPen: { x: stationX(2) + 1.5, z: -9.8 } // pen center; door on south face
 } as const
+
+/** The locked pen door's collider — managed dynamically by the scene
+ *  (removed while the door stands open). */
+export const DOOR_PEN_COLLIDER: Aabb = {
+  x0: GAUNTLET_PROPS.doorPen.x - 0.7,
+  z0: GAUNTLET_PROPS.doorPen.z + 1.4,
+  x1: GAUNTLET_PROPS.doorPen.x + 0.7,
+  z1: GAUNTLET_PROPS.doorPen.z + 1.8
+}
 
 export const buildGauntletWorld = (): GauntletWorld => {
   const group = new THREE.Group()
@@ -129,6 +145,47 @@ export const buildGauntletWorld = (): GauntletWorld => {
     const post = new THREE.MeshBasicMaterial({ color: 0x6e4523 })
     box(group, colliders, st.x, 0.9, st.z, 0.16, 1.8, 0.16, post)
     box(group, null, st.x, 1.45, st.z, 1.0, 0.12, 0.14, post) // shoulder bar
+  }
+
+  // ── station 2: three chests + a locked pen with a door (P2) ──
+  // chest = body box + lid group hinged at the back edge (S0/S1 transitions
+  // rotate the lid — the scene layer animates `props.get('lid-<id>')`)
+  const buildChest = (id: string, cx: number, cz: number): void => {
+    const body = tiledMaterial('crate-b')
+    box(group, colliders, cx, 0.28, cz, 1.0, 0.56, 0.7, body)
+    const lidGroup = new THREE.Group()
+    lidGroup.position.set(cx, 0.56, cz - 0.35) // hinge at top-back edge
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.2, 0.7), tiledMaterial('crate-a'))
+    lid.position.set(0, 0.1, 0.35)
+    lidGroup.add(lid)
+    group.add(lidGroup)
+    props.set(`lid-${id}`, lidGroup)
+  }
+  buildChest('chest-open', GAUNTLET_PROPS.chestOpen.x, GAUNTLET_PROPS.chestOpen.z)
+  buildChest('chest-pick', GAUNTLET_PROPS.chestPick.x, GAUNTLET_PROPS.chestPick.z)
+  buildChest('chest-key', GAUNTLET_PROPS.chestKey.x, GAUNTLET_PROPS.chestKey.z)
+  {
+    // pen: three stone walls; the south side holds the hinged door
+    const pen = GAUNTLET_PROPS.doorPen
+    const wallMat = tiledMaterial('wall-stone', 2, 1.5)
+    box(group, colliders, pen.x, 1.5, pen.z - 1.6, 4.2, 3, 0.4, wallMat) // north
+    box(group, colliders, pen.x - 2.1, 1.5, pen.z, 0.4, 3, 3.6, wallMat) // west
+    box(group, colliders, pen.x + 2.1, 1.5, pen.z, 0.4, 3, 3.6, wallMat) // east
+    // south wall pieces flanking the doorway
+    box(group, colliders, pen.x - 1.45, 1.5, pen.z + 1.6, 1.3, 3, 0.4, wallMat)
+    box(group, colliders, pen.x + 1.45, 1.5, pen.z + 1.6, 1.3, 3, 0.4, wallMat)
+    // lintel above the door
+    box(group, null, pen.x, 2.6, pen.z + 1.6, 1.6, 0.8, 0.4, wallMat)
+    // hinged door (pivot at its west edge)
+    const doorGroup = new THREE.Group()
+    doorGroup.position.set(pen.x - 0.7, 0, pen.z + 1.6)
+    const doorMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 2.2), cutoutMaterial('door', { doubleSide: true }))
+    doorMesh.position.set(0.7, 1.1, 0)
+    doorGroup.add(doorMesh)
+    group.add(doorGroup)
+    props.set('door-pen', doorGroup)
+    // NOTE: the door collider (DOOR_PEN_COLLIDER) is added by the scene and
+    // removed while the door stands open.
   }
 
   // ── set dressing: sparse pines outside the walls ──

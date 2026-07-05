@@ -5,7 +5,22 @@ export default {
       'pickUp': 'Ambil',
       'open': 'Buka',
       'read': 'Baca',
-      'talk': 'Bicara'
+      'talk': 'Bicara',
+      'pickLock': 'Congkel kunci'
+    },
+    'mobsi': {
+      'chest': 'Peti',
+      'door': 'Pintu',
+      'picking': 'Mencongkel kunci…',
+      'take': 'Ambil',
+      'takeAll': 'Ambil semua',
+      'empty': 'Kosong',
+      'needKey': 'Terkunci. Butuh kunci yang tepat.',
+      'keyUsed': 'Terbuka dengan kunci.',
+      'unlockedToast': 'Terbuka!',
+      'lockpickBroke': 'Pengait kuncimu patah!',
+      'noLockpicks': 'Pengait kunci habis.',
+      'lockpicksLeft': 'Pengait kunci'
     },
     'inv': {
       'title': 'Inventaris',

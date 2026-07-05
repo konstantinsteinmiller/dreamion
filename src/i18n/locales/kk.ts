@@ -5,7 +5,22 @@ export default {
       'pickUp': 'Алу',
       'open': 'Ашу',
       'read': 'Оқу',
-      'talk': 'Сөйлесу'
+      'talk': 'Сөйлесу',
+      'pickLock': 'Құлыпты бұзу'
+    },
+    'mobsi': {
+      'chest': 'Сандық',
+      'door': 'Есік',
+      'picking': 'Құлып ашылуда…',
+      'take': 'Алу',
+      'takeAll': 'Бәрін алу',
+      'empty': 'Бос',
+      'needKey': 'Құлыптаулы. Дұрыс кілт керек.',
+      'keyUsed': 'Кілтпен ашылды.',
+      'unlockedToast': 'Ашылды!',
+      'lockpickBroke': 'Құлып ашқыш сынды!',
+      'noLockpicks': 'Құлып ашқыш қалмады.',
+      'lockpicksLeft': 'Құлып ашқыштар'
     },
     'inv': {
       'title': 'Инвентарь',

@@ -5,7 +5,22 @@ export default {
       'pickUp': 'التقط',
       'open': 'افتح',
       'read': 'اقرأ',
-      'talk': 'تحدث'
+      'talk': 'تحدث',
+      'pickLock': 'فتح القفل'
+    },
+    'mobsi': {
+      'chest': 'صندوق',
+      'door': 'باب',
+      'picking': 'جارٍ فتح القفل…',
+      'take': 'خذ',
+      'takeAll': 'خذ الكل',
+      'empty': 'فارغ',
+      'needKey': 'مقفل. تحتاج المفتاح الصحيح.',
+      'keyUsed': 'فُتح بالمفتاح.',
+      'unlockedToast': 'فُتح!',
+      'lockpickBroke': 'انكسرت أداة فتح الأقفال!',
+      'noLockpicks': 'لا أدوات فتح متبقية.',
+      'lockpicksLeft': 'أدوات الفتح'
     },
     'inv': {
       'title': 'المخزون',

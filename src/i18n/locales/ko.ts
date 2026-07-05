@@ -5,7 +5,22 @@ export default {
       'pickUp': '줍기',
       'open': '열기',
       'read': '읽기',
-      'talk': '대화'
+      'talk': '대화',
+      'pickLock': '자물쇠 따기'
+    },
+    'mobsi': {
+      'chest': '상자',
+      'door': '문',
+      'picking': '자물쇠 따는 중…',
+      'take': '갖기',
+      'takeAll': '모두 갖기',
+      'empty': '비어 있음',
+      'needKey': '잠겨 있다. 맞는 열쇠가 필요하다.',
+      'keyUsed': '열쇠로 열었다.',
+      'unlockedToast': '열렸다!',
+      'lockpickBroke': '자물쇠 따개가 부러졌다!',
+      'noLockpicks': '자물쇠 따개가 없다.',
+      'lockpicksLeft': '따개'
     },
     'inv': {
       'title': '소지품',

@@ -5,7 +5,22 @@ export default {
       'pickUp': 'Подобрать',
       'open': 'Открыть',
       'read': 'Читать',
-      'talk': 'Говорить'
+      'talk': 'Говорить',
+      'pickLock': 'Взломать замок'
+    },
+    'mobsi': {
+      'chest': 'Сундук',
+      'door': 'Дверь',
+      'picking': 'Взлом замка…',
+      'take': 'Взять',
+      'takeAll': 'Взять всё',
+      'empty': 'Пусто',
+      'needKey': 'Заперто. Нужен подходящий ключ.',
+      'keyUsed': 'Открыто ключом.',
+      'unlockedToast': 'Открыто!',
+      'lockpickBroke': 'Отмычка сломалась!',
+      'noLockpicks': 'Отмычек не осталось.',
+      'lockpicksLeft': 'Отмычки'
     },
     'inv': {
       'title': 'Инвентарь',

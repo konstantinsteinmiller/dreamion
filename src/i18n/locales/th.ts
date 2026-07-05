@@ -5,7 +5,22 @@ export default {
       'pickUp': 'เก็บ',
       'open': 'เปิด',
       'read': 'อ่าน',
-      'talk': 'คุย'
+      'talk': 'คุย',
+      'pickLock': 'สะเดาะกุญแจ'
+    },
+    'mobsi': {
+      'chest': 'หีบ',
+      'door': 'ประตู',
+      'picking': 'กำลังสะเดาะกุญแจ…',
+      'take': 'หยิบ',
+      'takeAll': 'หยิบทั้งหมด',
+      'empty': 'ว่างเปล่า',
+      'needKey': 'ล็อกอยู่ ต้องใช้กุญแจที่ถูกต้อง',
+      'keyUsed': 'ปลดล็อกด้วยกุญแจแล้ว',
+      'unlockedToast': 'ปลดล็อกแล้ว!',
+      'lockpickBroke': 'เหล็กงัดหัก!',
+      'noLockpicks': 'ไม่มีเหล็กงัดเหลือ',
+      'lockpicksLeft': 'เหล็กงัด'
     },
     'inv': {
       'title': 'คลังไอเทม',

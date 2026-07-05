@@ -5,7 +5,22 @@ export default {
       'pickUp': 'Recoger',
       'open': 'Abrir',
       'read': 'Leer',
-      'talk': 'Hablar'
+      'talk': 'Hablar',
+      'pickLock': 'Forzar cerradura'
+    },
+    'mobsi': {
+      'chest': 'Cofre',
+      'door': 'Puerta',
+      'picking': 'Forzando la cerradura…',
+      'take': 'Coger',
+      'takeAll': 'Coger todo',
+      'empty': 'Vacío',
+      'needKey': 'Cerrado. Necesitas la llave correcta.',
+      'keyUsed': 'Abierto con la llave.',
+      'unlockedToast': '¡Abierto!',
+      'lockpickBroke': '¡Se rompió la ganzúa!',
+      'noLockpicks': 'No quedan ganzúas.',
+      'lockpicksLeft': 'Ganzúas'
     },
     'inv': {
       'title': 'Inventario',

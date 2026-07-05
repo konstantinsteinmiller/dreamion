@@ -5,7 +5,22 @@ export default {
       'pickUp': 'Al',
       'open': 'Aç',
       'read': 'Oku',
-      'talk': 'Konuş'
+      'talk': 'Konuş',
+      'pickLock': 'Kilidi aç'
+    },
+    'mobsi': {
+      'chest': 'Sandık',
+      'door': 'Kapı',
+      'picking': 'Kilit açılıyor…',
+      'take': 'Al',
+      'takeAll': 'Hepsini al',
+      'empty': 'Boş',
+      'needKey': 'Kilitli. Doğru anahtar gerekli.',
+      'keyUsed': 'Anahtarla açıldı.',
+      'unlockedToast': 'Açıldı!',
+      'lockpickBroke': 'Maymuncuk kırıldı!',
+      'noLockpicks': 'Maymuncuk kalmadı.',
+      'lockpicksLeft': 'Maymuncuklar'
     },
     'inv': {
       'title': 'Envanter',

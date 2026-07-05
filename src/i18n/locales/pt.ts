@@ -5,7 +5,22 @@ export default {
       'pickUp': 'Pegar',
       'open': 'Abrir',
       'read': 'Ler',
-      'talk': 'Falar'
+      'talk': 'Falar',
+      'pickLock': 'Arrombar'
+    },
+    'mobsi': {
+      'chest': 'Baú',
+      'door': 'Porta',
+      'picking': 'Arrombando…',
+      'take': 'Pegar',
+      'takeAll': 'Pegar tudo',
+      'empty': 'Vazio',
+      'needKey': 'Trancado. Você precisa da chave certa.',
+      'keyUsed': 'Destrancado com a chave.',
+      'unlockedToast': 'Destrancado!',
+      'lockpickBroke': 'Sua gazua quebrou!',
+      'noLockpicks': 'Sem gazuas.',
+      'lockpicksLeft': 'Gazuas'
     },
     'inv': {
       'title': 'Inventário',

@@ -5,7 +5,22 @@ export default {
       'pickUp': '拾取',
       'open': '打开',
       'read': '阅读',
-      'talk': '交谈'
+      'talk': '交谈',
+      'pickLock': '撬锁'
+    },
+    'mobsi': {
+      'chest': '箱子',
+      'door': '门',
+      'picking': '撬锁中…',
+      'take': '拿取',
+      'takeAll': '全部拿取',
+      'empty': '空的',
+      'needKey': '已上锁。需要正确的钥匙。',
+      'keyUsed': '用钥匙打开了。',
+      'unlockedToast': '打开了!',
+      'lockpickBroke': '撬锁器断了!',
+      'noLockpicks': '没有撬锁器了。',
+      'lockpicksLeft': '撬锁器'
     },
     'inv': {
       'title': '物品栏',

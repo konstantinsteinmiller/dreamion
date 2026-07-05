@@ -5,7 +5,22 @@ export default {
       'pickUp': 'Olish',
       'open': 'Ochish',
       'read': 'Oʻqish',
-      'talk': 'Gaplashish'
+      'talk': 'Gaplashish',
+      'pickLock': 'Qulfni buzish'
+    },
+    'mobsi': {
+      'chest': 'Sandiq',
+      'door': 'Eshik',
+      'picking': 'Qulf ochilmoqda…',
+      'take': 'Olish',
+      'takeAll': 'Hammasini olish',
+      'empty': 'Boʻsh',
+      'needKey': 'Qulflangan. Toʻgʻri kalit kerak.',
+      'keyUsed': 'Kalit bilan ochildi.',
+      'unlockedToast': 'Ochildi!',
+      'lockpickBroke': 'Qulf ochgich sindi!',
+      'noLockpicks': 'Qulf ochgich qolmadi.',
+      'lockpicksLeft': 'Qulf ochgichlar'
     },
     'inv': {
       'title': 'Inventar',
