@@ -67,7 +67,9 @@ const encodePng = (w, h, rgba) => {
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))])
 }
 
-const files = readdirSync(DIR).filter((f) => f.endsWith('.png') && f !== 'sky.png' && f !== 'mountains.png')
+const files = readdirSync(DIR).filter((f) =>
+  f.endsWith('.png') && !f.includes('.2x.') && !f.includes('.4x.') && f !== 'sky.png' && f !== 'mountains.png'
+)
 const imgs = files.map((f) => ({ name: f, ...decodePng(readFileSync(join(DIR, f))) }))
 
 // simple shelf layout

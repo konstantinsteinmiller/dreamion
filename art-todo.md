@@ -6,6 +6,15 @@ Every asset ships as generated pixel art from `scripts/generate-dream-assets.mjs
 the same name to override it; sizes may differ (keep roughly the same aspect
 ratio) — the engine samples with nearest-neighbor, no code change needed.
 
+**Detail levels (LOD):** every asset is emitted THREE times —
+`name.png` (low, the authentic reference style), `name.2x.png` (medium,
+Scale2x-refined) and `name.4x.png` (high, Scale4x). The player detail
+setting (`useDetailLevel.ts`, persisted as `dream_detail_level`) picks the
+variant at load time and LIVE-swaps already-loaded textures. Overrides must
+provide all three files (or just the base — missing variants 404 and keep
+the previous image, so ship all three). Tileable textures are upscaled
+wrap-aware so seams keep tiling.
+
 Style contract (all files): chunky pixel art, night palette (deep blues,
 mid-dark saturated greens, grey stone, maroon planks), hard 1px shading,
 no anti-aliasing, no gradients. Reference: `src/assets/reference/*.png`.

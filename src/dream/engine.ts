@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { buildWorld, type DreamWorld } from './world'
 import { PlayerController, EYE_HEIGHT, type MoveInput } from './player'
-import { cutoutMaterial, disposeTextureCache, setMaxAnisotropy } from './textures'
+import { cutoutMaterial, disposeTextureCache, setMaxAnisotropy, getTextureDetailLevel, type DetailLevel } from './textures'
 import { findFocus, triggerInteract, type Interactable } from '@/game/interactables'
 
 /**
@@ -19,8 +19,15 @@ import { findFocus, triggerInteract, type Interactable } from '@/game/interactab
  * touch input in through `setTouchMove` / `addTouchLook` / `pressJump`.
  */
 
-const PIXEL_SCALE = 3
-const MAX_INTERNAL_WIDTH = 700
+// Internal render resolution per detail level. LOW is the authentic chunky
+// reference look (1/3 of CSS pixels); higher levels render finer so the
+// 2×/4× texture variants can actually resolve on screen. HIGH keeps a mild
+// 1.5× pixelation so the art direction stays pixel-art, just fine-grained.
+const RENDER_DETAIL: Record<DetailLevel, { pixelScale: number; maxInternalWidth: number }> = {
+  low: { pixelScale: 3, maxInternalWidth: 700 },
+  medium: { pixelScale: 2, maxInternalWidth: 1100 },
+  high: { pixelScale: 1.5, maxInternalWidth: 1600 }
+}
 const SHARD_PICKUP_RADIUS = 1.3
 const NPC_NEAR_RADIUS = 3.2
 
@@ -276,10 +283,11 @@ export class DreamEngine {
   }
 
   resize = (): void => {
+    const { pixelScale, maxInternalWidth } = RENDER_DETAIL[getTextureDetailLevel()]
     const w = this.canvas.clientWidth || window.innerWidth
     const h = this.canvas.clientHeight || window.innerHeight
-    let iw = Math.round(w / PIXEL_SCALE)
-    if (iw > MAX_INTERNAL_WIDTH) iw = MAX_INTERNAL_WIDTH
+    let iw = Math.round(w / pixelScale)
+    if (iw > maxInternalWidth) iw = maxInternalWidth
     const ih = Math.max(1, Math.round(iw * (h / Math.max(1, w))))
     this.renderer.setSize(iw, ih, false)
     this.camera.aspect = iw / ih

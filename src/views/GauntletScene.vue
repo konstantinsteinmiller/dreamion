@@ -23,6 +23,7 @@ import { spawnWorldItem } from '@/game/worldItems'
 import { itemDef } from '@/game/data/items'
 import { addItem, goldCount } from '@/game/systems/inventory'
 import { isGamePaused } from '@/use/useGamePause'
+import { detailLevel, setDetailLevel, DETAIL_LEVELS } from '@/use/useDetailLevel'
 import { isDebug } from '@/use/useMatch'
 import { mobileCheck } from '@/utils/function'
 import useSounds from '@/use/useSound'
@@ -223,6 +224,9 @@ const onPointerLockChange = (): void => {
 const isSimPaused = computed(() => isGamePaused.value || showInventory.value)
 watch(isSimPaused, (paused) => engine?.setPaused(paused))
 
+// detail level also changes the internal render resolution
+watch(detailLevel, () => engine?.resize())
+
 // ─── Lifecycle ──────────────────────────────────────────────────────────────
 onMounted(() => {
   // debug/dev gate: the gauntlet never faces players
@@ -275,6 +279,7 @@ onMounted(() => {
       else toast(`unknown item id: ${id}`)
     },
     toggleInventory,
+    setDetail: setDetailLevel,
     stats: playerStats,
     stations: GAUNTLET_STATIONS,
     events: gameEvents
@@ -353,6 +358,14 @@ onUnmounted(() => {
         div.mt-1.flex.flex-wrap.items-center.gap-1
           span.opacity-70.mr-1 Clock
           button.gauntlet-btn(v-for="s in [1, 10, 60]" :key="s" :class="{ 'ring-1 ring-white': clockSpeed === s }" @click="clockSpeed = s") ×{{ s }}
+        div.mt-1.flex.flex-wrap.items-center.gap-1
+          span.opacity-70.mr-1 Detail
+          button.gauntlet-btn(
+            v-for="lvl in DETAIL_LEVELS"
+            :key="lvl"
+            :class="{ 'ring-1 ring-white': detailLevel === lvl }"
+            @click="setDetailLevel(lvl)"
+          ) {{ lvl === 'low' ? 'L' : lvl === 'medium' ? 'M' : 'H' }}
 
     //- ── teleport bar (desktop: bottom-center; touch: top, clear of the
     //- joystick/jump zones) ───────────────────────────────────────────────

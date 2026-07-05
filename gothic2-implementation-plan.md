@@ -152,6 +152,12 @@ everything needed to exercise that phase's features exhaustively:
   verified on base commit): `tests/save/GlitchStrategy.test.ts` "degrades
   to a pure local mirror" times out — inherited from the epicrolla base,
   address in the platform phase. Next session: **P2**.
+- 2026-07-05 — **Asset detail levels (user request).** Generator now emits
+  every asset ×3 via wrap-aware Scale2x/Scale4x; `useDetailLevel` composable
+  + live texture swap + render-res scaling (see standing conventions);
+  gauntlet debug panel got L/M/H buttons + `__gauntlet.setDetail`; verified
+  via `scripts/detail-compare.mjs` (low vs high clearly distinct, all P0/P1
+  smokes still green).
 
 ---
 
@@ -505,8 +511,14 @@ small quest chain in the existing dream-garden (grown as needed). Then:
   aniso 8, cutout `alphaTest 0.4` (motion-sickness fix — see memory).
 - Vegetation = static X-cross quads; characters/collectibles = billboards.
 - Sky = vertex-colored dome + `Points` stars (never an equirect sky texture).
-- Internal render res = CSS/3 (cap 700 px) with `image-rendering: pixelated`.
+- **Detail levels (player setting):** every generated asset ships ×3
+  (`name.png` / `.2x.png` / `.4x.png` — Scale2x/4x, wrap-aware for
+  tileables); `useDetailLevel.ts` (persisted `dream_detail_level`) picks the
+  variant, LIVE-swaps loaded textures, and drives the internal render res:
+  low = CSS/3 cap 700 (authentic chunky style), medium = /2 cap 1100,
+  high = /1.5 cap 1600. New DOM `<img>` asset uses must append
+  `detailAssetSuffix`. Settings-menu UI still to come (P13 polish).
 - All assets procedural via `scripts/generate-dream-assets.mjs`, drop-in
-  overridable under `public/images/dream/`.
+  overridable under `public/images/dream/` (all three LOD files).
 - QA handles: `window.__dreamEngine`, (P0 adds `window.__gauntlet`).
 - Verification scripts: `scripts/smoke-run.mjs`, `scripts/pose-shot.mjs`.

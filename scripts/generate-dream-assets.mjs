@@ -1,13 +1,19 @@
 /**
- * Dreamion pixel-art asset generator.
+ * Dreamion pixel-art asset generator — multi-detail edition.
  *
- * Generates EVERY texture + billboard sprite of the "3D in 2D" prototype as
- * deterministic, seeded pixel art (style: src/assets/reference/*.png — the
- * Game.exe screenshots: chunky pixels, night palette, hard outlines).
+ * Every asset is DRAWN at two logical scales and shipped at three levels:
+ *   `name.png`     — low    (S=1, the authentic chunky reference style)
+ *   `name.2x.png`  — medium (S=2, REDRAWN with real extra detail: finer
+ *                    grain, more shading bands, faces/folds/facets)
+ *   `name.4x.png`  — high   (Scale2x of the authored S=2 art: the extra
+ *                    detail plus smoothed staircase corners)
  *
- * Zero dependencies: a minimal PNG encoder (zlib deflate + CRC32) writes
- * RGBA buffers straight to public/images/dream/.
+ * S-parameterization rules: STRUCTURAL sizes scale with S (brick courses,
+ * plank heights, silhouettes), FINE detail stays texel-sized (mortar lines,
+ * grain, speckle — so higher levels genuinely resolve more detail), and
+ * S≥2 adds authored extras gated behind `if (S >= 2)`.
  *
+ * Zero dependencies (own PNG encoder). Deterministic (seeded RNG).
  * Run:  node scripts/generate-dream-assets.mjs
  */
 import { deflateSync } from 'node:zlib'
@@ -45,11 +51,11 @@ const encodePng = (w, h, rgba) => {
   const ihdr = Buffer.alloc(13)
   ihdr.writeUInt32BE(w, 0)
   ihdr.writeUInt32BE(h, 4)
-  ihdr[8] = 8 // bit depth
-  ihdr[9] = 6 // color type RGBA
+  ihdr[8] = 8
+  ihdr[9] = 6
   const raw = Buffer.alloc((w * 4 + 1) * h)
   for (let y = 0; y < h; y++) {
-    raw[y * (w * 4 + 1)] = 0 // filter: none
+    raw[y * (w * 4 + 1)] = 0
     rgba.copy(raw, y * (w * 4 + 1) + 1, y * w * 4, (y + 1) * w * 4)
   }
   return Buffer.concat([
@@ -60,7 +66,7 @@ const encodePng = (w, h, rgba) => {
   ])
 }
 
-// ─── Seeded RNG (deterministic output across runs) ──────────────────────────
+// ─── Seeded RNG ─────────────────────────────────────────────────────────────
 const mulberry32 = (seed) => () => {
   seed |= 0
   seed = (seed + 0x6d2b79f5) | 0
@@ -69,28 +75,40 @@ const mulberry32 = (seed) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296
 }
 
-// ─── Tiny image class ───────────────────────────────────────────────────────
+// ─── Color + image helpers ──────────────────────────────────────────────────
 const hex = (s) => {
   const v = s.replace('#', '')
   return [parseInt(v.slice(0, 2), 16), parseInt(v.slice(2, 4), 16), parseInt(v.slice(4, 6), 16), 255]
 }
-const shade = (c, f) => [Math.max(0, Math.min(255, Math.round(c[0] * f))), Math.max(0, Math.min(255, Math.round(c[1] * f))), Math.max(0, Math.min(255, Math.round(c[2] * f))), c[3] ?? 255]
+const shade = (c, f) => [
+  Math.max(0, Math.min(255, Math.round(c[0] * f))),
+  Math.max(0, Math.min(255, Math.round(c[1] * f))),
+  Math.max(0, Math.min(255, Math.round(c[2] * f))),
+  c[3] ?? 255
+]
+const mix = (a, b, t) => [
+  Math.round(a[0] + (b[0] - a[0]) * t),
+  Math.round(a[1] + (b[1] - a[1]) * t),
+  Math.round(a[2] + (b[2] - a[2]) * t),
+  255
+]
 
 class Img {
   constructor(w, h, fill = null) {
     this.w = w
     this.h = h
-    this.data = Buffer.alloc(w * h * 4) // transparent by default
+    this.data = Buffer.alloc(w * h * 4)
     if (fill) this.rect(0, 0, w, h, fill)
   }
   set(x, y, c) {
-    x = Math.round(x); y = Math.round(y)
+    x = Math.round(x)
+    y = Math.round(y)
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return
     const i = (y * this.w + x) * 4
     this.data[i] = c[0]; this.data[i + 1] = c[1]; this.data[i + 2] = c[2]; this.data[i + 3] = c[3] ?? 255
   }
   setWrap(x, y, c) {
-    this.set(((x % this.w) + this.w) % this.w, ((y % this.h) + this.h) % this.h, c)
+    this.set(((Math.round(x) % this.w) + this.w) % this.w, ((Math.round(y) % this.h) + this.h) % this.h, c)
   }
   get(x, y) {
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return [0, 0, 0, 0]
@@ -103,171 +121,289 @@ class Img {
   ellipse(cx, cy, rx, ry, c) {
     for (let y = Math.floor(cy - ry); y <= cy + ry; y++)
       for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
-        const dx = (x - cx) / rx, dy = (y - cy) / ry
+        const dx = (x - cx) / rx
+        const dy = (y - cy) / ry
         if (dx * dx + dy * dy <= 1) this.set(x, y, c)
       }
   }
-  save(name) {
-    const png = encodePng(this.w, this.h, this.data)
-    writeFileSync(join(OUT_DIR, name), png)
-    console.log(`  ${name}  ${this.w}x${this.h}  ${png.length} B`)
+  /** 1px contour around all opaque pixels (transparent-bg sprites/icons). */
+  outline(color = [18, 14, 12, 255]) {
+    const copy = Buffer.from(this.data)
+    const solid = (x, y) => x >= 0 && y >= 0 && x < this.w && y < this.h && copy[(y * this.w + x) * 4 + 3] > 0
+    for (let y = 0; y < this.h; y++)
+      for (let x = 0; x < this.w; x++) {
+        if (solid(x, y)) continue
+        if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)) this.set(x, y, color)
+      }
   }
 }
 
-// ═══ TEXTURES ═══════════════════════════════════════════════════════════════
+// ─── Scale2x (EPX) — used ONLY for the 4x step on top of authored 2x art ────
+const scale2x = (src, wrap) => {
+  const out = new Img(src.w * 2, src.h * 2)
+  const at = (x, y) => {
+    if (wrap) {
+      x = ((x % src.w) + src.w) % src.w
+      y = ((y % src.h) + src.h) % src.h
+    } else {
+      x = Math.max(0, Math.min(src.w - 1, x))
+      y = Math.max(0, Math.min(src.h - 1, y))
+    }
+    return src.data.readUInt32LE((y * src.w + x) * 4)
+  }
+  const put = (x, y, v) => out.data.writeUInt32LE(v, (y * out.w + x) * 4)
+  for (let y = 0; y < src.h; y++)
+    for (let x = 0; x < src.w; x++) {
+      const B = at(x, y - 1)
+      const D = at(x - 1, y)
+      const E = at(x, y)
+      const F = at(x + 1, y)
+      const H = at(x, y + 1)
+      let e0 = E, e1 = E, e2 = E, e3 = E
+      if (B !== H && D !== F) {
+        e0 = D === B ? D : E
+        e1 = B === F ? F : E
+        e2 = D === H ? D : E
+        e3 = H === F ? F : E
+      }
+      put(x * 2, y * 2, e0)
+      put(x * 2 + 1, y * 2, e1)
+      put(x * 2, y * 2 + 1, e2)
+      put(x * 2 + 1, y * 2 + 1, e3)
+    }
+  return out
+}
 
-/** Dark grey stone-block wall (reference: courtyard perimeter). */
-const genWallStone = () => {
+/** Render at S=1 (low) and S=2 (medium, authored detail); high = Scale2x(S2). */
+const saveLod = (name, wrap, draw) => {
+  const base = name.replace(/\.png$/, '')
+  const s1 = draw(1)
+  const s2 = draw(2)
+  const s4 = scale2x(s2, wrap)
+  for (const [suffix, img] of [['', s1], ['.2x', s2], ['.4x', s4]]) {
+    writeFileSync(join(OUT_DIR, `${base}${suffix}.png`), encodePng(img.w, img.h, img.data))
+  }
+  console.log(`  ${base}.png  ${s1.w}x${s1.h} → ${s2.w}x${s2.h} → ${s4.w}x${s4.h}`)
+}
+
+// ═══ TILEABLE TEXTURES ══════════════════════════════════════════════════════
+
+const drawWallStone = (S) => {
   const rnd = mulberry32(101)
-  const img = new Img(64, 64)
+  const W = 64 * S
+  const img = new Img(W, W)
   const mortar = hex('#141519')
   const bases = ['#3d4046', '#45484f', '#34373c', '#4a4d55'].map(hex)
-  img.rect(0, 0, 64, 64, mortar)
-  const BH = 16
+  img.rect(0, 0, W, W, mortar)
+  const BH = 16 * S
+  const BW = 32 * S
   for (let row = 0; row < 4; row++) {
-    const off = row % 2 ? 16 : 0
+    const off = row % 2 ? BW / 2 : 0
     for (let col = -1; col < 3; col++) {
-      const bx = col * 32 + off
+      const bx = col * BW + off
       const base = bases[Math.floor(rnd() * bases.length)]
-      // brick body (leave 2px mortar right/bottom)
       for (let y = row * BH; y < row * BH + BH - 2; y++)
-        for (let x = bx; x < bx + 30; x++) {
+        for (let x = bx; x < bx + BW - 2; x++) {
           let c = base
           const r = rnd()
-          if (r < 0.10) c = shade(base, 0.82)
+          // per-texel speckle — S2 resolves finer stone grain automatically
+          if (r < 0.1) c = shade(base, 0.82)
           else if (r < 0.16) c = shade(base, 1.16)
+          if (S >= 2) {
+            // soft per-stone vertical gradient (real added detail)
+            const f = 1 + 0.08 - ((y - row * BH) / BH) * 0.14
+            c = shade(c, f)
+          }
           img.setWrap(x, y, c)
         }
-      // bevel: light top edge, dark bottom edge of the brick face
-      for (let x = bx; x < bx + 30; x++) {
+      for (let x = bx; x < bx + BW - 2; x++) {
         img.setWrap(x, row * BH, shade(base, 1.28))
         img.setWrap(x, row * BH + BH - 3, shade(base, 0.66))
       }
       for (let y = row * BH; y < row * BH + BH - 2; y++) img.setWrap(bx, y, shade(base, 1.14))
-      // a few chips/cracks
-      if (rnd() < 0.5) {
-        const cx = bx + 4 + Math.floor(rnd() * 22), cy = row * BH + 3 + Math.floor(rnd() * 9)
-        img.setWrap(cx, cy, shade(base, 0.6))
-        img.setWrap(cx + 1, cy, shade(base, 0.6))
-        img.setWrap(cx, cy + 1, shade(base, 0.7))
+      // chips / cracks — longer meandering cracks at S2
+      const cracks = S >= 2 ? 2 : rnd() < 0.5 ? 1 : 0
+      for (let ci = 0; ci < cracks; ci++) {
+        let cx = bx + 4 * S + Math.floor(rnd() * (BW - 10 * S))
+        let cy = row * BH + 3 * S + Math.floor(rnd() * (BH - 8 * S))
+        const len = S >= 2 ? 6 + Math.floor(rnd() * 8) : 3 + Math.floor(rnd() * 3)
+        for (let s = 0; s < len; s++) {
+          img.setWrap(cx, cy, shade(base, 0.58))
+          if (S >= 2 && rnd() < 0.4) img.setWrap(cx + 1, cy, shade(base, 0.75))
+          cx += rnd() < 0.5 ? 1 : 0
+          cy += rnd() < 0.7 ? 1 : 0
+        }
+      }
+      // S2: occasional lichen fleck
+      if (S >= 2 && rnd() < 0.3) {
+        const lx = bx + Math.floor(rnd() * BW)
+        const ly = row * BH + Math.floor(rnd() * BH)
+        img.setWrap(lx, ly, hex('#3a4a34'))
+        img.setWrap(lx + 1, ly, hex('#2e3c2a'))
       }
     }
   }
-  img.save('wall-stone.png')
+  return img
 }
 
-/** Maroon horizontal plank wall (reference: red house walls). */
-const genWallPlanks = () => {
+const drawWallPlanks = (S) => {
   const rnd = mulberry32(202)
-  const img = new Img(64, 64)
+  const W = 64 * S
+  const img = new Img(W, W)
   const seam = hex('#241014')
   const bases = ['#6e3038', '#763640', '#653036', '#7d3a43'].map(hex)
-  const PH = 8
+  const PH = 8 * S
   for (let row = 0; row < 8; row++) {
     const base = bases[Math.floor(rnd() * bases.length)]
     for (let y = row * PH; y < row * PH + PH; y++)
-      for (let x = 0; x < 64; x++) {
+      for (let x = 0; x < W; x++) {
         let c = base
         const r = rnd()
         if (y === row * PH || y === row * PH + PH - 1) c = seam
-        else if (y === row * PH + 1) c = shade(base, 1.18) // top light edge
-        else if (y === row * PH + PH - 2) c = shade(base, 0.7) // bottom shadow
-        else if (r < 0.09) c = shade(base, 0.84) // grain
+        else if (y === row * PH + 1) c = shade(base, 1.18)
+        else if (y === row * PH + PH - 2) c = shade(base, 0.7)
+        else if (r < 0.09) c = shade(base, 0.84)
         else if (r < 0.13) c = shade(base, 1.1)
         img.set(x, y, c)
       }
-    // horizontal grain streaks
-    for (let s = 0; s < 3; s++) {
+    // horizontal grain streaks — more, longer, finer at S2
+    const streaks = 3 * S
+    for (let s = 0; s < streaks; s++) {
       const gy = row * PH + 2 + Math.floor(rnd() * (PH - 4))
-      const gx = Math.floor(rnd() * 64), gl = 6 + Math.floor(rnd() * 14)
-      for (let x = gx; x < gx + gl; x++) img.setWrap(x, gy, shade(base, 0.8))
+      const gx = Math.floor(rnd() * W)
+      const gl = (6 + Math.floor(rnd() * 14)) * S
+      for (let x = gx; x < gx + gl; x++) {
+        img.setWrap(x, gy + (S >= 2 && rnd() < 0.15 ? 1 : 0), shade(bases[0], 0.8))
+      }
     }
-    // one butt-joint per plank row
-    const jx = Math.floor(rnd() * 64)
+    const jx = Math.floor(rnd() * W)
     for (let y = row * PH + 1; y < row * PH + PH - 1; y++) img.set(jx, y, seam)
-    // knot
     if (rnd() < 0.4) {
-      const kx = Math.floor(rnd() * 60) + 2, ky = row * PH + 3 + Math.floor(rnd() * 2)
-      img.set(kx, ky, shade(base, 0.55))
-      img.set(kx + 1, ky, shade(base, 0.65))
+      const kx = Math.floor(rnd() * (W - 4)) + 2
+      const ky = row * PH + 3 * S
+      img.set(kx, ky, shade(bases[0], 0.55))
+      img.set(kx + 1, ky, shade(bases[0], 0.65))
+      if (S >= 2) { // knot ring
+        img.set(kx - 1, ky, shade(bases[0], 0.75))
+        img.set(kx, ky - 1, shade(bases[0], 0.72))
+        img.set(kx, ky + 1, shade(bases[0], 0.72))
+        img.set(kx + 2, ky, shade(bases[0], 0.78))
+      }
+    }
+    if (S >= 2 && rnd() < 0.6) { // nail heads at plank joints
+      img.set(jx + 2, row * PH + 2, hex('#2a2a30'))
+      img.set(jx + 2, row * PH + PH - 3, hex('#2a2a30'))
     }
   }
-  img.save('wall-planks.png')
+  return img
 }
 
-/** Grey stone paving slabs (reference: plaza floor). */
-const genFloorPaving = () => {
+const drawFloorPaving = (S) => {
   const rnd = mulberry32(303)
-  const img = new Img(64, 64)
+  const W = 64 * S
+  const img = new Img(W, W)
   const grout = hex('#1f2125')
   const bases = ['#83868c', '#787b81', '#8b8e94', '#6f7278', '#7f8288'].map(hex)
-  img.rect(0, 0, 64, 64, grout)
+  img.rect(0, 0, W, W, grout)
+  const SL = 32 * S
   for (let row = 0; row < 2; row++)
     for (let col = 0; col < 2; col++) {
       const base = bases[Math.floor(rnd() * bases.length)]
-      const x0 = col * 32, y0 = row * 32
-      for (let y = y0; y < y0 + 29; y++)
-        for (let x = x0; x < x0 + 29; x++) {
+      const x0 = col * SL
+      const y0 = row * SL
+      for (let y = y0; y < y0 + SL - 3; y++)
+        for (let x = x0; x < x0 + SL - 3; x++) {
           let c = base
           const r = rnd()
-          if (r < 0.10) c = shade(base, 0.88)
+          if (r < 0.1) c = shade(base, 0.88)
           else if (r < 0.15) c = shade(base, 1.08)
+          if (S >= 2) c = shade(c, 1.05 - ((x - x0) + (y - y0)) / (SL * 2) * 0.1)
           img.set(x, y, c)
         }
-      // bevel
-      for (let x = x0; x < x0 + 29; x++) { img.set(x, y0, shade(base, 1.18)); img.set(x, y0 + 28, shade(base, 0.62)) }
-      for (let y = y0; y < y0 + 29; y++) { img.set(x0, y, shade(base, 1.12)); img.set(x0 + 28, y, shade(base, 0.68)) }
-      // cracks
-      if (rnd() < 0.7) {
-        let cx = x0 + 4 + Math.floor(rnd() * 20), cy = y0 + 4 + Math.floor(rnd() * 20)
-        for (let s = 0; s < 5; s++) {
+      for (let x = x0; x < x0 + SL - 3; x++) {
+        img.set(x, y0, shade(base, 1.18))
+        img.set(x, y0 + SL - 4, shade(base, 0.62))
+      }
+      for (let y = y0; y < y0 + SL - 3; y++) {
+        img.set(x0, y, shade(base, 1.12))
+        img.set(x0 + SL - 4, y, shade(base, 0.68))
+      }
+      const cracks = S >= 2 ? 2 : rnd() < 0.7 ? 1 : 0
+      for (let ci = 0; ci < cracks; ci++) {
+        let cx = x0 + 4 * S + Math.floor(rnd() * 20 * S)
+        let cy = y0 + 4 * S + Math.floor(rnd() * 20 * S)
+        const len = 5 * S + Math.floor(rnd() * 4 * S)
+        for (let s = 0; s < len; s++) {
           img.set(cx, cy, shade(base, 0.55))
           cx += rnd() < 0.5 ? 1 : 0
           cy += rnd() < 0.7 ? 1 : 0
         }
       }
+      if (S >= 2) { // pock marks
+        for (let p = 0; p < 5; p++) {
+          const px = x0 + Math.floor(rnd() * (SL - 4))
+          const py = y0 + Math.floor(rnd() * (SL - 4))
+          img.set(px, py, shade(base, 0.8))
+          img.set(px + 1, py, shade(base, 1.12))
+        }
+      }
     }
-  img.save('floor-paving.png')
+  return img
 }
 
-/** Night grass (reference: dark green with lighter blade clusters). */
-const genFloorGrass = () => {
+const drawFloorGrass = (S) => {
   const rnd = mulberry32(404)
-  const img = new Img(64, 64)
+  const W = 64 * S
+  const img = new Img(W, W)
   const base = hex('#1e4a1d')
-  for (let y = 0; y < 64; y++)
-    for (let x = 0; x < 64; x++) {
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
       let c = base
       const r = rnd()
       if (r < 0.22) c = shade(base, 0.8)
       else if (r < 0.36) c = shade(base, 1.16)
-      else if (r < 0.40) c = hex('#2c6428')
+      else if (r < 0.4) c = hex('#2c6428')
       img.set(x, y, c)
     }
-  // lighter blade clusters
-  for (let i = 0; i < 42; i++) {
-    const x = Math.floor(rnd() * 64), y = Math.floor(rnd() * 64)
+  // blade clusters — at S2 draw 2-3-texel blades instead of dots
+  for (let i = 0; i < 42 * S; i++) {
+    const x = Math.floor(rnd() * W)
+    const y = Math.floor(rnd() * W)
     const c = rnd() < 0.5 ? hex('#3f8f2f') : hex('#347a2a')
-    img.setWrap(x, y, c)
-    if (rnd() < 0.7) img.setWrap(x + 1, y, c)
-    if (rnd() < 0.5) img.setWrap(x, y - 1, shade(c, 1.1))
+    if (S >= 2) {
+      const lean = rnd() < 0.5 ? -1 : 1
+      img.setWrap(x, y, shade(c, 0.9))
+      img.setWrap(x + lean, y - 1, c)
+      img.setWrap(x + lean, y - 2, shade(c, 1.15))
+    } else {
+      img.setWrap(x, y, c)
+      if (rnd() < 0.7) img.setWrap(x + 1, y, c)
+      if (rnd() < 0.5) img.setWrap(x, y - 1, shade(c, 1.1))
+    }
   }
-  // dark patches
-  for (let i = 0; i < 10; i++) {
-    const x = Math.floor(rnd() * 64), y = Math.floor(rnd() * 64)
+  for (let i = 0; i < 10 * S; i++) {
+    const x = Math.floor(rnd() * W)
+    const y = Math.floor(rnd() * W)
     img.setWrap(x, y, hex('#123312'))
     img.setWrap(x + 1, y, hex('#143814'))
   }
-  img.save('floor-grass.png')
+  if (S >= 2) { // tiny flowers
+    for (let i = 0; i < 6; i++) {
+      const x = Math.floor(rnd() * W)
+      const y = Math.floor(rnd() * W)
+      img.setWrap(x, y, rnd() < 0.5 ? hex('#c8c86a') : hex('#b8d8e8'))
+    }
+  }
+  return img
 }
 
-/** Dirt path/patch. */
-const genFloorDirt = () => {
+const drawFloorDirt = (S) => {
   const rnd = mulberry32(505)
-  const img = new Img(64, 64)
+  const W = 64 * S
+  const img = new Img(W, W)
   const base = hex('#4a3323')
-  for (let y = 0; y < 64; y++)
-    for (let x = 0; x < 64; x++) {
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
       let c = base
       const r = rnd()
       if (r < 0.2) c = shade(base, 0.82)
@@ -275,241 +411,297 @@ const genFloorDirt = () => {
       else if (r < 0.38) c = hex('#5c4128')
       img.set(x, y, c)
     }
-  for (let i = 0; i < 14; i++) { // pebbles
-    const x = Math.floor(rnd() * 64), y = Math.floor(rnd() * 64)
+  for (let i = 0; i < 14 * S; i++) {
+    const x = Math.floor(rnd() * W)
+    const y = Math.floor(rnd() * W)
     const c = hex('#6b5138')
     img.setWrap(x, y, c)
     img.setWrap(x + 1, y, shade(c, 0.85))
+    if (S >= 2) { // pebbles get a highlight + shadow
+      img.setWrap(x, y - 1, shade(c, 1.2))
+      img.setWrap(x + 1, y + 1, hex('#33231a'))
+    }
   }
-  for (let i = 0; i < 12; i++) img.setWrap(Math.floor(rnd() * 64), Math.floor(rnd() * 64), hex('#2e1e12'))
-  img.save('floor-dirt.png')
+  for (let i = 0; i < 12 * S; i++) img.setWrap(Math.floor(rnd() * W), Math.floor(rnd() * W), hex('#2e1e12'))
+  if (S >= 2) { // small root/twig lines
+    for (let i = 0; i < 4; i++) {
+      let x = Math.floor(rnd() * W)
+      let y = Math.floor(rnd() * W)
+      for (let s = 0; s < 8; s++) {
+        img.setWrap(x, y, hex('#3a281a'))
+        x += 1
+        y += rnd() < 0.4 ? 1 : 0
+      }
+    }
+  }
+  return img
 }
 
-/** Dark interior wood-plank floor. */
-const genFloorWood = () => {
+const drawFloorWood = (S) => {
   const rnd = mulberry32(606)
-  const img = new Img(64, 64)
+  const W = 64 * S
+  const img = new Img(W, W)
   const seam = hex('#150d0a')
   const bases = ['#3b2724', '#432c27', '#35231f'].map(hex)
-  const PH = 8
+  const PH = 8 * S
   for (let row = 0; row < 8; row++) {
     const base = bases[Math.floor(rnd() * bases.length)]
     for (let y = row * PH; y < row * PH + PH; y++)
-      for (let x = 0; x < 64; x++) {
+      for (let x = 0; x < W; x++) {
         let c = base
         if (y === row * PH) c = seam
         else if (y === row * PH + 1) c = shade(base, 1.14)
-        else if (rnd() < 0.10) c = shade(base, 0.84)
+        else if (rnd() < 0.1) c = shade(base, 0.84)
         else if (rnd() < 0.05) c = shade(base, 1.1)
         img.set(x, y, c)
       }
-    const jx = Math.floor(rnd() * 64)
+    if (S >= 2) { // continuous wavy grain lines
+      for (let g = 0; g < 2; g++) {
+        const gy0 = row * PH + 3 + Math.floor(rnd() * (PH - 5))
+        for (let x = 0; x < W; x++) {
+          const gy = gy0 + Math.round(Math.sin(x * 0.12 + g * 2) * 1.2)
+          if (gy > row * PH + 1 && gy < row * PH + PH - 1) img.set(x, gy, shade(base, 0.82))
+        }
+      }
+    }
+    const jx = Math.floor(rnd() * W)
     for (let y = row * PH + 1; y < row * PH + PH; y++) img.set(jx, y, seam)
   }
-  img.save('floor-wood.png')
+  return img
 }
 
-/** Blue water with light speckle waves (UV-scrolled in engine). */
-const genWater = () => {
+const drawWater = (S) => {
   const rnd = mulberry32(707)
-  const img = new Img(64, 64)
-  const base = hex('#4а7fd4'.replace('а', 'a')) // guard vs lookalike char
-  for (let y = 0; y < 64; y++)
-    for (let x = 0; x < 64; x++) {
+  const W = 64 * S
+  const img = new Img(W, W)
+  const base = hex('#4a7fd4')
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
       let c = base
       const r = rnd()
       if (r < 0.16) c = hex('#3d6fc0')
       else if (r < 0.24) c = hex('#5a8ede')
+      if (S >= 2) { // soft wave bands
+        const band = Math.sin((y + Math.sin(x * 0.1) * 3) * 0.25)
+        if (band > 0.7) c = shade(c, 1.08)
+        else if (band < -0.7) c = shade(c, 0.92)
+      }
       img.set(x, y, c)
     }
-  // horizontal wave streaks
-  for (let i = 0; i < 26; i++) {
-    const x = Math.floor(rnd() * 64), y = Math.floor(rnd() * 64), l = 3 + Math.floor(rnd() * 6)
+  for (let i = 0; i < 26 * S; i++) {
+    const x = Math.floor(rnd() * W)
+    const y = Math.floor(rnd() * W)
+    const l = (3 + Math.floor(rnd() * 6)) * S
     const c = rnd() < 0.4 ? hex('#a9c9f2') : hex('#79a5e8')
     for (let xx = x; xx < x + l; xx++) img.setWrap(xx, y, c)
+    if (S >= 2) img.setWrap(x + 1, y + 1, hex('#3d6fc0')) // streak shadow
   }
-  for (let i = 0; i < 8; i++) img.setWrap(Math.floor(rnd() * 64), Math.floor(rnd() * 64), hex('#d9e9fb'))
-  img.save('water.png')
+  for (let i = 0; i < 8 * S; i++) img.setWrap(Math.floor(rnd() * W), Math.floor(rnd() * W), hex('#d9e9fb'))
+  return img
 }
 
-/** Cream tent canvas with seams. */
-const genTentCanvas = () => {
+const drawTentCanvas = (S) => {
   const rnd = mulberry32(808)
-  const img = new Img(32, 32)
+  const W = 32 * S
+  const img = new Img(W, W)
   const base = hex('#e8e2d0')
-  for (let y = 0; y < 32; y++)
-    for (let x = 0; x < 32; x++) {
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
       let c = base
       const r = rnd()
-      if (r < 0.10) c = shade(base, 0.94)
+      if (r < 0.1) c = shade(base, 0.94)
       else if (r < 0.14) c = shade(base, 1.03)
+      if (S >= 2 && (x + y) % 2 === 0 && rnd() < 0.2) c = shade(c, 0.97) // weave
       img.set(x, y, c)
     }
-  // vertical seams every 16px + stitch dots
-  for (const sx of [0, 16]) {
-    for (let y = 0; y < 32; y++) img.set(sx, y, hex('#b9b09a'))
-    for (let y = 2; y < 32; y += 4) img.set(sx + 1, y, hex('#cfc6b0'))
+  for (const sx of [0, W / 2]) {
+    for (let y = 0; y < W; y++) img.set(sx, y, hex('#b9b09a'))
+    for (let y = 2; y < W; y += 4) img.set(sx + 1, y, hex('#cfc6b0'))
+    if (S >= 2) for (let y = 0; y < W; y += 4) img.set(sx - 1 < 0 ? W - 1 : sx - 1, y + 2, hex('#d8d0ba'))
   }
-  // faint stains
-  for (let i = 0; i < 4; i++) {
-    const x = Math.floor(rnd() * 32), y = Math.floor(rnd() * 32)
+  for (let i = 0; i < 4 * S; i++) {
+    const x = Math.floor(rnd() * W)
+    const y = Math.floor(rnd() * W)
     img.setWrap(x, y, shade(base, 0.9))
     img.setWrap(x + 1, y, shade(base, 0.92))
     img.setWrap(x, y + 1, shade(base, 0.92))
   }
-  img.save('tent-canvas.png')
+  return img
 }
 
-/** Canopy: canvas panels in a beam grid (market-stand roof). */
-const genCanopy = () => {
+const drawCanopy = (S) => {
   const rnd = mulberry32(909)
-  const img = new Img(32, 32)
+  const W = 32 * S
+  const img = new Img(W, W)
   const base = hex('#e5dfc9')
   const beam = hex('#9c7a52')
-  for (let y = 0; y < 32; y++)
-    for (let x = 0; x < 32; x++) {
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
       let c = base
-      const r = rnd()
-      if (r < 0.08) c = shade(base, 0.95)
+      if (rnd() < 0.08) c = shade(base, 0.95)
       img.set(x, y, c)
     }
-  for (let i = 0; i < 32; i++) {
-    img.set(i, 0, beam); img.set(i, 1, shade(beam, 0.8))
-    img.set(0, i, beam); img.set(1, i, shade(beam, 0.8))
-  }
-  img.save('canopy.png')
-}
-
-/** Crates: a = horizontal slats, b = vertical panel. */
-const genCrates = () => {
-  for (const [name, seed, horizontal] of [['crate-a.png', 111, true], ['crate-b.png', 222, false]]) {
-    const rnd = mulberry32(seed)
-    const img = new Img(32, 32)
-    const frame = hex('#a06b38')
-    const dark = hex('#2e1c0e')
-    const slat = hex('#7a4e26')
-    // inner slats
-    for (let y = 0; y < 32; y++)
-      for (let x = 0; x < 32; x++) {
-        const band = horizontal ? y : x
-        let c = slat
-        if (band % 7 === 0) c = dark
-        else if (band % 7 === 1) c = shade(slat, 1.15)
-        else if (rnd() < 0.08) c = shade(slat, 0.85)
-        img.set(x, y, c)
-      }
-    // frame
-    for (let i = 0; i < 32; i++) {
-      for (const t of [0, 1, 2]) {
-        img.set(i, t, shade(frame, t === 2 ? 0.85 : 1))
-        img.set(i, 31 - t, shade(frame, t === 2 ? 1.1 : 0.9))
-        img.set(t, i, shade(frame, t === 2 ? 0.9 : 1.05))
-        img.set(31 - t, i, shade(frame, t === 2 ? 0.95 : 0.88))
-      }
-      img.set(i, 3, dark); img.set(i, 28, dark); img.set(3, i, dark); img.set(28, i, dark)
+  for (let i = 0; i < W; i++) {
+    img.set(i, 0, beam)
+    img.set(i, 1, shade(beam, 0.8))
+    img.set(0, i, beam)
+    img.set(1, i, shade(beam, 0.8))
+    if (S >= 2) {
+      img.set(i, 2, shade(beam, 0.6))
+      img.set(2, i, shade(beam, 0.6))
     }
-    // corner nails
-    for (const [nx, ny] of [[1, 1], [30, 1], [1, 30], [30, 30]]) img.set(nx, ny, hex('#d8b070'))
-    img.save(name)
   }
+  return img
 }
 
-/** Door with a small blank sign (reference: CLOSED door in the alley). */
-const genDoor = () => {
+const drawCrate = (variant) => (S) => {
+  const rnd = mulberry32(variant === 'a' ? 111 : 222)
+  const W = 32 * S
+  const img = new Img(W, W)
+  const frame = hex('#a06b38')
+  const dark = hex('#2e1c0e')
+  const slat = hex('#7a4e26')
+  const horizontal = variant === 'a'
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
+      const band = (horizontal ? y : x)
+      const bandMod = band % (7 * S)
+      let c = slat
+      if (bandMod < S) c = dark
+      else if (bandMod < 2 * S) c = shade(slat, 1.15)
+      else if (rnd() < 0.08) c = shade(slat, 0.85)
+      if (S >= 2 && rnd() < 0.06) c = shade(c, 1.12) // wood fleck
+      img.set(x, y, c)
+    }
+  const T = 3 * S
+  for (let i = 0; i < W; i++) {
+    for (let t = 0; t < T; t++) {
+      img.set(i, t, shade(frame, t === T - 1 ? 0.85 : 1))
+      img.set(i, W - 1 - t, shade(frame, t === T - 1 ? 1.1 : 0.9))
+      img.set(t, i, shade(frame, t === T - 1 ? 0.9 : 1.05))
+      img.set(W - 1 - t, i, shade(frame, t === T - 1 ? 0.95 : 0.88))
+    }
+    img.set(i, T, dark)
+    img.set(i, W - 1 - T, dark)
+    img.set(T, i, dark)
+    img.set(W - 1 - T, i, dark)
+  }
+  for (const [nx, ny] of [[1, 1], [W - 2, 1], [1, W - 2], [W - 2, W - 2]]) {
+    img.set(nx * 1, ny * 1, hex('#d8b070'))
+    if (S >= 2) img.set(nx + (nx < W / 2 ? 1 : -1), ny, hex('#8a6a3a')) // nail shadow
+  }
+  return img
+}
+
+const drawDoor = (S) => {
   const rnd = mulberry32(333)
-  const img = new Img(24, 40)
+  const W = 24 * S
+  const H = 40 * S
+  const img = new Img(W, H)
   const frame = hex('#8a6a42')
   const door = hex('#4a3018')
-  img.rect(0, 0, 24, 40, frame)
-  img.rect(2, 2, 20, 38, door)
-  for (let y = 2; y < 40; y++)
-    for (let x = 2; x < 22; x++) {
-      if ((x - 2) % 5 === 0) img.set(x, y, shade(door, 0.7))
+  img.rect(0, 0, W, H, frame)
+  img.rect(2 * S, 2 * S, W - 4 * S, H - 2 * S, door)
+  for (let y = 2 * S; y < H; y++)
+    for (let x = 2 * S; x < W - 2 * S; x++) {
+      if ((x - 2 * S) % (5 * S) === 0) img.set(x, y, shade(door, 0.7))
       else if (rnd() < 0.07) img.set(x, y, shade(door, 0.85))
     }
-  // cross bar
-  img.rect(2, 18, 20, 3, shade(door, 1.25))
-  img.rect(2, 21, 20, 1, shade(door, 0.6))
-  // handle
-  img.rect(17, 22, 2, 2, hex('#c8a050'))
-  // white sign
-  img.rect(7, 5, 10, 6, hex('#e8e8e0'))
-  img.rect(8, 7, 8, 1, hex('#303030')) // unreadable "text" line
-  img.save('door.png')
+  img.rect(2 * S, 18 * S, W - 4 * S, 3 * S, shade(door, 1.25))
+  img.rect(2 * S, 21 * S, W - 4 * S, S, shade(door, 0.6))
+  img.rect(17 * S, 22 * S, 2 * S, 2 * S, hex('#c8a050'))
+  if (S >= 2) { // hinges + handle plate
+    img.rect(3 * S, 6 * S, 2 * S, S, hex('#3a3d46'))
+    img.rect(3 * S, 30 * S, 2 * S, S, hex('#3a3d46'))
+    img.rect(16 * S, 21 * S, 4 * S, S, hex('#6a4a20'))
+  }
+  img.rect(7 * S, 5 * S, 10 * S, 6 * S, hex('#e8e8e0'))
+  img.rect(8 * S, 7 * S, 8 * S, S, hex('#303030'))
+  if (S >= 2) img.rect(8 * S, 9 * S, 6 * S, 1, hex('#606060')) // second sign line
+  return img
 }
 
-/** Brown plank fence (alpha cutout quad). */
-const genFenceWood = () => {
+const drawFenceWood = (S) => {
   const rnd = mulberry32(444)
-  const img = new Img(32, 24) // transparent bg
+  const W = 32 * S
+  const H = 24 * S
+  const img = new Img(W, H)
   const bases = ['#a05a30', '#94522b', '#aa6136'].map(hex)
   const dark = hex('#3c220f')
   for (let p = 0; p < 5; p++) {
-    const x0 = p * 6 + (p >= 3 ? 2 : 1) // 1-2px gaps
+    const x0 = (p * 6 + (p >= 3 ? 2 : 1)) * S
     const base = bases[Math.floor(rnd() * bases.length)]
-    const top = 1 + Math.floor(rnd() * 3) // height jitter
-    for (let y = top; y < 24; y++)
-      for (let x = x0; x < x0 + 5; x++) {
+    const top = (1 + Math.floor(rnd() * 3)) * S
+    for (let y = top; y < H; y++)
+      for (let x = x0; x < x0 + 5 * S; x++) {
         let c = base
         if (x === x0 || y === top) c = shade(base, 1.18)
-        else if (x === x0 + 4 || y === 23) c = shade(base, 0.62)
+        else if (x === x0 + 5 * S - 1 || y === H - 1) c = shade(base, 0.62)
         else if (rnd() < 0.1) c = shade(base, 0.85)
         img.set(x, y, c)
       }
-    // outline top
-    for (let x = x0; x < x0 + 5; x++) img.set(x, top - 1, dark)
+    for (let x = x0; x < x0 + 5 * S; x++) img.set(x, top - 1, dark)
+    if (S >= 2) { // vertical grain + nail
+      for (let y = top + 2; y < H - 2; y += 3) img.set(x0 + 2 * S, y, shade(base, 0.88))
+      img.set(x0 + 2 * S, top + 3, hex('#2a2a30'))
+    }
   }
-  img.save('fence-wood.png')
+  return img
 }
 
-/** Blue-violet metal fence (alpha cutout, reference: pool fencing). */
-const genFenceMetal = () => {
+const drawFenceMetal = (S) => {
   const rnd = mulberry32(555)
-  const img = new Img(32, 32)
+  const W = 32 * S
+  const img = new Img(W, W)
   const metal = hex('#5a5f93')
   const lite = hex('#8b90c0')
   const dark = hex('#282a4a')
-  // top + bottom rails
-  for (let x = 0; x < 32; x++) {
-    for (const y of [2, 3, 4]) img.set(x, y, y === 2 ? lite : y === 4 ? dark : metal)
-    for (const y of [26, 27, 28]) img.set(x, y, y === 26 ? lite : y === 28 ? dark : metal)
+  for (let x = 0; x < W; x++) {
+    for (let t = 0; t < 3 * S; t++) {
+      const y1 = 2 * S + t
+      const y2 = 26 * S + t
+      img.set(x, y1, t < S ? lite : t >= 2 * S ? dark : metal)
+      img.set(x, y2, t < S ? lite : t >= 2 * S ? dark : metal)
+    }
   }
-  // posts (thick, at tile edges → continuous when tiled)
-  for (const px of [0, 30]) {
-    for (let y = 0; y < 32; y++) {
-      img.set(px, y, metal); img.set(px + 1, y, dark)
+  for (const px of [0, 30 * S]) {
+    for (let y = 0; y < W; y++) {
+      for (let t = 0; t < S; t++) img.set(px + t, y, metal)
+      img.set(px + S, y, dark)
     }
     img.set(px, 0, lite)
   }
-  // bars
   for (const bx of [7, 13, 19, 25]) {
-    for (let y = 4; y < 27; y++) {
-      img.set(bx, y, rnd() < 0.12 ? lite : metal)
-      img.set(bx + 1, y, dark)
+    for (let y = 4 * S; y < 27 * S; y++) {
+      for (let t = 0; t < S; t++) img.set(bx * S + t, y, rnd() < 0.12 ? lite : metal)
+      img.set(bx * S + S, y, dark)
     }
-    // spear tip
-    img.set(bx, 3, lite)
+    img.set(bx * S, 3 * S, lite)
+    if (S >= 2) { // spear-tip detail + rivet
+      img.set(bx * S, 3 * S - 1, hex('#a8adda'))
+      img.set(bx * S, 5 * S, hex('#383a60'))
+    }
   }
-  img.save('fence-metal.png')
+  return img
 }
 
-// ═══ BILLBOARD SPRITES ══════════════════════════════════════════════════════
+// ═══ VEGETATION / WORLD SPRITES ═════════════════════════════════════════════
 
-/** Pine tree — the signature sprite of the reference. Layered jagged tiers. */
-const genPine = () => {
+const drawPine = (S) => {
   const rnd = mulberry32(666)
-  const W = 48, H = 64
+  const W = 48 * S
+  const H = 64 * S
   const img = new Img(W, H)
   const trunk = hex('#4a3020')
   const trunkL = hex('#5f3f2a')
-  // trunk
-  for (let y = 46; y < H; y++) {
-    const w = y > 58 ? 6 : 4
+  for (let y = 46 * S; y < H; y++) {
+    const w = y > 58 * S ? 6 * S : 4 * S
     for (let x = W / 2 - w / 2; x < W / 2 + w / 2; x++) {
-      img.set(x, y, x < W / 2 ? trunkL : trunk)
+      let c = x < W / 2 ? trunkL : trunk
+      if (S >= 2 && Math.floor(x) % 3 === 0) c = shade(c, 0.85) // bark grooves
+      img.set(x, y, c)
     }
   }
-  // canopy tiers: bottom = widest
   const dark = hex('#0f3d16')
   const mid = hex('#1d6b28')
   const lite = hex('#2f9038')
@@ -522,52 +714,68 @@ const genPine = () => {
     { top: 33, bot: 48, wTop: 9, wBot: 23 }
   ]
   for (const t of tiers) {
-    for (let y = t.top; y <= t.bot; y++) {
-      const f = (y - t.top) / (t.bot - t.top)
-      let half = t.wTop + (t.wBot - t.wTop) * f
-      half += Math.floor(rnd() * 3) - 1 // jagged edge
+    const top = t.top * S
+    const bot = t.bot * S
+    for (let y = top; y <= bot; y++) {
+      const f = (y - top) / (bot - top)
+      let half = (t.wTop + (t.wBot - t.wTop) * f) * S
+      half += Math.floor(rnd() * 3 * S) - S // jagged edge, finer at S2
       for (let x = Math.round(W / 2 - half); x <= Math.round(W / 2 + half); x++) {
-        const edge = Math.abs(x - W / 2) > half - 2
-        const isBottom = y > t.bot - 2
+        const edge = Math.abs(x - W / 2) > half - 2 * S
+        const isBottom = y > bot - 2 * S
         let c = mid
         const r = rnd()
         if (isBottom) c = dark
         else if (edge) c = r < 0.55 ? fringe : lite
         else if (r < 0.22) c = dark
         else if (r < 0.42) c = lite
+        if (S >= 2) {
+          // directional light: upper-left of each tier lighter
+          const lightF = 1 + 0.12 * (1 - f) - (x > W / 2 ? 0.08 : 0)
+          c = shade(c, lightF)
+          // needle strokes
+          if (r > 0.94) c = mix(c, fringe, 0.6)
+        }
         img.set(x, y, c)
       }
     }
   }
-  img.save('pine.png')
+  return img
 }
 
-/** Broad-leaf tree (reference image 6: round canopy + straight trunk). */
-const genTreeOak = () => {
+const drawTreeOak = (S) => {
   const rnd = mulberry32(777)
-  const W = 56, H = 64
+  const W = 56 * S
+  const H = 64 * S
   const img = new Img(W, H)
   const trunk = hex('#5b3c28')
   const trunkD = hex('#432c1c')
-  for (let y = 30; y < H; y++) {
-    const w = y > 56 ? 8 : 6
-    for (let x = W / 2 - w / 2; x < W / 2 + w / 2; x++) img.set(x, y, x < W / 2 ? trunk : trunkD)
+  for (let y = 30 * S; y < H; y++) {
+    const w = y > 56 * S ? 8 * S : 6 * S
+    for (let x = W / 2 - w / 2; x < W / 2 + w / 2; x++) {
+      let c = x < W / 2 ? trunk : trunkD
+      if (S >= 2 && Math.floor(x + y) % 4 === 0) c = shade(c, 0.88)
+      img.set(x, y, c)
+    }
   }
-  // branches
   for (let i = 0; i < 3; i++) {
-    const bx = W / 2 + (i - 1) * 8
-    for (let s = 0; s < 6; s++) img.set(bx + (i - 1) * s * 0.6, 30 - s, trunkD)
+    const bx = W / 2 + (i - 1) * 8 * S
+    for (let s = 0; s < 6 * S; s++) img.set(bx + (i - 1) * s * 0.6, 30 * S - s, trunkD)
   }
   const dark = hex('#154a1a')
   const mid = hex('#237a29')
   const lite = hex('#37a03a')
   const blobs = [
-    [W / 2, 14, 16, 12], [W / 2 - 12, 20, 10, 8], [W / 2 + 12, 20, 10, 8], [W / 2, 24, 14, 8]
+    [W / 2, 14 * S, 16 * S, 12 * S],
+    [W / 2 - 12 * S, 20 * S, 10 * S, 8 * S],
+    [W / 2 + 12 * S, 20 * S, 10 * S, 8 * S],
+    [W / 2, 24 * S, 14 * S, 8 * S]
   ]
   for (const [cx, cy, rx, ry] of blobs) {
     for (let y = Math.floor(cy - ry); y <= cy + ry; y++)
       for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
-        const dx = (x - cx) / rx, dy = (y - cy) / ry
+        const dx = (x - cx) / rx
+        const dy = (y - cy) / ry
         const d = dx * dx + dy * dy
         if (d > 1) continue
         let c = mid
@@ -576,77 +784,82 @@ const genTreeOak = () => {
         else if (d > 0.68) c = r < 0.5 ? lite : mid
         else if (r < 0.16) c = dark
         else if (r < 0.3) c = lite
+        if (S >= 2) {
+          // leaf-clump texture: cluster boundaries
+          if ((Math.floor(x / 3) + Math.floor(y / 3)) % 4 === 0 && r < 0.5) c = shade(c, 0.86)
+          if (dy < -0.3 && r > 0.85) c = hex('#4cbf4e')
+        }
         img.set(x, y, c)
       }
   }
-  // leaf speckles on top
-  for (let i = 0; i < 20; i++) {
-    const x = W / 2 - 14 + Math.floor(rnd() * 28), y = 4 + Math.floor(rnd() * 10)
-    if (img.get(x, y)[3] > 0) img.set(x, y, hex('#4cbf4e'))
+  for (let i = 0; i < 20 * S; i++) {
+    const x = W / 2 - 14 * S + Math.floor(rnd() * 28 * S)
+    const y = 4 * S + Math.floor(rnd() * 10 * S)
+    if (img.get(Math.round(x), Math.round(y))[3] > 0) img.set(x, y, hex('#4cbf4e'))
   }
-  img.save('tree-oak.png')
+  return img
 }
 
-/** Agave / spiky rosette plant (reference image 1: bold fleshy leaves). */
-const genAgave = () => {
+const drawAgave = (S) => {
   const rnd = mulberry32(888)
-  const W = 30, H = 24
+  const W = 30 * S
+  const H = 24 * S
   const img = new Img(W, H)
   const dark = hex('#3f7226')
   const mid = hex('#6aa73c')
   const lite = hex('#98cc60')
-  const cx = W / 2, cy = H - 2
-  // filled triangular leaves: wide (3-4px) at the base, tapering to a 1px tip
+  const cx = W / 2
+  const cy = H - 2 * S
   const leaves = [
     { ang: -2.75, len: 11 }, { ang: -2.35, len: 13 }, { ang: -1.95, len: 15 },
     { ang: -1.57, len: 16 }, { ang: -1.2, len: 15 }, { ang: -0.8, len: 13 }, { ang: -0.4, len: 11 }
   ]
   for (const leaf of leaves) {
-    const nx = -Math.sin(leaf.ang) // leaf-width direction (perpendicular)
+    const nx = -Math.sin(leaf.ang)
     const ny = Math.cos(leaf.ang)
-    for (let s = 0; s < leaf.len; s++) {
-      const f = s / leaf.len
+    const len = leaf.len * S
+    for (let s = 0; s < len; s++) {
+      const f = s / len
       const x = cx + Math.cos(leaf.ang) * s
       const y = cy + Math.sin(leaf.ang) * s * 0.9
-      const half = f < 0.25 ? 2 : f < 0.6 ? 1.5 : f < 0.85 ? 1 : 0.5
+      const half = (f < 0.25 ? 2 : f < 0.6 ? 1.5 : f < 0.85 ? 1 : 0.5) * S
       for (let t = -half; t <= half; t += 0.5) {
-        // center ridge dark, flanks mid, edges/tip light
-        const edge = Math.abs(t) > half - 0.6
-        let c = Math.abs(t) < 0.5 ? dark : mid
+        const edge = Math.abs(t) > half - 0.6 * S
+        let c = Math.abs(t) < 0.5 * S ? dark : mid
         if (edge) c = lite
-        if (s > leaf.len - 3) c = lite
-        if (s < 2) c = dark
+        if (s > len - 3 * S) c = lite
+        if (s < 2 * S) c = dark
+        if (S >= 2 && edge && rnd() < 0.3) c = hex('#c8e890') // spine highlights
         img.set(x + nx * t, y + ny * t, rnd() < 0.08 ? shade(c, 0.85) : c)
       }
     }
   }
-  // base clump
-  img.rect(cx - 4, cy - 1, 9, 3, dark)
-  img.rect(cx - 2, cy - 1, 5, 1, mid)
-  img.save('plant-agave.png')
+  img.rect(cx - 4 * S, cy - S, 9 * S, 3 * S, dark)
+  img.rect(cx - 2 * S, cy - S, 5 * S, S, mid)
+  return img
 }
 
-/** Leafy fern/tropical plant (reference image 1: big leafy plant). */
-const genFern = () => {
+const drawFern = (S) => {
   const rnd = mulberry32(999)
-  const W = 30, H = 24
+  const W = 30 * S
+  const H = 24 * S
   const img = new Img(W, H)
   const dark = hex('#2a6622')
   const mid = hex('#3f8f2f')
   const lite = hex('#63b448')
-  const cx = W / 2, cy = H - 1
+  const cx = W / 2
+  const cy = H - 1 * S
   const fronds = [-2.75, -2.35, -2.0, -1.7, -1.45, -1.15, -0.8, -0.4]
   for (const ang of fronds) {
-    const len = 12 + Math.floor(rnd() * 6)
-    for (let s = 2; s < len; s++) {
+    const len = (12 + Math.floor(rnd() * 6)) * S
+    for (let s = 2 * S; s < len; s++) {
       const f = s / len
       const x = cx + Math.cos(ang) * s
-      const y = cy + Math.sin(ang) * s * 0.9 + s * s * 0.02 // droop toward the tip
-      const c = s > len - 3 ? lite : rnd() < 0.5 ? mid : dark
+      const y = cy + Math.sin(ang) * s * 0.9 + (s * s * 0.02) / S
+      const c = s > len - 3 * S ? lite : rnd() < 0.5 ? mid : dark
       img.set(x, y, c)
-      // paired leaflets along the stem — longer mid-frond, shorter at the tip
-      if (s > 3) {
-        const ll = f < 0.7 ? 2 : 1
+      if (s > 3 * S && s % (S) === 0) {
+        const ll = (f < 0.7 ? 2 : 1) * S
         for (let e = 1; e <= ll; e++) {
           img.set(x + Math.cos(ang + 1.25) * e, y + Math.sin(ang + 1.25) * e, rnd() < 0.45 ? mid : lite)
           img.set(x + Math.cos(ang - 1.25) * e, y + Math.sin(ang - 1.25) * e, rnd() < 0.45 ? mid : dark)
@@ -654,22 +867,23 @@ const genFern = () => {
       }
     }
   }
-  img.rect(cx - 2, cy - 2, 5, 2, dark)
-  img.save('plant-fern.png')
+  img.rect(cx - 2 * S, cy - 2 * S, 5 * S, 2 * S, dark)
+  return img
 }
 
-/** Round bush. */
-const genBush = () => {
+const drawBush = (S) => {
   const rnd = mulberry32(121)
-  const W = 26, H = 18
+  const W = 26 * S
+  const H = 18 * S
   const img = new Img(W, H)
   const dark = hex('#17471a')
   const mid = hex('#256d28')
   const lite = hex('#3d9440')
   for (const [cx, cy, rx, ry] of [[9, 11, 8, 6], [17, 11, 8, 6], [13, 7, 7, 5]]) {
-    for (let y = Math.floor(cy - ry); y <= cy + ry; y++)
-      for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
-        const dx = (x - cx) / rx, dy = (y - cy) / ry
+    for (let y = Math.floor((cy - ry) * S); y <= (cy + ry) * S; y++)
+      for (let x = Math.floor((cx - rx) * S); x <= (cx + rx) * S; x++) {
+        const dx = (x - cx * S) / (rx * S)
+        const dy = (y - cy * S) / (ry * S)
         const d = dx * dx + dy * dy
         if (d > 1) continue
         let c = mid
@@ -678,31 +892,38 @@ const genBush = () => {
         else if (d > 0.7 && dy < 0) c = r < 0.6 ? lite : mid
         else if (r < 0.18) c = dark
         else if (r < 0.32) c = lite
+        if (S >= 2 && r > 0.92) c = hex('#54b858') // individual leaves catch light
         img.set(x, y, c)
       }
   }
-  img.save('bush.png')
+  if (S >= 2) { // a few berries
+    for (let i = 0; i < 4; i++) {
+      const x = 6 * S + Math.floor(rnd() * 14 * S)
+      const y = 8 * S + Math.floor(rnd() * 6 * S)
+      if (img.get(x, y)[3] > 0) img.set(x, y, hex('#b03040'))
+    }
+  }
+  return img
 }
 
-/** Small grass tuft billboard. */
-const genGrassTuft = () => {
+const drawGrassTuft = (S) => {
   const rnd = mulberry32(131)
-  const img = new Img(12, 10)
+  const img = new Img(12 * S, 10 * S)
   const cols = [hex('#2f7a28'), hex('#3f9432'), hex('#57ad42')]
   const blades = [[2, -1], [4, 0], [6, 1], [8, 0], [10, 1], [5, -1], [7, 0]]
   for (const [bx, lean] of blades) {
-    const h = 4 + Math.floor(rnd() * 5)
+    const h = (4 + Math.floor(rnd() * 5)) * S
     const c = cols[Math.floor(rnd() * cols.length)]
     for (let s = 0; s < h; s++) {
-      img.set(bx + Math.round((s / h) * lean), 9 - s, s === h - 1 ? shade(c, 1.2) : c)
+      img.set(bx * S + Math.round((s / h) * lean * S), 10 * S - 1 - s, s === h - 1 ? shade(c, 1.2) : c)
+      if (S >= 2 && s < h - 1) img.set(bx * S + Math.round((s / h) * lean * S) + 1, 10 * S - 1 - s, shade(c, 0.8))
     }
   }
-  img.save('grass-tuft.png')
+  return img
 }
 
-/** NPC — villager sprite (reference image 2: brown hair, cream shirt, overalls). */
-const genNpc = () => {
-  const img = new Img(24, 36)
+const drawNpc = (S) => {
+  const img = new Img(24 * S, 36 * S)
   const hair = hex('#5b3a1e')
   const hairL = hex('#7a5128')
   const skin = hex('#eab98c')
@@ -712,101 +933,207 @@ const genNpc = () => {
   const ovr = hex('#8a5a30')
   const ovrD = hex('#6e4523')
   const boot = hex('#3a2312')
-  const outline = [20, 14, 10, 255]
-  // ── head (y 1..11) ──
-  img.rect(8, 1, 8, 4, hair) // top of hair
-  img.rect(7, 2, 10, 3, hair)
-  img.set(9, 1, hairL); img.set(10, 1, hairL); img.set(8, 2, hairL) // shine
-  img.rect(7, 5, 2, 3, hair) // sideburns
-  img.rect(15, 5, 2, 3, hair)
-  img.rect(9, 5, 6, 6, skin) // face
-  img.rect(8, 6, 1, 4, skin)
-  img.rect(15, 6, 1, 4, skin)
-  img.set(10, 7, [30, 30, 40, 255]); img.set(13, 7, [30, 30, 40, 255]) // eyes
-  img.set(11, 9, skinD); img.set(12, 9, skinD) // nose/shadow
-  img.rect(10, 10, 4, 1, [150, 90, 70, 255]) // mouth
-  img.rect(9, 11, 6, 1, skinD) // jaw shadow
-  // ── torso (y 12..23) ──
-  img.rect(7, 12, 10, 7, shirt)
-  img.rect(7, 12, 1, 7, shirtD)
-  img.rect(16, 12, 1, 7, shirtD)
-  // arms
-  img.rect(5, 13, 2, 6, shirt); img.set(5, 13, shirtD)
-  img.rect(17, 13, 2, 6, shirt); img.set(18, 13, shirtD)
-  img.rect(5, 19, 2, 3, skin) // hands
-  img.rect(17, 19, 2, 3, skin)
-  // overall bib + straps
-  img.rect(9, 14, 6, 5, ovr)
-  img.set(9, 14, ovrD); img.set(14, 14, ovrD)
-  img.rect(8, 12, 2, 3, ovr) // left strap
-  img.rect(14, 12, 2, 3, ovr) // right strap
-  img.set(10, 16, hex('#c8a050')) // button
-  img.set(13, 16, hex('#c8a050'))
-  // ── legs (y 19..32) ──
-  img.rect(8, 19, 8, 9, ovr)
-  img.rect(8, 19, 8, 1, ovrD)
-  img.rect(11, 22, 2, 6, ovrD) // leg split shadow
-  img.rect(8, 27, 3, 1, ovrD)
-  img.rect(13, 27, 3, 1, ovrD)
-  // ── boots (y 28..32) ──
-  img.rect(8, 28, 3, 4, boot)
-  img.rect(13, 28, 3, 4, boot)
-  img.rect(7, 31, 4, 2, shade(boot, 0.8))
-  img.rect(13, 31, 4, 2, shade(boot, 0.8))
-  // soft 1px outline (dark, not black — reference sprites have one)
-  const copy = Buffer.from(img.data)
-  const solid = (x, y) => x >= 0 && y >= 0 && x < 24 && y < 36 && copy[(y * 24 + x) * 4 + 3] > 0
-  for (let y = 0; y < 36; y++)
-    for (let x = 0; x < 24; x++) {
-      if (solid(x, y)) continue
-      if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)) img.set(x, y, outline)
-    }
-  img.save('npc.png')
+  const R = (x, y, w, h, c) => img.rect(x * S, y * S, w * S, h * S, c)
+  const P = (x, y, c) => img.rect(x * S, y * S, S, S, c)
+  // head
+  R(8, 1, 8, 4, hair)
+  R(7, 2, 10, 3, hair)
+  P(9, 1, hairL); P(10, 1, hairL); P(8, 2, hairL)
+  R(7, 5, 2, 3, hair)
+  R(15, 5, 2, 3, hair)
+  R(9, 5, 6, 6, skin)
+  R(8, 6, 1, 4, skin)
+  R(15, 6, 1, 4, skin)
+  P(10, 7, [30, 30, 40, 255]); P(13, 7, [30, 30, 40, 255])
+  P(11, 9, skinD); P(12, 9, skinD)
+  R(10, 10, 4, 1, [150, 90, 70, 255])
+  R(9, 11, 6, 1, skinD)
+  if (S >= 2) { // face detail: eye whites, brows, cheek shade, hair strands
+    img.set(10 * S, 7 * S, [240, 240, 245, 255]); img.set(10 * S + 1, 7 * S, [30, 30, 40, 255])
+    img.set(13 * S, 7 * S, [240, 240, 245, 255]); img.set(13 * S + 1, 7 * S, [30, 30, 40, 255])
+    img.rect(10 * S, 6 * S + 1, 2, 1, hex('#4a3018'))
+    img.rect(13 * S, 6 * S + 1, 2, 1, hex('#4a3018'))
+    img.set(9 * S, 9 * S, shade(skin, 1.08)) // cheek light
+    for (let i = 0; i < 5; i++) img.set((8 + i * 2) * S, 2 * S + (i % 2), shade(hair, 0.8)) // strands
+  }
+  // torso
+  R(7, 12, 10, 7, shirt)
+  R(7, 12, 1, 7, shirtD)
+  R(16, 12, 1, 7, shirtD)
+  R(5, 13, 2, 6, shirt); P(5, 13, shirtD)
+  R(17, 13, 2, 6, shirt); P(18, 13, shirtD)
+  R(5, 19, 2, 3, skin)
+  R(17, 19, 2, 3, skin)
+  R(9, 14, 6, 5, ovr)
+  P(9, 14, ovrD); P(14, 14, ovrD)
+  R(8, 12, 2, 3, ovr)
+  R(14, 12, 2, 3, ovr)
+  P(10, 16, hex('#c8a050'))
+  P(13, 16, hex('#c8a050'))
+  if (S >= 2) { // shirt folds, bib stitching, sleeve cuffs
+    img.rect(11 * S, 12 * S + 1, 1, 4 * S, shirtD)
+    for (let y = 14 * S + 1; y < 19 * S; y += 2) img.set(9 * S + 1, y, ovrD)
+    img.rect(5 * S, 18 * S, 2 * S, 1, shirtD)
+    img.rect(17 * S, 18 * S, 2 * S, 1, shirtD)
+  }
+  // legs + boots
+  R(8, 19, 8, 9, ovr)
+  R(8, 19, 8, 1, ovrD)
+  R(11, 22, 2, 6, ovrD)
+  R(8, 27, 3, 1, ovrD)
+  R(13, 27, 3, 1, ovrD)
+  R(8, 28, 3, 4, boot)
+  R(13, 28, 3, 4, boot)
+  R(7, 31, 4, 2, shade(boot, 0.8))
+  R(13, 31, 4, 2, shade(boot, 0.8))
+  if (S >= 2) { // trouser seams + boot highlights
+    img.rect(9 * S, 20 * S, 1, 6 * S, shade(ovr, 0.85))
+    img.rect(14 * S, 20 * S, 1, 6 * S, shade(ovr, 0.85))
+    img.set(8 * S + 1, 28 * S + 1, shade(boot, 1.5))
+    img.set(13 * S + 1, 28 * S + 1, shade(boot, 1.5))
+  }
+  img.outline([20, 16, 10, 255])
+  return img
 }
 
-/** Dream shard — glowing cyan crystal (the collectible). */
-const genShard = () => {
-  const img = new Img(16, 24)
+const drawShard = (S) => {
+  const img = new Img(16 * S, 24 * S)
   const core = hex('#eafcff')
   const lite = hex('#9df2ff')
   const mid = hex('#4fd2ee')
   const dark = hex('#2496c4')
   const deep = hex('#186a94')
-  // crystal silhouette: elongated hexagon (tip y0..3, body, tail y20..23)
   const rows = [
     [0, 8, 8], [1, 7, 9], [2, 7, 10], [3, 6, 10],
     [4, 5, 11], [6, 4, 12], [9, 4, 12], [12, 4, 12], [15, 5, 11],
     [17, 5, 11], [19, 6, 10], [21, 7, 9], [22, 7, 9], [23, 8, 8]
   ]
-  // fill via interpolation of row extents
   const extent = (y) => {
-    let prev = rows[0], next = rows[rows.length - 1]
-    for (const r of rows) { if (r[0] <= y) prev = r; if (r[0] >= y) { next = r; break } }
-    if (prev[0] === next[0]) return [prev[1], prev[2]]
-    const f = (y - prev[0]) / (next[0] - prev[0])
-    return [Math.round(prev[1] + (next[1] - prev[1]) * f), Math.round(prev[2] + (next[2] - prev[2]) * f)]
+    let prev = rows[0]
+    let next = rows[rows.length - 1]
+    for (const r of rows) {
+      if (r[0] * S <= y) prev = r
+      if (r[0] * S >= y) { next = r; break }
+    }
+    if (prev[0] === next[0]) return [prev[1] * S, prev[2] * S]
+    const f = (y - prev[0] * S) / ((next[0] - prev[0]) * S)
+    return [Math.round((prev[1] + (next[1] - prev[1]) * f) * S), Math.round((prev[2] + (next[2] - prev[2]) * f) * S)]
   }
-  for (let y = 0; y < 24; y++) {
+  for (let y = 0; y < 24 * S; y++) {
     const [x0, x1] = extent(y)
     for (let x = x0; x <= x1; x++) {
-      // facets: left face light, mid face core-bright band, right face dark
       let c = mid
       if (x === x0 || x === x1) c = deep
-      else if (x < 7) c = lite
-      else if (x === 7 || x === 8) c = y < 12 ? core : lite
-      else if (x > 10) c = dark
+      else if (x < 7 * S) c = lite
+      else if (x < 9 * S) c = y < 12 * S ? core : lite
+      else if (x > 10 * S) c = dark
+      if (S >= 2) { // internal facet lines
+        if ((x + y) % (6 * S) === 0) c = shade(c, 1.15)
+        if ((x - y) % (7 * S) === 0) c = shade(c, 0.88)
+      }
       img.set(x, y, c)
     }
   }
-  // sparkle
-  img.set(6, 5, core); img.set(5, 6, core)
-  img.set(10, 16, lite)
-  img.save('shard.png')
+  img.set(6 * S, 5 * S, core)
+  img.set(5 * S, 6 * S, core)
+  img.set(10 * S, 16 * S, lite)
+  return img
 }
 
-// ═══ GAUNTLET / GOTHIC-LAYER PROPS ══════════════════════════════════════════
+const drawTentFront = (S) => {
+  const rnd = mulberry32(161)
+  const W = 52 * S
+  const H = 28 * S
+  const img = new Img(W, H)
+  const canvas = hex('#e8e2d0')
+  const trim = hex('#8a6248')
+  const piping = hex('#e6e3d8')
+  const cx = 26 * S
+  const halfAt = (y) => (y / (H - 1)) * 26 * S
+  const doorHalfAt = (y) => (y < 8 * S ? -1 : ((y - 8 * S) / (H - 1 - 8 * S)) * 9 * S)
+  for (let y = 0; y < H; y++) {
+    const half = halfAt(y)
+    const dHalf = doorHalfAt(y)
+    for (let x = 0; x < W; x++) {
+      const dx = Math.abs(x - cx)
+      if (dx > half) continue
+      const edgeDist = half - dx
+      const bottomDist = H - 1 - y
+      if (dHalf >= 0 && dx <= dHalf + 2.4 * S && bottomDist > 0) {
+        if (dx <= dHalf) continue
+        img.set(x, y, dx <= dHalf + 1.2 * S ? piping : trim)
+        continue
+      }
+      let c
+      if (edgeDist < 1.6 * S || bottomDist === 0) c = trim
+      else if (edgeDist < 2.8 * S) c = piping
+      else {
+        c = canvas
+        const r = rnd()
+        if (r < 0.08) c = shade(canvas, 0.94)
+        else if (r < 0.12) c = shade(canvas, 1.03)
+        if (S >= 2) { // canvas weave + seam stitches
+          if ((x + y) % 2 === 0 && r < 0.25) c = shade(c, 0.975)
+          if (dx % (9 * S) === 0) c = shade(c, 0.9)
+        }
+      }
+      img.set(x, y, c)
+    }
+  }
+  for (let y = 0; y < 4 * S; y++) {
+    const half = halfAt(y) + 0.5 * S
+    for (let x = Math.ceil(cx - half); x <= Math.floor(cx + half); x++) img.set(x, y, hex('#7d3841'))
+  }
+  return img
+}
 
-/** 3×5 pixel digit font used to stamp numbers into textures. */
+const drawMountains = (S) => {
+  const rnd = mulberry32(151)
+  const W = 1024 * S
+  const H = 160 * S
+  const img = new Img(W, H)
+  const mtn = hex('#0d1620')
+  const mtnL = hex('#131e2b')
+  let ridge = 70 * S
+  const ridgeYs = []
+  for (let x = 0; x < W; x++) {
+    ridge += (rnd() - 0.5) * 4 * S
+    ridge = Math.max(30 * S, Math.min(95 * S, ridge))
+    ridgeYs.push(ridge)
+  }
+  for (let x = W - 64 * S; x < W; x++) {
+    const f = (x - (W - 64 * S)) / (64 * S)
+    ridgeYs[x] = ridgeYs[x] * (1 - f) + ridgeYs[0] * f
+  }
+  for (let x = 0; x < W; x++) {
+    for (let y = Math.round(ridgeYs[x]); y < H; y++) {
+      let c = y < ridgeYs[x] + 3 * S ? mtnL : mtn
+      if (S >= 2 && y < ridgeYs[x] + 10 * S && rnd() < 0.1) c = hex('#18242f') // ridge texture
+      img.set(x, y, c)
+    }
+  }
+  const tree = hex('#071009')
+  const treeL = hex('#0c1a0e')
+  let x = 0
+  while (x < W) {
+    const tw = (10 + Math.floor(rnd() * 8)) * S
+    const th = (34 + Math.floor(rnd() * 30)) * S
+    const baseY = H - 1
+    const tipY = baseY - th
+    for (let y = tipY; y <= baseY; y++) {
+      const f = (y - tipY) / th
+      const half = Math.max(1, Math.round((tw / 2) * f + (rnd() * 2 - 1) * S))
+      for (let xx = x - half; xx <= x + half; xx++) {
+        img.set(((xx % W) + W) % W, y, rnd() < 0.1 ? treeL : tree)
+      }
+    }
+    x += Math.floor(tw * 0.9)
+  }
+  return img
+}
+
+// ═══ GAUNTLET PROPS ═════════════════════════════════════════════════════════
+
 const DIGITS = {
   0: ['111', '101', '101', '101', '111'],
   1: ['010', '110', '010', '010', '111'],
@@ -829,470 +1156,605 @@ const stampNumber = (img, num, cx, top, color, scale = 2) => {
       for (let rx = 0; rx < 3; rx++) {
         if (rows[ry][rx] !== '1') continue
         for (let sy = 0; sy < scale; sy++)
-          for (let sx = 0; sx < scale; sx++) {
-            img.set(x0 + rx * scale + sx, top + ry * scale + sy, color)
-          }
+          for (let sx = 0; sx < scale; sx++) img.set(x0 + rx * scale + sx, top + ry * scale + sy, color)
       }
     x0 += 3 * scale + scale
   }
 }
 
-/** Numbered station signposts for the Feature Gauntlet (sign-0 … sign-13). */
-const genSigns = (count) => {
-  for (let n = 0; n < count; n++) {
-    const rnd = mulberry32(700 + n)
-    const img = new Img(22, 32)
-    const board = hex('#8a5a30')
-    const boardL = hex('#a06b38')
-    const dark = hex('#3c220f')
-    const post = hex('#6e4523')
-    // post
-    for (let y = 12; y < 32; y++) {
-      img.set(10, y, post)
-      img.set(11, y, shade(post, 1.12))
-      img.set(12, y, shade(post, 0.8))
-    }
-    // board with outline
-    img.rect(1, 1, 20, 12, dark)
-    img.rect(2, 2, 18, 10, board)
-    for (let y = 2; y < 12; y++)
-      for (let x = 2; x < 20; x++) {
-        if (rnd() < 0.08) img.set(x, y, shade(board, 0.88))
-      }
-    img.rect(2, 2, 18, 1, boardL) // top light edge
-    // nails
-    img.set(2, 2, hex('#d8b070'))
-    img.set(19, 2, hex('#d8b070'))
-    stampNumber(img, n, 11, 3, hex('#efe9d8'), 2)
-    img.save(`sign-${n}.png`)
+const drawSign = (n) => (S) => {
+  const rnd = mulberry32(700 + n)
+  const img = new Img(22 * S, 32 * S)
+  const board = hex('#8a5a30')
+  const boardL = hex('#a06b38')
+  const dark = hex('#3c220f')
+  const post = hex('#6e4523')
+  for (let y = 12 * S; y < 32 * S; y++) {
+    img.rect(10 * S, y, S, 1, post)
+    img.rect(11 * S, y, S, 1, shade(post, 1.12))
+    img.rect(12 * S, y, S, 1, shade(post, 0.8))
   }
+  img.rect(1 * S, 1 * S, 20 * S, 12 * S, dark)
+  img.rect(2 * S, 2 * S, 18 * S, 10 * S, board)
+  for (let y = 2 * S; y < 12 * S; y++)
+    for (let x = 2 * S; x < 20 * S; x++) {
+      if (rnd() < 0.08) img.set(x, y, shade(board, 0.88))
+      else if (S >= 2 && y % (3 * S) === 0 && rnd() < 0.3) img.set(x, y, shade(board, 0.93)) // grain
+    }
+  img.rect(2 * S, 2 * S, 18 * S, S, boardL)
+  img.set(2 * S, 2 * S, hex('#d8b070'))
+  img.set(19 * S, 2 * S, hex('#d8b070'))
+  if (S >= 2) {
+    img.set(2 * S, 11 * S, hex('#d8b070'))
+    img.set(19 * S, 11 * S, hex('#d8b070'))
+  }
+  stampNumber(img, n, 11 * S, 3 * S, hex('#efe9d8'), 2 * S)
+  return img
 }
 
-/** Old lantern — station-0 pickup test prop (warm glow in the night). */
-const genLantern = () => {
-  const img = new Img(14, 20)
+const drawLantern = (S) => {
+  const img = new Img(14 * S, 20 * S)
   const metal = hex('#3a3d46')
   const metalL = hex('#565a66')
   const glowC = hex('#ffdf8a')
   const glowM = hex('#e8a844')
   const glowD = hex('#9a6a24')
-  // hook + cap
-  img.rect(6, 0, 2, 2, metalL)
-  img.rect(4, 2, 6, 2, metal)
-  // body frame
-  img.rect(3, 4, 8, 12, metal)
-  img.rect(4, 5, 6, 10, glowD)
-  img.rect(5, 6, 4, 8, glowM)
-  img.rect(6, 7, 2, 6, glowC)
-  img.set(6, 8, hex('#fff4c8'))
-  // vertical frame bars
-  for (let y = 4; y < 16; y++) {
-    img.set(3, y, shade(metal, 1.2))
-    img.set(10, y, shade(metal, 0.75))
+  img.rect(6 * S, 0, 2 * S, 2 * S, metalL)
+  img.rect(4 * S, 2 * S, 6 * S, 2 * S, metal)
+  img.rect(3 * S, 4 * S, 8 * S, 12 * S, metal)
+  img.rect(4 * S, 5 * S, 6 * S, 10 * S, glowD)
+  img.rect(5 * S, 6 * S, 4 * S, 8 * S, glowM)
+  img.rect(6 * S, 7 * S, 2 * S, 6 * S, glowC)
+  img.set(6 * S, 8 * S, hex('#fff4c8'))
+  for (let y = 4 * S; y < 16 * S; y++) {
+    img.set(3 * S, y, shade(metal, 1.2))
+    img.set(10 * S + S - 1, y, shade(metal, 0.75))
   }
-  // base
-  img.rect(4, 16, 6, 2, metal)
-  img.rect(5, 18, 4, 1, shade(metal, 0.7))
-  img.save('lantern.png')
+  if (S >= 2) { // cross bars over the glass + flame shape
+    img.rect(4 * S, 9 * S, 6 * S, 1, metal)
+    img.rect(6 * S + 1, 9 * S, S, 4, hex('#fff4c8')) // wick glow through
+    img.set(7 * S, 7 * S - 1, hex('#ffedb0'))
+  }
+  img.rect(4 * S, 16 * S, 6 * S, 2 * S, metal)
+  img.rect(5 * S, 18 * S, 4 * S, S, shade(metal, 0.7))
+  return img
 }
 
-// ═══ ITEM ICONS (P1 inventory — 16×16, drawn per icon) ═════════════════════
-// Visual language: 1px dark contour, 2-3 value shades per material, single
-// top-left highlight. Reinterpreted from the G2 item meshes/textures in the
-// modkit (reference only — nothing copied).
+// ═══ ITEM ICONS ═════════════════════════════════════════════════════════════
+// Drawn on a logical 16-grid ×S. Every icon gets a dark contour (outline())
+// for silhouette separation; S=2 versions add real detail (hilts, facets,
+// fletching, stitches) so items are easy to tell apart.
 
-const genItemIcons = () => {
-  const save = (img, name) => img.save(`item-${name}.png`)
-  const steel = hex('#c8ccd4')
-  const steelD = hex('#868c9a')
-  const steelDD = hex('#4a4f5c')
-  const gold = hex('#e8b23a')
-  const goldD = hex('#a87818')
-  const wood = hex('#8a5a30')
-  const woodD = hex('#5a3a1c')
-  const leather = hex('#7a4e26')
-  const cream = hex('#e8e2d0')
-  const creamD = hex('#b9b09a')
+const iconPal = {
+  steel: hex('#c8ccd4'),
+  steelD: hex('#868c9a'),
+  steelDD: hex('#4a4f5c'),
+  gold: hex('#e8b23a'),
+  goldD: hex('#a87818'),
+  wood: hex('#8a5a30'),
+  woodD: hex('#5a3a1c'),
+  leather: hex('#7a4e26'),
+  cream: hex('#e8e2d0'),
+  creamD: hex('#b9b09a')
+}
 
-  // — blade weapons: diagonal blade builder —
-  const blade = (img, len, tint, tintD) => {
-    for (let i = 0; i < len; i++) {
-      const x = 4 + i
-      const y = 11 - i
-      img.set(x, y, tint)
-      img.set(x + 1, y, tintD)
-      if (i === len - 1) img.set(x + 1, y - 1, tint) // tip
+/** Diagonal blade weapon (dagger/short/war sword). */
+const drawBladeIcon = (len, bladeC, bladeD, opts = {}) => (S) => {
+  const img = new Img(16 * S, 16 * S)
+  const p = iconPal
+  for (let i = 0; i < len * S; i++) {
+    const x = 4 * S + i
+    const y = 11 * S - i
+    for (let t = 0; t < S; t++) {
+      img.set(x + t, y, bladeC)
+      img.set(x + S + t, y, bladeD)
     }
-    // guard + grip + pommel
-    img.set(4, 9, gold); img.set(5, 10, gold); img.set(3, 10, gold); img.set(4, 11, gold)
-    img.set(3, 12, woodD); img.set(2, 13, woodD)
-    img.set(1, 14, goldD)
+    if (S >= 2) img.set(x - 1, y, shade(bladeC, 1.25)) // edge highlight
+    if (i === len * S - 1) img.set(x + S, y - 1, bladeC)
   }
-  { const img = new Img(16, 16); blade(img, 7, steel, steelD); save(img, 'dagger') }
-  { const img = new Img(16, 16); blade(img, 9, steel, steelD); save(img, 'sword-short') }
-  { const img = new Img(16, 16); blade(img, 11, hex('#c4d0e8'), hex('#8092b8')); save(img, 'sword-war') }
+  if (S >= 2) {
+    // fuller (blood groove) line
+    for (let i = 2 * S; i < len * S - 2; i += 2) img.set(4 * S + i + 1, 11 * S - i, shade(bladeD, 0.85))
+  }
+  // cross guard
+  const g = opts.guard ?? p.gold
+  img.rect(4 * S - S, 9 * S, S, S, g)
+  img.rect(5 * S, 10 * S, S, S, g)
+  img.rect(3 * S, 10 * S, S, S, g)
+  img.rect(4 * S, 11 * S, S, S, g)
+  if (S >= 2) img.set(5 * S + 1, 9 * S + 1, shade(g, 1.3))
+  // grip + pommel
+  img.rect(3 * S, 12 * S, S, S, p.woodD)
+  img.rect(2 * S, 13 * S, S, S, p.woodD)
+  if (S >= 2) {
+    img.set(3 * S, 12 * S + 1, shade(p.woodD, 1.3)) // grip wrap
+    img.set(2 * S + 1, 13 * S, shade(p.woodD, 1.3))
+  }
+  img.rect(1 * S, 14 * S, S, S, opts.pommel ?? p.goldD)
+  img.outline()
+  return img
+}
 
-  { // battle axe (2H): center haft, double heads
-    const img = new Img(16, 16)
-    for (let y = 2; y <= 14; y++) { img.set(7, y, wood); img.set(8, y, woodD) }
-    for (const [x0, mirror] of [[2, false], [9, true]]) {
-      for (let y = 2; y <= 7; y++) {
-        const w = y <= 3 || y >= 6 ? 3 : 4
+const drawItemIcons = () => {
+  const p = iconPal
+  saveLod('item-dagger.png', false, drawBladeIcon(7, p.steel, p.steelD, { guard: p.steelD, pommel: p.steelDD }))
+  saveLod('item-sword-short.png', false, drawBladeIcon(9, p.steel, p.steelD))
+  saveLod('item-sword-war.png', false, drawBladeIcon(11, hex('#c4d0e8'), hex('#8092b8'), { pommel: hex('#7d3841') }))
+
+  saveLod('item-axe-battle.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    for (let y = 2 * S; y <= 14 * S; y++) {
+      img.rect(7 * S, y, S, 1, p.wood)
+      img.rect(8 * S, y, S, 1, p.woodD)
+      if (S >= 2 && y % 3 === 0) img.set(7 * S, y, shade(p.wood, 0.85)) // haft wrap
+    }
+    for (const mirror of [false, true]) {
+      for (let y = 2 * S; y <= 7 * S; y++) {
+        const f = (y - 2 * S) / (5 * S)
+        const w = (2 + Math.sin(f * Math.PI) * 2.4) * S
         for (let i = 0; i < w; i++) {
-          const x = mirror ? x0 + i : x0 + (4 - w) + i
-          img.set(x, y, i === (mirror ? w - 1 : 0) ? steel : steelD)
+          const x = mirror ? 9 * S + i : 7 * S - 1 - i
+          const edge = i >= w - S
+          img.set(x, y, edge ? shade(p.steel, 1.2) : i < S ? p.steelD : p.steel)
         }
       }
     }
-    img.set(7, 2, goldD); img.set(8, 2, goldD)
-    save(img, 'axe-battle')
-  }
+    img.rect(7 * S, 2 * S, 2 * S, S, p.goldD)
+    if (S >= 2) img.rect(7 * S, 8 * S, 2 * S, 1, p.goldD) // lower collar
+    img.outline()
+    return img
+  })
 
-  { // short bow: left arc + string
-    const img = new Img(16, 16)
+  saveLod('item-bow-short.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
     const arcX = [6, 5, 4, 4, 3, 3, 3, 4, 4, 5, 6]
     for (let i = 0; i < arcX.length; i++) {
-      img.set(arcX[i], 2 + i, wood)
-      img.set(arcX[i] + 1, 2 + i, woodD)
+      for (let sy = 0; sy < S; sy++) {
+        img.rect(arcX[i] * S, (2 + i) * S + sy, S, 1, p.wood)
+        img.rect(arcX[i] * S + S, (2 + i) * S + sy, S, 1, p.woodD)
+      }
     }
-    for (let y = 2; y <= 12; y++) img.set(11, y, creamD) // string
-    img.set(11, 2, woodD); img.set(11, 12, woodD) // nocks tie to limbs
-    img.set(4, 7, leather) // grip wrap
-    save(img, 'bow-short')
-  }
+    for (let y = 2 * S; y <= 12 * S + S - 1; y++) img.set(11 * S, y, p.creamD)
+    img.set(11 * S, 2 * S, p.woodD)
+    img.set(11 * S, 12 * S + S - 1, p.woodD)
+    img.rect(4 * S, 7 * S, S, S, p.leather)
+    if (S >= 2) { // limb tips + grip wrap lines
+      img.set(6 * S + 1, 2 * S, hex('#d8b070'))
+      img.set(6 * S + 1, 12 * S + 1, hex('#d8b070'))
+      img.set(4 * S, 6 * S + 1, shade(p.leather, 1.3))
+      img.set(4 * S, 8 * S - 1, shade(p.leather, 0.8))
+    }
+    img.outline()
+    return img
+  })
 
-  { // light crossbow: T shape
-    const img = new Img(16, 16)
-    for (let x = 2; x <= 13; x++) img.set(x, 4, x < 4 || x > 11 ? woodD : wood) // bow
-    for (let x = 3; x <= 12; x++) img.set(x, 5, steelDD) // string
-    for (let y = 3; y <= 13; y++) { img.set(7, y, woodD); img.set(8, y, wood) } // stock
-    img.set(9, 10, steel) // trigger
-    save(img, 'crossbow-light')
-  }
+  saveLod('item-crossbow-light.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    for (let x = 2 * S; x <= 13 * S + S - 1; x++) {
+      const f = Math.abs(x - 8 * S) / (6 * S)
+      const y = 4 * S + Math.round(f * f * 2 * S) // curved bow arms
+      img.set(x, y, x < 4 * S || x > 12 * S ? p.woodD : p.wood)
+      if (S >= 2) img.set(x, y + 1, shade(p.wood, 0.8))
+    }
+    for (let x = 3 * S; x <= 12 * S; x++) img.set(x, 5 * S + (S >= 2 ? 1 : 0), p.steelDD)
+    for (let y = 3 * S; y <= 13 * S; y++) {
+      img.rect(7 * S, y, S, 1, p.woodD)
+      img.rect(8 * S, y, S, 1, p.wood)
+    }
+    img.rect(9 * S, 10 * S, S, S, p.steel) // trigger
+    if (S >= 2) {
+      img.rect(6 * S + 1, 3 * S, 3 * S - 2, 1, p.steelD) // rail
+      img.rect(7 * S, 13 * S + 1, 2 * S, 1, shade(p.woodD, 0.7)) // stock butt
+    }
+    img.outline()
+    return img
+  })
 
-  { // arrow
-    const img = new Img(16, 16)
-    for (let i = 0; i < 10; i++) img.set(3 + i, 12 - i, wood)
-    img.set(13, 2, steel); img.set(12, 3, steel); img.set(13, 3, steelD)
-    img.set(3, 13, hex('#c03030')); img.set(2, 13, hex('#902020')); img.set(3, 14, hex('#902020'))
-    save(img, 'arrow')
-  }
-  { // bolt: shorter, thicker
-    const img = new Img(16, 16)
-    for (let i = 0; i < 7; i++) { img.set(4 + i, 11 - i, woodD); img.set(5 + i, 11 - i, wood) }
-    img.set(12, 4, steel); img.set(11, 5, steelD)
-    img.set(4, 12, creamD); img.set(3, 12, creamD)
-    save(img, 'bolt')
-  }
+  saveLod('item-arrow.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    for (let i = 0; i < 10 * S; i++) img.set(3 * S + i, 12 * S - i, p.wood)
+    img.rect(13 * S, 2 * S, S, S, p.steel)
+    img.rect(12 * S, 3 * S, S, S, p.steel)
+    if (S >= 2) img.set(13 * S + 1, 2 * S + 1, shade(p.steel, 0.7)) // head facet
+    const red = hex('#c03030')
+    const redD = hex('#902020')
+    img.rect(3 * S, 13 * S, S, S, red)
+    img.rect(2 * S, 13 * S, S, S, redD)
+    img.rect(3 * S, 14 * S, S, S, redD)
+    if (S >= 2) { // three fletching vanes
+      img.set(2 * S, 12 * S + 1, red)
+      img.set(4 * S, 14 * S - 1, red)
+    }
+    img.outline()
+    return img
+  })
 
-  // — armors: torso silhouette builder —
-  const torso = (img, base, baseD, bandColor) => {
-    img.rect(3, 3, 10, 2, base) // shoulders
-    img.rect(2, 4, 2, 3, baseD)
-    img.rect(12, 4, 2, 3, baseD)
-    img.rect(4, 5, 8, 8, base)
-    img.rect(4, 12, 8, 1, baseD)
-    img.rect(6, 3, 4, 1, [12, 10, 14, 255]) // neck hole
-    if (bandColor) img.rect(4, 7, 8, 2, bandColor)
-    for (let y = 5; y <= 12; y += 2) img.set(4, y, baseD) // stitch hints
-  }
-  { const img = new Img(16, 16); torso(img, leather, hex('#5a3a1c'), null); save(img, 'armor-leather') }
-  { const img = new Img(16, 16); torso(img, hex('#9aa0ac'), hex('#666c7a'), hex('#7d3841')); save(img, 'armor-guard') }
+  saveLod('item-bolt.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    for (let i = 0; i < 7 * S; i++) {
+      img.set(4 * S + i, 11 * S - i, p.woodD)
+      img.set(5 * S + i, 11 * S - i, p.wood)
+    }
+    img.rect(12 * S, 4 * S, S, S, p.steel)
+    img.rect(11 * S, 5 * S, S, S, p.steelD)
+    img.rect(4 * S, 12 * S, S, S, p.creamD)
+    img.rect(3 * S, 12 * S, S, S, p.creamD)
+    if (S >= 2) img.set(12 * S + 1, 4 * S, shade(p.steel, 1.3)) // tip glint
+    img.outline()
+    return img
+  })
 
-  { // fire rune: stone tile + glowing glyph
-    const img = new Img(16, 16)
-    img.rect(2, 2, 12, 12, hex('#4a4d55'))
-    img.rect(2, 2, 12, 1, hex('#5c6068'))
-    img.rect(2, 13, 12, 1, hex('#34373c'))
+  const torsoIcon = (base, baseD, band, rivets) => (S) => {
+    const img = new Img(16 * S, 16 * S)
+    img.rect(3 * S, 3 * S, 10 * S, 2 * S, base)
+    img.rect(2 * S, 4 * S, 2 * S, 3 * S, baseD)
+    img.rect(12 * S, 4 * S, 2 * S, 3 * S, baseD)
+    img.rect(4 * S, 5 * S, 8 * S, 8 * S, base)
+    img.rect(4 * S, 12 * S, 8 * S, S, baseD)
+    img.rect(6 * S, 3 * S, 4 * S, S, [12, 10, 14, 255])
+    if (band) img.rect(4 * S, 7 * S, 8 * S, 2 * S, band)
+    for (let y = 5 * S; y <= 12 * S; y += 2 * S) img.set(4 * S, y, baseD)
+    if (S >= 2) {
+      // center seam + shading
+      img.rect(8 * S, 5 * S, 1, 8 * S, baseD)
+      for (let y = 5 * S; y < 13 * S; y++) img.set(11 * S + S - 1, y, shade(base, 0.82))
+      if (rivets) {
+        for (const [rx, ry] of [[5, 6], [10, 6], [5, 11], [10, 11]]) img.set(rx * S, ry * S, hex('#d8dce4'))
+      } else {
+        for (let x = 5 * S; x < 11 * S; x += 2) img.set(x, 10 * S, shade(base, 0.8)) // stitch row
+      }
+    }
+    img.outline()
+    return img
+  }
+  saveLod('item-armor-leather.png', false, torsoIcon(p.leather, hex('#5a3a1c'), null, false))
+  saveLod('item-armor-guard.png', false, torsoIcon(hex('#9aa0ac'), hex('#666c7a'), hex('#7d3841'), true))
+
+  saveLod('item-rune-fire.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    const stone = hex('#5a5e68')
+    img.rect(2 * S, 2 * S, 12 * S, 12 * S, stone)
+    img.rect(2 * S, 2 * S, 12 * S, S, shade(stone, 1.25))
+    img.rect(2 * S, 13 * S, 12 * S, S, shade(stone, 0.7))
+    if (S >= 2) {
+      img.rect(2 * S, 2 * S, 1, 12 * S, shade(stone, 1.15))
+      img.rect(13 * S + S - 1, 2 * S, 1, 12 * S, shade(stone, 0.75))
+    }
     const glow = hex('#ff9a3c')
-    for (let y = 4; y <= 11; y++) img.set(6, y, glow)
-    img.set(7, 5, glow); img.set(8, 6, glow)
-    img.set(7, 8, glow); img.set(8, 9, glow)
-    img.set(6, 4, hex('#ffd28a'))
-    save(img, 'rune-fire')
-  }
-  { // fire scroll: rolled parchment + wax seal
-    const img = new Img(16, 16)
-    img.rect(4, 2, 8, 12, cream)
-    img.rect(4, 2, 8, 1, creamD)
-    img.rect(4, 13, 8, 1, creamD)
-    img.rect(3, 2, 1, 12, creamD) // roll edge
-    img.rect(12, 2, 1, 12, creamD)
-    for (let y = 5; y <= 10; y += 2) img.rect(6, y, 4, 1, hex('#8a8070')) // script lines
-    img.set(10, 11, hex('#c03030')); img.set(11, 11, hex('#902020')); img.set(10, 12, hex('#902020'))
-    save(img, 'scroll-fire')
-  }
+    for (let y = 4 * S; y <= 11 * S; y++) img.rect(6 * S, y, S, 1, glow)
+    img.rect(7 * S, 5 * S, S, S, glow)
+    img.rect(8 * S, 6 * S, S, S, glow)
+    img.rect(7 * S, 8 * S, S, S, glow)
+    img.rect(8 * S, 9 * S, S, S, glow)
+    img.set(6 * S, 4 * S, hex('#ffd28a'))
+    if (S >= 2) { // glow halo
+      for (let y = 4 * S; y <= 11 * S; y += 2) img.set(5 * S, y, hex('#9a5c28'))
+      img.set(9 * S + 1, 6 * S, hex('#9a5c28'))
+    }
+    img.outline()
+    return img
+  })
 
-  // — rings —
-  { // ring of strength (red gem)
-    const img = new Img(16, 16)
-    img.ellipse(8, 10, 4, 4, goldD)
-    img.ellipse(8, 10, 3, 3, gold)
-    img.ellipse(8, 10, 1.6, 1.6, [0, 0, 0, 0])
-    img.rect(7, 3, 3, 3, hex('#902020'))
-    img.set(7, 3, hex('#ff5a5a')); img.set(8, 4, hex('#c03030'))
-    save(img, 'ring-str')
+  saveLod('item-scroll-fire.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    img.rect(4 * S, 2 * S, 8 * S, 12 * S, p.cream)
+    img.rect(4 * S, 2 * S, 8 * S, S, p.creamD)
+    img.rect(4 * S, 13 * S, 8 * S, S, p.creamD)
+    img.rect(3 * S, 2 * S, S, 12 * S, p.creamD)
+    img.rect(12 * S, 2 * S, S, 12 * S, p.creamD)
+    for (let y = 5 * S; y <= 10 * S; y += 2 * S) img.rect(6 * S, y, 4 * S, S >= 2 ? 1 : S, hex('#8a8070'))
+    if (S >= 2) { // rolled-end ellipses + ribbon
+      img.rect(3 * S, 2 * S, 10 * S, 1, hex('#a89f88'))
+      img.rect(3 * S, 14 * S - 1, 10 * S, 1, hex('#a89f88'))
+      img.rect(4 * S, 8 * S, 8 * S, 1, hex('#b03040'))
+    }
+    img.rect(10 * S, 11 * S, S, S, hex('#c03030'))
+    img.rect(11 * S, 11 * S, S, S, hex('#902020'))
+    img.rect(10 * S, 12 * S, S, S, hex('#902020'))
+    img.outline()
+    return img
+  })
+
+  const ringIcon = (gemD, gemL) => (S) => {
+    const img = new Img(16 * S, 16 * S)
+    img.ellipse(8 * S, 10 * S, 4 * S, 4 * S, p.goldD)
+    img.ellipse(8 * S, 10 * S, 3 * S, 3 * S, p.gold)
+    img.ellipse(8 * S, 10 * S, 1.6 * S, 1.6 * S, [0, 0, 0, 0])
+    if (S >= 2) { // band shading (light top-left, dark bottom-right)
+      for (let a = 0; a < 24; a++) {
+        const ang = (a / 24) * Math.PI * 2
+        const x = 8 * S + Math.round(Math.cos(ang) * 2.4 * S)
+        const y = 10 * S + Math.round(Math.sin(ang) * 2.4 * S)
+        img.set(x, y, ang > Math.PI * 0.75 && ang < Math.PI * 1.75 ? shade(p.gold, 1.25) : shade(p.gold, 0.85))
+      }
+    }
+    // faceted gem
+    img.rect(7 * S, 3 * S, 3 * S, 3 * S, gemD)
+    img.set(7 * S, 3 * S, gemL)
+    img.set(8 * S, 4 * S, mix(gemD, gemL, 0.5))
+    if (S >= 2) {
+      img.set(7 * S + 1, 3 * S, gemL)
+      img.set(7 * S, 3 * S + 1, mix(gemD, gemL, 0.7))
+      img.set(9 * S + S - 1, 5 * S + S - 1, shade(gemD, 0.6))
+      img.set(6 * S + 1, 2 * S + 1, [255, 255, 255, 255]) // sparkle
+      img.rect(7 * S, 6 * S, 3 * S, 1, p.goldD) // gem setting
+    }
+    img.outline()
+    return img
   }
-  { // ring of dexterity (green gem)
-    const img = new Img(16, 16)
-    img.ellipse(8, 10, 4, 4, goldD)
-    img.ellipse(8, 10, 3, 3, gold)
-    img.ellipse(8, 10, 1.6, 1.6, [0, 0, 0, 0])
-    img.rect(7, 3, 3, 3, hex('#1e7a2a'))
-    img.set(7, 3, hex('#5ad46a')); img.set(8, 4, hex('#2f9038'))
-    save(img, 'ring-dex')
-  }
-  { // mana amulet: chain + blue diamond pendant
-    const img = new Img(16, 16)
+  saveLod('item-ring-str.png', false, ringIcon(hex('#902020'), hex('#ff5a5a')))
+  saveLod('item-ring-dex.png', false, ringIcon(hex('#1e7a2a'), hex('#5ad46a')))
+
+  saveLod('item-amulet-mana.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    // chain: individual links at S2
     for (let i = 0; i <= 6; i++) {
-      img.set(2 + i, 6 - i * 0.7, steelD)
-      img.set(13 - i, 6 - i * 0.7, steelD)
+      const y = (6 - i * 0.7) * S
+      if (S >= 2) {
+        img.set((2 + i) * S, y, p.steelD)
+        img.set((2 + i) * S + 1, y + 1, shade(p.steelD, 1.3))
+        img.set((13 - i) * S, y, p.steelD)
+        img.set((13 - i) * S - 1, y + 1, shade(p.steelD, 1.3))
+      } else {
+        img.set((2 + i) * S, y, p.steelD)
+        img.set((13 - i) * S, y, p.steelD)
+      }
     }
-    img.set(7, 7, gold); img.set(8, 7, goldD)
-    const blue = hex('#4a7fd4'); const blueL = hex('#9dc2ff')
-    for (let dy = 0; dy <= 3; dy++) {
-      for (let dx = -dy; dx <= dy; dx++) if (dy <= 1 || Math.abs(dx) <= 3 - dy) img.set(7.5 + dx, 8 + dy, dx < 0 ? blueL : blue)
+    img.rect(7 * S, 7 * S, S, S, p.gold)
+    img.rect(8 * S, 7 * S, S, S, p.goldD)
+    const blue = hex('#4a7fd4')
+    const blueL = hex('#9dc2ff')
+    for (let dy = 0; dy <= 3 * S; dy++) {
+      const half = dy <= S ? dy : Math.max(0, 3 * S - dy)
+      for (let dx = -half; dx <= half; dx++) {
+        img.set(7.5 * S + dx, 8 * S + dy, dx < 0 ? blueL : blue)
+      }
     }
-    img.set(7, 12, hex('#2f5aa8'))
-    save(img, 'amulet-mana')
-  }
-
-  // — flasks —
-  const flask = (name, liquid, liquidD, tall = false) => {
-    const img = new Img(16, 16)
-    const topY = tall ? 1 : 2
-    img.rect(7, topY, 2, 2, creamD) // cork
-    img.rect(6, topY + 2, 4, 2, hex('#aab4c4')) // neck glass
-    const cy = tall ? 10 : 10
-    const r = tall ? 4.4 : 4
-    img.ellipse(8, cy, r, r, hex('#aab4c4'))
-    img.ellipse(8, cy + 0.5, r - 1, r - 1.2, liquid)
-    img.ellipse(8, cy + 1.4, r - 2, r - 2.2, liquidD)
-    img.set(6, cy - 2, hex('#e8f0ff')) // glass highlight
-    save(img, name)
-  }
-  flask('potion-hp', hex('#c03030'), hex('#8a1a1a'))
-  flask('potion-mana', hex('#3050c8'), hex('#1e3488'))
-  flask('elixir-str', hex('#8a3ac0'), hex('#5a2088'), true)
-
-  { // apple
-    const img = new Img(16, 16)
-    img.ellipse(8, 9, 4.4, 4.2, hex('#c03030'))
-    img.ellipse(6.6, 8, 2, 2.4, hex('#e05a4a'))
-    for (let y = 6; y <= 12; y++) img.set(11, y, hex('#8a1a1a'))
-    img.set(8, 4, woodD); img.set(8, 3, woodD)
-    img.set(10, 3, hex('#3f8f2f')); img.set(11, 4, hex('#2c6428'))
-    save(img, 'apple')
-  }
-  { // bread loaf
-    const img = new Img(16, 16)
-    img.ellipse(8, 9, 5.6, 3.4, hex('#c89858'))
-    img.ellipse(7, 8, 3.4, 2, hex('#e0b878'))
-    for (const [sx, sy] of [[5, 8], [8, 7], [11, 8]]) { img.set(sx, sy, hex('#8a6030')); img.set(sx + 1, sy + 1, hex('#8a6030')) }
-    img.ellipse(8, 11.6, 5, 1, hex('#8a6030'))
-    save(img, 'bread')
-  }
-  { // fried meat (drumstick)
-    const img = new Img(16, 16)
-    img.ellipse(6, 9, 3.8, 3.2, hex('#8a4e26'))
-    img.ellipse(5.4, 8.4, 2, 1.6, hex('#b06a36'))
-    for (let i = 0; i < 4; i++) { img.set(10 + i, 8 - i * 0.5, cream); img.set(10 + i, 9 - i * 0.5, creamD) }
-    img.set(14, 5, cream); img.set(14, 7, cream)
-    save(img, 'meat')
-  }
-
-  { // map
-    const img = new Img(16, 16)
-    img.rect(2, 3, 12, 10, cream)
-    img.rect(2, 3, 12, 1, creamD)
-    img.rect(2, 12, 12, 1, creamD)
-    img.rect(6, 3, 1, 10, creamD) // fold
-    img.rect(10, 3, 1, 10, creamD)
-    img.set(4, 6, hex('#4a7fd4')); img.set(5, 7, hex('#4a7fd4')) // river
-    img.set(12, 5, hex('#c03030')); img.set(11, 6, hex('#c03030')) // X marks
-    img.set(12, 6, hex('#c03030')); img.set(11, 5, hex('#c03030'))
-    save(img, 'map')
-  }
-  { // ancient stone tablet
-    const img = new Img(16, 16)
-    img.rect(3, 2, 10, 13, hex('#5c6068'))
-    img.rect(4, 1, 8, 1, hex('#5c6068')) // rounded top
-    img.rect(3, 2, 10, 1, hex('#767c88'))
-    img.rect(3, 14, 10, 1, hex('#3a3d46'))
-    for (let y = 4; y <= 12; y += 2) {
-      for (let x = 5; x <= 10; x += 2) img.set(x, y, hex('#2c2e33'))
+    img.set(7 * S, 12 * S, hex('#2f5aa8'))
+    if (S >= 2) {
+      img.set(7 * S, 9 * S, [255, 255, 255, 255]) // gem glint
+      img.set(8 * S + 1, 11 * S, hex('#2f5aa8')) // facet shadow
     }
-    img.set(3, 12, hex('#3f8f2f')) // moss
-    save(img, 'tablet-dex')
-  }
+    img.outline()
+    return img
+  })
 
-  { // rusty key
-    const img = new Img(16, 16)
-    const rust = hex('#a06030'); const rustD = hex('#6e4020')
-    img.ellipse(5, 5, 3, 3, rust)
-    img.ellipse(5, 5, 1.4, 1.4, [0, 0, 0, 0])
-    for (let i = 0; i < 7; i++) img.set(7 + i, 7 + i * 0.7, i % 2 ? rust : rustD)
-    img.set(13, 12, rust); img.set(13, 13, rustD); img.set(11, 12, rustD)
-    save(img, 'key-rusty')
+  const flaskIcon = (liquid, liquidD, tall, marker) => (S) => {
+    const img = new Img(16 * S, 16 * S)
+    const topY = (tall ? 1 : 2) * S
+    img.rect(7 * S, topY, 2 * S, 2 * S, p.creamD)
+    if (S >= 2) img.rect(7 * S, topY, 2 * S, 1, shade(p.creamD, 1.2)) // cork top
+    img.rect(6 * S, topY + 2 * S, 4 * S, 2 * S, hex('#aab4c4'))
+    const cy = 10 * S
+    const r = (tall ? 4.4 : 4) * S
+    img.ellipse(8 * S, cy, r, r, hex('#aab4c4'))
+    img.ellipse(8 * S, cy + 0.5 * S, r - S, r - 1.2 * S, liquid)
+    img.ellipse(8 * S, cy + 1.4 * S, r - 2 * S, r - 2.2 * S, liquidD)
+    img.set(6 * S, cy - 2 * S, hex('#e8f0ff'))
+    if (S >= 2) {
+      img.set(6 * S + 1, cy - 2 * S + 1, hex('#e8f0ff')) // bigger glass highlight
+      for (let x = 6 * S; x <= 10 * S; x++) img.set(x, cy - r + 2.2 * S, shade(liquid, 1.25)) // meniscus
+      if (marker) { // liquid swirl / label
+        img.set(8 * S, cy + S, shade(liquid, 1.4))
+        img.set(9 * S, cy, shade(liquid, 1.3))
+      }
+    }
+    img.outline()
+    return img
   }
-  { // lockpick
-    const img = new Img(16, 16)
-    for (let i = 0; i < 8; i++) img.set(4 + i, 11 - i, steel)
-    img.set(12, 3, steelD); img.set(13, 4, steelD) // hook bend
-    img.rect(2, 12, 3, 2, woodD) // handle
-    save(img, 'lockpick')
-  }
-  { // torch
-    const img = new Img(16, 16)
-    for (let i = 0; i < 8; i++) { img.set(6 + i * 0.4, 14 - i, wood); img.set(7 + i * 0.4, 14 - i, woodD) }
-    img.rect(7, 7, 3, 1, leather) // wrap
+  saveLod('item-potion-hp.png', false, flaskIcon(hex('#c03030'), hex('#8a1a1a'), false, false))
+  saveLod('item-potion-mana.png', false, flaskIcon(hex('#3050c8'), hex('#1e3488'), false, false))
+  saveLod('item-elixir-str.png', false, flaskIcon(hex('#8a3ac0'), hex('#5a2088'), true, true))
+
+  saveLod('item-apple.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    img.ellipse(8 * S, 9 * S, 4.4 * S, 4.2 * S, hex('#c03030'))
+    img.ellipse(6.6 * S, 8 * S, 2 * S, 2.4 * S, hex('#e05a4a'))
+    for (let y = 6 * S; y <= 12 * S; y++) img.set(11 * S, y, hex('#8a1a1a'))
+    img.rect(8 * S, 3 * S, S, 2 * S, p.woodD)
+    img.set(10 * S, 3 * S, hex('#3f8f2f'))
+    img.set(11 * S, 4 * S, hex('#2c6428'))
+    if (S >= 2) {
+      img.set(6 * S, 7 * S, [255, 235, 235, 255]) // specular dot
+      img.ellipse(10 * S + 1, 3 * S, 1.4 * S, 0.8 * S, hex('#3f8f2f')) // fuller leaf
+      img.set(10 * S, 3 * S + 1, hex('#2c6428')) // leaf vein
+      img.ellipse(8 * S, 13 * S + 1, 3 * S, 0.6 * S, hex('#701818')) // bottom shadow
+    }
+    img.outline()
+    return img
+  })
+
+  saveLod('item-bread.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    img.ellipse(8 * S, 9 * S, 5.6 * S, 3.4 * S, hex('#c89858'))
+    img.ellipse(7 * S, 8 * S, 3.4 * S, 2 * S, hex('#e0b878'))
+    for (const [sx, sy] of [[5, 8], [8, 7], [11, 8]]) {
+      img.set(sx * S, sy * S, hex('#8a6030'))
+      img.set(sx * S + S, sy * S + S, hex('#8a6030'))
+      if (S >= 2) img.set(sx * S + 1, sy * S, hex('#a87848')) // scoring depth
+    }
+    img.ellipse(8 * S, 11.6 * S, 5 * S, 1 * S, hex('#8a6030'))
+    if (S >= 2) { // flour dust + crust edge
+      img.set(6 * S, 7 * S, hex('#f0e0c8'))
+      img.set(9 * S, 6 * S + 1, hex('#f0e0c8'))
+      for (let x = 3 * S; x <= 13 * S; x++) {
+        const y = 9 * S + Math.round(Math.sqrt(Math.max(0, 1 - ((x - 8 * S) / (5.6 * S)) ** 2)) * 3.4 * S)
+        img.set(x, y - 1, hex('#a87840'))
+      }
+    }
+    img.outline()
+    return img
+  })
+
+  saveLod('item-meat.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    img.ellipse(6 * S, 9 * S, 3.8 * S, 3.2 * S, hex('#8a4e26'))
+    img.ellipse(5.4 * S, 8.4 * S, 2 * S, 1.6 * S, hex('#b06a36'))
+    for (let i = 0; i < 4 * S; i++) {
+      img.set(10 * S + i, 8 * S - i * 0.5, p.cream)
+      img.set(10 * S + i, 9 * S - i * 0.5, p.creamD)
+    }
+    img.ellipse(14 * S, 5.5 * S, 1.2 * S, 1 * S, p.cream) // bone knob
+    if (S >= 2) {
+      img.set(14 * S - 1, 5 * S, [255, 255, 255, 255])
+      img.set(5 * S, 10 * S + 1, hex('#6a3a1a')) // grill marks
+      img.set(6 * S + 1, 10 * S + 1, hex('#6a3a1a'))
+      img.set(4 * S, 8 * S, hex('#d08a4a')) // glaze highlight
+    }
+    img.outline()
+    return img
+  })
+
+  saveLod('item-map.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    img.rect(2 * S, 3 * S, 12 * S, 10 * S, p.cream)
+    img.rect(2 * S, 3 * S, 12 * S, S, p.creamD)
+    img.rect(2 * S, 12 * S, 12 * S, S, p.creamD)
+    img.rect(6 * S, 3 * S, S >= 2 ? 1 : S, 10 * S, p.creamD)
+    img.rect(10 * S, 3 * S, S >= 2 ? 1 : S, 10 * S, p.creamD)
+    img.set(4 * S, 6 * S, hex('#4a7fd4'))
+    img.set(5 * S, 7 * S, hex('#4a7fd4'))
+    const red = hex('#c03030')
+    img.set(12 * S, 5 * S, red)
+    img.set(11 * S, 6 * S, red)
+    img.set(12 * S, 6 * S, red)
+    img.set(11 * S, 5 * S, red)
+    if (S >= 2) { // coastline, mountains, dashed route
+      for (let x = 3 * S; x < 9 * S; x++) img.set(x, 9 * S + Math.round(Math.sin(x * 0.5)), hex('#8a9a6a'))
+      img.set(7 * S, 5 * S, hex('#6a6a72')); img.set(7 * S + 1, 5 * S - 1, hex('#6a6a72')) // mountain
+      for (let i = 0; i < 4; i++) img.set((5 + i * 2) * S, (10 - i) * S, hex('#a05a30')) // route dots
+    }
+    img.outline()
+    return img
+  })
+
+  saveLod('item-tablet-dex.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    const stone = hex('#5c6068')
+    img.rect(3 * S, 2 * S, 10 * S, 13 * S, stone)
+    img.rect(4 * S, 1 * S, 8 * S, S, stone)
+    img.rect(3 * S, 2 * S, 10 * S, S, shade(stone, 1.25))
+    img.rect(3 * S, 14 * S, 10 * S, S, shade(stone, 0.65))
+    for (let y = 4 * S; y <= 12 * S; y += 2 * S)
+      for (let x = 5 * S; x <= 10 * S; x += 2 * S) img.set(x, y, hex('#2c2e33'))
+    img.set(3 * S, 12 * S, hex('#3f8f2f'))
+    if (S >= 2) { // chiseled glyph strokes + crack + moss
+      for (let y = 4 * S; y <= 12 * S; y += 2 * S) {
+        img.set(6 * S + 1, y, hex('#3a3d44'))
+        img.set(9 * S, y + 1, hex('#3a3d44'))
+      }
+      let cx = 11 * S
+      for (let cyy = 3 * S; cyy < 8 * S; cyy++) { img.set(cx, cyy, shade(stone, 0.6)); if (cyy % 2) cx -= 1 }
+      img.set(4 * S, 13 * S, hex('#2c6428'))
+      img.set(3 * S + 1, 12 * S + 1, hex('#4fa838'))
+    }
+    img.outline()
+    return img
+  })
+
+  saveLod('item-key-rusty.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    const rust = hex('#a06030')
+    const rustD = hex('#6e4020')
+    img.ellipse(5 * S, 5 * S, 3 * S, 3 * S, rust)
+    img.ellipse(5 * S, 5 * S, 1.4 * S, 1.4 * S, [0, 0, 0, 0])
+    for (let i = 0; i < 7 * S; i++) img.set(7 * S + i, 7 * S + i * 0.7, i % 2 ? rust : rustD)
+    // bit with two teeth
+    img.rect(12 * S, 11 * S, 2 * S, S, rust)
+    img.rect(12 * S, 12 * S, S, S, rustD)
+    img.rect(13.4 * S, 12 * S, S, S, rustD)
+    if (S >= 2) { // rust patches + bow highlight
+      img.set(4 * S, 3 * S, shade(rust, 1.3))
+      img.set(6 * S + 1, 6 * S, hex('#7a3a14'))
+      img.set(9 * S, 8 * S + 1, hex('#7a3a14'))
+    }
+    img.outline()
+    return img
+  })
+
+  saveLod('item-lockpick.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    for (let i = 0; i < 8 * S; i++) img.set(4 * S + i, 11 * S - i, p.steel)
+    img.set(12 * S, 3 * S, p.steelD)
+    img.set(13 * S, 4 * S, p.steelD)
+    if (S >= 2) img.set(12 * S + 1, 3 * S - 1, p.steel) // hook tip
+    img.rect(2 * S, 12 * S, 3 * S, 2 * S, p.woodD)
+    if (S >= 2) { // tension wrench beside it
+      for (let i = 0; i < 6 * S; i++) img.set(3 * S + i, 14 * S - Math.floor(i / 3), p.steelD)
+      img.rect(2 * S, 12 * S, 3 * S, 1, shade(p.woodD, 1.3))
+    }
+    img.outline()
+    return img
+  })
+
+  saveLod('item-torch.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    for (let i = 0; i < 8 * S; i++) {
+      img.set(6 * S + i * 0.4, 14 * S - i, p.wood)
+      img.set(7 * S + i * 0.4, 14 * S - i, p.woodD)
+    }
+    img.rect(7 * S, 7 * S, 3 * S, S, p.leather)
+    if (S >= 2) img.rect(7 * S, 8 * S, 3 * S, 1, shade(p.leather, 0.7)) // wrap x2
     const fl = [[8, 2], [7, 3], [9, 3], [8, 3], [8, 4], [7, 4], [9, 4], [8, 5]]
-    for (const [fx, fy] of fl) img.set(fx, fy, hex('#ff9a3c'))
-    img.set(8, 3, hex('#ffd28a')); img.set(8, 2, hex('#fff0c0'))
-    save(img, 'torch')
-  }
-  { // gold coin pile
-    const img = new Img(16, 16)
+    for (const [fx, fy] of fl) img.rect(fx * S, fy * S, S, S, hex('#ff9a3c'))
+    img.rect(8 * S, 3 * S, S, S, hex('#ffd28a'))
+    img.rect(8 * S, 2 * S, S, S, hex('#fff0c0'))
+    if (S >= 2) { // flame licks + embers
+      img.set(7 * S - 1, 2 * S + 1, hex('#e86a20'))
+      img.set(9 * S + S, 3 * S - 1, hex('#e86a20'))
+      img.set(8 * S + 1, 1 * S, hex('#ffd28a'))
+    }
+    img.outline()
+    return img
+  })
+
+  saveLod('item-gold.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
     for (const [cx, cy] of [[5, 11], [10, 11], [7.5, 12.5]]) {
-      img.ellipse(cx, cy, 3, 1.8, goldD)
-      img.ellipse(cx, cy - 0.6, 2.6, 1.3, gold)
+      img.ellipse(cx * S, cy * S, 3 * S, 1.8 * S, p.goldD)
+      img.ellipse(cx * S, (cy - 0.6) * S, 2.6 * S, 1.3 * S, p.gold)
     }
-    img.ellipse(7.5, 8.5, 3, 1.8, goldD)
-    img.ellipse(7.5, 8, 2.6, 1.4, gold)
-    img.set(6, 7, hex('#ffe9a0'))
-    save(img, 'gold')
-  }
-}
-
-// ═══ SKY ════════════════════════════════════════════════════════════════════
-// The sky itself is procedural in-engine (vertex-colored gradient dome +
-// crisp star Points) — an equirect texture on a sphere pinched into radial
-// streaks at the zenith. Only the mountain silhouette ring ships as a bitmap.
-
-/** Tent FRONT gable (ref image 8): cream canvas triangle, brown trim with
- *  white piping along the slopes, and a trimmed triangular doorway cut out
- *  (alpha hole) so the real 3D interior shows through. */
-const genTentFront = () => {
-  const rnd = mulberry32(161)
-  const W = 52, H = 28
-  const img = new Img(W, H)
-  const canvas = hex('#e8e2d0')
-  const trim = hex('#8a6248')
-  const piping = hex('#e6e3d8')
-  const apexY = 0
-  const cx = 26
-  const halfAt = (y) => ((y - apexY) / (H - 1 - apexY)) * 26
-  const doorHalfAt = (y) => (y < 8 ? -1 : ((y - 8) / (H - 1 - 8)) * 9)
-  for (let y = 0; y < H; y++) {
-    const half = halfAt(y)
-    const dHalf = doorHalfAt(y)
-    for (let x = 0; x < W; x++) {
-      const dx = Math.abs(x - cx)
-      if (dx > half) continue // outside gable → transparent
-      const edgeDist = half - dx // 0 at slope edge
-      const bottomDist = H - 1 - y
-      // doorway hole + its trim
-      if (dHalf >= 0 && dx <= dHalf + 2.4 && bottomDist > 0) {
-        if (dx <= dHalf) continue // the opening itself → alpha hole
-        img.set(x, y, dx <= dHalf + 1.2 ? piping : trim)
-        continue
-      }
-      // outer slope trim: brown edge with white piping inside it
-      let c
-      if (edgeDist < 1.6 || bottomDist === 0) c = trim
-      else if (edgeDist < 2.8) c = piping
-      else {
-        c = canvas
-        const r = rnd()
-        if (r < 0.08) c = shade(canvas, 0.94)
-        else if (r < 0.12) c = shade(canvas, 1.03)
-      }
-      img.set(x, y, c)
+    img.ellipse(7.5 * S, 8.5 * S, 3 * S, 1.8 * S, p.goldD)
+    img.ellipse(7.5 * S, 8 * S, 2.6 * S, 1.4 * S, p.gold)
+    img.set(6 * S, 7 * S, hex('#ffe9a0'))
+    if (S >= 2) { // coin rims + face stamp
+      img.ellipse(7.5 * S, 8 * S, 1.2 * S, 0.6 * S, shade(p.gold, 0.85))
+      img.set(7.5 * S, 8 * S, p.goldD)
+      img.set(5 * S, 10 * S, hex('#ffe9a0'))
+      img.set(10 * S, 10 * S + 1, hex('#ffe9a0'))
     }
-  }
-  // maroon apex cap (ref: small dark triangle at the very tip)
-  for (let y = 0; y < 4; y++) {
-    const half = halfAt(y) + 0.5
-    for (let x = Math.ceil(cx - half); x <= Math.floor(cx + half); x++) {
-      img.set(x, y, hex('#7d3841'))
-    }
-  }
-  img.save('tent-front.png')
-}
-
-/** Mountain + pine-treeline silhouette strip (alpha, ring around the world). */
-const genMountains = () => {
-  const rnd = mulberry32(151)
-  const W = 1024, H = 160
-  const img = new Img(W, H)
-  const mtn = hex('#0d1620')
-  const mtnL = hex('#131e2b')
-  // mountain ridge: layered random walk
-  let ridge = 70
-  const ridgeYs = []
-  for (let x = 0; x < W; x++) {
-    ridge += (rnd() - 0.5) * 4
-    // gentle pull to keep in band + wrap-friendly (blend ends)
-    ridge = Math.max(30, Math.min(95, ridge))
-    ridgeYs.push(ridge)
-  }
-  // blend last 64px toward the first value for seamless wrap
-  for (let x = W - 64; x < W; x++) {
-    const f = (x - (W - 64)) / 64
-    ridgeYs[x] = ridgeYs[x] * (1 - f) + ridgeYs[0] * f
-  }
-  for (let x = 0; x < W; x++) {
-    for (let y = Math.round(ridgeYs[x]); y < H; y++) {
-      img.set(x, y, y < ridgeYs[x] + 3 ? mtnL : mtn)
-    }
-  }
-  // pine treeline along the bottom (darker, in front)
-  const tree = hex('#071009')
-  const treeL = hex('#0c1a0e')
-  let x = 0
-  while (x < W) {
-    const tw = 10 + Math.floor(rnd() * 8) // tree half-width base
-    const th = 34 + Math.floor(rnd() * 30)
-    const baseY = H - 1
-    const tipY = baseY - th
-    for (let y = tipY; y <= baseY; y++) {
-      const f = (y - tipY) / th
-      const half = Math.max(1, Math.round((tw / 2) * f + (rnd() * 2 - 1)))
-      for (let xx = x - half; xx <= x + half; xx++) {
-        img.set(((xx % W) + W) % W, y, rnd() < 0.1 ? treeL : tree)
-      }
-    }
-    x += Math.floor(tw * 0.9)
-  }
-  img.save('mountains.png')
+    img.outline()
+    return img
+  })
 }
 
 // ─── Run all ────────────────────────────────────────────────────────────────
-console.log('Generating Dreamion assets → public/images/dream/')
-genWallStone()
-genWallPlanks()
-genFloorPaving()
-genFloorGrass()
-genFloorDirt()
-genFloorWood()
-genWater()
-genTentCanvas()
-genCanopy()
-genCrates()
-genDoor()
-genFenceWood()
-genFenceMetal()
-genPine()
-genTreeOak()
-genAgave()
-genFern()
-genBush()
-genGrassTuft()
-genNpc()
-genShard()
-genTentFront()
-genMountains()
-genSigns(14)
-genLantern()
-genItemIcons()
+console.log('Generating Dreamion assets (3 detail levels) → public/images/dream/')
+saveLod('wall-stone.png', true, drawWallStone)
+saveLod('wall-planks.png', true, drawWallPlanks)
+saveLod('floor-paving.png', true, drawFloorPaving)
+saveLod('floor-grass.png', true, drawFloorGrass)
+saveLod('floor-dirt.png', true, drawFloorDirt)
+saveLod('floor-wood.png', true, drawFloorWood)
+saveLod('water.png', true, drawWater)
+saveLod('tent-canvas.png', true, drawTentCanvas)
+saveLod('canopy.png', true, drawCanopy)
+saveLod('crate-a.png', true, drawCrate('a'))
+saveLod('crate-b.png', true, drawCrate('b'))
+saveLod('door.png', false, drawDoor)
+saveLod('fence-wood.png', true, drawFenceWood)
+saveLod('fence-metal.png', true, drawFenceMetal)
+saveLod('pine.png', false, drawPine)
+saveLod('tree-oak.png', false, drawTreeOak)
+saveLod('plant-agave.png', false, drawAgave)
+saveLod('plant-fern.png', false, drawFern)
+saveLod('bush.png', false, drawBush)
+saveLod('grass-tuft.png', false, drawGrassTuft)
+saveLod('npc.png', false, drawNpc)
+saveLod('shard.png', false, drawShard)
+saveLod('tent-front.png', false, drawTentFront)
+saveLod('mountains.png', true, drawMountains)
+for (let n = 0; n < 14; n++) saveLod(`sign-${n}.png`, false, drawSign(n))
+saveLod('lantern.png', false, drawLantern)
+drawItemIcons()
 console.log('Done.')

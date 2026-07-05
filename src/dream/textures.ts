@@ -28,6 +28,38 @@ export const setMaxAnisotropy = (n: number): void => {
   maxAnisotropy = Math.min(8, Math.max(1, n))
 }
 
+// ─── Asset detail level (player setting) ────────────────────────────────────
+// Every generated asset ships in three resolutions (see
+// scripts/generate-dream-assets.mjs): `name.png` (low — the authentic
+// reference style), `name.2x.png` (medium), `name.4x.png` (high). The level
+// picks the file; world sizes/UV repeats are resolution-independent, so a
+// change only swaps texel density. `setTextureDetailLevel` LIVE-swaps the
+// image of every cached texture — no scene rebuild needed.
+export type DetailLevel = 'low' | 'medium' | 'high'
+
+let detailLevel: DetailLevel = 'low'
+
+export const detailSuffixOf = (level: DetailLevel): '' | '.2x' | '.4x' =>
+  level === 'high' ? '.4x' : level === 'medium' ? '.2x' : ''
+
+const assetUrl = (name: string): string =>
+  prependBaseUrl(`/images/dream/${name}${detailSuffixOf(detailLevel)}.png`)
+
+export const getTextureDetailLevel = (): DetailLevel => detailLevel
+
+export const setTextureDetailLevel = (level: DetailLevel): void => {
+  if (level === detailLevel) return
+  detailLevel = level
+  for (const tex of cache.values()) {
+    const name = tex.userData.assetName as string | undefined
+    if (!name) continue
+    loader.load(assetUrl(name), (loaded) => {
+      tex.image = loaded.image
+      tex.needsUpdate = true // mips regenerate automatically
+    })
+  }
+}
+
 export const loadPixelTexture = (
   name: string,
   repeatX = 1,
@@ -37,7 +69,8 @@ export const loadPixelTexture = (
   const key = `${name}|${repeatX}|${repeatY}|${opts.cutout ? 'c' : 't'}`
   const cached = cache.get(key)
   if (cached) return cached
-  const tex = loader.load(prependBaseUrl(`/images/dream/${name}.png`))
+  const tex = loader.load(assetUrl(name))
+  tex.userData.assetName = name
   tex.magFilter = THREE.NearestFilter
   tex.generateMipmaps = true
   tex.minFilter = THREE.NearestMipmapLinearFilter // hard texels per mip, blend between mips

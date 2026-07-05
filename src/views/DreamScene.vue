@@ -8,6 +8,9 @@ import { isGamePaused } from '@/use/useGamePause'
 import { startGameplay, stopGameplay } from '@/use/useCrazyGames'
 import useSounds from '@/use/useSound'
 import { mobileCheck } from '@/utils/function'
+// applies the persisted asset detail level before the engine loads any
+// texture (module side effect) + drives render-res changes below
+import { detailLevel } from '@/use/useDetailLevel'
 import FMuteButton from '@/components/atoms/FMuteButton.vue'
 import TouchControls from '@/components/game/TouchControls.vue'
 
@@ -62,6 +65,9 @@ const onPointerLockChange = (): void => {
 
 // Touch controls (virtual joystick + look drag + jump) live in the shared
 // TouchControls component — see the template.
+
+// detail level also changes the internal render resolution
+watch(detailLevel, () => engine?.resize())
 
 // ─── Pause / CrazyGames gameplay lifecycle ──────────────────────────────────
 const isLive = computed(() => !isGamePaused.value && !showComplete.value)

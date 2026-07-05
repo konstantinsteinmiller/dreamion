@@ -13,6 +13,7 @@ import {
 } from '@/game/systems/equipment'
 import { useItem } from '@/game/systems/useItem'
 import { prependBaseUrl } from '@/utils/function'
+import { detailAssetSuffix } from '@/use/useDetailLevel'
 
 /**
  * The categorized inventory — Gothic 2's inventory reinterpreted: instead
@@ -62,7 +63,8 @@ const CATEGORY_ICONS: Record<ItemCategory, string> = {
   misc: 'key-rusty'
 }
 
-const iconSrc = (icon: string): string => prependBaseUrl(`/images/dream/item-${icon}.png`)
+const iconSrc = (icon: string): string =>
+  prependBaseUrl(`/images/dream/item-${icon}${detailAssetSuffix.value}.png`)
 
 const selectedDef = computed(() => (selectedId.value ? itemDef(selectedId.value) : undefined))
 const selectedEquippedSlot = computed(() =>

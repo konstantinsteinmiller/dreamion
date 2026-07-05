@@ -37,6 +37,9 @@ export const SKINS_SEEN_KEY = 'epic_skins_seen'
 export const DREAM_SHARDS_KEY = 'dream_shards_found'
 // How many times the player has completed a full dream (collected all shards).
 export const DREAM_COMPLETIONS_KEY = 'dream_completions'
+// Asset detail level: 'low' | 'medium' | 'high' (see useDetailLevel.ts —
+// picks the .png / .2x.png / .4x.png variant of every generated asset).
+export const DREAM_DETAIL_KEY = 'dream_detail_level'
 // ─── Gothic 2 mechanics layer (gothic2-implementation-plan.md) ──────────────
 // Player attributes/skills/wallet — one object (see src/game/stats.ts).
 export const G2_STATS_KEY = 'g2_stats'

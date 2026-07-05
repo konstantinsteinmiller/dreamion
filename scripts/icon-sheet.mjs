@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url'
 
 const DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'images', 'dream')
 const OUT = process.argv[2]
-const SCALE = 6
+const LOD = process.argv[3] || '' // '' | '2x' | '4x'
+const SCALE = LOD === '4x' ? 2 : LOD === '2x' ? 4 : 6
 
 const decodePng = (buf) => {
   let pos = 8
@@ -57,10 +58,15 @@ const encodePng = (w, h, rgba) => {
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))])
 }
 
-const files = readdirSync(DIR).filter((f) => f.startsWith('item-') && f.endsWith('.png')).sort()
+const files = readdirSync(DIR).filter((f) =>
+  f.startsWith('item-') && (LOD
+    ? f.endsWith(`.${LOD}.png`)
+    : f.endsWith('.png') && !f.includes('.2x.') && !f.includes('.4x.'))
+).sort()
 const imgs = files.map((f) => ({ name: f, ...decodePng(readFileSync(join(DIR, f))) }))
+const ICON = LOD === '4x' ? 64 : LOD === '2x' ? 32 : 16
 const COLS = 7
-const CELL = 16 * SCALE + 8
+const CELL = ICON * SCALE + 8
 const rows = Math.ceil(imgs.length / COLS)
 const W = COLS * CELL + 8
 const H = rows * CELL + 8
