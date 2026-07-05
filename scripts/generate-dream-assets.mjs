@@ -804,6 +804,98 @@ const genShard = () => {
   img.save('shard.png')
 }
 
+// ═══ GAUNTLET / GOTHIC-LAYER PROPS ══════════════════════════════════════════
+
+/** 3×5 pixel digit font used to stamp numbers into textures. */
+const DIGITS = {
+  0: ['111', '101', '101', '101', '111'],
+  1: ['010', '110', '010', '010', '111'],
+  2: ['111', '001', '111', '100', '111'],
+  3: ['111', '001', '111', '001', '111'],
+  4: ['101', '101', '111', '001', '001'],
+  5: ['111', '100', '111', '001', '111'],
+  6: ['111', '100', '111', '101', '111'],
+  7: ['111', '001', '010', '010', '010'],
+  8: ['111', '101', '111', '101', '111'],
+  9: ['111', '101', '111', '001', '111']
+}
+const stampNumber = (img, num, cx, top, color, scale = 2) => {
+  const digits = String(num).split('')
+  const w = digits.length * (3 * scale + scale) - scale
+  let x0 = Math.round(cx - w / 2)
+  for (const d of digits) {
+    const rows = DIGITS[d]
+    for (let ry = 0; ry < 5; ry++)
+      for (let rx = 0; rx < 3; rx++) {
+        if (rows[ry][rx] !== '1') continue
+        for (let sy = 0; sy < scale; sy++)
+          for (let sx = 0; sx < scale; sx++) {
+            img.set(x0 + rx * scale + sx, top + ry * scale + sy, color)
+          }
+      }
+    x0 += 3 * scale + scale
+  }
+}
+
+/** Numbered station signposts for the Feature Gauntlet (sign-0 … sign-13). */
+const genSigns = (count) => {
+  for (let n = 0; n < count; n++) {
+    const rnd = mulberry32(700 + n)
+    const img = new Img(22, 32)
+    const board = hex('#8a5a30')
+    const boardL = hex('#a06b38')
+    const dark = hex('#3c220f')
+    const post = hex('#6e4523')
+    // post
+    for (let y = 12; y < 32; y++) {
+      img.set(10, y, post)
+      img.set(11, y, shade(post, 1.12))
+      img.set(12, y, shade(post, 0.8))
+    }
+    // board with outline
+    img.rect(1, 1, 20, 12, dark)
+    img.rect(2, 2, 18, 10, board)
+    for (let y = 2; y < 12; y++)
+      for (let x = 2; x < 20; x++) {
+        if (rnd() < 0.08) img.set(x, y, shade(board, 0.88))
+      }
+    img.rect(2, 2, 18, 1, boardL) // top light edge
+    // nails
+    img.set(2, 2, hex('#d8b070'))
+    img.set(19, 2, hex('#d8b070'))
+    stampNumber(img, n, 11, 3, hex('#efe9d8'), 2)
+    img.save(`sign-${n}.png`)
+  }
+}
+
+/** Old lantern — station-0 pickup test prop (warm glow in the night). */
+const genLantern = () => {
+  const img = new Img(14, 20)
+  const metal = hex('#3a3d46')
+  const metalL = hex('#565a66')
+  const glowC = hex('#ffdf8a')
+  const glowM = hex('#e8a844')
+  const glowD = hex('#9a6a24')
+  // hook + cap
+  img.rect(6, 0, 2, 2, metalL)
+  img.rect(4, 2, 6, 2, metal)
+  // body frame
+  img.rect(3, 4, 8, 12, metal)
+  img.rect(4, 5, 6, 10, glowD)
+  img.rect(5, 6, 4, 8, glowM)
+  img.rect(6, 7, 2, 6, glowC)
+  img.set(6, 8, hex('#fff4c8'))
+  // vertical frame bars
+  for (let y = 4; y < 16; y++) {
+    img.set(3, y, shade(metal, 1.2))
+    img.set(10, y, shade(metal, 0.75))
+  }
+  // base
+  img.rect(4, 16, 6, 2, metal)
+  img.rect(5, 18, 4, 1, shade(metal, 0.7))
+  img.save('lantern.png')
+}
+
 // ═══ SKY ════════════════════════════════════════════════════════════════════
 // The sky itself is procedural in-engine (vertex-colored gradient dome +
 // crisp star Points) — an equirect texture on a sphere pinched into radial
@@ -932,4 +1024,6 @@ genNpc()
 genShard()
 genTentFront()
 genMountains()
+genSigns(14)
+genLantern()
 console.log('Done.')

@@ -1,5 +1,12 @@
 export default {
   'dream': {
+    'actions': {
+      'interact': 'Tương tác',
+      'pickUp': 'Nhặt',
+      'open': 'Mở',
+      'read': 'Đọc',
+      'talk': 'Nói chuyện'
+    },
     'hints': {
       'move': '(WASD) Di chuyển',
       'run': '(Shift) Chạy',

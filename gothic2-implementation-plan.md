@@ -18,12 +18,20 @@ file before starting a phase.
 
 1. **Pick the next unchecked phase** (they are dependency-ordered). One phase
    ≈ one session. Do NOT start two phases in one pass.
-2. **Visual research is mandatory per phase:** web-image-search how Gothic 2
-   actually presented the feature (`gothic 2 inventory screenshot`,
-   `gothic 2 lockpicking chest`, `gothic 2 dialogue UI`, …), study 2-4
-   screenshots, then REINTERPRET the layout/mood in our pixel-art night style
-   — never copy assets. Add every new bitmap to
+2. **Reference research is mandatory per phase — two sources:**
+   a) **The real Gothic 2 modkit data** at
+      `C:\Users\konst\Desktop\G2Modding\_work\data` (see memory
+      `gothic2-modkit-source-data`): read the original Daedalus `.d` sources
+      (`Scripts\Content\Items`, `Story\Dialoge`, `AI`, `FAI`) for EXACT item
+      stats, dialogue flows, tactic arrays; decode `.tga` textures /
+      `Textures\Desktop` UI art to study proportions, palettes and layouts.
+   b) Web-image-search the in-game presentation (`gothic 2 inventory
+      screenshot`, `gothic 2 lockpicking chest`, …) for how it looked on
+      screen.
+   Then REINTERPRET everything in our pixel-art night style via
    `scripts/generate-dream-assets.mjs` (procedural, seeded) + `art-todo.md`.
+   **Never copy or ship original Gothic assets — Piranha Bytes/THQ Nordic IP;
+   they are reference only.**
 3. **Extend the Feature Gauntlet** (see below) with a station for the phase,
    don't build throwaway test code.
 4. **Verify like we did for the prototype:** `pnpm type-check`, smoke script
@@ -91,7 +99,7 @@ everything needed to exercise that phase's features exhaustively:
 
 ## Phase status board
 
-- [ ] **P0 — Gauntlet scene + interaction foundation**
+- [x] **P0 — Gauntlet scene + interaction foundation** ✅ 2026-07-05
 - [ ] **P1 — Items, inventory (categorized tabs), equipment**
 - [ ] **P2 — Containers, lockpicking, doors & keys**
 - [ ] **P3 — Melee combat & damage formulas**
@@ -108,8 +116,20 @@ everything needed to exercise that phase's features exhaustively:
 
 **Session log** (append one line per session):
 - 2026-07-05 — Plan created; Gothic 2 design doc fetched and cached to
-  `docs/gothic2-design-reference.txt`. No phase implemented yet — next
-  session starts at P0.
+  `docs/gothic2-design-reference.txt` (user copy: `Gothic 2 game design.md`).
+- 2026-07-05 — **P0 done.** `#/gauntlet` route (self-gated dev/debug) +
+  `GauntletScene.vue`; `src/dream/worldKit.ts` extracted (shared builders +
+  night sky) and `gauntletWorld.ts` (84×24 yard, 14 numbered-sign stations,
+  station-0 props); `src/game/` layer: `events.ts` (typed bus), `clock.ts`
+  (10-min game day, persisted `g2_clock`), `stats.ts` (G2 hero defaults,
+  persisted `g2_stats`), `interactables.ts` (registry + view-cone focus);
+  engine grew focus/interact (E key + `interact()`), `onTick` hook, pluggable
+  worldBuilder, `getWorld()`; shared `TouchControls.vue` (DreamScene refactored
+  onto it); assets `sign-0..13`, `lantern` (+3×5 digit font in generator);
+  `dream.actions.*` i18n ×21; QA handle `window.__gauntlet`; smoke
+  `scripts/gauntlet-smoke.mjs` all green (focus label, E-pickup, clock set,
+  STR persist across reload, teleport), mobile 320×658 fixed (teleport bar
+  top, title hidden). Next session: **P1**.
 
 ---
 

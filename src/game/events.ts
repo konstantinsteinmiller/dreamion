@@ -1,0 +1,59 @@
+/**
+ * Typed game event bus — the TypeScript stand-in for Gothic's perception
+ * broadcasts and engine callbacks (see gothic2-implementation-plan.md,
+ * "Daedalus → project code-style mapping").
+ *
+ * Systems publish facts ("a minute passed", "the player interacted with X");
+ * interested systems subscribe. Later phases add perception events
+ * (`percept:weaponDrawn`, `percept:theft`, …) to the same map so NPC sensory
+ * filters are just typed subscriptions with radius/LOS checks at the
+ * subscriber side.
+ */
+
+export interface GameEventMap {
+  'clock:minute': { day: number; hour: number; minute: number }
+  'clock:hour': { day: number; hour: number }
+  'clock:day': { day: number }
+  'focus:change': { id: string | null }
+  'interact': { id: string; kind: string }
+  'toast': { text: string }
+}
+
+type Handler<K extends keyof GameEventMap> = (payload: GameEventMap[K]) => void
+
+class TypedEmitter {
+  private listeners = new Map<keyof GameEventMap, Set<Handler<never>>>()
+
+  on<K extends keyof GameEventMap>(event: K, handler: Handler<K>): () => void {
+    let set = this.listeners.get(event)
+    if (!set) {
+      set = new Set()
+      this.listeners.set(event, set)
+    }
+    set.add(handler as Handler<never>)
+    return () => this.off(event, handler)
+  }
+
+  off<K extends keyof GameEventMap>(event: K, handler: Handler<K>): void {
+    this.listeners.get(event)?.delete(handler as Handler<never>)
+  }
+
+  emit<K extends keyof GameEventMap>(event: K, payload: GameEventMap[K]): void {
+    const set = this.listeners.get(event)
+    if (!set) return
+    for (const handler of [...set]) {
+      try {
+        ;(handler as Handler<K>)(payload)
+      } catch (e) {
+        console.warn(`[events] handler for "${String(event)}" threw`, e)
+      }
+    }
+  }
+
+  /** Test/teardown helper — drops every subscription. */
+  clear(): void {
+    this.listeners.clear()
+  }
+}
+
+export const gameEvents = new TypedEmitter()

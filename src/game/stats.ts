@@ -1,0 +1,117 @@
+import { ref } from 'vue'
+import { getState, setState } from '@/use/useEpicState'
+import { G2_STATS_KEY } from '@/keys'
+
+/**
+ * Player attributes — the TS port of Gothic's hero-side `C_NPC.attribute`
+ * block plus the progression wallet (see `Gothic 2 game design.md`).
+ *
+ * Base values follow the G2 hero start: HP 40, Mana 10, STR/DEX 10,
+ * level 0, 0 LP/XP. `skills` hold the weapon-mastery percentages (NotR
+ * semantics: crit chance for melee, accuracy for ranged — implemented in
+ * P3/P4) and talent levels. Everything persists as ONE `g2_stats` object
+ * inside the `dreamion_state` blob.
+ */
+
+export type AttributeId =
+  | 'hp' | 'hpMax'
+  | 'mana' | 'manaMax'
+  | 'strength' | 'dexterity'
+
+export type SkillId =
+  | 'oneHand' | 'twoHand' | 'bow' | 'crossbow' // mastery % (0-100)
+  | 'sneak' | 'acrobatics' | 'pickpocket' | 'lockpicking' // talents (0/1 or tiers)
+
+export interface PlayerStatsData {
+  hp: number
+  hpMax: number
+  mana: number
+  manaMax: number
+  strength: number
+  dexterity: number
+  level: number
+  xp: number
+  lp: number
+  gold: number
+  skills: Record<SkillId, number>
+}
+
+const DEFAULT_STATS: PlayerStatsData = {
+  hp: 40,
+  hpMax: 40,
+  mana: 10,
+  manaMax: 10,
+  strength: 10,
+  dexterity: 10,
+  level: 0,
+  xp: 0,
+  lp: 0,
+  gold: 0,
+  skills: {
+    oneHand: 0,
+    twoHand: 0,
+    bow: 0,
+    crossbow: 0,
+    sneak: 0,
+    acrobatics: 0,
+    pickpocket: 0,
+    lockpicking: 0
+  }
+}
+
+const load = (): PlayerStatsData => {
+  const raw = getState<Partial<PlayerStatsData>>(G2_STATS_KEY, undefined)
+  if (!raw || typeof raw !== 'object') return structuredClone(DEFAULT_STATS)
+  // merge over defaults so stats added in later phases appear for old saves
+  return {
+    ...structuredClone(DEFAULT_STATS),
+    ...raw,
+    skills: { ...DEFAULT_STATS.skills, ...(raw.skills ?? {}) }
+  }
+}
+
+export const playerStats = ref<PlayerStatsData>(load())
+
+const persist = (): void => {
+  setState(G2_STATS_KEY, playerStats.value)
+}
+
+export const setAttribute = (attr: AttributeId | 'level' | 'xp' | 'lp' | 'gold', value: number): void => {
+  playerStats.value = { ...playerStats.value, [attr]: Math.round(value) }
+  clampVitals()
+  persist()
+}
+
+export const addAttribute = (attr: AttributeId | 'level' | 'xp' | 'lp' | 'gold', delta: number): void => {
+  setAttribute(attr, (playerStats.value[attr] as number) + delta)
+}
+
+export const setSkill = (skill: SkillId, value: number): void => {
+  playerStats.value = {
+    ...playerStats.value,
+    skills: { ...playerStats.value.skills, [skill]: Math.round(value) }
+  }
+  persist()
+}
+
+/** HP/mana never exceed their ceilings nor drop below 0. */
+const clampVitals = (): void => {
+  const s = playerStats.value
+  const hp = Math.max(0, Math.min(s.hpMax, s.hp))
+  const mana = Math.max(0, Math.min(s.manaMax, s.mana))
+  if (hp !== s.hp || mana !== s.mana) {
+    playerStats.value = { ...s, hp, mana }
+  }
+}
+
+/** Reload from the (possibly cloud-hydrated) blob — mirror of
+ *  `reloadEpicState` semantics for the g2 layer. */
+export const reloadPlayerStats = (): void => {
+  playerStats.value = load()
+}
+
+/** Test/debug helper. */
+export const resetPlayerStats = (): void => {
+  playerStats.value = structuredClone(DEFAULT_STATS)
+  persist()
+}

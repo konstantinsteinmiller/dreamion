@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { buildWorld, type DreamWorld } from './world'
 import { PlayerController, EYE_HEIGHT, type MoveInput } from './player'
 import { cutoutMaterial, disposeTextureCache, setMaxAnisotropy } from './textures'
+import { findFocus, triggerInteract, type Interactable } from '@/game/interactables'
 
 /**
  * The Dreamion render/logic engine.
@@ -42,6 +43,12 @@ interface Sparkle {
 export interface EngineCallbacks {
   onShardCollected: (id: string) => void
   onNpcNear: (near: boolean) => void
+  /** Sim tick (skipped while paused) — game-layer clocks hook here. */
+  onTick?: (dt: number) => void
+  /** Focused interactable changed (null = nothing in focus). */
+  onFocusChange?: (focus: Interactable | null) => void
+  /** Per-frame screen position (in %) of the focus label anchor. */
+  onFocusScreen?: (xPct: number, yPct: number, visible: boolean) => void
 }
 
 export class DreamEngine {
@@ -68,8 +75,15 @@ export class DreamEngine {
   private shards: Shard[] = []
   private sparkles: Sparkle[] = []
   private npcWasNear = false
+  private focus: Interactable | null = null
+  private focusProject = new THREE.Vector3()
 
-  constructor(canvas: HTMLCanvasElement, collectedShardIds: string[], callbacks: EngineCallbacks) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    collectedShardIds: string[],
+    callbacks: EngineCallbacks,
+    worldBuilder: () => DreamWorld = buildWorld
+  ) {
     this.canvas = canvas
     this.callbacks = callbacks
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'low-power' })
@@ -78,9 +92,9 @@ export class DreamEngine {
     this.scene.fog = new THREE.Fog(0x0a1420, 22, 78)
     this.scene.background = new THREE.Color(0x05080f)
 
-    // must be known BEFORE buildWorld loads any texture (aniso is per-texture)
+    // must be known BEFORE the world builds/loads any texture (aniso is per-texture)
     setMaxAnisotropy(this.renderer.capabilities.getMaxAnisotropy())
-    this.world = buildWorld()
+    this.world = worldBuilder()
     // QA handle (same pattern as window.__saveManager): lets smoke scripts /
     // live QA reposition the player and inspect engine state.
     ;(window as unknown as { __dreamEngine?: DreamEngine }).__dreamEngine = this
@@ -180,6 +194,7 @@ export class DreamEngine {
     const tgt = e.target
     if (tgt instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tgt.tagName)) return
     this.keys.add(e.code)
+    if (e.code === 'KeyE' && !e.repeat) this.interact()
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault()
   }
 
@@ -210,6 +225,17 @@ export class DreamEngine {
 
   pressJump(): void {
     this.jumpQueued = true
+  }
+
+  /** Act on the current focus (E key / mobile context button). */
+  interact(): void {
+    if (this.paused || !this.focus) return
+    triggerInteract(this.focus)
+  }
+
+  /** The world this engine is running (gauntlet scenes read extra fields). */
+  getWorld(): DreamWorld {
+    return this.world
   }
 
   private gatherInput(): MoveInput {
@@ -263,15 +289,26 @@ export class DreamEngine {
   }
 
   private step(dt: number): void {
+    this.callbacks.onTick?.(dt)
+
     // look (mouse + touch deltas accumulated since last frame)
     this.player.addLook(this.lookDx, this.lookDy)
     this.lookDx = 0
     this.lookDy = 0
     this.player.update(dt, this.gatherInput(), this.world.colliders, this.world.bounds)
 
+    // focus: nearest enabled interactable in the view cone
+    const focus = findFocus(this.player.x, this.player.z, this.player.yaw)
+    if (focus?.id !== this.focus?.id) {
+      this.focus = focus
+      this.callbacks.onFocusChange?.(focus)
+    }
+
     // water scroll
-    this.world.waterTexture.offset.x = this.time * 0.018
-    this.world.waterTexture.offset.y = this.time * 0.008
+    if (this.world.waterTexture) {
+      this.world.waterTexture.offset.x = this.time * 0.018
+      this.world.waterTexture.offset.y = this.time * 0.008
+    }
 
     // shards: bob + spin + pickup check
     for (const s of this.shards) {
@@ -309,6 +346,22 @@ export class DreamEngine {
     // Y-billboard every sprite toward the camera
     for (const b of this.world.billboards) {
       b.rotation.y = Math.atan2(this.camera.position.x - b.position.x, this.camera.position.z - b.position.z)
+    }
+
+    // focus label anchor → screen % (after camera transforms are current)
+    if (this.callbacks.onFocusScreen) {
+      const f = this.focus
+      if (f) {
+        this.focusProject.set(f.x, f.labelY, f.z).project(this.camera)
+        const v = this.focusProject
+        if (v.z < 1) {
+          this.callbacks.onFocusScreen((v.x + 1) * 50, (1 - v.y) * 50, true)
+        } else {
+          this.callbacks.onFocusScreen(0, 0, false)
+        }
+      } else {
+        this.callbacks.onFocusScreen(0, 0, false)
+      }
     }
 
     this.renderer.render(this.scene, this.camera)

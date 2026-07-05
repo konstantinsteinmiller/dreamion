@@ -37,6 +37,11 @@ export const SKINS_SEEN_KEY = 'epic_skins_seen'
 export const DREAM_SHARDS_KEY = 'dream_shards_found'
 // How many times the player has completed a full dream (collected all shards).
 export const DREAM_COMPLETIONS_KEY = 'dream_completions'
+// ─── Gothic 2 mechanics layer (gothic2-implementation-plan.md) ──────────────
+// Player attributes/skills/wallet — one object (see src/game/stats.ts).
+export const G2_STATS_KEY = 'g2_stats'
+// In-game clock { day, hour, minute } (see src/game/clock.ts).
+export const G2_CLOCK_KEY = 'g2_clock'
 // Mobile-only hard audio mute (boolean). On phones the OS volume rocker owns the
 // device level and the Web Audio gain has no effect, so the on-screen mute is a
 // silence toggle instead: suspend all audio + block new music/SFX. Persisted so

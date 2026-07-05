@@ -9,6 +9,7 @@ import { startGameplay, stopGameplay } from '@/use/useCrazyGames'
 import useSounds from '@/use/useSound'
 import { mobileCheck } from '@/utils/function'
 import FMuteButton from '@/components/atoms/FMuteButton.vue'
+import TouchControls from '@/components/game/TouchControls.vue'
 
 const { t } = useI18n()
 const { playSound } = useSounds()
@@ -59,62 +60,8 @@ const onPointerLockChange = (): void => {
   isPointerLocked.value = document.pointerLockElement === canvasRef.value
 }
 
-// ─── Touch controls: virtual joystick (left) + look drag (right) + jump ─────
-const joyBase = ref<HTMLElement | null>(null)
-const joyKnob = ref({ x: 0, y: 0 })
-const JOY_RADIUS = 44
-let joyPointerId: number | null = null
-let joyCenter = { x: 0, y: 0 }
-
-const onJoyDown = (e: PointerEvent): void => {
-  if (joyPointerId !== null) return
-  joyPointerId = e.pointerId
-  const el = joyBase.value
-  if (!el) return
-  const r = el.getBoundingClientRect()
-  joyCenter = { x: r.left + r.width / 2, y: r.top + r.height / 2 }
-  el.setPointerCapture(e.pointerId)
-  onJoyMove(e)
-}
-const onJoyMove = (e: PointerEvent): void => {
-  if (e.pointerId !== joyPointerId) return
-  let dx = e.clientX - joyCenter.x
-  let dy = e.clientY - joyCenter.y
-  const len = Math.hypot(dx, dy)
-  if (len > JOY_RADIUS) {
-    dx = (dx / len) * JOY_RADIUS
-    dy = (dy / len) * JOY_RADIUS
-  }
-  joyKnob.value = { x: dx, y: dy }
-  engine?.setTouchMove(dx / JOY_RADIUS, -dy / JOY_RADIUS)
-}
-const onJoyUp = (e: PointerEvent): void => {
-  if (e.pointerId !== joyPointerId) return
-  joyPointerId = null
-  joyKnob.value = { x: 0, y: 0 }
-  engine?.setTouchMove(0, 0)
-}
-
-let lookPointerId: number | null = null
-let lastLook = { x: 0, y: 0 }
-const onLookDown = (e: PointerEvent): void => {
-  if (lookPointerId !== null) return
-  lookPointerId = e.pointerId
-  lastLook = { x: e.clientX, y: e.clientY }
-  ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-}
-const onLookMove = (e: PointerEvent): void => {
-  if (e.pointerId !== lookPointerId) return
-  engine?.addTouchLook(e.clientX - lastLook.x, e.clientY - lastLook.y)
-  lastLook = { x: e.clientX, y: e.clientY }
-}
-const onLookUp = (e: PointerEvent): void => {
-  if (e.pointerId === lookPointerId) lookPointerId = null
-}
-
-const onJump = (): void => {
-  engine?.pressJump()
-}
+// Touch controls (virtual joystick + look drag + jump) live in the shared
+// TouchControls component — see the template.
 
 // ─── Pause / CrazyGames gameplay lifecycle ──────────────────────────────────
 const isLive = computed(() => !isGamePaused.value && !showComplete.value)
@@ -195,43 +142,14 @@ onUnmounted(() => {
         div.absolute.left-0.right-0.flex.justify-center(v-if="npcNear && !showComplete" class="top-[30%]")
           div.dream-bubble {{ t('dream.npcLine') }}
 
-    //- ── touch controls ────────────────────────────────────────────────
-    template(v-if="isTouch")
-      //- look-drag surface: right half of the screen
-      div.absolute.top-0.bottom-0.right-0.touch-none(
-        class="w-1/2"
-        @pointerdown="onLookDown"
-        @pointermove="onLookMove"
-        @pointerup="onLookUp"
-        @pointercancel="onLookUp"
-      )
-      //- virtual joystick
-      div.absolute.touch-none(
-        ref="joyBase"
-        class="w-[7.5rem] h-[7.5rem] rounded-full border-2 border-white/25 bg-white/5"
-        :style="{\
-          bottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))',\
-          left: 'calc(1.5rem + env(safe-area-inset-left, 0px))'\
-        }"
-        @pointerdown="onJoyDown"
-        @pointermove="onJoyMove"
-        @pointerup="onJoyUp"
-        @pointercancel="onJoyUp"
-      )
-        div.absolute.rounded-full(
-          class="w-12 h-12 bg-white/30 border-2 border-white/40 left-1/2 top-1/2"
-          :style="{ transform: `translate(calc(-50% + ${joyKnob.x}px), calc(-50% + ${joyKnob.y}px))` }"
-        )
-      //- jump button
-      button.absolute.touch-none.rounded-full.border-2.flex.items-center.justify-center.dream-text(
-        class="w-16 h-16 border-white/30 bg-white/10 active:bg-white/25 !text-2xl"
-        :style="{\
-          bottom: 'calc(2.5rem + env(safe-area-inset-bottom, 0px))',\
-          right: 'calc(1.5rem + env(safe-area-inset-right, 0px))'\
-        }"
-        :aria-label="t('dream.hints.jumpTouch')"
-        @pointerdown.prevent="onJump"
-      ) ↑
+    //- ── touch controls (shared component) ─────────────────────────────
+    TouchControls(
+      v-if="isTouch"
+      :jump-label="t('dream.hints.jumpTouch')"
+      @move="(x, y) => engine && engine.setTouchMove(x, y)"
+      @look="(dx, dy) => engine && engine.addTouchLook(dx, dy)"
+      @jump="engine && engine.pressJump()"
+    )
 
     //- mute (bottom-right, above the jump button on touch)
     div.absolute.pointer-events-auto(

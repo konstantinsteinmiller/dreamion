@@ -1,5 +1,12 @@
 export default {
   'dream': {
+    'actions': {
+      'interact': '調べる',
+      'pickUp': '拾う',
+      'open': '開ける',
+      'read': '読む',
+      'talk': '話す'
+    },
     'hints': {
       'move': '(WASD) 移動',
       'run': '(Shift) 走る',

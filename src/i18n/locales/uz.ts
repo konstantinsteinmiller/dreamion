@@ -1,5 +1,12 @@
 export default {
   'dream': {
+    'actions': {
+      'interact': 'Ishlatish',
+      'pickUp': 'Olish',
+      'open': 'Ochish',
+      'read': 'Oʻqish',
+      'talk': 'Gaplashish'
+    },
     'hints': {
       'move': '(WASD) Harakat',
       'run': '(Shift) Yugurish',

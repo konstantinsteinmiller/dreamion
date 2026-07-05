@@ -1,5 +1,12 @@
 export default {
   'dream': {
+    'actions': {
+      'interact': 'โต้ตอบ',
+      'pickUp': 'เก็บ',
+      'open': 'เปิด',
+      'read': 'อ่าน',
+      'talk': 'คุย'
+    },
     'hints': {
       'move': '(WASD) เดิน',
       'run': '(Shift) วิ่ง',

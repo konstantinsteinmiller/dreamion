@@ -1,5 +1,12 @@
 export default {
   'dream': {
+    'actions': {
+      'interact': '互动',
+      'pickUp': '拾取',
+      'open': '打开',
+      'read': '阅读',
+      'talk': '交谈'
+    },
     'hints': {
       'move': '(WASD) 移动',
       'run': '(Shift) 奔跑',

@@ -1,5 +1,12 @@
 export default {
   'dream': {
+    'actions': {
+      'interact': 'Berinteraksi',
+      'pickUp': 'Ambil',
+      'open': 'Buka',
+      'read': 'Baca',
+      'talk': 'Bicara'
+    },
     'hints': {
       'move': '(WASD) Bergerak',
       'run': '(Shift) Lari',

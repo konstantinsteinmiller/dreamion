@@ -1,5 +1,12 @@
 export default {
   'dream': {
+    'actions': {
+      'interact': 'Interagisci',
+      'pickUp': 'Raccogli',
+      'open': 'Apri',
+      'read': 'Leggi',
+      'talk': 'Parla'
+    },
     'hints': {
       'move': '(WASD) Muoviti',
       'run': '(Shift) Corri',

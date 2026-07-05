@@ -1,0 +1,385 @@
+<script setup lang="ts">
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import { DreamEngine } from '@/dream/engine'
+import {
+  buildGauntletWorld,
+  type GauntletWorld,
+  GAUNTLET_STATIONS,
+  GAUNTLET_PROPS,
+  stationX
+} from '@/dream/gauntletWorld'
+import {
+  registerInteractable,
+  clearInteractables,
+  unregisterInteractable,
+  type Interactable
+} from '@/game/interactables'
+import { tickClock, setClock, clockDay, clockHour, clockMinute, clockSpeed } from '@/game/clock'
+import { playerStats, setAttribute, addAttribute, setSkill, type SkillId } from '@/game/stats'
+import { gameEvents } from '@/game/events'
+import { isGamePaused } from '@/use/useGamePause'
+import { isDebug } from '@/use/useMatch'
+import { mobileCheck } from '@/utils/function'
+import useSounds from '@/use/useSound'
+import TouchControls from '@/components/game/TouchControls.vue'
+import FMuteButton from '@/components/atoms/FMuteButton.vue'
+
+/**
+ * The Feature Gauntlet — permanent test scene for the Gothic 2 mechanics
+ * reimplementation (gothic2-implementation-plan.md). Debug/dev only.
+ * Station props and debug copy are tester-facing (not shipped to players),
+ * so they stay English; shared ACTION VERBS route through i18n because the
+ * real game reuses them.
+ */
+
+const { t } = useI18n()
+const router = useRouter()
+const { playSound } = useSounds()
+
+const canvasRef = ref<HTMLCanvasElement | null>(null)
+let engine: DreamEngine | null = null
+const isTouch = mobileCheck() || (typeof window !== 'undefined' && 'ontouchstart' in window)
+
+// ─── HUD state ──────────────────────────────────────────────────────────────
+const focus = ref<{ name: string; prompt: string | null } | null>(null)
+const focusLabelEl = ref<HTMLElement | null>(null)
+const showStats = ref(!isTouch)
+const toasts = ref<Array<{ id: number; text: string }>>([])
+let toastSeq = 0
+
+const toast = (text: string): void => {
+  const id = ++toastSeq
+  toasts.value = [...toasts.value.slice(-3), { id, text }]
+  window.setTimeout(() => {
+    toasts.value = toasts.value.filter((tst) => tst.id !== id)
+  }, 3200)
+}
+
+const clockText = computed(() => {
+  const hh = String(clockHour.value).padStart(2, '0')
+  const mm = String(clockMinute.value).padStart(2, '0')
+  return `Day ${clockDay.value} · ${hh}:${mm}`
+})
+
+// ─── Station interactables (P0: signs + smoke-test props) ───────────────────
+const lanternTaken = ref(false)
+
+const registerStationInteractables = (world: GauntletWorld): void => {
+  for (const st of GAUNTLET_STATIONS) {
+    registerInteractable({
+      id: `sign-${st.n}`,
+      kind: 'sign',
+      x: stationX(st.n),
+      z: -7.6,
+      labelY: 1.8,
+      radius: 3,
+      focusName: () => `Station ${st.n}`,
+      prompt: () => t('dream.actions.read'),
+      onInteract: () => toast(`Station ${st.n} — ${st.title}`)
+    })
+  }
+  registerInteractable({
+    id: 'lantern',
+    kind: 'item',
+    x: GAUNTLET_PROPS.lantern.x,
+    z: GAUNTLET_PROPS.lantern.z,
+    labelY: 0.85,
+    focusName: () => 'Old Lantern',
+    prompt: () => t('dream.actions.pickUp'),
+    enabled: () => !lanternTaken.value,
+    onInteract: () => {
+      lanternTaken.value = true
+      const mesh = world.props.get('lantern')
+      if (mesh) mesh.visible = false
+      unregisterInteractable('lantern')
+      playSound('level-up', 0.06)
+      toast('Picked up: Old Lantern (inventory arrives in P1)')
+    }
+  })
+  registerInteractable({
+    id: 'crate',
+    kind: 'mobsi',
+    x: GAUNTLET_PROPS.crate.x,
+    z: GAUNTLET_PROPS.crate.z,
+    labelY: 1.3,
+    focusName: () => 'Crate',
+    prompt: () => t('dream.actions.open'),
+    onInteract: () => toast('Locked tight. Containers arrive in P2.')
+  })
+  registerInteractable({
+    id: 'npc-station0',
+    kind: 'npc',
+    x: GAUNTLET_PROPS.npc.x,
+    z: GAUNTLET_PROPS.npc.z,
+    labelY: 1.85,
+    radius: 2.5,
+    focusName: () => 'Sleepy Stranger',
+    prompt: () => t('dream.actions.talk'),
+    onInteract: () => toast('“Zzz… ask me again once dialogues exist (P6).”')
+  })
+}
+
+// ─── Teleport ───────────────────────────────────────────────────────────────
+const teleport = (n: number): void => {
+  if (!engine) return
+  engine.player.x = stationX(n)
+  engine.player.z = 1.5
+  engine.player.yaw = 0 // stations sit north of the walkway → face them
+  toast(`→ Station ${n} — ${GAUNTLET_STATIONS[n]?.title ?? ''}`)
+}
+
+// ─── Pointer lock (desktop) ─────────────────────────────────────────────────
+const isPointerLocked = ref(false)
+const onCanvasClick = (): void => {
+  if (isTouch) return
+  if (document.pointerLockElement !== canvasRef.value) canvasRef.value?.requestPointerLock()
+}
+const onPointerLockChange = (): void => {
+  isPointerLocked.value = document.pointerLockElement === canvasRef.value
+}
+
+// ─── Pause bridge ───────────────────────────────────────────────────────────
+watch(isGamePaused, (paused) => engine?.setPaused(paused))
+
+// ─── Lifecycle ──────────────────────────────────────────────────────────────
+onMounted(() => {
+  // debug/dev gate: the gauntlet never faces players
+  if (!import.meta.env.DEV && !isDebug.value) {
+    void router.replace('/')
+    return
+  }
+  const canvas = canvasRef.value
+  if (!canvas) return
+  engine = new DreamEngine(
+    canvas,
+    [],
+    {
+      onShardCollected: () => {},
+      onNpcNear: () => {},
+      onTick: (dt) => tickClock(dt),
+      onFocusChange: (f: Interactable | null) => {
+        focus.value = f ? { name: f.focusName(), prompt: f.prompt ? f.prompt() : null } : null
+      },
+      onFocusScreen: (xPct, yPct, visible) => {
+        const el = focusLabelEl.value
+        if (!el) return
+        el.style.opacity = visible && focus.value ? '1' : '0'
+        el.style.left = `${xPct}%`
+        el.style.top = `${yPct}%`
+      }
+    },
+    buildGauntletWorld
+  )
+  const world = engine.getWorld() as GauntletWorld
+  engine.player.x = stationX(0)
+  engine.player.z = 3
+  engine.player.yaw = 0
+  registerStationInteractables(world)
+  engine.setPaused(isGamePaused.value)
+  engine.start()
+  document.addEventListener('pointerlockchange', onPointerLockChange)
+
+  // QA handle for smoke scripts + manual console testing
+  ;(window as unknown as { __gauntlet?: unknown }).__gauntlet = {
+    teleport,
+    setClock,
+    setStat: setAttribute,
+    addStat: addAttribute,
+    setSkill: (s: SkillId, v: number) => setSkill(s, v),
+    giveItem: (id: string) => toast(`giveItem("${id}") — stub until P1`),
+    stats: playerStats,
+    stations: GAUNTLET_STATIONS,
+    events: gameEvents
+  }
+})
+
+onUnmounted(() => {
+  document.removeEventListener('pointerlockchange', onPointerLockChange)
+  if (document.pointerLockElement) document.exitPointerLock()
+  clearInteractables()
+  delete (window as unknown as { __gauntlet?: unknown }).__gauntlet
+  engine?.dispose()
+  engine = null
+})
+</script>
+
+<template lang="pug">
+  div.gauntlet-scene.relative.w-screen.overflow-hidden.select-none(class="h-screen h-dvh bg-[#05080f]")
+    canvas.dream-canvas.block.absolute.inset-0.w-full.h-full.touch-none(
+      ref="canvasRef"
+      @click="onCanvasClick"
+      @contextmenu.prevent
+    )
+
+    //- ── HUD ────────────────────────────────────────────────────────────
+    div.absolute.inset-0.pointer-events-none
+      div.dream-crosshair.absolute(class="left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2")
+
+      //- floating focus label (moved per-frame via direct style writes)
+      div.absolute.pointer-events-none.text-center(
+        ref="focusLabelEl"
+        class="-translate-x-1/2 -translate-y-full transition-opacity duration-100"
+        style="opacity: 0"
+      )
+        div.dream-text(v-if="focus") {{ focus.name }}
+        div.dream-text(v-if="focus && focus.prompt" class="!text-xs opacity-80")
+          | {{ isTouch ? focus.prompt : `[E] ${focus.prompt}` }}
+
+      //- clock (top-center)
+      div.dream-text.absolute.left-0.right-0.text-center(
+        :style="{ top: 'calc(0.75rem + env(safe-area-inset-top, 0px))' }"
+      ) {{ clockText }}
+
+      //- title (top-left, desktop only — collides with the clock on 320px)
+      div.dream-text.absolute(
+        class="!text-xs opacity-70 hidden sm:block"
+        :style="{\
+          top: 'calc(0.75rem + env(safe-area-inset-top, 0px))',\
+          left: 'calc(0.75rem + env(safe-area-inset-left, 0px))'\
+        }"
+      ) FEATURE GAUNTLET
+
+      //- toasts (bottom-center)
+      div.absolute.left-0.right-0.flex.flex-col.items-center.gap-1(
+        :style="{ bottom: 'calc(7rem + env(safe-area-inset-bottom, 0px))' }"
+      )
+        TransitionGroup(name="dream-fade")
+          div.dream-bubble(v-for="tst in toasts" :key="tst.id" class="!text-xs") {{ tst.text }}
+
+    //- ── stats debug panel (top-right) ──────────────────────────────────
+    div.absolute.pointer-events-auto(
+      :style="{\
+        top: 'calc(0.75rem + env(safe-area-inset-top, 0px))',\
+        right: 'calc(0.75rem + env(safe-area-inset-right, 0px))'\
+      }"
+    )
+      button.gauntlet-btn(@click="showStats = !showStats") {{ showStats ? '×' : 'STATS' }}
+      div.gauntlet-panel.mt-1(v-if="showStats")
+        div HP {{ playerStats.hp }}/{{ playerStats.hpMax }} · MP {{ playerStats.mana }}/{{ playerStats.manaMax }}
+        div STR {{ playerStats.strength }} · DEX {{ playerStats.dexterity }}
+        div LVL {{ playerStats.level }} · XP {{ playerStats.xp }} · LP {{ playerStats.lp }}
+        div Gold {{ playerStats.gold }}
+        div.mt-1.opacity-70 1H {{ playerStats.skills.oneHand }}% · 2H {{ playerStats.skills.twoHand }}%
+        div.opacity-70 Bow {{ playerStats.skills.bow }}% · Xbow {{ playerStats.skills.crossbow }}%
+        div.mt-1.flex.flex-wrap.items-center.gap-1
+          span.opacity-70.mr-1 Clock
+          button.gauntlet-btn(v-for="s in [1, 10, 60]" :key="s" :class="{ 'ring-1 ring-white': clockSpeed === s }" @click="clockSpeed = s") ×{{ s }}
+
+    //- ── teleport bar (desktop: bottom-center; touch: top, clear of the
+    //- joystick/jump zones) ───────────────────────────────────────────────
+    div.absolute.left-0.right-0.flex.justify-center.pointer-events-auto(
+      :style="isTouch\
+        ? { top: 'calc(2.6rem + env(safe-area-inset-top, 0px))' }\
+        : { bottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }"
+    )
+      div.flex.flex-wrap.justify-center.gap-1.px-2(class="max-w-[92vw]")
+        button.gauntlet-btn(
+          v-for="st in GAUNTLET_STATIONS"
+          :key="st.n"
+          :title="st.title"
+          @click="teleport(st.n)"
+        ) {{ st.n }}
+
+    //- interact button (mobile, only while something is focused)
+    button.absolute.pointer-events-auto.touch-none.rounded-full.border-2.flex.items-center.justify-center.dream-text(
+      v-if="isTouch && focus && focus.prompt"
+      class="w-16 h-16 border-yellow-200/60 bg-yellow-200/15 active:bg-yellow-200/30 !text-xl"
+      :style="{\
+        bottom: 'calc(7.5rem + env(safe-area-inset-bottom, 0px))',\
+        right: 'calc(1.5rem + env(safe-area-inset-right, 0px))'\
+      }"
+      :aria-label="focus.prompt"
+      @pointerdown.prevent="engine && engine.interact()"
+    ) ✋
+
+    TouchControls(
+      v-if="isTouch"
+      @move="(x, y) => engine && engine.setTouchMove(x, y)"
+      @look="(dx, dy) => engine && engine.addTouchLook(dx, dy)"
+      @jump="engine && engine.pressJump()"
+    )
+
+    div.absolute.pointer-events-auto(
+      :style="{\
+        bottom: isTouch ? 'calc(12rem + env(safe-area-inset-bottom, 0px))' : 'calc(3rem + env(safe-area-inset-bottom, 0px))',\
+        right: 'calc(0.75rem + env(safe-area-inset-right, 0px))'\
+      }"
+    )
+      FMuteButton
+</template>
+
+<style scoped lang="sass">
+.dream-canvas
+  image-rendering: pixelated
+  image-rendering: crisp-edges
+
+.dream-text, .dream-text :deep(*)
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: clamp(0.8rem, 2.4vmin, 1.05rem)
+  color: #f2f2ee
+  text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000
+
+.dream-crosshair
+  width: 14px
+  height: 14px
+  opacity: 0.85
+  &::before, &::after
+    content: ''
+    position: absolute
+    inset: 0
+  &::before
+    border-left: 2px solid #e8e8e8
+    border-right: 2px solid #e8e8e8
+    clip-path: polygon(0 0, 100% 0, 100% 30%, 0 30%, 0 70%, 100% 70%, 100% 100%, 0 100%)
+  &::after
+    border-top: 2px solid #e8e8e8
+    border-bottom: 2px solid #e8e8e8
+    clip-path: polygon(0 0, 30% 0, 30% 100%, 0 100%, 70% 0, 100% 0, 100% 100%, 70% 100%)
+
+.dream-bubble
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: clamp(0.75rem, 2.2vmin, 0.95rem)
+  color: #1a1a22
+  background: #f4f1e4
+  border: 2px solid #1a1a22
+  border-radius: 0.6rem
+  padding: 0.3rem 0.7rem
+  max-width: min(82vw, 24rem)
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45)
+
+.gauntlet-btn
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.72rem
+  color: #f2f2ee
+  background: rgba(20, 28, 58, 0.85)
+  border: 1px solid rgba(255, 255, 255, 0.35)
+  border-radius: 0.35rem
+  padding: 0.2rem 0.5rem
+  cursor: pointer
+  &:hover
+    background: rgba(40, 52, 96, 0.9)
+  &:active
+    transform: scale(0.94)
+
+.gauntlet-panel
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.7rem
+  line-height: 1.35
+  color: #f2f2ee
+  background: rgba(10, 14, 30, 0.88)
+  border: 1px solid rgba(255, 255, 255, 0.25)
+  border-radius: 0.4rem
+  padding: 0.5rem 0.65rem
+  min-width: 11rem
+
+.dream-fade-enter-active, .dream-fade-leave-active
+  transition: opacity 0.3s ease
+.dream-fade-enter-from, .dream-fade-leave-to
+  opacity: 0
+</style>

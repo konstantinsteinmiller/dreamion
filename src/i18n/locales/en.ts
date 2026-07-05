@@ -4,6 +4,13 @@
 // lazy chunk (see `src/i18n/index.ts`).
 export default {
   'dream': {
+    'actions': {
+      'interact': 'Interact',
+      'pickUp': 'Pick up',
+      'open': 'Open',
+      'read': 'Read',
+      'talk': 'Talk'
+    },
     'hints': {
       'move': '(WASD) Move',
       'run': '(Shift) Run',

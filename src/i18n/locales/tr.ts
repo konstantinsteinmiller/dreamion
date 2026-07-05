@@ -1,5 +1,12 @@
 export default {
   'dream': {
+    'actions': {
+      'interact': 'Etkileşim',
+      'pickUp': 'Al',
+      'open': 'Aç',
+      'read': 'Oku',
+      'talk': 'Konuş'
+    },
     'hints': {
       'move': '(WASD) Hareket',
       'run': '(Shift) Koş',

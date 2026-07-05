@@ -1,5 +1,12 @@
 export default {
   'dream': {
+    'actions': {
+      'interact': 'इंटरैक्ट करें',
+      'pickUp': 'उठाएँ',
+      'open': 'खोलें',
+      'read': 'पढ़ें',
+      'talk': 'बात करें'
+    },
     'hints': {
       'move': '(WASD) चलें',
       'run': '(Shift) दौड़ें',
