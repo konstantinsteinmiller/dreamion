@@ -24,7 +24,17 @@ export default {
     },
     'combat': {
       'parried': 'Sparowane!',
-      'defeated': 'Wszystko ciemnieje… sen ściąga cię z powrotem.'
+      'defeated': 'Wszystko ciemnieje… sen ściąga cię z powrotem.',
+      'noAmmo': 'Brak amunicji.',
+      'noMana': 'Za mało many.',
+      'circleTooLow': 'Nie znasz jeszcze tego kręgu magii.',
+      'spellUnknown': 'Nie znasz tego zaklęcia.',
+      'manaWell': 'Studnia many'
+    },
+    'spells': {
+      'fireBolt': 'Ognisty pocisk',
+      'iceBolt': 'Lodowy pocisk',
+      'fireball': 'Kula ognia'
     },
     'inv': {
       'title': 'Ekwipunek',
@@ -52,7 +62,8 @@ export default {
       'dagger': 'Sztylet', 'swordShort': 'Krótki miecz', 'swordWar': 'Miecz bojowy', 'axeBattle': 'Topór bojowy',
       'bowShort': 'Krótki łuk', 'crossbowLight': 'Lekka kusza', 'arrow': 'Strzała', 'bolt': 'Bełt',
       'armorLeather': 'Skórzana zbroja', 'armorGuard': 'Zbroja strażnika',
-      'runeFire': 'Runa ognistej strzały', 'scrollFire': 'Zwój ognistej strzały',
+      'runeFire': 'Runa ognistego pocisku', 'scrollFire': 'Zwój ognistego pocisku',
+      'runeIce': 'Runa lodowego pocisku', 'scrollFireball': 'Zwój kuli ognia',
       'ringStr': 'Pierścień siły', 'ringDex': 'Pierścień zręczności', 'amuletMana': 'Amulet mocy',
       'potionHp': 'Esencja lecznicza', 'potionMana': 'Esencja many', 'elixirStr': 'Eliksir siły',
       'apple': 'Jabłko', 'bread': 'Bochenek chleba', 'meat': 'Pieczone mięso',

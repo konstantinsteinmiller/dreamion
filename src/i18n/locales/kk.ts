@@ -24,7 +24,17 @@ export default {
     },
     'combat': {
       'parried': 'Тойтарылды!',
-      'defeated': 'Көз алды қарауытады… түс сені кері тартады.'
+      'defeated': 'Көз алды қарауытады… түс сені кері тартады.',
+      'noAmmo': 'Оқ таусылды.',
+      'noMana': 'Мана жеткіліксіз.',
+      'circleTooLow': 'Бұл сиқыр шеңберін әлі үйренбегенсің.',
+      'spellUnknown': 'Бұл сиқырды білмейсің.',
+      'manaWell': 'Мана құдығы'
+    },
+    'spells': {
+      'fireBolt': 'От жебесі',
+      'iceBolt': 'Мұз жебесі',
+      'fireball': 'От шары'
     },
     'inv': {
       'title': 'Инвентарь',
@@ -53,6 +63,7 @@ export default {
       'bowShort': 'Қысқа садақ', 'crossbowLight': 'Жеңіл арбалет', 'arrow': 'Жебе', 'bolt': 'Болт',
       'armorLeather': 'Былғары сауыт', 'armorGuard': 'Күзетші сауыты',
       'runeFire': 'От жебесі рунасы', 'scrollFire': 'От жебесі шиыршығы',
+      'runeIce': 'Мұз жебесі рунасы', 'scrollFireball': 'От шары шиыршығы',
       'ringStr': 'Күш сақинасы', 'ringDex': 'Ептілік сақинасы', 'amuletMana': 'Құдірет тұмары',
       'potionHp': 'Емдік эссенция', 'potionMana': 'Мана эссенциясы', 'elixirStr': 'Күш эликсирі',
       'apple': 'Алма', 'bread': 'Нан', 'meat': 'Қуырылған ет',

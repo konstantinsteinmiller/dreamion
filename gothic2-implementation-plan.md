@@ -103,7 +103,7 @@ everything needed to exercise that phase's features exhaustively:
 - [x] **P1 — Items, inventory (categorized tabs), equipment** ✅ 2026-07-05
 - [x] **P2 — Containers, lockpicking, doors & keys** ✅ 2026-07-05
 - [x] **P3 — Melee combat & damage formulas** ✅ 2026-07-06
-- [ ] **P4 — Ranged combat & magic**
+- [x] **P4 — Ranged combat & magic** ✅ 2026-07-06
 - [ ] **P5 — Character progression (XP/LP/trainers)**
 - [ ] **P6 — Dialogue system & SVM barks**
 - [ ] **P7 — Trading**
@@ -189,6 +189,21 @@ everything needed to exercise that phase's features exhaustively:
   `scripts/p3-smoke.mjs` 9/9 — damage numbers verified END-TO-END in the
   live engine (7 = (50+20)/10, crit 70, armor −40 → 3, classic 30), KO/kill,
   block negation. Next: **P4**.
+- 2026-07-06 — **P4 done.** `data/spells.ts` with ORIGINAL Daedalus values
+  (FireBolt 5/25, IceBolt 10/50, InstantFireball 15/75 from
+  `Spell_*.d`). `usePlayerCombat` extended to the full FMODE machine:
+  Digit2 = ranged (LMB fires, ammo consumed, ACCURACY = skill % shrinking a
+  ~5° spread cone), Digit4-6 = rune hotbar (charge/release cast, mana
+  gated, magic-circle gated via new `magicCircle` stat, rune permanent vs
+  scroll single-use, spell projectiles home onto the locked target).
+  Scene projectile system (gravity arrows, homing bolts, impact vs torso
+  spheres, QA hit counter), `elementalArmor` on targets, mana bar + mode
+  indicator (ammo/spell) HUD, charge glow, mobile mode buttons, station 4
+  (gear row incl. new `runeIce`/`scrollFireball` items+icons, near/far/
+  fire-warded dummies, mana-well prop). i18n: combat feedback + spells +
+  2 items ×21. `scripts/p4-smoke.mjs` 15/15 — incl. EXACT arrow damage
+  (4×25), skill-0 spread vs skill-100 baseline at 12 m, warded dummy takes
+  EXACTLY 0 from matching fire, scroll consumed / rune kept. Next: **P5**.
 
 ---
 

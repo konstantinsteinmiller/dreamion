@@ -16,8 +16,10 @@ import LockpickPanel from '@/components/game/LockpickPanel.vue'
 import ContainerPanel from '@/components/game/ContainerPanel.vue'
 import * as THREE from 'three'
 import { cutoutMaterial } from '@/dream/textures'
-import { createPlayerCombat, type PlayerCombat } from '@/game/usePlayerCombat'
-import { registerTarget, getTarget, reviveTarget, combatVersion, clearTargets, type CombatTarget, type TargetState } from '@/game/combat/targets'
+import { createPlayerCombat, type PlayerCombat, type ProjectileSpawn } from '@/game/usePlayerCombat'
+import { registerTarget, getTarget, allTargets, applyHit, reviveTarget, combatVersion, clearTargets, type TargetState } from '@/game/combat/targets'
+import { spellDef } from '@/game/data/spells'
+import { rangedDamage, spellDamage } from '@/game/systems/combat'
 import { combatRuleset } from '@/game/systems/combat'
 import { fistDamage } from '@/game/systems/combat'
 import { effectiveStat } from '@/game/systems/equipment'
@@ -376,6 +378,22 @@ const playerHpPct = computed(() => {
   const max = playerStats.value.hpMax
   return max > 0 ? Math.round((playerStats.value.hp / max) * 100) : 0
 })
+const playerManaPct = computed(() => {
+  const max = effectiveStat('manaMax')
+  return max > 0 ? Math.round((Math.min(playerStats.value.mana, max) / max) * 100) : 0
+})
+const combatMode = computed(() => combatRef.value?.mode ?? 'none')
+const charging = computed(() => combatRef.value?.charging ?? false)
+const modeIndicator = computed(() => {
+  const c = combatRef.value
+  if (!c) return null
+  if (c.mode === 'ranged') return `🏹 ${c.ammoCount}`
+  if (c.mode === 'magic' && c.selectedSpellId) {
+    const spell = spellDef(c.selectedSpellId)
+    return spell ? `✨ ${t(`dream.spells.${spell.nameKey}`)} (${spell.manaCost})` : null
+  }
+  return null
+})
 
 interface SparringState { timer: number }
 const sparring: SparringState = { timer: 0 }
@@ -462,6 +480,182 @@ const onPlayerDeath = (): void => {
   teleport(3)
 }
 
+// ─── Station 4: ranged & magic (P4) ─────────────────────────────────────────
+interface Projectile {
+  mesh: THREE.Mesh
+  vx: number
+  vy: number
+  vz: number
+  gravity: number
+  life: number
+  trackId?: string
+  payload: ProjectileSpawn['payload']
+}
+const projectiles: Projectile[] = []
+
+const spawnProjectile = (s: ProjectileSpawn): void => {
+  if (!engine) return
+  const world = engine.getWorld() as GauntletWorld
+  const mesh = new THREE.Mesh(
+    new THREE.SphereGeometry(s.kind === 'arrow' ? 0.06 : 0.13, 6, 6),
+    new THREE.MeshBasicMaterial({ color: s.color, fog: false })
+  )
+  const p = engine.player
+  mesh.position.set(p.x + s.dir.x * 0.5, p.y + 1.5, p.z + s.dir.z * 0.5)
+  world.group.add(mesh)
+  projectiles.push({
+    mesh,
+    vx: s.dir.x * s.speed,
+    vy: s.dir.y * s.speed,
+    vz: s.dir.z * s.speed,
+    gravity: s.gravity,
+    life: 3.5,
+    trackId: s.trackTargetId,
+    payload: s.payload
+  })
+}
+
+/** QA counter: how many projectiles connected with a target (smoke tests
+ *  measure accuracy spread with it). */
+const projectileHits = ref(0)
+
+const removeProjectile = (idx: number): void => {
+  const pr = projectiles[idx]
+  if (!pr || !engine) return
+  ;(engine.getWorld() as GauntletWorld).group.remove(pr.mesh)
+  pr.mesh.geometry.dispose()
+  projectiles.splice(idx, 1)
+}
+
+const updateProjectiles = (dt: number): void => {
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const pr = projectiles[i]
+    if (!pr) continue
+    pr.life -= dt
+    if (pr.life <= 0) {
+      removeProjectile(i)
+      continue
+    }
+    // spell homing (design doc: locked ranged spells track 100%)
+    if (pr.trackId) {
+      const target = getTarget(pr.trackId)
+      if (target && target.state !== 'dead') {
+        const speed = Math.hypot(pr.vx, pr.vy, pr.vz)
+        const dx = target.x - pr.mesh.position.x
+        const dy = 1.0 - pr.mesh.position.y
+        const dz = target.z - pr.mesh.position.z
+        const d = Math.hypot(dx, dy, dz) || 1
+        const blend = Math.min(1, 6 * dt)
+        pr.vx += (dx / d * speed - pr.vx) * blend
+        pr.vy += (dy / d * speed - pr.vy) * blend
+        pr.vz += (dz / d * speed - pr.vz) * blend
+      }
+    }
+    pr.vy -= pr.gravity * dt
+    pr.mesh.position.x += pr.vx * dt
+    pr.mesh.position.y += pr.vy * dt
+    pr.mesh.position.z += pr.vz * dt
+    if (pr.mesh.position.y <= 0.03) {
+      removeProjectile(i)
+      continue
+    }
+    // impact check vs combat targets (torso sphere)
+    for (const target of allTargets()) {
+      if (target.state === 'dead') continue
+      const dx = target.x - pr.mesh.position.x
+      const dy = 0.9 - pr.mesh.position.y
+      const dz = target.z - pr.mesh.position.z
+      if (dx * dx + dy * dy + dz * dz > 0.42) continue
+      let dmg = 0
+      if (pr.payload.type === 'arrow') {
+        dmg = rangedDamage(effectiveStat('dexterity'), pr.payload.weaponDamage, target.armor).damage
+      } else {
+        const spell = spellDef(pr.payload.spellId)
+        if (spell) dmg = spellDamage(spell.damage, target.elementalArmor?.[spell.element] ?? 0).damage
+      }
+      const outcome = applyHit(target, dmg, false)
+      projectileHits.value++
+      toast(`-${dmg}${outcome === 'ko' ? ' · KO' : outcome === 'dead' ? ' ✝' : ''}`)
+      playSound('clash-1', 0.03, pr.payload.type === 'spell' ? 1.5 : 1.1)
+      removeProjectile(i)
+      break
+    }
+  }
+}
+
+/** Nearest lockable target in the player's view cone (spell tracking). */
+const findSpellTarget = (): string | null => {
+  if (!engine) return null
+  const p = engine.player
+  const fx = -Math.sin(p.yaw)
+  const fz = -Math.cos(p.yaw)
+  let best: string | null = null
+  let bestDist = 30
+  for (const target of allTargets()) {
+    if (target.state === 'dead') continue
+    const dx = target.x - p.x
+    const dz = target.z - p.z
+    const dist = Math.hypot(dx, dz)
+    if (dist > bestDist || dist < 0.5) continue
+    if ((dx * fx + dz * fz) / dist < 0.85) continue
+    best = target.id
+    bestDist = dist
+  }
+  return best
+}
+
+const setupStation4 = (world: GauntletWorld): void => {
+  // gear row: bow, arrows, crossbow, bolts, runes + scrolls
+  const gear = GAUNTLET_PROPS.rangeGear
+  const row: Array<[string, number, number?]> = [
+    ['bowShort', 0], ['arrow', 0.7, 40], ['crossbowLight', 1.4], ['bolt', 2.1, 30],
+    ['runeFire', 2.9], ['runeIce', 3.6], ['scrollFireball', 4.3, 3]
+  ]
+  for (const [id, dx, count] of row) spawnStationItem(id, gear.x + dx, gear.z, { count })
+  // range dummies at increasing distance + one fire-warded
+  const spots: Array<[string, { x: number; z: number }, number, Partial<Record<'fire' | 'ice' | 'magic', number>> | undefined]> = [
+    ['range-near', GAUNTLET_PROPS.rangeDummyNear, 0, undefined],
+    ['range-far', GAUNTLET_PROPS.rangeDummyFar, 0, undefined],
+    ['range-warded', GAUNTLET_PROPS.rangeDummyWarded, 0, { fire: 25 }]
+  ]
+  for (const [id, pos, armor, elemental] of spots) {
+    spawnCombatSprite(world, id, 'dummy', pos.x, pos.z, 1.0, 1.55)
+    registerTarget({
+      id, x: pos.x, z: pos.z, hpMax: 120, hp: 120, armor, state: 'alive',
+      elementalArmor: elemental,
+      onStateChange: (state) => applyTargetVisual(id, state)
+    })
+    registerInteractable({
+      id, kind: 'npc', x: pos.x, z: pos.z, labelY: 1.75, radius: 3.4,
+      focusName: () => (elemental ? `Fire Ward Dummy (fire ${elemental.fire})` : `Range Dummy (${id === 'range-far' ? 'far' : 'near'})`),
+      enabled: () => getTarget(id)?.state !== 'dead'
+    })
+  }
+  // mana well: refill on interact
+  registerInteractable({
+    id: 'mana-well',
+    kind: 'mobsi',
+    x: GAUNTLET_PROPS.manaWell.x,
+    z: GAUNTLET_PROPS.manaWell.z,
+    labelY: 1.1,
+    radius: 2.2,
+    focusName: () => t('dream.combat.manaWell'),
+    prompt: () => t('dream.actions.interact'),
+    onInteract: () => {
+      setAttribute('mana', effectiveStat('manaMax'))
+      playSound('level-up', 0.05)
+      toast(`+ Mana (${effectiveStat('manaMax')})`)
+    }
+  })
+}
+
+const resetStation4 = (): void => {
+  for (const id of ['range-near', 'range-far', 'range-warded']) {
+    reviveTarget(id)
+    applyTargetVisual(id, 'alive')
+  }
+}
+
 const resetStation3 = (): void => {
   for (const id of ['dummy-0', 'dummy-20', 'dummy-40', 'sparring']) {
     reviveTarget(id)
@@ -545,6 +739,7 @@ onMounted(() => {
       onTick: (dt) => {
         tickClock(dt)
         station3Tick(dt)
+        updateProjectiles(dt)
       },
       onFocusChange: (f: Interactable | null) => {
         focus.value = f ? { name: f.focusName(), prompt: f.prompt ? f.prompt() : null } : null
@@ -568,9 +763,13 @@ onMounted(() => {
   spawnStation1Items()
   setupStation2(world)
   setupStation3(world)
+  setupStation4(world)
   combat = createPlayerCombat({
     engine: () => engine,
     playSound: (n, r, p) => playSound(n, r, p),
+    spawnProjectile,
+    findSpellTarget,
+    onFeedback: (key) => toast(t(`dream.combat.${key}`)),
     onOutcome: (outcome, damage, crit) => {
       if (outcome === 'parried') toast(t('dream.combat.parried'))
       else if (outcome === 'dead' || outcome === 'ko' || outcome === 'hit') {
@@ -600,6 +799,11 @@ onMounted(() => {
     setDetail: setDetailLevel,
     setCombatMode: (m: 'notr' | 'classic') => { combatRuleset.value = m },
     resetStation3,
+    resetStation4,
+    projectileHits,
+    projectileProbe: () => projectiles.map((pr) => ({
+      x: pr.mesh.position.x, y: pr.mesh.position.y, z: pr.mesh.position.z, life: pr.life
+    })),
     getTarget,
     combat: () => combatRef.value,
     stats: playerStats,
@@ -675,8 +879,8 @@ onUnmounted(() => {
           div.hp-fill.hp-fill-enemy(:style="{ width: (enemyBar.hpMax ? (enemyBar.hp / enemyBar.hpMax) * 100 : 0) + '%' }")
           div.dream-text.hp-ko(v-if="enemyBar.ko" class="!text-[0.6rem]") KO
 
-      //- player HP bar (G2: bottom-left)
-      div.absolute(
+      //- player HP + mana bars (G2: bottom-left)
+      div.absolute.flex.flex-col.gap-1(
         :style="{\
           bottom: 'calc(4.6rem + env(safe-area-inset-bottom, 0px))',\
           left: 'calc(0.75rem + env(safe-area-inset-left, 0px))'\
@@ -684,12 +888,24 @@ onUnmounted(() => {
       )
         div.hp-frame(class="w-[30vw] max-w-[12rem]")
           div.hp-fill(:style="{ width: playerHpPct + '%' }")
+        div.hp-frame(class="w-[30vw] max-w-[12rem] !h-[0.55rem]")
+          div.hp-fill.hp-fill-mana(:style="{ width: playerManaPct + '%' }")
+
+      //- combat mode indicator (ammo count / selected spell)
+      div.dream-text.absolute(
+        v-if="modeIndicator"
+        class="!text-sm"
+        :style="{\
+          bottom: 'calc(2.6rem + env(safe-area-inset-bottom, 0px))',\
+          right: 'calc(4rem + env(safe-area-inset-right, 0px))'\
+        }"
+      ) {{ modeIndicator }}
 
       //- held-weapon overlay (retro-FPS style, swings on attack)
       div.weapon-overlay(
         v-if="weaponDrawn"
         :key="swingTick"
-        :class="{ 'wo-swing': swingTick > 0, 'wo-block': blocking }"
+        :class="{ 'wo-swing': swingTick > 0, 'wo-block': blocking, 'wo-charge': charging }"
       )
         img.wo-img(v-if="weaponOverlaySrc" :src="weaponOverlaySrc" alt="")
         div.wo-fist(v-else) ✊
@@ -729,6 +945,7 @@ onUnmounted(() => {
             @click="combatRuleset = m"
           ) {{ m === 'notr' ? 'NotR' : 'Classic' }}
           button.gauntlet-btn(@click="resetStation3") Reset S3
+          button.gauntlet-btn(@click="resetStation4") Reset S4
 
     //- ── teleport bar (desktop: bottom-center; touch: top, clear of the
     //- joystick/jump zones) ───────────────────────────────────────────────
@@ -745,17 +962,38 @@ onUnmounted(() => {
           @click="teleport(st.n)"
         ) {{ st.n }}
 
-    //- mobile combat buttons: weapon toggle / attack / block
+    //- mobile combat buttons: mode toggles / attack / block
     template(v-if="isTouch")
       button.absolute.pointer-events-auto.touch-none.rounded-full.border-2.flex.items-center.justify-center.dream-text(
         class="w-12 h-12 border-white/30 bg-white/10 active:bg-white/25 !text-lg"
+        :class="{ 'ring-2 ring-yellow-300': combatMode === 'melee' }"
         :style="{\
           bottom: 'calc(17rem + env(safe-area-inset-bottom, 0px))',\
           right: 'calc(1.5rem + env(safe-area-inset-right, 0px))'\
         }"
-        aria-label="weapon"
-        @pointerdown.prevent="combatRef && combatRef.toggleWeapon()"
+        aria-label="melee"
+        @pointerdown.prevent="combatRef && combatRef.setMode('melee')"
       ) ⚔
+      button.absolute.pointer-events-auto.touch-none.rounded-full.border-2.flex.items-center.justify-center.dream-text(
+        class="w-12 h-12 border-white/30 bg-white/10 active:bg-white/25 !text-lg"
+        :class="{ 'ring-2 ring-yellow-300': combatMode === 'ranged' }"
+        :style="{\
+          bottom: 'calc(17rem + env(safe-area-inset-bottom, 0px))',\
+          right: 'calc(5.5rem + env(safe-area-inset-right, 0px))'\
+        }"
+        aria-label="ranged"
+        @pointerdown.prevent="combatRef && combatRef.setMode('ranged')"
+      ) 🏹
+      button.absolute.pointer-events-auto.touch-none.rounded-full.border-2.flex.items-center.justify-center.dream-text(
+        class="w-12 h-12 border-white/30 bg-white/10 active:bg-white/25 !text-lg"
+        :class="{ 'ring-2 ring-yellow-300': combatMode === 'magic' }"
+        :style="{\
+          bottom: 'calc(17rem + env(safe-area-inset-bottom, 0px))',\
+          right: 'calc(9.5rem + env(safe-area-inset-right, 0px))'\
+        }"
+        aria-label="magic"
+        @pointerdown.prevent="combatRef && combatRef.selectSpell('fireBolt')"
+      ) ✨
       template(v-if="weaponDrawn")
         button.absolute.pointer-events-auto.touch-none.rounded-full.border-2.flex.items-center.justify-center.dream-text(
           class="w-16 h-16 border-red-300/50 bg-red-400/15 active:bg-red-400/30 !text-xl"
@@ -764,9 +1002,12 @@ onUnmounted(() => {
             right: 'calc(1.5rem + env(safe-area-inset-right, 0px))'\
           }"
           aria-label="attack"
-          @pointerdown.prevent="combatRef && combatRef.attack()"
+          @pointerdown.prevent="combatRef && combatRef.primaryDown()"
+          @pointerup.prevent="combatRef && combatRef.primaryUp()"
+          @pointercancel="combatRef && combatRef.primaryUp()"
         ) ⚡
         button.absolute.pointer-events-auto.touch-none.rounded-full.border-2.flex.items-center.justify-center.dream-text(
+          v-if="combatMode === 'melee'"
           class="w-12 h-12 border-blue-300/50 bg-blue-400/15 active:bg-blue-400/30 !text-lg"
           :style="{\
             bottom: 'calc(21.5rem + env(safe-area-inset-bottom, 0px))',\
@@ -928,6 +1169,9 @@ onUnmounted(() => {
 .hp-fill-enemy
   background: linear-gradient(180deg, #c33f34, #7d1f18)
 
+.hp-fill-mana
+  background: linear-gradient(180deg, #4a7fd4, #24448a)
+
 .hp-ko
   position: absolute
   right: 0.25rem
@@ -961,6 +1205,14 @@ onUnmounted(() => {
 .wo-block
   transform: rotate(78deg) translate(6%, -14%)
   animation: none
+
+.wo-charge
+  animation: wo-charge-anim 0.7s ease-in-out infinite
+  filter: drop-shadow(0 0 14px rgba(160, 200, 255, 0.9))
+
+@keyframes wo-charge-anim
+  50%
+    transform: rotate(8deg) scale(1.07) translateY(-3%)
 
 @keyframes wo-idle
   50%

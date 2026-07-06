@@ -24,7 +24,17 @@ export default {
     },
     'combat': {
       'parried': 'Qaytarildi!',
-      'defeated': 'Koʻz oldi qorongʻilashadi… tush seni ortga tortadi.'
+      'defeated': 'Koʻz oldi qorongʻilashadi… tush seni ortga tortadi.',
+      'noAmmo': 'Oʻq tugadi.',
+      'noMana': 'Mana yetarli emas.',
+      'circleTooLow': 'Bu sehr doirasini hali oʻrganmagansan.',
+      'spellUnknown': 'Bu afsunni bilmaysan.',
+      'manaWell': 'Mana qudugʻi'
+    },
+    'spells': {
+      'fireBolt': 'Olov oʻqi',
+      'iceBolt': 'Muz oʻqi',
+      'fireball': 'Olov shari'
     },
     'inv': {
       'title': 'Inventar',
@@ -53,6 +63,7 @@ export default {
       'bowShort': 'Kalta kamon', 'crossbowLight': 'Yengil arbalet', 'arrow': 'Oʻq', 'bolt': 'Arbalet oʻqi',
       'armorLeather': 'Teri sovut', 'armorGuard': 'Soqchi sovuti',
       'runeFire': 'Olov oʻqi runasi', 'scrollFire': 'Olov oʻqi oʻrami',
+      'runeIce': 'Muz oʻqi runasi', 'scrollFireball': 'Olov shari oʻrami',
       'ringStr': 'Kuch uzugi', 'ringDex': 'Chaqqonlik uzugi', 'amuletMana': 'Qudrat tumori',
       'potionHp': 'Shifo essensiyasi', 'potionMana': 'Mana essensiyasi', 'elixirStr': 'Kuch eliksiri',
       'apple': 'Olma', 'bread': 'Non', 'meat': 'Qovurilgan goʻsht',

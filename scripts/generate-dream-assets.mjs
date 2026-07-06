@@ -1447,7 +1447,7 @@ const drawItemIcons = () => {
   saveLod('item-armor-leather.png', false, torsoIcon(p.leather, hex('#5a3a1c'), null, false))
   saveLod('item-armor-guard.png', false, torsoIcon(hex('#9aa0ac'), hex('#666c7a'), hex('#7d3841'), true))
 
-  saveLod('item-rune-fire.png', false, (S) => {
+  const runeIcon = (glow, glowHi, halo) => (S) => {
     const img = new Img(16 * S, 16 * S)
     const stone = hex('#5a5e68')
     img.rect(2 * S, 2 * S, 12 * S, 12 * S, stone)
@@ -1457,22 +1457,23 @@ const drawItemIcons = () => {
       img.rect(2 * S, 2 * S, 1, 12 * S, shade(stone, 1.15))
       img.rect(13 * S + S - 1, 2 * S, 1, 12 * S, shade(stone, 0.75))
     }
-    const glow = hex('#ff9a3c')
     for (let y = 4 * S; y <= 11 * S; y++) img.rect(6 * S, y, S, 1, glow)
     img.rect(7 * S, 5 * S, S, S, glow)
     img.rect(8 * S, 6 * S, S, S, glow)
     img.rect(7 * S, 8 * S, S, S, glow)
     img.rect(8 * S, 9 * S, S, S, glow)
-    img.set(6 * S, 4 * S, hex('#ffd28a'))
+    img.set(6 * S, 4 * S, glowHi)
     if (S >= 2) { // glow halo
-      for (let y = 4 * S; y <= 11 * S; y += 2) img.set(5 * S, y, hex('#9a5c28'))
-      img.set(9 * S + 1, 6 * S, hex('#9a5c28'))
+      for (let y = 4 * S; y <= 11 * S; y += 2) img.set(5 * S, y, halo)
+      img.set(9 * S + 1, 6 * S, halo)
     }
     img.outline()
     return img
-  })
+  }
+  saveLod('item-rune-fire.png', false, runeIcon(hex('#ff9a3c'), hex('#ffd28a'), hex('#9a5c28')))
+  saveLod('item-rune-ice.png', false, runeIcon(hex('#6ac8ff'), hex('#c8ecff'), hex('#2c5a80')))
 
-  saveLod('item-scroll-fire.png', false, (S) => {
+  const scrollIcon = (seal, sealD, mark) => (S) => {
     const img = new Img(16 * S, 16 * S)
     img.rect(4 * S, 2 * S, 8 * S, 12 * S, p.cream)
     img.rect(4 * S, 2 * S, 8 * S, S, p.creamD)
@@ -1480,17 +1481,20 @@ const drawItemIcons = () => {
     img.rect(3 * S, 2 * S, S, 12 * S, p.creamD)
     img.rect(12 * S, 2 * S, S, 12 * S, p.creamD)
     for (let y = 5 * S; y <= 10 * S; y += 2 * S) img.rect(6 * S, y, 4 * S, S >= 2 ? 1 : S, hex('#8a8070'))
-    if (S >= 2) { // rolled-end ellipses + ribbon
+    if (S >= 2) { // rolled-end ellipses + spell mark
       img.rect(3 * S, 2 * S, 10 * S, 1, hex('#a89f88'))
       img.rect(3 * S, 14 * S - 1, 10 * S, 1, hex('#a89f88'))
-      img.rect(4 * S, 8 * S, 8 * S, 1, hex('#b03040'))
+      img.rect(4 * S, 8 * S, 8 * S, 1, seal)
+      if (mark) { img.set(7 * S, 4 * S, mark); img.set(8 * S, 4 * S, mark) }
     }
-    img.rect(10 * S, 11 * S, S, S, hex('#c03030'))
-    img.rect(11 * S, 11 * S, S, S, hex('#902020'))
-    img.rect(10 * S, 12 * S, S, S, hex('#902020'))
+    img.rect(10 * S, 11 * S, S, S, seal)
+    img.rect(11 * S, 11 * S, S, S, sealD)
+    img.rect(10 * S, 12 * S, S, S, sealD)
     img.outline()
     return img
-  })
+  }
+  saveLod('item-scroll-fire.png', false, scrollIcon(hex('#c03030'), hex('#902020'), hex('#ff9a3c')))
+  saveLod('item-scroll-fireball.png', false, scrollIcon(hex('#e86a20'), hex('#a03c10'), hex('#ffd28a')))
 
   const ringIcon = (gemD, gemL) => (S) => {
     const img = new Img(16 * S, 16 * S)

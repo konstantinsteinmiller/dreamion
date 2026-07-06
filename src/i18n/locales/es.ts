@@ -24,7 +24,17 @@ export default {
     },
     'combat': {
       'parried': '¡Parado!',
-      'defeated': 'Todo se vuelve negro… el sueño te trae de vuelta.'
+      'defeated': 'Todo se vuelve negro… el sueño te trae de vuelta.',
+      'noAmmo': 'Sin munición.',
+      'noMana': 'Maná insuficiente.',
+      'circleTooLow': 'Aún no dominas este círculo de magia.',
+      'spellUnknown': 'No conoces este hechizo.',
+      'manaWell': 'Pozo de maná'
+    },
+    'spells': {
+      'fireBolt': 'Flecha de fuego',
+      'iceBolt': 'Flecha de hielo',
+      'fireball': 'Bola de fuego'
     },
     'inv': {
       'title': 'Inventario',
@@ -53,6 +63,7 @@ export default {
       'bowShort': 'Arco corto', 'crossbowLight': 'Ballesta ligera', 'arrow': 'Flecha', 'bolt': 'Virote',
       'armorLeather': 'Armadura de cuero', 'armorGuard': 'Armadura de guardia',
       'runeFire': 'Runa de flecha de fuego', 'scrollFire': 'Pergamino de flecha de fuego',
+      'runeIce': 'Runa de flecha de hielo', 'scrollFireball': 'Pergamino de bola de fuego',
       'ringStr': 'Anillo de fuerza', 'ringDex': 'Anillo de destreza', 'amuletMana': 'Amuleto de poder',
       'potionHp': 'Esencia curativa', 'potionMana': 'Esencia de maná', 'elixirStr': 'Elixir de fuerza',
       'apple': 'Manzana', 'bread': 'Hogaza de pan', 'meat': 'Carne asada',

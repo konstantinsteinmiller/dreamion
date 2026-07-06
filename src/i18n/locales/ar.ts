@@ -24,7 +24,17 @@ export default {
     },
     'combat': {
       'parried': 'صُدّت الضربة!',
-      'defeated': 'يسودّ كل شيء… الحلم يسحبك عائدًا.'
+      'defeated': 'يسودّ كل شيء… الحلم يسحبك عائدًا.',
+      'noAmmo': 'نفدت الذخيرة.',
+      'noMana': 'مانا غير كافية.',
+      'circleTooLow': 'لم تتعلم دائرة السحر هذه بعد.',
+      'spellUnknown': 'لا تعرف هذه التعويذة.',
+      'manaWell': 'بئر المانا'
+    },
+    'spells': {
+      'fireBolt': 'سهم ناري',
+      'iceBolt': 'سهم جليدي',
+      'fireball': 'كرة نارية'
     },
     'inv': {
       'title': 'المخزون',
@@ -52,7 +62,8 @@ export default {
       'dagger': 'خنجر', 'swordShort': 'سيف قصير', 'swordWar': 'سيف حرب', 'axeBattle': 'فأس معركة',
       'bowShort': 'قوس قصير', 'crossbowLight': 'قوس نشاب خفيف', 'arrow': 'سهم', 'bolt': 'نبلة',
       'armorLeather': 'درع جلدي', 'armorGuard': 'درع الحارس',
-      'runeFire': 'رونة سهم النار', 'scrollFire': 'لفيفة سهم النار',
+      'runeFire': 'رونة السهم الناري', 'scrollFire': 'لفيفة السهم الناري',
+      'runeIce': 'رونة السهم الجليدي', 'scrollFireball': 'لفيفة الكرة النارية',
       'ringStr': 'خاتم القوة', 'ringDex': 'خاتم الرشاقة', 'amuletMana': 'تميمة القدرة',
       'potionHp': 'جوهر الشفاء', 'potionMana': 'جوهر المانا', 'elixirStr': 'إكسير القوة',
       'apple': 'تفاحة', 'bread': 'رغيف خبز', 'meat': 'لحم مشوي',

@@ -28,7 +28,17 @@ export default {
     },
     'combat': {
       'parried': 'Parried!',
-      'defeated': 'You black out… the dream pulls you back.'
+      'defeated': 'You black out… the dream pulls you back.',
+      'noAmmo': 'Out of ammunition.',
+      'noMana': 'Not enough mana.',
+      'circleTooLow': 'You have not learned this magic circle yet.',
+      'spellUnknown': 'You do not know this spell.',
+      'manaWell': 'Mana Well'
+    },
+    'spells': {
+      'fireBolt': 'Fire Bolt',
+      'iceBolt': 'Ice Bolt',
+      'fireball': 'Fireball'
     },
     'inv': {
       'title': 'Inventory',
@@ -56,7 +66,8 @@ export default {
       'dagger': 'Dagger', 'swordShort': 'Short Sword', 'swordWar': 'War Sword', 'axeBattle': 'Battle Axe',
       'bowShort': 'Short Bow', 'crossbowLight': 'Light Crossbow', 'arrow': 'Arrow', 'bolt': 'Bolt',
       'armorLeather': 'Leather Armor', 'armorGuard': 'Guard Armor',
-      'runeFire': 'Fire Arrow Rune', 'scrollFire': 'Fire Arrow Scroll',
+      'runeFire': 'Fire Bolt Rune', 'scrollFire': 'Fire Bolt Scroll',
+      'runeIce': 'Ice Bolt Rune', 'scrollFireball': 'Fireball Scroll',
       'ringStr': 'Ring of Strength', 'ringDex': 'Ring of Dexterity', 'amuletMana': 'Amulet of Power',
       'potionHp': 'Essence of Healing', 'potionMana': 'Essence of Mana', 'elixirStr': 'Elixir of Strength',
       'apple': 'Apple', 'bread': 'Loaf of Bread', 'meat': 'Fried Meat',

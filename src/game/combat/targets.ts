@@ -20,6 +20,8 @@ export interface CombatTarget {
   armor: number
   /** Humans KO at 0 HP; non-humans (dummies, monsters) die outright. */
   isHuman?: boolean
+  /** Elemental protections (design doc: spells check the matching one). */
+  elementalArmor?: Partial<Record<'fire' | 'ice' | 'magic', number>>
   /** Chance [0..1] to parry an incoming hit (sparring partner). */
   parryChance?: number
   state: TargetState
@@ -38,6 +40,8 @@ export const registerTarget = (target: CombatTarget): () => void => {
 }
 
 export const getTarget = (id: string): CombatTarget | undefined => registry.get(id)
+
+export const allTargets = (): CombatTarget[] => [...registry.values()]
 
 export const clearTargets = (): void => {
   registry.clear()

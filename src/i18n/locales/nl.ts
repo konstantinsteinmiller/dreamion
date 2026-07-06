@@ -24,7 +24,17 @@ export default {
     },
     'combat': {
       'parried': 'Gepareerd!',
-      'defeated': 'Alles wordt zwart… de droom trekt je terug.'
+      'defeated': 'Alles wordt zwart… de droom trekt je terug.',
+      'noAmmo': 'Geen munitie meer.',
+      'noMana': 'Niet genoeg mana.',
+      'circleTooLow': 'Je beheerst deze magische cirkel nog niet.',
+      'spellUnknown': 'Je kent deze spreuk niet.',
+      'manaWell': 'Manabron'
+    },
+    'spells': {
+      'fireBolt': 'Vuurpijl',
+      'iceBolt': 'IJspijl',
+      'fireball': 'Vuurbal'
     },
     'inv': {
       'title': 'Inventaris',
@@ -53,6 +63,7 @@ export default {
       'bowShort': 'Korte boog', 'crossbowLight': 'Lichte kruisboog', 'arrow': 'Pijl', 'bolt': 'Bout',
       'armorLeather': 'Leren harnas', 'armorGuard': 'Wachterharnas',
       'runeFire': 'Vuurpijl-rune', 'scrollFire': 'Vuurpijl-perkament',
+      'runeIce': 'IJspijl-rune', 'scrollFireball': 'Vuurbal-perkament',
       'ringStr': 'Ring van kracht', 'ringDex': 'Ring van behendigheid', 'amuletMana': 'Amulet van macht',
       'potionHp': 'Helende essence', 'potionMana': 'Mana-essence', 'elixirStr': 'Elixer van kracht',
       'apple': 'Appel', 'bread': 'Brood', 'meat': 'Gebraden vlees',

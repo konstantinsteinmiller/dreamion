@@ -24,7 +24,17 @@ export default {
     },
     'combat': {
       'parried': 'Đã đỡ được!',
-      'defeated': 'Mắt tối sầm lại… giấc mơ kéo bạn trở về.'
+      'defeated': 'Mắt tối sầm lại… giấc mơ kéo bạn trở về.',
+      'noAmmo': 'Hết đạn.',
+      'noMana': 'Không đủ mana.',
+      'circleTooLow': 'Bạn chưa học vòng phép này.',
+      'spellUnknown': 'Bạn không biết phép này.',
+      'manaWell': 'Giếng mana'
+    },
+    'spells': {
+      'fireBolt': 'Tia lửa',
+      'iceBolt': 'Tia băng',
+      'fireball': 'Cầu lửa'
     },
     'inv': {
       'title': 'Túi đồ',
@@ -52,7 +62,8 @@ export default {
       'dagger': 'Dao găm', 'swordShort': 'Kiếm ngắn', 'swordWar': 'Kiếm chiến', 'axeBattle': 'Rìu chiến',
       'bowShort': 'Cung ngắn', 'crossbowLight': 'Nỏ nhẹ', 'arrow': 'Mũi tên', 'bolt': 'Mũi nỏ',
       'armorLeather': 'Giáp da', 'armorGuard': 'Giáp vệ binh',
-      'runeFire': 'Rune mũi tên lửa', 'scrollFire': 'Cuộn giấy mũi tên lửa',
+      'runeFire': 'Rune tia lửa', 'scrollFire': 'Cuộn giấy tia lửa',
+      'runeIce': 'Rune tia băng', 'scrollFireball': 'Cuộn giấy cầu lửa',
       'ringStr': 'Nhẫn sức mạnh', 'ringDex': 'Nhẫn khéo léo', 'amuletMana': 'Bùa mana',
       'potionHp': 'Tinh chất hồi máu', 'potionMana': 'Tinh chất mana', 'elixirStr': 'Tiên dược sức mạnh',
       'apple': 'Táo', 'bread': 'Ổ bánh mì', 'meat': 'Thịt nướng',

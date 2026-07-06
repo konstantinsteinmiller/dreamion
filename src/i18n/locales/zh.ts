@@ -24,7 +24,17 @@ export default {
     },
     'combat': {
       'parried': '被格挡了!',
-      'defeated': '眼前一黑……梦境把你拉了回去。'
+      'defeated': '眼前一黑……梦境把你拉了回去。',
+      'noAmmo': '弹药用尽。',
+      'noMana': '法力不足。',
+      'circleTooLow': '你还没有学会这个魔法环。',
+      'spellUnknown': '你不会这个法术。',
+      'manaWell': '法力之井'
+    },
+    'spells': {
+      'fireBolt': '火焰箭',
+      'iceBolt': '寒冰箭',
+      'fireball': '火球'
     },
     'inv': {
       'title': '物品栏',
@@ -53,6 +63,7 @@ export default {
       'bowShort': '短弓', 'crossbowLight': '轻弩', 'arrow': '箭', 'bolt': '弩矢',
       'armorLeather': '皮甲', 'armorGuard': '卫兵铠甲',
       'runeFire': '火焰箭符文', 'scrollFire': '火焰箭卷轴',
+      'runeIce': '寒冰箭符文', 'scrollFireball': '火球卷轴',
       'ringStr': '力量之戒', 'ringDex': '敏捷之戒', 'amuletMana': '法力护符',
       'potionHp': '治疗精华', 'potionMana': '法力精华', 'elixirStr': '力量药剂',
       'apple': '苹果', 'bread': '面包', 'meat': '烤肉',

@@ -24,7 +24,17 @@ export default {
     },
     'combat': {
       'parried': 'Pariert!',
-      'defeated': 'Dir wird schwarz vor Augen… der Traum zieht dich zurück.'
+      'defeated': 'Dir wird schwarz vor Augen… der Traum zieht dich zurück.',
+      'noAmmo': 'Keine Munition mehr.',
+      'noMana': 'Nicht genug Mana.',
+      'circleTooLow': 'Diesen Magierkreis beherrschst du noch nicht.',
+      'spellUnknown': 'Diesen Zauber kennst du nicht.',
+      'manaWell': 'Manaquelle'
+    },
+    'spells': {
+      'fireBolt': 'Feuerpfeil',
+      'iceBolt': 'Eispfeil',
+      'fireball': 'Feuerball'
     },
     'inv': {
       'title': 'Inventar',
@@ -53,6 +63,7 @@ export default {
       'bowShort': 'Kurzbogen', 'crossbowLight': 'Leichte Armbrust', 'arrow': 'Pfeil', 'bolt': 'Bolzen',
       'armorLeather': 'Lederrüstung', 'armorGuard': 'Gardistenrüstung',
       'runeFire': 'Feuerpfeil-Rune', 'scrollFire': 'Feuerpfeil-Schriftrolle',
+      'runeIce': 'Eispfeil-Rune', 'scrollFireball': 'Feuerball-Schriftrolle',
       'ringStr': 'Ring der Kraft', 'ringDex': 'Ring der Geschicklichkeit', 'amuletMana': 'Amulett der Macht',
       'potionHp': 'Heilessenz', 'potionMana': 'Manaessenz', 'elixirStr': 'Elixier der Stärke',
       'apple': 'Apfel', 'bread': 'Laib Brot', 'meat': 'Gebratenes Fleisch',

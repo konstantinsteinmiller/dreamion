@@ -33,6 +33,8 @@ export interface PlayerStatsData {
   xp: number
   lp: number
   gold: number
+  /** Highest learned magic circle (0 = none; trainers raise it in P5). */
+  magicCircle: number
   skills: Record<SkillId, number>
 }
 
@@ -47,6 +49,7 @@ const DEFAULT_STATS: PlayerStatsData = {
   xp: 0,
   lp: 0,
   gold: 0,
+  magicCircle: 0,
   skills: {
     oneHand: 0,
     twoHand: 0,
@@ -76,13 +79,15 @@ const persist = (): void => {
   setState(G2_STATS_KEY, playerStats.value)
 }
 
-export const setAttribute = (attr: AttributeId | 'level' | 'xp' | 'lp' | 'gold', value: number): void => {
+export type MutableStat = AttributeId | 'level' | 'xp' | 'lp' | 'gold' | 'magicCircle'
+
+export const setAttribute = (attr: MutableStat, value: number): void => {
   playerStats.value = { ...playerStats.value, [attr]: Math.round(value) }
   clampVitals()
   persist()
 }
 
-export const addAttribute = (attr: AttributeId | 'level' | 'xp' | 'lp' | 'gold', delta: number): void => {
+export const addAttribute = (attr: MutableStat, delta: number): void => {
   setAttribute(attr, (playerStats.value[attr] as number) + delta)
 }
 

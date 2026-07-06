@@ -24,7 +24,17 @@ export default {
     },
     'combat': {
       'parried': 'वार रोका गया!',
-      'defeated': 'आँखों के आगे अंधेरा… सपना तुम्हें वापस खींच लेता है।'
+      'defeated': 'आँखों के आगे अंधेरा… सपना तुम्हें वापस खींच लेता है।',
+      'noAmmo': 'गोला-बारूद खत्म।',
+      'noMana': 'पर्याप्त माना नहीं।',
+      'circleTooLow': 'तुमने अभी यह जादू-चक्र नहीं सीखा।',
+      'spellUnknown': 'तुम यह जादू नहीं जानते।',
+      'manaWell': 'माना कुआँ'
+    },
+    'spells': {
+      'fireBolt': 'अग्नि बाण',
+      'iceBolt': 'हिम बाण',
+      'fireball': 'अग्नि गोला'
     },
     'inv': {
       'title': 'वस्तु-सूची',
@@ -53,6 +63,7 @@ export default {
       'bowShort': 'छोटा धनुष', 'crossbowLight': 'हल्का क्रॉसबो', 'arrow': 'तीर', 'bolt': 'बोल्ट',
       'armorLeather': 'चमड़े का कवच', 'armorGuard': 'रक्षक कवच',
       'runeFire': 'अग्नि बाण रून', 'scrollFire': 'अग्नि बाण स्क्रॉल',
+      'runeIce': 'हिम बाण रून', 'scrollFireball': 'अग्नि गोला स्क्रॉल',
       'ringStr': 'शक्ति की अंगूठी', 'ringDex': 'दक्षता की अंगूठी', 'amuletMana': 'शक्ति का ताबीज़',
       'potionHp': 'उपचार सार', 'potionMana': 'माना सार', 'elixirStr': 'शक्ति का अमृत',
       'apple': 'सेब', 'bread': 'रोटी', 'meat': 'भुना मांस',

@@ -24,7 +24,17 @@ export default {
     },
     'combat': {
       'parried': 'Savuşturuldu!',
-      'defeated': 'Gözlerin kararıyor… rüya seni geri çekiyor.'
+      'defeated': 'Gözlerin kararıyor… rüya seni geri çekiyor.',
+      'noAmmo': 'Mühimmat bitti.',
+      'noMana': 'Yeterli mana yok.',
+      'circleTooLow': 'Bu büyü çemberini henüz öğrenmedin.',
+      'spellUnknown': 'Bu büyüyü bilmiyorsun.',
+      'manaWell': 'Mana kuyusu'
+    },
+    'spells': {
+      'fireBolt': 'Ateş oku',
+      'iceBolt': 'Buz oku',
+      'fireball': 'Ateş topu'
     },
     'inv': {
       'title': 'Envanter',
@@ -53,6 +63,7 @@ export default {
       'bowShort': 'Kısa yay', 'crossbowLight': 'Hafif arbalet', 'arrow': 'Ok', 'bolt': 'Arbalet oku',
       'armorLeather': 'Deri zırh', 'armorGuard': 'Muhafız zırhı',
       'runeFire': 'Ateş oku rünü', 'scrollFire': 'Ateş oku parşömeni',
+      'runeIce': 'Buz oku rünü', 'scrollFireball': 'Ateş topu parşömeni',
       'ringStr': 'Güç yüzüğü', 'ringDex': 'Çeviklik yüzüğü', 'amuletMana': 'Kudret tılsımı',
       'potionHp': 'Şifa özü', 'potionMana': 'Mana özü', 'elixirStr': 'Güç iksiri',
       'apple': 'Elma', 'bread': 'Somun ekmek', 'meat': 'Kızarmış et',

@@ -24,7 +24,17 @@ export default {
     },
     'combat': {
       'parried': '막아냈다!',
-      'defeated': '눈앞이 캄캄해진다… 꿈이 너를 다시 끌어당긴다.'
+      'defeated': '눈앞이 캄캄해진다… 꿈이 너를 다시 끌어당긴다.',
+      'noAmmo': '탄약이 없다.',
+      'noMana': '마나가 부족하다.',
+      'circleTooLow': '아직 이 마법 서클을 배우지 못했다.',
+      'spellUnknown': '이 주문을 모른다.',
+      'manaWell': '마나 샘'
+    },
+    'spells': {
+      'fireBolt': '화염 볼트',
+      'iceBolt': '얼음 볼트',
+      'fireball': '화염구'
     },
     'inv': {
       'title': '소지품',
@@ -52,7 +62,8 @@ export default {
       'dagger': '단검', 'swordShort': '짧은 검', 'swordWar': '전쟁 검', 'axeBattle': '전투 도끼',
       'bowShort': '짧은 활', 'crossbowLight': '경량 석궁', 'arrow': '화살', 'bolt': '볼트',
       'armorLeather': '가죽 갑옷', 'armorGuard': '경비병 갑옷',
-      'runeFire': '화염 화살 룬', 'scrollFire': '화염 화살 두루마리',
+      'runeFire': '화염 볼트 룬', 'scrollFire': '화염 볼트 두루마리',
+      'runeIce': '얼음 볼트 룬', 'scrollFireball': '화염구 두루마리',
       'ringStr': '힘의 반지', 'ringDex': '민첩의 반지', 'amuletMana': '마나의 부적',
       'potionHp': '치유의 정수', 'potionMana': '마나의 정수', 'elixirStr': '힘의 비약',
       'apple': '사과', 'bread': '빵', 'meat': '구운 고기',

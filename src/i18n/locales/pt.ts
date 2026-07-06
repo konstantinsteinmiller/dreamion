@@ -24,7 +24,17 @@ export default {
     },
     'combat': {
       'parried': 'Aparado!',
-      'defeated': 'Tudo escurece… o sonho puxa você de volta.'
+      'defeated': 'Tudo escurece… o sonho puxa você de volta.',
+      'noAmmo': 'Sem munição.',
+      'noMana': 'Mana insuficiente.',
+      'circleTooLow': 'Você ainda não domina este círculo de magia.',
+      'spellUnknown': 'Você não conhece este feitiço.',
+      'manaWell': 'Poço de mana'
+    },
+    'spells': {
+      'fireBolt': 'Seta de fogo',
+      'iceBolt': 'Seta de gelo',
+      'fireball': 'Bola de fogo'
     },
     'inv': {
       'title': 'Inventário',
@@ -52,7 +62,8 @@ export default {
       'dagger': 'Adaga', 'swordShort': 'Espada curta', 'swordWar': 'Espada de guerra', 'axeBattle': 'Machado de batalha',
       'bowShort': 'Arco curto', 'crossbowLight': 'Besta leve', 'arrow': 'Flecha', 'bolt': 'Virote',
       'armorLeather': 'Armadura de couro', 'armorGuard': 'Armadura de guarda',
-      'runeFire': 'Runa da flecha de fogo', 'scrollFire': 'Pergaminho da flecha de fogo',
+      'runeFire': 'Runa da seta de fogo', 'scrollFire': 'Pergaminho da seta de fogo',
+      'runeIce': 'Runa da seta de gelo', 'scrollFireball': 'Pergaminho de bola de fogo',
       'ringStr': 'Anel de força', 'ringDex': 'Anel de destreza', 'amuletMana': 'Amuleto de poder',
       'potionHp': 'Essência de cura', 'potionMana': 'Essência de mana', 'elixirStr': 'Elixir de força',
       'apple': 'Maçã', 'bread': 'Pão', 'meat': 'Carne assada',

@@ -24,7 +24,17 @@ export default {
     },
     'combat': {
       'parried': 'Ditangkis!',
-      'defeated': 'Semua menjadi gelap… mimpi menarikmu kembali.'
+      'defeated': 'Semua menjadi gelap… mimpi menarikmu kembali.',
+      'noAmmo': 'Amunisi habis.',
+      'noMana': 'Mana tidak cukup.',
+      'circleTooLow': 'Kamu belum mempelajari lingkaran sihir ini.',
+      'spellUnknown': 'Kamu tidak tahu mantra ini.',
+      'manaWell': 'Sumur mana'
+    },
+    'spells': {
+      'fireBolt': 'Panah api',
+      'iceBolt': 'Panah es',
+      'fireball': 'Bola api'
     },
     'inv': {
       'title': 'Inventaris',
@@ -53,6 +63,7 @@ export default {
       'bowShort': 'Busur pendek', 'crossbowLight': 'Panah silang ringan', 'arrow': 'Anak panah', 'bolt': 'Baut panah',
       'armorLeather': 'Zirah kulit', 'armorGuard': 'Zirah pengawal',
       'runeFire': 'Rune panah api', 'scrollFire': 'Gulungan panah api',
+      'runeIce': 'Rune panah es', 'scrollFireball': 'Gulungan bola api',
       'ringStr': 'Cincin kekuatan', 'ringDex': 'Cincin ketangkasan', 'amuletMana': 'Jimat kekuatan',
       'potionHp': 'Esens penyembuh', 'potionMana': 'Esens mana', 'elixirStr': 'Eliksir kekuatan',
       'apple': 'Apel', 'bread': 'Roti', 'meat': 'Daging panggang',

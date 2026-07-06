@@ -24,7 +24,17 @@ export default {
     },
     'combat': {
       'parried': '受け流した!',
-      'defeated': '目の前が暗くなる…夢が引き戻していく。'
+      'defeated': '目の前が暗くなる…夢が引き戻していく。',
+      'noAmmo': '矢弾がない。',
+      'noMana': 'マナが足りない。',
+      'circleTooLow': 'この魔法円はまだ習得していない。',
+      'spellUnknown': 'この呪文を知らない。',
+      'manaWell': 'マナの泉'
+    },
+    'spells': {
+      'fireBolt': 'ファイアボルト',
+      'iceBolt': 'アイスボルト',
+      'fireball': 'ファイアボール'
     },
     'inv': {
       'title': '所持品',
@@ -52,7 +62,8 @@ export default {
       'dagger': '短剣', 'swordShort': 'ショートソード', 'swordWar': 'ウォーソード', 'axeBattle': 'バトルアックス',
       'bowShort': 'ショートボウ', 'crossbowLight': '軽クロスボウ', 'arrow': '矢', 'bolt': 'ボルト',
       'armorLeather': '革の鎧', 'armorGuard': '衛兵の鎧',
-      'runeFire': '火の矢のルーン', 'scrollFire': '火の矢の巻物',
+      'runeFire': 'ファイアボルトのルーン', 'scrollFire': 'ファイアボルトの巻物',
+      'runeIce': 'アイスボルトのルーン', 'scrollFireball': 'ファイアボールの巻物',
       'ringStr': '力の指輪', 'ringDex': '器用さの指輪', 'amuletMana': 'マナの護符',
       'potionHp': '治癒のエッセンス', 'potionMana': 'マナのエッセンス', 'elixirStr': '力のエリクサー',
       'apple': 'リンゴ', 'bread': 'パン', 'meat': '焼き肉',

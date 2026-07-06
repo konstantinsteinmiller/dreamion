@@ -24,7 +24,17 @@ export default {
     },
     'combat': {
       'parried': 'Paré !',
-      'defeated': 'Tout devient noir… le rêve te ramène.'
+      'defeated': 'Tout devient noir… le rêve te ramène.',
+      'noAmmo': 'Plus de munitions.',
+      'noMana': 'Pas assez de mana.',
+      'circleTooLow': 'Tu ne maîtrises pas encore ce cercle de magie.',
+      'spellUnknown': 'Tu ne connais pas ce sort.',
+      'manaWell': 'Puits de mana'
+    },
+    'spells': {
+      'fireBolt': 'Trait de feu',
+      'iceBolt': 'Trait de glace',
+      'fireball': 'Boule de feu'
     },
     'inv': {
       'title': 'Inventaire',
@@ -52,7 +62,8 @@ export default {
       'dagger': 'Dague', 'swordShort': 'Épée courte', 'swordWar': 'Épée de guerre', 'axeBattle': 'Hache de bataille',
       'bowShort': 'Arc court', 'crossbowLight': 'Arbalète légère', 'arrow': 'Flèche', 'bolt': 'Carreau',
       'armorLeather': 'Armure de cuir', 'armorGuard': 'Armure de garde',
-      'runeFire': 'Rune de flèche de feu', 'scrollFire': 'Parchemin de flèche de feu',
+      'runeFire': 'Rune de trait de feu', 'scrollFire': 'Parchemin de trait de feu',
+      'runeIce': 'Rune de trait de glace', 'scrollFireball': 'Parchemin de boule de feu',
       'ringStr': 'Anneau de force', 'ringDex': 'Anneau de dextérité', 'amuletMana': 'Amulette de pouvoir',
       'potionHp': 'Essence de soin', 'potionMana': 'Essence de mana', 'elixirStr': 'Élixir de force',
       'apple': 'Pomme', 'bread': 'Miche de pain', 'meat': 'Viande grillée',

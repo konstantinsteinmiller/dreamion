@@ -24,7 +24,17 @@ export default {
     },
     'combat': {
       'parried': 'ถูกปัดป้อง!',
-      'defeated': 'ทุกอย่างมืดลง… ความฝันดึงคุณกลับไป'
+      'defeated': 'ทุกอย่างมืดลง… ความฝันดึงคุณกลับไป',
+      'noAmmo': 'กระสุนหมด',
+      'noMana': 'มานาไม่พอ',
+      'circleTooLow': 'คุณยังไม่ได้เรียนรู้วงเวทนี้',
+      'spellUnknown': 'คุณยังไม่รู้จักคาถานี้',
+      'manaWell': 'บ่อมานา'
+    },
+    'spells': {
+      'fireBolt': 'ลูกศรไฟ',
+      'iceBolt': 'ลูกศรน้ำแข็ง',
+      'fireball': 'ลูกไฟ'
     },
     'inv': {
       'title': 'คลังไอเทม',
@@ -53,6 +63,7 @@ export default {
       'bowShort': 'ธนูสั้น', 'crossbowLight': 'หน้าไม้เบา', 'arrow': 'ลูกธนู', 'bolt': 'ลูกหน้าไม้',
       'armorLeather': 'เกราะหนัง', 'armorGuard': 'เกราะทหารยาม',
       'runeFire': 'รูนลูกศรไฟ', 'scrollFire': 'ม้วนคัมภีร์ลูกศรไฟ',
+      'runeIce': 'รูนลูกศรน้ำแข็ง', 'scrollFireball': 'ม้วนคัมภีร์ลูกไฟ',
       'ringStr': 'แหวนพลัง', 'ringDex': 'แหวนความคล่องแคล่ว', 'amuletMana': 'เครื่องรางมานา',
       'potionHp': 'สารสกัดรักษา', 'potionMana': 'สารสกัดมานา', 'elixirStr': 'อิลิกเซอร์พลัง',
       'apple': 'แอปเปิล', 'bread': 'ขนมปัง', 'meat': 'เนื้อย่าง',

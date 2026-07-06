@@ -72,7 +72,13 @@ export const GAUNTLET_PROPS = {
   chestKey: { x: stationX(2) + 2.2, z: -4.6 },
   lockpickPile: { x: stationX(2) - 2.2, z: -2.8 },
   keySpot: { x: stationX(2) + 2.2, z: -2.8 },
-  doorPen: { x: stationX(2) + 1.5, z: -9.8 } // pen center; door on south face
+  doorPen: { x: stationX(2) + 1.5, z: -9.8 }, // pen center; door on south face
+  // station 4 — archery/magic range (P4)
+  rangeGear: { x: stationX(4) - 2.4, z: -2.8 }, // bow/ammo/runes pickup row start
+  manaWell: { x: stationX(4) + 3.4, z: -4.2 },
+  rangeDummyNear: { x: stationX(4), z: -8.2 },
+  rangeDummyFar: { x: stationX(4) + 2.2, z: -10.6 },
+  rangeDummyWarded: { x: stationX(4) - 2.4, z: -9.4 }
 } as const
 
 /** The locked pen door's collider — managed dynamically by the scene
@@ -186,6 +192,24 @@ export const buildGauntletWorld = (): GauntletWorld => {
     props.set('door-pen', doorGroup)
     // NOTE: the door collider (DOOR_PEN_COLLIDER) is added by the scene and
     // removed while the door stands open.
+  }
+
+  // ── station 4: mana well (stone basin with glowing water) ──
+  {
+    const well = GAUNTLET_PROPS.manaWell
+    const rim = tiledMaterial('wall-stone', 1, 0.5)
+    box(group, colliders, well.x, 0.3, well.z - 0.55, 1.4, 0.6, 0.25, rim)
+    box(group, colliders, well.x, 0.3, well.z + 0.55, 1.4, 0.6, 0.25, rim)
+    box(group, colliders, well.x - 0.55, 0.3, well.z, 0.25, 0.6, 1.4, rim)
+    box(group, colliders, well.x + 0.55, 0.3, well.z, 0.25, 0.6, 1.4, rim)
+    const glow = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.0, 1.0),
+      new THREE.MeshBasicMaterial({ color: 0x4a7fd4, fog: false })
+    )
+    glow.rotation.x = -Math.PI / 2
+    glow.position.set(well.x, 0.55, well.z)
+    group.add(glow)
+    props.set('mana-well-glow', glow)
   }
 
   // ── set dressing: sparse pines outside the walls ──

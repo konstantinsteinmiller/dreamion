@@ -24,7 +24,17 @@ export default {
     },
     'combat': {
       'parried': 'Parato!',
-      'defeated': 'Tutto si fa nero… il sogno ti riporta indietro.'
+      'defeated': 'Tutto si fa nero… il sogno ti riporta indietro.',
+      'noAmmo': 'Munizioni finite.',
+      'noMana': 'Mana insufficiente.',
+      'circleTooLow': 'Non padroneggi ancora questo cerchio magico.',
+      'spellUnknown': 'Non conosci questo incantesimo.',
+      'manaWell': 'Pozzo di mana'
+    },
+    'spells': {
+      'fireBolt': 'Dardo di fuoco',
+      'iceBolt': 'Dardo di ghiaccio',
+      'fireball': 'Palla di fuoco'
     },
     'inv': {
       'title': 'Inventario',
@@ -52,7 +62,8 @@ export default {
       'dagger': 'Pugnale', 'swordShort': 'Spada corta', 'swordWar': 'Spada da guerra', 'axeBattle': 'Ascia da battaglia',
       'bowShort': 'Arco corto', 'crossbowLight': 'Balestra leggera', 'arrow': 'Freccia', 'bolt': 'Dardo',
       'armorLeather': 'Armatura di cuoio', 'armorGuard': 'Armatura da guardia',
-      'runeFire': 'Runa freccia di fuoco', 'scrollFire': 'Pergamena freccia di fuoco',
+      'runeFire': 'Runa dardo di fuoco', 'scrollFire': 'Pergamena dardo di fuoco',
+      'runeIce': 'Runa dardo di ghiaccio', 'scrollFireball': 'Pergamena palla di fuoco',
       'ringStr': 'Anello della forza', 'ringDex': 'Anello della destrezza', 'amuletMana': 'Amuleto del potere',
       'potionHp': 'Essenza curativa', 'potionMana': 'Essenza di mana', 'elixirStr': 'Elisir di forza',
       'apple': 'Mela', 'bread': 'Pagnotta', 'meat': 'Carne arrostita',
