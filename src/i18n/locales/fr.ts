@@ -58,6 +58,19 @@ export default {
       'you': 'Toi',
       'advance': 'Clique pour continuer',
       'exit': 'Terminer la conversation',
+      'town': {
+        'merchant1': 'Marchandises fraîches d’outre-mer !',
+        'smith1': 'La forge est chaude — que te faut-il ?',
+        'citizen1': 'Dreamis m’occupe de l’aube au crépuscule.',
+        'citizen2': 'Bonjour à toi.',
+        'guard1': 'Circule, garde la paix.',
+        'guard2': 'Je monterai la garde.',
+        'noble1': 'Tu n’es pas des grandes familles, si ?',
+        'noble2': 'Sans offense.',
+        'mayor1': 'Je gouverne Dreamis. Sois bref.',
+        'mayor2': 'Je serai bref.',
+        'tradeLine': 'Regarde mes marchandises.'
+      },
       'gwen': {
         'helloChoice': 'Salutations.',
         'hello1': 'Un nouveau visage dans le rêve. Tu sembles perdu, vagabond.',
@@ -169,6 +182,27 @@ export default {
       'saved': 'Sauvegarde rapide',
       'loaded': 'Chargement rapide',
       'none': 'Aucune sauvegarde rapide'
+    },
+    'town': {
+      'talkChoice': 'Parler',
+      'tradeChoice': 'Échanger',
+      'gateOpen': 'Ouvrir la porte',
+      'gateClose': 'Fermer la porte',
+      'gateNowOpen': 'La porte s’ouvre en grinçant.',
+      'gateNowClosed': 'La porte se referme brutalement.',
+      'labels': {
+        'barracks': 'Caserne',
+        'prison': 'Prison',
+        'trader': 'Marchand',
+        'smithy': 'Forge',
+        'armoury': 'Armurerie',
+        'alchemist': 'Alchimiste',
+        'courthouse': 'Tribunal',
+        'mayorManor': 'Manoir du maire',
+        'fineGoods': 'Belles marchandises',
+        'estate': 'Domaine',
+        'fineTrader': 'Fin marchand'
+      }
     },
     'settings': {
       'title': 'Paramètres',

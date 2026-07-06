@@ -58,6 +58,19 @@ export default {
       'you': 'Ty',
       'advance': 'Kliknij, aby kontynuować',
       'exit': 'Zakończ rozmowę',
+      'town': {
+        'merchant1': 'Świeży towar zza morza!',
+        'smith1': 'Kuźnia gorąca — czego potrzebujesz?',
+        'citizen1': 'Dreamis nie daje mi spokoju od świtu do zmierzchu.',
+        'citizen2': 'Dzień dobry.',
+        'guard1': 'Idź dalej, zachowaj spokój.',
+        'guard2': 'Będę czuwał.',
+        'noble1': 'Nie jesteś z wielkich rodów, prawda?',
+        'noble2': 'Bez urazy.',
+        'mayor1': 'Rządzę Dreamis. Mów krótko.',
+        'mayor2': 'Będę krótki.',
+        'tradeLine': 'Obejrzyj mój towar.'
+      },
       'gwen': {
         'helloChoice': 'Witaj.',
         'hello1': 'Nowa twarz we śnie. Wyglądasz na zagubionego, wędrowcze.',
@@ -169,6 +182,27 @@ export default {
       'saved': 'Szybki zapis',
       'loaded': 'Szybkie wczytanie',
       'none': 'Brak szybkiego zapisu'
+    },
+    'town': {
+      'talkChoice': 'Rozmowa',
+      'tradeChoice': 'Handel',
+      'gateOpen': 'Otwórz bramę',
+      'gateClose': 'Zamknij bramę',
+      'gateNowOpen': 'Brama otwiera się ze zgrzytem.',
+      'gateNowClosed': 'Brama zatrzaskuje się.',
+      'labels': {
+        'barracks': 'Koszary',
+        'prison': 'Więzienie',
+        'trader': 'Kupiec',
+        'smithy': 'Kuźnia',
+        'armoury': 'Zbrojownia',
+        'alchemist': 'Alchemik',
+        'courthouse': 'Sąd',
+        'mayorManor': 'Dom burmistrza',
+        'fineGoods': 'Wykwintne towary',
+        'estate': 'Posiadłość',
+        'fineTrader': 'Wykwintny kupiec'
+      }
     },
     'settings': {
       'title': 'Ustawienia',

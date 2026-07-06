@@ -58,6 +58,19 @@ export default {
       'you': 'Sen',
       'advance': 'Devam etmek için tıkla',
       'exit': 'Konuşmayı bitir',
+      'town': {
+        'merchant1': 'Denizaşırı taze mallar!',
+        'smith1': 'Ocak kızgın — neye ihtiyacın var?',
+        'citizen1': 'Dreamis beni sabahtan akşama meşgul ediyor.',
+        'citizen2': 'İyi günler.',
+        'guard1': 'Yürü, huzuru koru.',
+        'guard2': 'Nöbet tutacağım.',
+        'noble1': 'Soylu ailelerden değilsin, değil mi?',
+        'noble2': 'Alınma.',
+        'mayor1': 'Dreamis’i yönetiyorum. Kısa kes.',
+        'mayor2': 'Kısa keseceğim.',
+        'tradeLine': 'Mallarıma bak.'
+      },
       'gwen': {
         'helloChoice': 'Selam.',
         'hello1': 'Rüyada yeni bir yüz. Kaybolmuş görünüyorsun, gezgin.',
@@ -169,6 +182,27 @@ export default {
       'saved': 'Hızlı kaydedildi',
       'loaded': 'Hızlı yüklendi',
       'none': 'Hızlı kayıt yok'
+    },
+    'town': {
+      'talkChoice': 'Konuş',
+      'tradeChoice': 'Ticaret',
+      'gateOpen': 'Kapıyı aç',
+      'gateClose': 'Kapıyı kapat',
+      'gateNowOpen': 'Kapı gıcırdayarak açılıyor.',
+      'gateNowClosed': 'Kapı çarparak kapanıyor.',
+      'labels': {
+        'barracks': 'Kışla',
+        'prison': 'Zindan',
+        'trader': 'Tüccar',
+        'smithy': 'Demirhane',
+        'armoury': 'Silahhane',
+        'alchemist': 'Simyacı',
+        'courthouse': 'Adliye',
+        'mayorManor': 'Belediye Konağı',
+        'fineGoods': 'Kaliteli Mallar',
+        'estate': 'Malikâne',
+        'fineTrader': 'Kaliteli Tüccar'
+      }
     },
     'settings': {
       'title': 'Ayarlar',

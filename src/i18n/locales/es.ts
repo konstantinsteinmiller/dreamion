@@ -58,6 +58,19 @@ export default {
       'you': 'Tú',
       'advance': 'Haz clic para continuar',
       'exit': 'Terminar conversación',
+      'town': {
+        'merchant1': '¡Género fresco de allende el mar!',
+        'smith1': 'La fragua está caliente, ¿qué necesitas?',
+        'citizen1': 'Dreamis me tiene ocupado de sol a sol.',
+        'citizen2': 'Buenos días.',
+        'guard1': 'Circula, mantén la paz.',
+        'guard2': 'Montaré guardia.',
+        'noble1': 'No eres de las grandes familias, ¿verdad?',
+        'noble2': 'Sin ofender.',
+        'mayor1': 'Gobierno Dreamis. Sé breve.',
+        'mayor2': 'Seré breve.',
+        'tradeLine': 'Mira mi mercancía.'
+      },
       'gwen': {
         'helloChoice': 'Saludos.',
         'hello1': 'Una cara nueva en el sueño. Pareces perdido, viajero.',
@@ -169,6 +182,27 @@ export default {
       'saved': 'Guardado rápido',
       'loaded': 'Cargado rápido',
       'none': 'Sin guardado rápido'
+    },
+    'town': {
+      'talkChoice': 'Hablar',
+      'tradeChoice': 'Comerciar',
+      'gateOpen': 'Abrir la puerta',
+      'gateClose': 'Cerrar la puerta',
+      'gateNowOpen': 'La puerta se abre chirriando.',
+      'gateNowClosed': 'La puerta se cierra de golpe.',
+      'labels': {
+        'barracks': 'Cuartel',
+        'prison': 'Prisión',
+        'trader': 'Mercader',
+        'smithy': 'Herrería',
+        'armoury': 'Armería',
+        'alchemist': 'Alquimista',
+        'courthouse': 'Tribunal',
+        'mayorManor': 'Casa del alcalde',
+        'fineGoods': 'Bienes finos',
+        'estate': 'Hacienda',
+        'fineTrader': 'Mercader fino'
+      }
     },
     'settings': {
       'title': 'Ajustes',

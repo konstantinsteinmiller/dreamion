@@ -58,6 +58,19 @@ export default {
       'you': 'Du',
       'advance': 'Klicke zum Fortfahren',
       'exit': 'Gespräch beenden',
+      'town': {
+        'merchant1': 'Frische Waren von jenseits der See!',
+        'smith1': 'Die Esse ist heiß — was brauchst du?',
+        'citizen1': 'Dreamis hält mich von früh bis spät auf Trab.',
+        'citizen2': 'Guten Tag.',
+        'guard1': 'Geh weiter, wahre den Frieden.',
+        'guard2': 'Ich halte Wache.',
+        'noble1': 'Du gehörst nicht zu den hohen Familien, oder?',
+        'noble2': 'Nichts für ungut.',
+        'mayor1': 'Ich regiere Dreamis. Fasse dich kurz.',
+        'mayor2': 'Ich fasse mich kurz.',
+        'tradeLine': 'Sieh dir meine Waren an.'
+      },
       'gwen': {
         'helloChoice': 'Sei gegrüßt.',
         'hello1': 'Ein neues Gesicht im Traum. Du wirkst verloren, Wanderer.',
@@ -169,6 +182,27 @@ export default {
       'saved': 'Schnellgespeichert',
       'loaded': 'Schnellgeladen',
       'none': 'Kein Schnellspeicher'
+    },
+    'town': {
+      'talkChoice': 'Reden',
+      'tradeChoice': 'Handeln',
+      'gateOpen': 'Tor öffnen',
+      'gateClose': 'Tor schließen',
+      'gateNowOpen': 'Das Tor öffnet sich knarrend.',
+      'gateNowClosed': 'Das Tor fällt krachend zu.',
+      'labels': {
+        'barracks': 'Kaserne',
+        'prison': 'Kerker',
+        'trader': 'Händler',
+        'smithy': 'Schmiede',
+        'armoury': 'Rüstkammer',
+        'alchemist': 'Alchemist',
+        'courthouse': 'Gericht',
+        'mayorManor': 'Bürgermeisterhaus',
+        'fineGoods': 'Feine Waren',
+        'estate': 'Anwesen',
+        'fineTrader': 'Feiner Händler'
+      }
     },
     'settings': {
       'title': 'Einstellungen',

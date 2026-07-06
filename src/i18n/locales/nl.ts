@@ -58,6 +58,19 @@ export default {
       'you': 'Jij',
       'advance': 'Klik om verder te gaan',
       'exit': 'Gesprek beëindigen',
+      'town': {
+        'merchant1': 'Verse waren van overzee!',
+        'smith1': 'De smidse is heet — wat heb je nodig?',
+        'citizen1': 'Dreamis houdt me van vroeg tot laat bezig.',
+        'citizen2': 'Goedendag.',
+        'guard1': 'Loop door, bewaar de vrede.',
+        'guard2': 'Ik houd de wacht.',
+        'noble1': 'Je bent niet van de hoge families, toch?',
+        'noble2': 'Neem me niet kwalijk.',
+        'mayor1': 'Ik bestuur Dreamis. Vat het kort.',
+        'mayor2': 'Ik zal het kort houden.',
+        'tradeLine': 'Bekijk mijn waren.'
+      },
       'gwen': {
         'helloChoice': 'Gegroet.',
         'hello1': 'Een nieuw gezicht in de droom. Je lijkt verdwaald, zwerver.',
@@ -169,6 +182,27 @@ export default {
       'saved': 'Snel opgeslagen',
       'loaded': 'Snel geladen',
       'none': 'Geen snelle save'
+    },
+    'town': {
+      'talkChoice': 'Praten',
+      'tradeChoice': 'Handelen',
+      'gateOpen': 'Poort openen',
+      'gateClose': 'Poort sluiten',
+      'gateNowOpen': 'De poort kraakt open.',
+      'gateNowClosed': 'De poort valt dicht.',
+      'labels': {
+        'barracks': 'Kazerne',
+        'prison': 'Gevangenis',
+        'trader': 'Handelaar',
+        'smithy': 'Smederij',
+        'armoury': 'Wapenkamer',
+        'alchemist': 'Alchemist',
+        'courthouse': 'Rechtbank',
+        'mayorManor': 'Burgemeestershuis',
+        'fineGoods': 'Fijne waren',
+        'estate': 'Landgoed',
+        'fineTrader': 'Fijne handelaar'
+      }
     },
     'settings': {
       'title': 'Instellingen',

@@ -58,6 +58,19 @@ export default {
       'you': 'Bạn',
       'advance': 'Nhấp để tiếp tục',
       'exit': 'Kết thúc trò chuyện',
+      'town': {
+        'merchant1': 'Hàng tươi từ bên kia biển!',
+        'smith1': 'Lò rèn đang nóng — ngươi cần gì?',
+        'citizen1': 'Dreamis khiến ta bận từ sáng đến tối.',
+        'citizen2': 'Chào ngươi.',
+        'guard1': 'Đi tiếp đi, giữ yên bình.',
+        'guard2': 'Ta sẽ canh gác.',
+        'noble1': 'Ngươi không thuộc các gia tộc quyền quý phải không?',
+        'noble2': 'Đừng phật ý.',
+        'mayor1': 'Ta cai quản Dreamis. Nói ngắn gọn.',
+        'mayor2': 'Ta sẽ ngắn gọn.',
+        'tradeLine': 'Xem hàng của ta đi.'
+      },
       'gwen': {
         'helloChoice': 'Xin chào.',
         'hello1': 'Một gương mặt mới trong giấc mơ. Trông ngươi lạc lối đấy, lữ khách.',
@@ -169,6 +182,27 @@ export default {
       'saved': 'Lưu nhanh',
       'loaded': 'Tải nhanh',
       'none': 'Không có bản lưu nhanh'
+    },
+    'town': {
+      'talkChoice': 'Nói chuyện',
+      'tradeChoice': 'Giao dịch',
+      'gateOpen': 'Mở cổng',
+      'gateClose': 'Đóng cổng',
+      'gateNowOpen': 'Cổng kẽo kẹt mở ra.',
+      'gateNowClosed': 'Cổng đóng sầm lại.',
+      'labels': {
+        'barracks': 'Doanh trại',
+        'prison': 'Nhà tù',
+        'trader': 'Thương nhân',
+        'smithy': 'Lò rèn',
+        'armoury': 'Kho vũ khí',
+        'alchemist': 'Nhà giả kim',
+        'courthouse': 'Tòa án',
+        'mayorManor': 'Dinh thị trưởng',
+        'fineGoods': 'Hàng cao cấp',
+        'estate': 'Điền trang',
+        'fineTrader': 'Thương nhân cao cấp'
+      }
     },
     'settings': {
       'title': 'Cài đặt',

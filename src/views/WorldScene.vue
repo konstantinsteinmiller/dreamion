@@ -1,0 +1,496 @@
+<script setup lang="ts">
+import * as THREE from 'three'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import { DreamEngine } from '@/dream/engine'
+import { buildDreamisWorld, type DreamisWorld, type NpcSpot } from '@/dream/dreamisWorld'
+import { isGamePaused } from '@/use/useGamePause'
+import { startGameplay, stopGameplay } from '@/use/useCrazyGames'
+import useSounds from '@/use/useSound'
+import { mobileCheck } from '@/utils/function'
+import { detailLevel } from '@/use/useDetailLevel'
+import { prependBaseUrl } from '@/utils/function'
+import { detailAssetSuffix } from '@/use/useDetailLevel'
+// game systems
+import { registerInteractable, clearInteractables, getInteractable, type Interactable } from '@/game/interactables'
+import { playerStats } from '@/game/stats'
+import { effectiveStat } from '@/game/systems/equipment'
+import { goldCount } from '@/game/systems/inventory'
+import { itemDef } from '@/game/data/items'
+import { registerDialogue, clearDialogues, startDialogue, dialogueActive } from '@/game/systems/dialogue'
+import { GAUNTLET_DIALOGUES } from '@/game/data/dialogues'
+import { TOWN_DIALOGUES } from '@/game/data/townDialogues'
+import { startTrade, tradeActive, closeTrade } from '@/game/systems/trade'
+import { chapterCard, dismissChapterCard } from '@/game/systems/chapter'
+import { tickClock, clockHour, clockMinute } from '@/game/clock'
+import { NpcAgent } from '@/game/ai/agent'
+import { getAiState, setStatesWaynet } from '@/game/ai/states'
+import { agentManager } from '@/game/ai/manager'
+import { AgentSpriteSet } from '@/game/ai/agentSprites'
+import { Waynet } from '@/game/ai/waynet'
+import { registerTarget, getTarget, clearTargets, type TargetState } from '@/game/combat/targets'
+import { emitBark, tickBarks, activeBarks, clearBarks } from '@/game/systems/barks'
+import { useHotbarSlot, hotbarItem, hotbarCount } from '@/game/systems/hotbar'
+import { quickSave, quickLoad } from '@/game/systems/persistence'
+import { actionForEvent } from '@/game/systems/keybinds'
+// panels
+import FMuteButton from '@/components/atoms/FMuteButton.vue'
+import TouchControls from '@/components/game/TouchControls.vue'
+import InventoryPanel from '@/components/game/InventoryPanel.vue'
+import CharacterSheet from '@/components/game/CharacterSheet.vue'
+import JournalPanel from '@/components/game/JournalPanel.vue'
+import DialogueBox from '@/components/game/DialogueBox.vue'
+import TradePanel from '@/components/game/TradePanel.vue'
+import SettingsMenu from '@/components/game/SettingsMenu.vue'
+
+/**
+ * Dreamis — the harbour-town world. Reuses the engine + the whole game
+ * systems layer (inventory, journal, dialogue, trade, combat, AI, day/night,
+ * hotbar, settings); this scene wires the town: it spawns the population as
+ * AI agents with dialogue/trade, and makes the two fortress gates openable.
+ */
+
+const { t } = useI18n()
+const { playSound } = useSounds()
+const router = useRouter()
+
+const canvasRef = ref<HTMLCanvasElement | null>(null)
+let engine: DreamEngine | null = null
+let world: DreamisWorld | null = null
+let agentSprites: AgentSpriteSet | null = null
+
+const isTouch = mobileCheck() || (typeof window !== 'undefined' && 'ontouchstart' in window)
+const isPointerLocked = ref(false)
+
+// panels
+const showInventory = ref(false)
+const showSheet = ref(false)
+const showJournal = ref(false)
+const showSettings = ref(false)
+const torchDrawn = ref(false)
+
+// focus HUD
+const focusName = ref('')
+const focusPrompt = ref('')
+const focusScreen = ref({ x: 50, y: 50, visible: false })
+const barkScreen = ref<Record<string, { x: number; y: number; visible: boolean }>>({})
+
+const toasts = ref<{ id: number; text: string }[]>([])
+let toastSeq = 0
+const toast = (text: string): void => {
+  const id = ++toastSeq
+  toasts.value = [...toasts.value, { id, text }].slice(-4)
+  window.setTimeout(() => { toasts.value = toasts.value.filter((x) => x.id !== id) }, 2600)
+}
+
+const hpPct = computed(() => Math.round((playerStats.value.hp / Math.max(1, effectiveStat('hpMax'))) * 100))
+const manaPct = computed(() => Math.round((playerStats.value.mana / Math.max(1, effectiveStat('manaMax'))) * 100))
+
+// day/night overlay (same model as the gauntlet)
+const darkness = computed(() => {
+  const tHr = clockHour.value + clockMinute.value / 60
+  if (tHr >= 7 && tHr <= 18) return 0
+  if (tHr > 18 && tHr < 21) return (tHr - 18) / 3
+  if (tHr >= 21 || tHr < 5) return 1
+  return 1 - (tHr - 5) / 2
+})
+const nightStyle = computed(() => ({ opacity: String(darkness.value * 0.62), background: 'linear-gradient(180deg, #0a1430 0%, #101a38 60%, #14203f 100%)' }))
+const torchGlowStyle = computed(() => ({ opacity: torchDrawn.value ? String(0.35 + darkness.value * 0.5) : '0' }))
+
+// ─── NPC population ──────────────────────────────────────────────────────────
+const TINT: Record<NpcSpot['kind'], number> = {
+  guard: 0xbcc6e0, citizen: 0xffffff, merchant: 0xe8d8b0,
+  artisan: 0xd8c0a0, noble: 0xf0e0a0, recruit: 0xc0c0c8, prisoner: 0x9a8a7a
+}
+
+const openGate = (id: string, open: boolean): void => {
+  if (!world) return
+  const pivot = world.props.get(`gate-${id}`)
+  if (!pivot) return
+  pivot.rotation.y = open ? -1.6 : 0
+  emitBark(`gate-${id}`, 'greet', pivot.position.x, 3, pivot.position.z)
+  // toggle the gate collider
+  const gz = world.gates.find((g) => g.id === id)?.z ?? 0
+  const idx = world.colliders.findIndex((c) => Math.abs((c.z0 + c.z1) / 2 - gz) < 0.6 && (c.x1 - c.x0) < 6)
+  if (open && idx >= 0) world.colliders.splice(idx, 1)
+  toast(open ? t('dream.town.gateNowOpen') : t('dream.town.gateNowClosed'))
+}
+const gateState = new Map<string, boolean>()
+
+const applyAgentVisual = (id: string, state: TargetState): void => {
+  const a = agentManager.get(id)
+  if (!a) return
+  if (state === 'dead') { a.routine = []; a.clearQueue(); a.setState(getAiState('ZS_MonsterSleep')!); agentSprites?.setTint(id, 0x555555) }
+}
+
+const populate = (w: DreamisWorld): void => {
+  const waynet = new Waynet()
+  setStatesWaynet(waynet)
+  for (const d of [...GAUNTLET_DIALOGUES, ...TOWN_DIALOGUES]) registerDialogue(d)
+
+  for (const spot of w.npcSpots) {
+    const agent = new NpcAgent({ id: spot.id, x: spot.x, z: spot.z, waynet: new Waynet(), species: 'human' })
+    // guards/merchants/nobles hold their post; citizens/recruits wander a little
+    if (['citizen', 'recruit', 'artisan'].includes(spot.kind)) agent.setState(getAiState('ZS_Wander')!)
+    else { agent.yaw = spot.z > 0 ? 0 : Math.PI; agent.setState(getAiState('ZS_Talk')!) }
+    if (spot.kind === 'prisoner') agent.setState(getAiState('ZS_SitAround')!)
+    agentManager.add(agent)
+    agentSprites?.add(agent, 'npc', 'npc-walk', 0.95, 1.55, 'npc-back')
+    agentSprites?.setTint(spot.id, TINT[spot.kind])
+
+    registerInteractable({
+      id: spot.id, kind: 'npc', x: spot.x, z: spot.z, labelY: 1.8, radius: 2.6,
+      focusName: () => spot.name,
+      ...(spot.dialogue
+        ? {
+            prompt: () => t('dream.actions.talk'),
+            onInteract: () => {
+              if (document.pointerLockElement) document.exitPointerLock()
+              startDialogue({
+                npcId: spot.dialogue!,
+                npcName: spot.name,
+                onTrade: spot.merchant ? () => startTrade(spot.merchant!, spot.name) : undefined
+              })
+            }
+          }
+        : {})
+    })
+    // guards are also fightable (crime/defence hooks reuse combat targets)
+    if (spot.kind === 'guard') {
+      registerTarget({ id: spot.id, x: spot.x, z: spot.z, hpMax: 80, hp: 80, armor: 10, isHuman: true, state: 'alive', onStateChange: (s) => applyAgentVisual(spot.id, s) })
+    }
+  }
+
+  // gate interactables
+  for (const g of w.gates) {
+    gateState.set(g.id, false)
+    registerInteractable({
+      id: `gate-${g.id}`, kind: 'mobsi', x: g.x, z: g.z, labelY: 3, radius: 3.2,
+      focusName: () => t('dream.mobsi.door'),
+      prompt: () => (gateState.get(g.id) ? t('dream.town.gateClose') : t('dream.town.gateOpen')),
+      onInteract: () => { const open = !gateState.get(g.id); gateState.set(g.id, open); openGate(g.id, open) }
+    })
+  }
+
+  // building name signs (look-only, shown on focus at the door)
+  for (const [i, lb] of w.labels.entries()) {
+    const key = LABEL_KEY[lb.text]
+    registerInteractable({
+      id: `sign-${i}`, kind: 'sign', x: lb.x, z: lb.z + (lb.z > 0 ? 0.3 : -0.3), labelY: 2.5, radius: 3.0,
+      focusName: () => (key ? t(`dream.town.labels.${key}`) : lb.text)
+    })
+  }
+}
+
+// map the world builder's English label to its i18n key
+const LABEL_KEY: Record<string, string> = {
+  Barracks: 'barracks', Prison: 'prison', Trader: 'trader', Smithy: 'smithy',
+  Armoury: 'armoury', Alchemist: 'alchemist', Courthouse: 'courthouse',
+  'Mayor Manor': 'mayorManor', 'Fine Goods': 'fineGoods', Estate: 'estate'
+}
+
+// ─── engine callbacks ────────────────────────────────────────────────────────
+const onFocusChange = (focus: Interactable | null): void => {
+  focusName.value = focus?.focusName() ?? ''
+  focusPrompt.value = focus?.prompt?.() ?? ''
+}
+const onFocusScreen = (x: number, y: number, visible: boolean): void => {
+  focusScreen.value = { x, y, visible: visible && !!focusName.value }
+}
+const projectBarks = (): void => {
+  if (!engine || activeBarks.value.length === 0) { if (Object.keys(barkScreen.value).length) barkScreen.value = {}; return }
+  const next: Record<string, { x: number; y: number; visible: boolean }> = {}
+  for (const b of activeBarks.value) {
+    const p = engine.projectToScreen(b.x, b.y, b.z)
+    next[b.id] = { x: p.xPct, y: p.yPct, visible: p.visible }
+  }
+  barkScreen.value = next
+}
+
+const anyPanelOpen = computed(() =>
+  showInventory.value || showSheet.value || showJournal.value || showSettings.value ||
+  dialogueActive.value || tradeActive.value || chapterCard.value.visible
+)
+
+const onCanvasClick = (): void => {
+  if (isTouch || anyPanelOpen.value) return
+  if (document.pointerLockElement !== canvasRef.value) canvasRef.value?.requestPointerLock()
+}
+const onPointerLockChange = (): void => { isPointerLocked.value = document.pointerLockElement === canvasRef.value }
+
+const onExitGame = (): void => { showSettings.value = false; window.location.reload() }
+
+const onGameKey = (e: KeyboardEvent): void => {
+  const tgt = e.target
+  if (tgt instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tgt.tagName)) return
+  const action = actionForEvent(e)
+  if (!action) return
+  const exitLock = (v: boolean): void => { if (v && document.pointerLockElement) document.exitPointerLock() }
+  e.preventDefault()
+  switch (action) {
+    case 'inventory': showInventory.value = !showInventory.value; exitLock(showInventory.value); break
+    case 'character': showSheet.value = !showSheet.value; exitLock(showSheet.value); break
+    case 'journal': showJournal.value = !showJournal.value; exitLock(showJournal.value); break
+    case 'settings': showSettings.value = !showSettings.value; exitLock(showSettings.value); break
+    case 'torch': torchDrawn.value = !torchDrawn.value; break
+    case 'hotbar1': case 'hotbar2': case 'hotbar3': case 'hotbar4': {
+      const res = useHotbarSlot(Number(action.slice(-1)) - 1)
+      toast(res.ok && res.itemId ? `${t(`dream.items.${itemDef(res.itemId)?.nameKey ?? ''}`)} ✓` : t('dream.hotbar.empty'))
+      break
+    }
+    case 'quickSave': quickSave(); toast(t('dream.save.saved')); break
+    case 'quickLoad': toast(quickLoad() ? t('dream.save.loaded') : t('dream.save.none')); break
+  }
+}
+
+const isLive = computed(() => !isGamePaused.value && !anyPanelOpen.value)
+watch(isLive, (live) => { engine?.setPaused(!live); if (live) startGameplay(); else stopGameplay() })
+watch(detailLevel, () => engine?.resize())
+
+onMounted(() => {
+  const canvas = canvasRef.value
+  if (!canvas) return
+  engine = new DreamEngine(canvas, [], {
+    onShardCollected: () => {},
+    onNpcNear: () => {},
+    onTick: (dt) => {
+      tickClock(dt)
+      agentManager.tick(dt, { x: engine!.player.x, z: engine!.player.z, sneaking: false, loud: engine!.player.speed > 6 })
+      agentSprites?.setCamera(engine!.player.x, engine!.player.z)
+      agentSprites?.update(dt)
+      tickBarks()
+      if (world?.waterTexture) { world.waterTexture.offset.x = performance.now() * 0.00002 }
+    },
+    onAfterRender: projectBarks,
+    onFocusChange,
+    onFocusScreen
+  }, buildDreamisWorld)
+  world = engine.getWorld() as DreamisWorld
+  agentSprites = new AgentSpriteSet(world.group, world.billboards)
+  populate(world)
+  // spawn the player at the harbour dock
+  engine.player.x = world.spawn.x
+  engine.player.z = world.spawn.z
+  engine.player.yaw = world.spawn.yaw
+  engine.setPaused(!isLive.value)
+  engine.start()
+  ;(window as unknown as Record<string, unknown>).__dreamEngine = engine
+  startGameplay()
+  document.addEventListener('pointerlockchange', onPointerLockChange)
+  window.addEventListener('keydown', onGameKey, { capture: true })
+})
+
+onUnmounted(() => {
+  stopGameplay()
+  document.removeEventListener('pointerlockchange', onPointerLockChange)
+  window.removeEventListener('keydown', onGameKey, { capture: true })
+  if (document.pointerLockElement) document.exitPointerLock()
+  agentManager.clear()
+  agentSprites?.dispose()
+  clearInteractables()
+  clearDialogues()
+  clearTargets()
+  clearBarks()
+  closeTrade()
+  engine?.dispose()
+  engine = null
+  world = null
+})
+</script>
+
+<template lang="pug">
+  div.world-scene.relative.w-screen.overflow-hidden.select-none(class="h-screen h-dvh bg-[#05080f]")
+    canvas.world-canvas.block.absolute.inset-0.w-full.h-full.touch-none(ref="canvasRef" @click="onCanvasClick" @contextmenu.prevent)
+
+    div.absolute.inset-0.pointer-events-none(class="mix-blend-multiply transition-opacity duration-1000" :style="nightStyle")
+    div.torch-glow.absolute.inset-0.pointer-events-none(class="transition-opacity duration-300" :style="torchGlowStyle")
+
+    //- HUD
+    div.absolute.inset-0.pointer-events-none
+      div.dream-crosshair.absolute(class="left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2")
+
+      //- title
+      div.world-text.absolute(class="!text-xs" style="top:calc(1rem + env(safe-area-inset-top,0px));left:calc(1rem + env(safe-area-inset-left,0px))") DREAMIS
+
+      //- barks
+      div.absolute(v-for="bark in activeBarks" :key="bark.id" v-show="barkScreen[bark.id] && barkScreen[bark.id].visible" class="-translate-x-1/2 -translate-y-full" :style="{ left: (barkScreen[bark.id] ? barkScreen[bark.id].x : 0) + '%', top: (barkScreen[bark.id] ? barkScreen[bark.id].y : 0) + '%' }")
+        div.world-bubble(class="!text-xs whitespace-nowrap") {{ t(bark.textKey) }}
+
+      //- focus label
+      div.absolute.text-center(v-if="focusScreen.visible" class="-translate-x-1/2 -translate-y-full" :style="{ left: focusScreen.x + '%', top: focusScreen.y + '%' }")
+        div.world-focus-name {{ focusName }}
+        div.world-focus-prompt(v-if="focusPrompt") [E] {{ focusPrompt }}
+
+      //- vitals
+      div.absolute.flex.flex-col.gap-1(style="top:calc(1rem + env(safe-area-inset-top,0px));right:calc(1rem + env(safe-area-inset-right,0px))")
+        div.world-bar
+          div.world-bar-fill.world-bar-hp(:style="{ width: hpPct + '%' }")
+        div.world-bar
+          div.world-bar-fill.world-bar-mana(:style="{ width: manaPct + '%' }")
+        div.world-text.text-right(class="!text-xs") {{ goldCount }} ⛃
+
+      //- toasts
+      div.absolute.left-0.right-0.flex.flex-col.items-center.gap-1(class="top-[64%]")
+        div.world-bubble(v-for="tst in toasts" :key="tst.id" class="!text-xs") {{ tst.text }}
+
+      //- click hint
+      div.world-text.absolute.left-0.right-0.text-center.animate-pulse(v-if="!isTouch && !isPointerLocked && !anyPanelOpen" class="top-[62%]") {{ t('dream.clickToLook') }}
+
+      //- hotbar
+      div.absolute.flex.gap-1(style="bottom:calc(0.6rem + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%)")
+        div.hotbar-slot(v-for="s in 4" :key="s" :class="{ 'hotbar-empty': hotbarCount(s - 1) === 0 }")
+          div.hotbar-key F{{ s }}
+          img.hotbar-icon(v-if="hotbarItem(s - 1)" :src="prependBaseUrl(`/images/dream/item-${itemDef(hotbarItem(s - 1)).icon}${detailAssetSuffix}.png`)" alt="")
+          span.hotbar-count(v-if="hotbarCount(s - 1) > 0") {{ hotbarCount(s - 1) }}
+
+    //- panels
+    InventoryPanel(:open="showInventory" @close="showInventory = false")
+    CharacterSheet(:open="showSheet" @close="showSheet = false")
+    JournalPanel(:open="showJournal" @close="showJournal = false")
+    SettingsMenu(:open="showSettings" @close="showSettings = false" @exit="onExitGame")
+    DialogueBox
+    TradePanel
+
+    Transition(name="dream-fade")
+      div.fixed.inset-0.flex.items-center.justify-center.pointer-events-auto(v-if="chapterCard.visible" class="z-[110] bg-black/80" @click="dismissChapterCard")
+        div.world-text(class="!text-3xl text-[#e8b23a]") {{ t('dream.journal.chapter') }} {{ chapterCard.chapter }}
+
+    //- interact button (touch)
+    button.world-interact.absolute.pointer-events-auto(v-if="isTouch && focusScreen.visible" style="bottom:calc(9rem + env(safe-area-inset-bottom,0px));right:calc(0.75rem + env(safe-area-inset-right,0px))" @click="engine && engine.interact()") E
+
+    TouchControls(v-if="isTouch" :jump-label="t('dream.hints.jumpTouch')" @move="(x, y) => engine && engine.setTouchMove(x, y)" @look="(dx, dy) => engine && engine.addTouchLook(dx, dy)" @jump="engine && engine.pressJump()")
+
+    div.absolute.pointer-events-auto(style="bottom:calc(1rem + env(safe-area-inset-bottom,0px));right:calc(0.75rem + env(safe-area-inset-right,0px))")
+      FMuteButton
+</template>
+
+<style scoped lang="sass">
+.world-canvas
+  image-rendering: pixelated
+
+.world-text, .world-text :deep(*)
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: clamp(0.8rem, 2.4vmin, 1.05rem)
+  color: #f2f2ee
+  text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000
+
+.dream-crosshair
+  width: 14px
+  height: 14px
+  opacity: 0.8
+  border: 2px solid transparent
+  &::before, &::after
+    content: ''
+    position: absolute
+    background: #e8e8e8
+  &::before
+    left: 50%
+    top: 0
+    width: 2px
+    height: 100%
+    margin-left: -1px
+  &::after
+    top: 50%
+    left: 0
+    height: 2px
+    width: 100%
+    margin-top: -1px
+
+.world-bubble
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.8rem
+  color: #1a1a22
+  background: #f4f1e4
+  border: 2px solid #1a1a22
+  border-radius: 0.4rem
+  padding: 0.2rem 0.6rem
+
+.world-focus-name
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.85rem
+  color: #f2f2ee
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000
+  white-space: nowrap
+
+.world-focus-prompt
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.72rem
+  color: #e8b23a
+  text-shadow: 1px 1px 0 #000
+
+.world-bar
+  width: 8rem
+  height: 0.55rem
+  background: rgba(0, 0, 0, 0.55)
+  border: 1px solid rgba(255, 255, 255, 0.3)
+  border-radius: 0.2rem
+  overflow: hidden
+
+.world-bar-fill
+  height: 100%
+  transition: width 0.2s ease
+.world-bar-hp
+  background: linear-gradient(90deg, #b02a2a, #e85a5a)
+.world-bar-mana
+  background: linear-gradient(90deg, #2a4fb0, #5a8ae8)
+
+.torch-glow
+  background: radial-gradient(ellipse 55% 55% at 50% 58%, rgba(255, 170, 70, 0.55) 0%, rgba(255, 140, 50, 0.22) 35%, transparent 68%)
+  mix-blend-mode: screen
+
+.hotbar-slot
+  position: relative
+  width: 2.6rem
+  height: 2.6rem
+  border-radius: 0.35rem
+  background: rgba(12, 10, 18, 0.72)
+  border: 1px solid rgba(232, 178, 58, 0.4)
+  display: flex
+  align-items: center
+  justify-content: center
+.hotbar-empty
+  opacity: 0.4
+.hotbar-key
+  position: absolute
+  top: -0.05rem
+  left: 0.15rem
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.55rem
+  color: #e8b23a
+  text-shadow: 1px 1px 0 #000
+.hotbar-icon
+  width: 74%
+  height: 74%
+  image-rendering: pixelated
+.hotbar-count
+  position: absolute
+  bottom: 0
+  right: 0.2rem
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.6rem
+  color: #fff
+  text-shadow: 1px 1px 0 #000
+
+.world-interact
+  width: 3.2rem
+  height: 3.2rem
+  border-radius: 9999px
+  background: rgba(232, 178, 58, 0.85)
+  border: 2px solid #fff
+  color: #0a0a10
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 1.1rem
+
+.dream-fade-enter-active, .dream-fade-leave-active
+  transition: opacity 0.3s ease
+.dream-fade-enter-from, .dream-fade-leave-to
+  opacity: 0
+</style>

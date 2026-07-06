@@ -58,6 +58,19 @@ export default {
       'you': 'Kamu',
       'advance': 'Klik untuk lanjut',
       'exit': 'Akhiri percakapan',
+      'town': {
+        'merchant1': 'Barang segar dari seberang laut!',
+        'smith1': 'Perapian panas — kau butuh apa?',
+        'citizen1': 'Dreamis membuatku sibuk dari fajar hingga senja.',
+        'citizen2': 'Selamat siang.',
+        'guard1': 'Jalan terus, jaga kedamaian.',
+        'guard2': 'Aku akan berjaga.',
+        'noble1': 'Kau bukan dari keluarga bangsawan, kan?',
+        'noble2': 'Jangan tersinggung.',
+        'mayor1': 'Aku memerintah Dreamis. Bicara singkat.',
+        'mayor2': 'Aku akan singkat.',
+        'tradeLine': 'Lihat barang daganganku.'
+      },
       'gwen': {
         'helloChoice': 'Salam.',
         'hello1': 'Wajah baru dalam mimpi. Kau tampak tersesat, pengembara.',
@@ -169,6 +182,27 @@ export default {
       'saved': 'Simpan cepat',
       'loaded': 'Muat cepat',
       'none': 'Tak ada simpanan cepat'
+    },
+    'town': {
+      'talkChoice': 'Bicara',
+      'tradeChoice': 'Dagang',
+      'gateOpen': 'Buka gerbang',
+      'gateClose': 'Tutup gerbang',
+      'gateNowOpen': 'Gerbang berderit terbuka.',
+      'gateNowClosed': 'Gerbang menutup dengan keras.',
+      'labels': {
+        'barracks': 'Barak',
+        'prison': 'Penjara',
+        'trader': 'Pedagang',
+        'smithy': 'Pandai besi',
+        'armoury': 'Gudang senjata',
+        'alchemist': 'Alkemis',
+        'courthouse': 'Pengadilan',
+        'mayorManor': 'Rumah Wali Kota',
+        'fineGoods': 'Barang Mewah',
+        'estate': 'Kediaman',
+        'fineTrader': 'Pedagang Mewah'
+      }
     },
     'settings': {
       'title': 'Pengaturan',

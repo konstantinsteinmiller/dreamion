@@ -58,6 +58,19 @@ export default {
       'you': 'あなた',
       'advance': 'クリックで続ける',
       'exit': '会話を終える',
+      'town': {
+        'merchant1': '海の向こうの新鮮な品だ!',
+        'smith1': '炉は熱い——何が要る?',
+        'citizen1': 'ドリーミスは朝から晩まで忙しい。',
+        'citizen2': 'こんにちは。',
+        'guard1': '通れ、秩序を保て。',
+        'guard2': '見張っておこう。',
+        'noble1': '高貴な家の者ではないな?',
+        'noble2': '悪気はない。',
+        'mayor1': '私がドリーミスを治める。手短に述べよ。',
+        'mayor2': '手短に。',
+        'tradeLine': '商品を見ていけ。'
+      },
       'gwen': {
         'helloChoice': 'こんにちは。',
         'hello1': '夢に新しい顔ね。迷っているようね、旅人さん。',
@@ -169,6 +182,27 @@ export default {
       'saved': 'クイックセーブ',
       'loaded': 'クイックロード',
       'none': 'クイックセーブがない'
+    },
+    'town': {
+      'talkChoice': '話す',
+      'tradeChoice': '取引',
+      'gateOpen': '門を開ける',
+      'gateClose': '門を閉じる',
+      'gateNowOpen': '門がきしんで開く。',
+      'gateNowClosed': '門が勢いよく閉じる。',
+      'labels': {
+        'barracks': '兵舎',
+        'prison': '牢獄',
+        'trader': '商人',
+        'smithy': '鍛冶屋',
+        'armoury': '武具庫',
+        'alchemist': '錬金術師',
+        'courthouse': '裁判所',
+        'mayorManor': '市長の館',
+        'fineGoods': '高級品',
+        'estate': '邸宅',
+        'fineTrader': '高級商人'
+      }
     },
     'settings': {
       'title': '設定',

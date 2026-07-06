@@ -6,6 +6,8 @@ const routes: RouteRecordRaw[] = [
   // self-gates (dev builds always; production only with the debug flag),
   // so shipping the route is safe: normal players get redirected to '/'.
   { path: '/gauntlet', name: 'gauntlet', component: () => import('@/views/GauntletScene.vue') },
+  // Dreamis — the harbour-town main world.
+  { path: '/world', name: 'world', component: () => import('@/views/WorldScene.vue') },
   { path: '/:pathMatch(.*)*', redirect: '/' }
 ]
 

@@ -58,6 +58,19 @@ export default {
       'you': '당신',
       'advance': '계속하려면 클릭',
       'exit': '대화 끝내기',
+      'town': {
+        'merchant1': '바다 건너 신선한 물건이오!',
+        'smith1': '화로가 뜨겁소 — 뭐가 필요하오?',
+        'citizen1': '드리미스가 새벽부터 밤까지 날 바쁘게 하오.',
+        'citizen2': '좋은 날이오.',
+        'guard1': '지나가시오, 질서를 지키시오.',
+        'guard2': '경계를 서겠소.',
+        'noble1': '높은 가문 사람은 아니지?',
+        'noble2': '기분 나빠 말게.',
+        'mayor1': '내가 드리미스를 다스리오. 용건만 간단히.',
+        'mayor2': '간단히 하겠소.',
+        'tradeLine': '내 물건을 보시오.'
+      },
       'gwen': {
         'helloChoice': '안녕하세요.',
         'hello1': '꿈속의 새로운 얼굴이군요. 길을 잃은 듯하네요, 방랑자여.',
@@ -169,6 +182,27 @@ export default {
       'saved': '빠른 저장',
       'loaded': '빠른 불러오기',
       'none': '빠른 저장 없음'
+    },
+    'town': {
+      'talkChoice': '대화',
+      'tradeChoice': '거래',
+      'gateOpen': '문 열기',
+      'gateClose': '문 닫기',
+      'gateNowOpen': '문이 삐걱대며 열린다.',
+      'gateNowClosed': '문이 쾅 닫힌다.',
+      'labels': {
+        'barracks': '병영',
+        'prison': '감옥',
+        'trader': '상인',
+        'smithy': '대장간',
+        'armoury': '무기고',
+        'alchemist': '연금술사',
+        'courthouse': '법원',
+        'mayorManor': '시장 저택',
+        'fineGoods': '고급품',
+        'estate': '저택',
+        'fineTrader': '고급 상인'
+      }
     },
     'settings': {
       'title': '설정',

@@ -58,6 +58,19 @@ export default {
       'you': '你',
       'advance': '点击继续',
       'exit': '结束对话',
+      'town': {
+        'merchant1': '海外来的新鲜货!',
+        'smith1': '炉火正旺——你要什么?',
+        'citizen1': '德里米斯让我从早忙到晚。',
+        'citizen2': '你好。',
+        'guard1': '走吧，守规矩。',
+        'guard2': '我会看守。',
+        'noble1': '你不是名门出身吧?',
+        'noble2': '别见怪。',
+        'mayor1': '我治理德里米斯。有话简短说。',
+        'mayor2': '我长话短说。',
+        'tradeLine': '看看我的货。'
+      },
       'gwen': {
         'helloChoice': '你好。',
         'hello1': '梦里来了张新面孔。你看起来迷路了，旅人。',
@@ -169,6 +182,27 @@ export default {
       'saved': '快速存档',
       'loaded': '快速读档',
       'none': '没有快速存档'
+    },
+    'town': {
+      'talkChoice': '交谈',
+      'tradeChoice': '交易',
+      'gateOpen': '开门',
+      'gateClose': '关门',
+      'gateNowOpen': '大门吱呀打开。',
+      'gateNowClosed': '大门砰然关上。',
+      'labels': {
+        'barracks': '兵营',
+        'prison': '监狱',
+        'trader': '商人',
+        'smithy': '铁匠铺',
+        'armoury': '军械库',
+        'alchemist': '炼金师',
+        'courthouse': '法院',
+        'mayorManor': '市长宅邸',
+        'fineGoods': '精品',
+        'estate': '庄园',
+        'fineTrader': '精品商人'
+      }
     },
     'settings': {
       'title': '设置',

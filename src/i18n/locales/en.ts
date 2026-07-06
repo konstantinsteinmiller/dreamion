@@ -62,6 +62,19 @@ export default {
       'you': 'You',
       'advance': 'Click to continue',
       'exit': 'End conversation',
+      'town': {
+        'merchant1': 'Fresh wares from over the sea!',
+        'smith1': 'The forge is hot — what do you need?',
+        'citizen1': 'Dreamis keeps me busy from dawn to dusk.',
+        'citizen2': 'Good day to you.',
+        'guard1': 'Move along, keep the peace.',
+        'guard2': 'I will keep watch.',
+        'noble1': 'You are not of the high families, are you?',
+        'noble2': 'I mean no offence.',
+        'mayor1': 'I govern Dreamis. State your business briefly.',
+        'mayor2': 'I will be brief.',
+        'tradeLine': 'Take a look at my goods.'
+      },
       'gwen': {
         'helloChoice': 'Greetings.',
         'hello1': 'A new face in the dream. You look lost, wanderer.',
@@ -173,6 +186,27 @@ export default {
       'saved': 'Quick-saved',
       'loaded': 'Quick-loaded',
       'none': 'No quick save'
+    },
+    'town': {
+      'talkChoice': 'Talk',
+      'tradeChoice': 'Trade',
+      'gateOpen': 'Open the gate',
+      'gateClose': 'Close the gate',
+      'gateNowOpen': 'The gate grinds open.',
+      'gateNowClosed': 'The gate slams shut.',
+      'labels': {
+        'barracks': 'Barracks',
+        'prison': 'Prison',
+        'trader': 'Trader',
+        'smithy': 'Smithy',
+        'armoury': 'Armoury',
+        'alchemist': 'Alchemist',
+        'courthouse': 'Courthouse',
+        'mayorManor': 'Mayor\'s Manor',
+        'fineGoods': 'Fine Goods',
+        'estate': 'Estate',
+        'fineTrader': 'Fine Trader'
+      }
     },
     'settings': {
       'title': 'Settings',

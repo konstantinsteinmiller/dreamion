@@ -58,6 +58,19 @@ export default {
       'you': 'Sen',
       'advance': 'Davom etish uchun bosing',
       'exit': 'Suhbatni tugatish',
+      'town': {
+        'merchant1': 'Dengiz ortidan yangi mollar!',
+        'smith1': 'Bosxona qizib turibdi — nima kerak?',
+        'citizen1': 'Dreamis meni tongdan kechgacha band qiladi.',
+        'citizen2': 'Xayrli kun.',
+        'guard1': 'Yur, tinchlikni saqla.',
+        'guard2': 'Qorovullik qilaman.',
+        'noble1': 'Sen zodagon oilalardan emassan-a?',
+        'noble2': 'Xafa boʻlma.',
+        'mayor1': 'Men Dreamisni boshqaraman. Qisqa gapir.',
+        'mayor2': 'Qisqa qilaman.',
+        'tradeLine': 'Mollarimni koʻr.'
+      },
       'gwen': {
         'helloChoice': 'Salom.',
         'hello1': 'Tushda yangi chehra. Adashganga oʻxshaysan, sayohatchi.',
@@ -169,6 +182,27 @@ export default {
       'saved': 'Tez saqlash',
       'loaded': 'Tez yuklash',
       'none': 'Tez saqlash yoʻq'
+    },
+    'town': {
+      'talkChoice': 'Suhbat',
+      'tradeChoice': 'Savdo',
+      'gateOpen': 'Darvozani ochish',
+      'gateClose': 'Darvozani yopish',
+      'gateNowOpen': 'Darvoza gʻiyqillab ochiladi.',
+      'gateNowClosed': 'Darvoza qarsillab yopiladi.',
+      'labels': {
+        'barracks': 'Kazarma',
+        'prison': 'Qamoqxona',
+        'trader': 'Savdogar',
+        'smithy': 'Temirchilik',
+        'armoury': 'Qurolxona',
+        'alchemist': 'Alkimyogar',
+        'courthouse': 'Sud',
+        'mayorManor': 'Hokim saroyi',
+        'fineGoods': 'Nafis mollar',
+        'estate': 'Mulk',
+        'fineTrader': 'Nafis savdogar'
+      }
     },
     'settings': {
       'title': 'Sozlamalar',
