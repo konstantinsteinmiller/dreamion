@@ -406,6 +406,9 @@ const weaponDrawn = computed(() => combatRef.value?.weaponDrawn ?? false)
 const weaponMode = computed(() => combatRef.value?.mode ?? 'none')
 const blocking = computed(() => combatRef.value?.blocking ?? false)
 const swingTick = computed(() => combatRef.value?.swingTick ?? 0)
+// show + swing the sword on the third-person avatar too
+watch(weaponDrawn, (v) => engine?.setArmed(v))
+watch(swingTick, (v, o) => { if (v !== o) engine?.swingWeapon() })
 const weaponOverlaySrc = computed(() => {
   const icon = combatRef.value?.weaponIcon
   return icon ? prependBaseUrl(`/images/dream/item-${icon}${detailAssetSuffix.value}.png`) : null
