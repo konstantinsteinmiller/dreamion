@@ -80,7 +80,23 @@ export default {
         'talkChoice': 'ここはどこだ?',
         'talk1': 'こだまの集まりさ、友よ。ここには真に実在するものはない。',
         'talk2': 'では慎重に進もう。'
+      },
+      'edgar': {
+        'helloChoice': '商品を見せてくれ。',
+        'hello1': 'おや、客か! 金は金だ、夢の中でもな。',
+        'tradeChoice': '取引しよう。',
+        'trade1': '見ていけ——何にでも値はつく。'
       }
+    },
+    'trade': {
+      'merchantGoods': '商人',
+      'yourGoods': '手持ちの品',
+      'buying': '購入',
+      'selling': '売却',
+      'youPay': '支払い',
+      'youGet': '受取り',
+      'evenTrade': '等価交換',
+      'confirm': '取引'
     },
     'svm': {
       'weaponsDown': 'その武器をしまえ!',

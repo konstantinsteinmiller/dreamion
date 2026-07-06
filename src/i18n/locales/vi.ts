@@ -80,7 +80,23 @@ export default {
         'talkChoice': 'Đây là nơi nào?',
         'talk1': 'Nơi tụ hội của những tiếng vọng, bạn ạ. Không gì ở đây hoàn toàn thật.',
         'talk2': 'Vậy ta sẽ bước cẩn thận.'
+      },
+      'edgar': {
+        'helloChoice': 'Cho ta xem hàng của ngươi.',
+        'hello1': 'A, khách hàng! Vàng vẫn là vàng, kể cả trong mơ.',
+        'tradeChoice': 'Ta buôn bán nào.',
+        'trade1': 'Cứ xem đi — thứ gì cũng có giá của nó.'
       }
+    },
+    'trade': {
+      'merchantGoods': 'Thương nhân',
+      'yourGoods': 'Hàng của bạn',
+      'buying': 'Mua',
+      'selling': 'Bán',
+      'youPay': 'Bạn trả',
+      'youGet': 'Bạn nhận',
+      'evenTrade': 'Trao đổi ngang giá',
+      'confirm': 'Giao dịch'
     },
     'svm': {
       'weaponsDown': 'Cất vũ khí đó đi!',

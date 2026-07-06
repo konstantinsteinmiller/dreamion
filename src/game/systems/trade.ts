@@ -1,0 +1,190 @@
+import { ref, computed } from 'vue'
+import { getState, setState } from '@/use/useEpicState'
+import { G2_MERCHANTS_KEY } from '@/keys'
+import type { InvEntry } from './inventory'
+import { inventory, countOf, addItem, removeItem, goldCount, addGold } from './inventory'
+import { itemDef, GOLD_ID } from '../data/items'
+import { merchantDef } from '../data/merchants'
+
+/**
+ * Trading — Gothic 2's two-side value balance. Items the player is buying
+ * pile into the "buy cart" (merchant → player), items being sold pile into
+ * the "sell cart" (player → merchant). The deal is valid when the player's
+ * side value (sell + available gold) covers the merchant's side; on confirm
+ * the exact gold difference changes hands. Gold is just an item (G2).
+ *
+ * Live merchant stock is materialized from `data/merchants.ts` on first
+ * trade and persisted in `g2_merchants` so purchases deplete stock until a
+ * chapter/time restock.
+ */
+
+type MerchantStore = Record<string, InvEntry[]>
+
+const loadStore = (): MerchantStore => {
+  const raw = getState<MerchantStore>(G2_MERCHANTS_KEY, {})
+  return raw && typeof raw === 'object' ? raw : {}
+}
+
+const store = ref<MerchantStore>(loadStore())
+const persist = (): void => setState(G2_MERCHANTS_KEY, store.value)
+
+/** Merchant's current stock (materialized from the def on first access). */
+const ensureStock = (merchantId: string): InvEntry[] => {
+  if (!store.value[merchantId]) {
+    const def = merchantDef(merchantId)
+    store.value = { ...store.value, [merchantId]: (def?.stock ?? []).map((e) => ({ ...e })) }
+    persist()
+  }
+  return store.value[merchantId]!
+}
+
+/** Reset a merchant to its defined stock (chapter/time restock). */
+export const restockMerchant = (merchantId: string): void => {
+  const def = merchantDef(merchantId)
+  if (!def) return
+  store.value = { ...store.value, [merchantId]: def.stock.map((e) => ({ ...e })) }
+  persist()
+}
+
+// ─── active trade session ───────────────────────────────────────────────────
+export const tradeActive = ref(false)
+export const tradeMerchantId = ref<string | null>(null)
+export const tradeMerchantName = ref('')
+/** Items the player takes (id → count). */
+export const buyCart = ref<Record<string, number>>({})
+/** Items the player gives (id → count). */
+export const sellCart = ref<Record<string, number>>({})
+
+const valueOf = (id: string): number => itemDef(id)?.value ?? 0
+
+/** Live merchant stock minus what's already in the buy cart. */
+export const merchantOffer = computed<InvEntry[]>(() => {
+  const id = tradeMerchantId.value
+  if (!id) return []
+  return ensureStock(id)
+    .map((e) => ({ id: e.id, count: e.count - (buyCart.value[e.id] ?? 0) }))
+    .filter((e) => e.count > 0)
+})
+
+/** Player inventory minus what's already in the sell cart (gold excluded —
+ *  it's the settlement currency, not tradeable stock). */
+export const playerOffer = computed<InvEntry[]>(() =>
+  inventory.value
+    .filter((e) => e.id !== GOLD_ID)
+    .map((e) => ({ id: e.id, count: e.count - (sellCart.value[e.id] ?? 0) }))
+    .filter((e) => e.count > 0)
+)
+
+export const buyValue = computed(() =>
+  Object.entries(buyCart.value).reduce((sum, [id, n]) => sum + valueOf(id) * n, 0)
+)
+export const sellValue = computed(() =>
+  Object.entries(sellCart.value).reduce((sum, [id, n]) => sum + valueOf(id) * n, 0)
+)
+/** Positive = player pays this much gold; negative = player receives. */
+export const tradeBalance = computed(() => buyValue.value - sellValue.value)
+export const canConfirm = computed(() => goldCount.value >= tradeBalance.value)
+
+const canSellItem = (id: string): boolean => {
+  const wontBuy = tradeMerchantId.value ? merchantDef(tradeMerchantId.value)?.wontBuy : undefined
+  const cat = itemDef(id)?.category
+  return !(wontBuy && cat && wontBuy.includes(cat))
+}
+
+export const isSellable = (id: string): boolean => valueOf(id) > 0 && canSellItem(id)
+
+export const addToBuy = (id: string, count = 1): void => {
+  const merchantId = tradeMerchantId.value
+  if (!merchantId) return
+  const available = (ensureStock(merchantId).find((e) => e.id === id)?.count ?? 0) - (buyCart.value[id] ?? 0)
+  if (available < count) return
+  buyCart.value = { ...buyCart.value, [id]: (buyCart.value[id] ?? 0) + count }
+}
+
+export const removeFromBuy = (id: string, count = 1): void => {
+  const cur = buyCart.value[id] ?? 0
+  if (cur <= count) {
+    const next = { ...buyCart.value }
+    delete next[id]
+    buyCart.value = next
+  } else {
+    buyCart.value = { ...buyCart.value, [id]: cur - count }
+  }
+}
+
+export const addToSell = (id: string, count = 1): void => {
+  if (!isSellable(id)) return
+  const available = countOf(id) - (sellCart.value[id] ?? 0)
+  if (available < count) return
+  sellCart.value = { ...sellCart.value, [id]: (sellCart.value[id] ?? 0) + count }
+}
+
+export const removeFromSell = (id: string, count = 1): void => {
+  const cur = sellCart.value[id] ?? 0
+  if (cur <= count) {
+    const next = { ...sellCart.value }
+    delete next[id]
+    sellCart.value = next
+  } else {
+    sellCart.value = { ...sellCart.value, [id]: cur - count }
+  }
+}
+
+/** Settle the deal: move items both ways and adjust gold by the balance. */
+export const confirmTrade = (): boolean => {
+  const merchantId = tradeMerchantId.value
+  if (!merchantId || !canConfirm.value) return false
+  if (Object.keys(buyCart.value).length === 0 && Object.keys(sellCart.value).length === 0) return false
+
+  const stock = ensureStock(merchantId).map((e) => ({ ...e }))
+  // player → merchant (sells)
+  for (const [id, n] of Object.entries(sellCart.value)) {
+    if (!removeItem(id, n)) continue
+    const s = stock.find((e) => e.id === id)
+    if (s) s.count += n
+    else stock.push({ id, count: n })
+  }
+  // merchant → player (buys)
+  for (const [id, n] of Object.entries(buyCart.value)) {
+    const s = stock.find((e) => e.id === id)
+    if (!s || s.count < n) continue
+    s.count -= n
+    addItem(id, n)
+  }
+  // gold settlement (exact both ways)
+  addGold(-tradeBalance.value)
+
+  store.value = { ...store.value, [merchantId]: stock.filter((e) => e.count > 0) }
+  persist()
+  clearCarts()
+  return true
+}
+
+export const clearCarts = (): void => {
+  buyCart.value = {}
+  sellCart.value = {}
+}
+
+export const startTrade = (merchantId: string, merchantName: string): void => {
+  ensureStock(merchantId)
+  tradeMerchantId.value = merchantId
+  tradeMerchantName.value = merchantName
+  clearCarts()
+  tradeActive.value = true
+}
+
+export const closeTrade = (): void => {
+  tradeActive.value = false
+  tradeMerchantId.value = null
+  clearCarts()
+}
+
+export const reloadMerchants = (): void => {
+  store.value = loadStore()
+}
+
+/** Test/debug helper. */
+export const __resetMerchants = (): void => {
+  store.value = {}
+  persist()
+}

@@ -80,7 +80,23 @@ export default {
         'talkChoice': 'Cos’è questo luogo?',
         'talk1': 'Un’adunanza di echi, amico. Nulla qui è del tutto reale.',
         'talk2': 'Allora camminerò con cautela.'
+      },
+      'edgar': {
+        'helloChoice': 'Mostrami la tua merce.',
+        'hello1': 'Ah, un cliente! L’oro è oro, anche in un sogno.',
+        'tradeChoice': 'Facciamo affari.',
+        'trade1': 'Dai un’occhiata — ogni cosa ha il suo prezzo.'
       }
+    },
+    'trade': {
+      'merchantGoods': 'Mercante',
+      'yourGoods': 'La tua merce',
+      'buying': 'Acquisto',
+      'selling': 'Vendita',
+      'youPay': 'Paghi',
+      'youGet': 'Ricevi',
+      'evenTrade': 'Scambio equo',
+      'confirm': 'Commercia'
     },
     'svm': {
       'weaponsDown': 'Metti via quell’arma!',

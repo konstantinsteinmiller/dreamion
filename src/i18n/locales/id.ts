@@ -80,7 +80,23 @@ export default {
         'talkChoice': 'Tempat apa ini?',
         'talk1': 'Kumpulan gema, kawan. Tak ada yang benar-benar nyata di sini.',
         'talk2': 'Kalau begitu aku akan melangkah hati-hati.'
+      },
+      'edgar': {
+        'helloChoice': 'Tunjukkan barang daganganmu.',
+        'hello1': 'Ah, pembeli! Emas tetap emas, bahkan dalam mimpi.',
+        'tradeChoice': 'Mari berdagang.',
+        'trade1': 'Lihatlah — semua ada harganya.'
       }
+    },
+    'trade': {
+      'merchantGoods': 'Pedagang',
+      'yourGoods': 'Barangmu',
+      'buying': 'Beli',
+      'selling': 'Jual',
+      'youPay': 'Kau bayar',
+      'youGet': 'Kau terima',
+      'evenTrade': 'Tukar setara',
+      'confirm': 'Dagang'
     },
     'svm': {
       'weaponsDown': 'Simpan senjata itu!',

@@ -80,7 +80,23 @@ export default {
         'talkChoice': '这是什么地方？',
         'talk1': '回声的聚集地，朋友。这里没有什么是完全真实的。',
         'talk2': '那我会小心行事。'
+      },
+      'edgar': {
+        'helloChoice': '让我看看你的货。',
+        'hello1': '啊，顾客！金子就是金子，即便在梦里。',
+        'tradeChoice': '我们来做买卖。',
+        'trade1': '看看吧——一切都有价钱。'
       }
+    },
+    'trade': {
+      'merchantGoods': '商人',
+      'yourGoods': '你的货物',
+      'buying': '买入',
+      'selling': '卖出',
+      'youPay': '你付',
+      'youGet': '你得',
+      'evenTrade': '等价交易',
+      'confirm': '交易'
     },
     'svm': {
       'weaponsDown': '把武器收起来！',

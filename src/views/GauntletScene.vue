@@ -24,10 +24,12 @@ import { grantXp } from '@/game/systems/progression'
 import { tiledMaterial } from '@/dream/textures'
 import { registerDialogue, startDialogue, dialogueActive, clearDialogues } from '@/game/systems/dialogue'
 import { GAUNTLET_DIALOGUES } from '@/game/data/dialogues'
-import { emitBark, tickBarks, activeBarks, clearBarks, type BarkId } from '@/game/systems/barks'
+import { emitBark, tickBarks, activeBarks, clearBarks } from '@/game/systems/barks'
+import { startTrade, tradeActive, closeTrade, restockMerchant } from '@/game/systems/trade'
 import TrainerPanel, { type TrainerInfo } from '@/components/game/TrainerPanel.vue'
 import CharacterSheet from '@/components/game/CharacterSheet.vue'
 import DialogueBox from '@/components/game/DialogueBox.vue'
+import TradePanel from '@/components/game/TradePanel.vue'
 import { combatRuleset } from '@/game/systems/combat'
 import { fistDamage } from '@/game/systems/combat'
 import { effectiveStat } from '@/game/systems/equipment'
@@ -799,6 +801,52 @@ const setupStation6 = (world: GauntletWorld): void => {
   })
 }
 
+// ─── Station 7: trading (P7) ─────────────────────────────────────────────────
+const setupStation7 = (world: GauntletWorld): void => {
+  const x7 = stationX(7)
+  // Edgar the merchant behind a market stand (reuse the crate look)
+  spawnCombatSprite(world, 'npc-edgar', 'npc', x7, -5.4, 0.95, 1.55)
+  const stand = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.9, 0.7), tiledMaterial('crate-a'))
+  stand.position.set(x7, 0.45, -4.6)
+  world.group.add(stand)
+  world.colliders.push({ x0: x7 - 1.2, z0: -4.95, x1: x7 + 1.2, z1: -4.25 })
+  registerInteractable({
+    id: 'npc-edgar',
+    kind: 'npc',
+    x: x7,
+    z: -5.4,
+    labelY: 1.8,
+    radius: 2.8,
+    focusName: () => 'Edgar the Trader',
+    prompt: () => t('dream.actions.talk'),
+    onInteract: () => {
+      if (document.pointerLockElement) document.exitPointerLock()
+      startDialogue({
+        npcId: 'npc-edgar',
+        npcName: 'Edgar',
+        onTrade: () => startTrade('edgar', 'Edgar')
+      })
+    }
+  })
+  // a restock lever (proves chapter/time restock)
+  registerInteractable({
+    id: 'edgar-restock',
+    kind: 'mobsi',
+    x: x7 + 2.6,
+    z: -7.2,
+    labelY: 1.2,
+    radius: 2.2,
+    focusName: () => 'Restock Lever (debug)',
+    prompt: () => t('dream.actions.interact'),
+    onInteract: () => {
+      restockMerchant('edgar')
+      toast('Edgar restocked')
+    }
+  })
+  // a little starting gold so the tester can buy
+  spawnStationItem('gold', x7 - 2.2, -7.6, { count: 500 })
+}
+
 /** PERC_DRAWWEAPON: nearby guards bark a warning when the player draws
  *  a weapon within ~10 m (design doc's weapon-warning radius). */
 const BARK_DRAW_RADIUS = 10
@@ -878,7 +926,7 @@ const onPointerLockChange = (): void => {
 // ─── Pause bridge (platform pause OR any panel open) ────────────────────────
 const isSimPaused = computed(() =>
   isGamePaused.value || showInventory.value || showLockpick.value || showContainer.value ||
-  showTrainer.value || showSheet.value || dialogueActive.value
+  showTrainer.value || showSheet.value || dialogueActive.value || tradeActive.value
 )
 watch(isSimPaused, (paused) => {
   engine?.setPaused(paused)
@@ -936,6 +984,7 @@ onMounted(() => {
   setupStation4(world)
   setupStation5(world)
   setupStation6(world)
+  setupStation7(world)
   combat = createPlayerCombat({
     engine: () => engine,
     playSound: (n, r, p) => playSound(n, r, p),
@@ -996,6 +1045,7 @@ onUnmounted(() => {
   clearTargets()
   clearBarks()
   clearDialogues()
+  closeTrade()
   clearInteractables()
   delete (window as unknown as { __gauntlet?: unknown }).__gauntlet
   engine?.dispose()
@@ -1278,6 +1328,8 @@ onUnmounted(() => {
     )
 
     DialogueBox
+
+    TradePanel
 </template>
 
 <style scoped lang="sass">

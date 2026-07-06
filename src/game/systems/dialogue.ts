@@ -134,8 +134,10 @@ const playNextLine = (): void => {
   currentLine.value = null
   if (pendingTrade) {
     pendingTrade = false
+    // capture before closeDialogue() clears the callback refs
+    const trade = onTradeRequested
     closeDialogue()
-    onTradeRequested?.()
+    trade?.()
     return
   }
   if (pendingEnd) {

@@ -80,7 +80,23 @@ export default {
         'talkChoice': 'Burası neresi?',
         'talk1': 'Yankıların toplandığı yer, dostum. Buradaki hiçbir şey tam gerçek değil.',
         'talk2': 'O halde dikkatle adım atacağım.'
+      },
+      'edgar': {
+        'helloChoice': 'Mallarını göster.',
+        'hello1': 'Ah, bir müşteri! Altın altındır, rüyada bile.',
+        'tradeChoice': 'Ticaret yapalım.',
+        'trade1': 'Bir bak — her şeyin bir fiyatı var.'
       }
+    },
+    'trade': {
+      'merchantGoods': 'Tüccar',
+      'yourGoods': 'Malların',
+      'buying': 'Alım',
+      'selling': 'Satım',
+      'youPay': 'Ödersin',
+      'youGet': 'Alırsın',
+      'evenTrade': 'Denk takas',
+      'confirm': 'Ticaret'
     },
     'svm': {
       'weaponsDown': 'Şu silahı indir!',

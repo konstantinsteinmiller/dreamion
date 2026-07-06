@@ -103,5 +103,36 @@ export const GAUNTLET_DIALOGUES: DialogueDef[] = [
     permanent: true,
     descriptionKey: 'dia.exit',
     run: (api) => api.end()
+  },
+
+  // ── Edgar: a merchant (proves the C_INFO.trade flag opens the trade UI) ──
+  {
+    id: 'edgar_hello',
+    npcId: 'npc-edgar',
+    nr: 1,
+    important: true,
+    run: (api) => {
+      api.say('npc', 'edgar.hello1')
+    },
+    descriptionKey: 'dia.edgar.helloChoice'
+  },
+  {
+    id: 'edgar_trade',
+    npcId: 'npc-edgar',
+    nr: 2,
+    permanent: true,
+    descriptionKey: 'dia.edgar.tradeChoice',
+    run: (api) => {
+      api.say('npc', 'edgar.trade1')
+      api.trade()
+    }
+  },
+  {
+    id: 'edgar_exit',
+    npcId: 'npc-edgar',
+    nr: 999,
+    permanent: true,
+    descriptionKey: 'dia.exit',
+    run: (api) => api.end()
   }
 ]

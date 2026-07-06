@@ -106,7 +106,7 @@ everything needed to exercise that phase's features exhaustively:
 - [x] **P4 — Ranged combat & magic** ✅ 2026-07-06
 - [x] **P5 — Character progression (XP/LP/trainers)** ✅ 2026-07-06
 - [x] **P6 — Dialogue system & SVM barks** ✅ 2026-07-06
-- [ ] **P7 — Trading**
+- [x] **P7 — Trading** ✅ 2026-07-06
 - [ ] **P8 — NPC AI: waynet, routines, perceptions, monster instincts**
 - [ ] **P9 — Combat AI (fight tactics, decision matrix)**
 - [ ] **P10 — Crime, ownership & factions**
@@ -234,6 +234,23 @@ everything needed to exercise that phase's features exhaustively:
   branching, item/xp/flag turn-in, permanent-vs-once, EXIT). `p6-smoke.mjs`
   8/8 — greeting auto-plays, quest accept→turn-in→reward, EXIT closes, bark
   on draw. Next: **P7**.
+- 2026-07-06 — **P7 done.** `systems/trade.ts` — G2 two-side value balance:
+  buy cart (merchant→player) + sell cart (player→merchant), running
+  buy/sell value, `tradeBalance` = buy−sell, `canConfirm` gated on player
+  gold covering it, exact gold + item settlement both ways, gold-as-item,
+  `wontBuy` category filter; merchant stock materialized from
+  `data/merchants.ts` (Edgar), depletes on purchase, `restockMerchant` on
+  chapter/time (persisted `g2_merchants`). `TradePanel.vue` two-column
+  barter UI (merchant left, player right, carts, balance, confirm-disabled
+  when unaffordable). Wired the dialogue `C_INFO.trade` flag → `onTrade`
+  → opens the screen. Fixed a dialogue bug: `closeDialogue` was nulling
+  `onTradeRequested` before `playNextLine` invoked it (captured first now).
+  Station 7: Edgar + trade dialogue + debug restock lever + 500 starting
+  gold. i18n `dream.trade.*` + Edgar lines ×21. 6 unit tests
+  (`tests/game/trade.test.ts`). `p7-smoke.mjs` 9/9 — dialogue→trade,
+  buy/sell balance flip, exact gold settle (+200 selling a 250 ring for 50
+  of potions), unaffordable disables confirm, stock deplete + restock.
+  Next: **P8**.
 
 ---
 

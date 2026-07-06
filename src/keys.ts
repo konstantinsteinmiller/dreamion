@@ -53,6 +53,8 @@ export const G2_EQUIPMENT_KEY = 'g2_equipment'
 export const G2_MOBSI_KEY = 'g2_mobsi'
 // Dialogue: { told: string[], flags: {...} } (systems/dialogue.ts).
 export const G2_DIALOGUE_KEY = 'g2_dialogue'
+// Merchant stocks: merchantId → InvEntry[] (systems/trade.ts).
+export const G2_MERCHANTS_KEY = 'g2_merchants'
 // Mobile-only hard audio mute (boolean). On phones the OS volume rocker owns the
 // device level and the Web Audio gain has no effect, so the on-screen mute is a
 // silence toggle instead: suspend all audio + block new music/SFX. Persisted so

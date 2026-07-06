@@ -80,7 +80,23 @@ export default {
         'talkChoice': 'ما هذا المكان؟',
         'talk1': 'تجمّع من الأصداء يا صديقي. لا شيء هنا حقيقي تمامًا.',
         'talk2': 'إذًا سأمشي بحذر.'
+      },
+      'edgar': {
+        'helloChoice': 'أرني بضاعتك.',
+        'hello1': 'آه، زبون! الذهب ذهب، حتى في الحلم.',
+        'tradeChoice': 'لنتاجر.',
+        'trade1': 'ألقِ نظرة — لكل شيء ثمنه.'
       }
+    },
+    'trade': {
+      'merchantGoods': 'التاجر',
+      'yourGoods': 'بضاعتك',
+      'buying': 'شراء',
+      'selling': 'بيع',
+      'youPay': 'تدفع',
+      'youGet': 'تحصل على',
+      'evenTrade': 'مقايضة عادلة',
+      'confirm': 'تاجر'
     },
     'svm': {
       'weaponsDown': 'أبعد ذلك السلاح!',

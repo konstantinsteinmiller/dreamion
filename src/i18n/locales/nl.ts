@@ -80,7 +80,23 @@ export default {
         'talkChoice': 'Wat is deze plek?',
         'talk1': 'Een verzameling echo’s, vriend. Niets hier is helemaal echt.',
         'talk2': 'Dan zal ik voorzichtig lopen.'
+      },
+      'edgar': {
+        'helloChoice': 'Laat me je waren zien.',
+        'hello1': 'Ah, een klant! Goud is goud, zelfs in een droom.',
+        'tradeChoice': 'Laten we handelen.',
+        'trade1': 'Kijk maar rond — alles heeft zijn prijs.'
       }
+    },
+    'trade': {
+      'merchantGoods': 'Handelaar',
+      'yourGoods': 'Jouw waren',
+      'buying': 'Kopen',
+      'selling': 'Verkopen',
+      'youPay': 'Jij betaalt',
+      'youGet': 'Jij ontvangt',
+      'evenTrade': 'Gelijke ruil',
+      'confirm': 'Handelen'
     },
     'svm': {
       'weaponsDown': 'Berg dat wapen op!',

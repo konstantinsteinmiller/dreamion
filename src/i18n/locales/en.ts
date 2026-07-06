@@ -84,7 +84,23 @@ export default {
         'talkChoice': 'What is this place?',
         'talk1': 'A gathering of echoes, friend. Nothing here is quite real.',
         'talk2': 'Then I will tread carefully.'
+      },
+      'edgar': {
+        'helloChoice': 'Show me your wares.',
+        'hello1': 'Ah, a customer! Coin is coin, even in a dream.',
+        'tradeChoice': 'Let us trade.',
+        'trade1': 'Take a look — everything has its price.'
       }
+    },
+    'trade': {
+      'merchantGoods': 'Merchant',
+      'yourGoods': 'Your goods',
+      'buying': 'Buying',
+      'selling': 'Selling',
+      'youPay': 'You pay',
+      'youGet': 'You receive',
+      'evenTrade': 'Even trade',
+      'confirm': 'Trade'
     },
     'svm': {
       'weaponsDown': 'Put that weapon away!',

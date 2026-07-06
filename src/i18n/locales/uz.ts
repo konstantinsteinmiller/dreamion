@@ -80,7 +80,23 @@ export default {
         'talkChoice': 'Bu qanaqa joy?',
         'talk1': 'Aks-sadolar yigʻini, doʻstim. Bu yerda hech narsa toʻliq haqiqiy emas.',
         'talk2': 'Unda ehtiyotkorlik bilan yuraman.'
+      },
+      'edgar': {
+        'helloChoice': 'Mollaringni koʻrsat.',
+        'hello1': 'Ha, xaridor! Oltin — oltin, hatto tushda ham.',
+        'tradeChoice': 'Savdo qilaylik.',
+        'trade1': 'Qarab chiq — har narsaning narxi bor.'
       }
+    },
+    'trade': {
+      'merchantGoods': 'Savdogar',
+      'yourGoods': 'Mollaring',
+      'buying': 'Sotib olish',
+      'selling': 'Sotish',
+      'youPay': 'Toʻlaysan',
+      'youGet': 'Olasan',
+      'evenTrade': 'Teng ayirboshlash',
+      'confirm': 'Savdo'
     },
     'svm': {
       'weaponsDown': 'Qurolni yashir!',

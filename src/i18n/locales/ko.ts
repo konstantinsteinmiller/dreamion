@@ -80,7 +80,23 @@ export default {
         'talkChoice': '여긴 어디요?',
         'talk1': '메아리들의 모임이라오, 친구. 여기 있는 건 무엇도 온전히 실재하지 않소.',
         'talk2': '그럼 조심히 걷겠소.'
+      },
+      'edgar': {
+        'helloChoice': '물건을 보여주시오.',
+        'hello1': '오, 손님이군! 꿈속에서도 금은 금이지.',
+        'tradeChoice': '거래합시다.',
+        'trade1': '둘러보시오 — 무엇이든 값이 있소.'
       }
+    },
+    'trade': {
+      'merchantGoods': '상인',
+      'yourGoods': '내 물건',
+      'buying': '구매',
+      'selling': '판매',
+      'youPay': '지불',
+      'youGet': '받음',
+      'evenTrade': '등가 교환',
+      'confirm': '거래'
     },
     'svm': {
       'weaponsDown': '그 무기 치워!',
