@@ -65,26 +65,29 @@ export const buildChest3D = (valuable = false): ChestHandle => {
   // ── domed lid on a back-edge pivot ──
   const lidPivot = new THREE.Group()
   lidPivot.position.set(0, BH, -hz) // hinge along the back-top edge
-  // full cylinder along X; its lower half hides inside the body, leaving a
-  // clean dome above (no theta-orientation guesswork)
-  const domeGeo = new THREE.CylinderGeometry(0.32, 0.32, W, 20)
+  const LR = 0.3 // lid dome radius
+  // a HALF-cylinder (theta 0..PI = the +X half) rotated so it lies along X
+  // with the flat face DOWN and the dome UP — a real chest lid, not a barrel
+  const domeGeo = new THREE.CylinderGeometry(LR, LR, W, 20, 1, false, 0, Math.PI)
   domeGeo.rotateZ(Math.PI / 2)
   const dome = new THREE.Mesh(domeGeo, mat(wood))
-  dome.position.set(0, 0, hz)
+  dome.position.set(0, 0, hz) // flat bottom rests on the body top (y = BH)
   lidPivot.add(dome)
-  // lid ridge highlight
-  addBox(lidPivot, W - 0.06, 0.05, 0.16, 0, 0.3, hz, woodTop)
-  // lid iron straps at the two ends + a centre strap (thin rings hugging the
-  // dome; their lower half hides inside the body just like the dome)
+  // ridge highlight along the crown
+  addBox(lidPivot, W - 0.06, 0.05, 0.16, 0, LR, hz, woodTop)
+  // iron straps: thin half-cylinder rings hugging the dome at the ends+centre
   for (const sx of [-0.42, 0, 0.42]) {
-    const strap = new THREE.Mesh(new THREE.CylinderGeometry(0.335, 0.335, 0.06, 20), mat(band))
-    strap.rotateZ(Math.PI / 2)
+    const sg = new THREE.CylinderGeometry(LR + 0.015, LR + 0.015, 0.06, 20, 1, false, 0, Math.PI)
+    sg.rotateZ(Math.PI / 2)
+    const strap = new THREE.Mesh(sg, mat(band))
     strap.position.set(sx, 0, hz)
     lidPivot.add(strap)
   }
+  // front lip band where the lid overhangs the body front
+  addBox(lidPivot, W + 0.1, 0.14, 0.14, 0, 0.02, hz + LR, band)
   if (valuable) {
     const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.07), mat(0xff5a6a))
-    gem.position.set(0, 0.3, hz + 0.3)
+    gem.position.set(0, LR - 0.02, hz + LR - 0.05)
     lidPivot.add(gem)
   }
   root.add(lidPivot)

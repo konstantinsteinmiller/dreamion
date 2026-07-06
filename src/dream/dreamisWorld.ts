@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { tiledMaterial, cutoutMaterial } from './textures'
-import { box, billboard, crossSprite, makeRng, type DreamWorld, type Aabb } from './worldKit'
+import { box, billboard, crossSprite, makeRng, buildNightSky, type DreamWorld, type Aabb } from './worldKit'
 
 /**
  * DREAMIS — a fortified harbour town in the spirit of Gothic 2's Khorinis.
@@ -56,6 +56,9 @@ export const buildDreamisWorld = (): DreamisWorld => {
   const npcSpots: NpcSpot[] = []
   const labels: BuildingLabel[] = []
   const rnd = makeRng(4242)
+
+  // sky dome + stars + sun/moon (driven by the clock via setSkyTime)
+  buildNightSky(group)
 
   // ── ground: sea to the south, land for the town, paved main street ──
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(220, 120), tiledMaterial('water', 14, 8))

@@ -51,10 +51,12 @@ const DEFAULT_STATS: PlayerStatsData = {
   gold: 0,
   magicCircle: 0,
   skills: {
-    oneHand: 0,
-    twoHand: 0,
-    bow: 0,
-    crossbow: 0,
+    // weapon masteries start at 10% (G2 baseline): 1H/2H = 10% crit chance
+    // (a crit ignores the enemy's armour); Bow/Crossbow = 10% aim accuracy
+    oneHand: 10,
+    twoHand: 10,
+    bow: 10,
+    crossbow: 10,
     sneak: 0,
     acrobatics: 0,
     pickpocket: 0,

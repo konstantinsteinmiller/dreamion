@@ -16,6 +16,7 @@ import LockpickPanel from '@/components/game/LockpickPanel.vue'
 import ContainerPanel from '@/components/game/ContainerPanel.vue'
 import * as THREE from 'three'
 import { cutoutMaterial } from '@/dream/textures'
+import { setSkyTime } from '@/dream/worldKit'
 import { createPlayerCombat, type PlayerCombat, type ProjectileSpawn } from '@/game/usePlayerCombat'
 import { registerTarget, getTarget, allTargets, applyHit, reviveTarget, combatVersion, clearTargets, type TargetState, type HitOutcome } from '@/game/combat/targets'
 import { spellDef } from '@/game/data/spells'
@@ -442,7 +443,7 @@ const darkness = computed(() => {
 })
 /** Night darkening overlay (multiply-blended blue). */
 const nightStyle = computed(() => ({
-  opacity: String(darkness.value * 0.62),
+  opacity: String(darkness.value * 0.42),
   background: 'linear-gradient(180deg, #0a1430 0%, #101a38 60%, #14203f 100%)'
 }))
 const torchGlowStyle = computed(() => ({
@@ -1773,6 +1774,7 @@ onMounted(() => {
       onNpcNear: () => {},
       onTick: (dt) => {
         tickClock(dt)
+        setSkyTime(darkness.value)
         station3Tick(dt)
         updateProjectiles(dt)
         tickTargetSprites(dt)

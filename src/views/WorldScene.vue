@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { DreamEngine } from '@/dream/engine'
 import { buildDreamisWorld, type DreamisWorld, type NpcSpot } from '@/dream/dreamisWorld'
+import { setSkyTime } from '@/dream/worldKit'
 import { isGamePaused } from '@/use/useGamePause'
 import { startGameplay, stopGameplay } from '@/use/useCrazyGames'
 import useSounds from '@/use/useSound'
@@ -95,7 +96,7 @@ const darkness = computed(() => {
   if (tHr >= 21 || tHr < 5) return 1
   return 1 - (tHr - 5) / 2
 })
-const nightStyle = computed(() => ({ opacity: String(darkness.value * 0.62), background: 'linear-gradient(180deg, #0a1430 0%, #101a38 60%, #14203f 100%)' }))
+const nightStyle = computed(() => ({ opacity: String(darkness.value * 0.42), background: 'linear-gradient(180deg, #0a1430 0%, #101a38 60%, #14203f 100%)' }))
 const torchGlowStyle = computed(() => ({ opacity: torchDrawn.value ? String(0.35 + darkness.value * 0.5) : '0' }))
 
 // ─── NPC population ──────────────────────────────────────────────────────────
@@ -256,6 +257,7 @@ onMounted(() => {
     onNpcNear: () => {},
     onTick: (dt) => {
       tickClock(dt)
+      setSkyTime(darkness.value)
       agentManager.tick(dt, { x: engine!.player.x, z: engine!.player.z, sneaking: false, loud: engine!.player.speed > 6 })
       agentSprites?.setCamera(engine!.player.x, engine!.player.z)
       agentSprites?.update(dt)

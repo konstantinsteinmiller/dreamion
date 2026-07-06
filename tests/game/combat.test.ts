@@ -8,9 +8,9 @@ const critRoll = () => 0 // roll = 1 → crit whenever skill ≥ 1
 const noCritRoll = () => 0.999 // roll = 100 → crit only at skill 100
 
 describe('NotR melee formula', () => {
-  it('crit deals full STR + weapon − armor', () => {
+  it('crit deals full STR + weapon, IGNORING armor', () => {
     expect(meleeDamage({ strength: 50, weaponDamage: 40, skill: 30, armor: 20, ruleset: 'notr', rng: critRoll }))
-      .toEqual({ damage: 70, crit: true })
+      .toEqual({ damage: 90, crit: true })
   })
 
   it('normal hit is INTEGER division by 10', () => {
@@ -28,8 +28,8 @@ describe('NotR melee formula', () => {
   it('physical damage below 1 becomes the floor of 5', () => {
     // normal hit: (10 + 5 − 14)/10 = 0 → floor 5
     expect(meleeDamage({ strength: 10, weaponDamage: 5, skill: 0, armor: 14, ruleset: 'notr', rng: noCritRoll }).damage).toBe(5)
-    // crit vs overwhelming armor: 10 + 5 − 40 < 1 → floor 5
-    expect(meleeDamage({ strength: 10, weaponDamage: 5, skill: 100, armor: 40, ruleset: 'notr', rng: critRoll }).damage).toBe(5)
+    // crit IGNORES armor: 10 + 5 = 15 even against armor 40
+    expect(meleeDamage({ strength: 10, weaponDamage: 5, skill: 100, armor: 40, ruleset: 'notr', rng: critRoll }).damage).toBe(15)
   })
 })
 

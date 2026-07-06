@@ -43,13 +43,17 @@ export interface DamageResult {
 
 export const meleeDamage = (input: MeleeInput): DamageResult => {
   const ruleset = input.ruleset ?? combatRuleset.value
-  const raw = input.strength + input.weaponDamage - input.armor
+  const base = input.strength + input.weaponDamage
+  const raw = base - input.armor
   if (ruleset === 'classic') {
     return { damage: applyPhysicalFloor(raw), crit: false }
   }
   const roll = Math.floor((input.rng ?? Math.random)() * 100) + 1
+  // 1H/2H mastery % is the crit chance; a CRITICAL blow IGNORES the enemy's
+  // armour entirely (full STR + weapon), a normal blow deals a tenth of the
+  // armour-reduced damage
   const crit = roll <= Math.max(0, Math.min(100, input.skill))
-  const damage = crit ? raw : Math.trunc(raw / 10)
+  const damage = crit ? base : Math.trunc(raw / 10)
   return { damage: applyPhysicalFloor(damage), crit }
 }
 

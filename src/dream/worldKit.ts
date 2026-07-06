@@ -157,15 +157,74 @@ export const fenceRun = (
  * equirect sky bitmap pinches into radial streaks at the zenith), two crisp
  * star `Points` layers, and the mountain-silhouette ring. Fog-exempt.
  */
+// ── day/night sky palettes (horizon → zenith) ──
+const SKY_DAY = { horizon: new THREE.Color(0x8fb8e6), zenith: new THREE.Color(0x3f76c8) }
+const SKY_DUSK = { horizon: new THREE.Color(0xe8894a), zenith: new THREE.Color(0x5a3f78) }
+const SKY_NIGHT = { horizon: new THREE.Color(0x0e2740), zenith: new THREE.Color(0x030710) }
+
+/** Live handles so the scene can drive the sky from the world clock. */
+interface SkyState {
+  geo: THREE.BufferGeometry
+  tArr: Float32Array
+  starMats: THREE.PointsMaterial[]
+  sunMoon: THREE.Mesh | null
+  darkness: number
+}
+let skyState: SkyState | null = null
+const _c1 = new THREE.Color()
+const _c2 = new THREE.Color()
+const _c3 = new THREE.Color()
+
+/**
+ * Set the sky to a darkness in [0,1] (0 = noon, 1 = deep night). Recolours
+ * the gradient dome (day → warm dusk → night), fades the stars in, and moves
+ * a sun/moon disc. Call each frame from the clock.
+ */
+export const setSkyTime = (darkness: number): void => {
+  const s = skyState
+  if (!s) return
+  if (Math.abs(darkness - s.darkness) < 0.004) return
+  s.darkness = darkness
+  const col = s.geo.getAttribute('color') as THREE.BufferAttribute
+  const arr = col.array as Float32Array
+  // dusk warmth peaks around darkness 0.5
+  const warm = Math.sin(Math.max(0, Math.min(1, darkness)) * Math.PI)
+  for (let i = 0; i < s.tArr.length; i++) {
+    const t = s.tArr[i]!
+    // day gradient
+    _c1.copy(SKY_DAY.horizon).lerp(SKY_DAY.zenith, t)
+    // night gradient
+    _c2.copy(SKY_NIGHT.horizon).lerp(SKY_NIGHT.zenith, t)
+    _c1.lerp(_c2, darkness)
+    // add dusk warmth to the lower sky
+    _c3.copy(SKY_DUSK.horizon).lerp(SKY_DUSK.zenith, t)
+    _c1.lerp(_c3, warm * (1 - t) * 0.55)
+    arr[i * 3] = _c1.r
+    arr[i * 3 + 1] = _c1.g
+    arr[i * 3 + 2] = _c1.b
+  }
+  col.needsUpdate = true
+  for (const m of s.starMats) { m.opacity = darkness; m.transparent = true }
+  if (s.sunMoon) {
+    const mat = s.sunMoon.material as THREE.MeshBasicMaterial
+    mat.color.set(darkness > 0.5 ? 0xf4f0e0 : 0xfff2c0) // moon vs sun
+    // arc across the sky: high at noon, low/below at night
+    const ang = (1 - darkness) * Math.PI
+    s.sunMoon.position.set(Math.cos(ang) * 120, Math.max(-20, Math.sin(ang) * 90), -60)
+  }
+}
+
 export const buildNightSky = (group: THREE.Group): void => {
   const skyGeo = new THREE.SphereGeometry(220, 24, 16)
   const skyPos = skyGeo.getAttribute('position')
   const skyCol = new Float32Array(skyPos.count * 3)
+  const tArr = new Float32Array(skyPos.count)
   const cHorizon = new THREE.Color(0x0e2740)
   const cZenith = new THREE.Color(0x030710)
   const tmpC = new THREE.Color()
   for (let i = 0; i < skyPos.count; i++) {
     const t = Math.sqrt(Math.max(0, skyPos.getY(i) / 220)) // 0 horizon → 1 zenith
+    tArr[i] = t
     tmpC.copy(cHorizon).lerp(cZenith, t)
     skyCol[i * 3] = tmpC.r
     skyCol[i * 3 + 1] = tmpC.g
@@ -180,6 +239,12 @@ export const buildNightSky = (group: THREE.Group): void => {
   }))
   sky.renderOrder = -2
   group.add(sky)
+  // sun/moon disc
+  const sunMoon = new THREE.Mesh(new THREE.CircleGeometry(9, 24), new THREE.MeshBasicMaterial({ color: 0xfff2c0, fog: false, depthWrite: false }))
+  sunMoon.renderOrder = -1.6
+  sunMoon.position.set(60, 70, -60)
+  group.add(sunMoon)
+  const starMats: THREE.PointsMaterial[] = []
 
   // star field: two Points layers (1px dim, 2px bright) on the dome
   const srnd = makeRng(99)
@@ -201,18 +266,22 @@ export const buildNightSky = (group: THREE.Group): void => {
     const geo = new THREE.BufferGeometry()
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3))
-    const pts = new THREE.Points(geo, new THREE.PointsMaterial({
+    const pmat = new THREE.PointsMaterial({
       size,
       sizeAttenuation: false,
       vertexColors: true,
       fog: false,
       depthWrite: false
-    }))
+    })
+    starMats.push(pmat)
+    const pts = new THREE.Points(geo, pmat)
     pts.renderOrder = -1.5
     return pts
   }
   group.add(makeStars(130, 1, 0.45))
   group.add(makeStars(40, 2, 0.7))
+  skyState = { geo: skyGeo, tArr, starMats, sunMoon, darkness: 1 }
+  setSkyTime(0.9) // initialise toward the current default (evening-ish)
 
   const mountainMat = new THREE.MeshBasicMaterial({
     map: loadPixelTexture('mountains', 5, 1),
