@@ -34,7 +34,8 @@ export default {
     'spells': {
       'fireBolt': 'Vuurpijl',
       'iceBolt': 'IJspijl',
-      'fireball': 'Vuurbal'
+      'fireball': 'Vuurbal',
+      'fireStorm': 'Vuurregen'
     },
     'progress': {
       'lp': 'Leerpunten',
@@ -230,6 +231,7 @@ export default {
       'armorLeather': 'Leren harnas', 'armorGuard': 'Wachterharnas',
       'runeFire': 'Vuurpijl-rune', 'scrollFire': 'Vuurpijl-perkament',
       'runeIce': 'IJspijl-rune', 'scrollFireball': 'Vuurbal-perkament',
+ 'runeFireStorm': 'Vuurregenrune', 'scrollFireStorm': 'Vuurregenrol',
       'ringStr': 'Ring van kracht', 'ringDex': 'Ring van behendigheid', 'amuletMana': 'Amulet van macht',
       'potionHp': 'Helende essence', 'potionMana': 'Mana-essence', 'elixirStr': 'Elixer van kracht',
       'apple': 'Appel', 'bread': 'Brood', 'meat': 'Gebraden vlees',

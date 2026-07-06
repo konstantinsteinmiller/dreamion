@@ -34,7 +34,8 @@ export default {
     'spells': {
       'fireBolt': 'Tia lửa',
       'iceBolt': 'Tia băng',
-      'fireball': 'Cầu lửa'
+      'fireball': 'Cầu lửa',
+      'fireStorm': 'Mưa lửa'
     },
     'progress': {
       'lp': 'Điểm học tập',
@@ -230,6 +231,7 @@ export default {
       'armorLeather': 'Giáp da', 'armorGuard': 'Giáp vệ binh',
       'runeFire': 'Rune tia lửa', 'scrollFire': 'Cuộn giấy tia lửa',
       'runeIce': 'Rune tia băng', 'scrollFireball': 'Cuộn giấy cầu lửa',
+ 'runeFireStorm': 'Rune mưa lửa', 'scrollFireStorm': 'Cuộn giấy mưa lửa',
       'ringStr': 'Nhẫn sức mạnh', 'ringDex': 'Nhẫn khéo léo', 'amuletMana': 'Bùa mana',
       'potionHp': 'Tinh chất hồi máu', 'potionMana': 'Tinh chất mana', 'elixirStr': 'Tiên dược sức mạnh',
       'apple': 'Táo', 'bread': 'Ổ bánh mì', 'meat': 'Thịt nướng',

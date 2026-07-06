@@ -34,7 +34,8 @@ export default {
     'spells': {
       'fireBolt': 'Dardo di fuoco',
       'iceBolt': 'Dardo di ghiaccio',
-      'fireball': 'Palla di fuoco'
+      'fireball': 'Palla di fuoco',
+      'fireStorm': 'Pioggia di fuoco'
     },
     'progress': {
       'lp': 'Punti apprendimento',
@@ -230,6 +231,7 @@ export default {
       'armorLeather': 'Armatura di cuoio', 'armorGuard': 'Armatura da guardia',
       'runeFire': 'Runa dardo di fuoco', 'scrollFire': 'Pergamena dardo di fuoco',
       'runeIce': 'Runa dardo di ghiaccio', 'scrollFireball': 'Pergamena palla di fuoco',
+ 'runeFireStorm': 'Runa di pioggia di fuoco', 'scrollFireStorm': 'Pergamena di pioggia di fuoco',
       'ringStr': 'Anello della forza', 'ringDex': 'Anello della destrezza', 'amuletMana': 'Amuleto del potere',
       'potionHp': 'Essenza curativa', 'potionMana': 'Essenza di mana', 'elixirStr': 'Elisir di forza',
       'apple': 'Mela', 'bread': 'Pagnotta', 'meat': 'Carne arrostita',

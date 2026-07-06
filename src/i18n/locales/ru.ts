@@ -34,7 +34,8 @@ export default {
     'spells': {
       'fireBolt': 'Огненная стрела',
       'iceBolt': 'Ледяная стрела',
-      'fireball': 'Огненный шар'
+      'fireball': 'Огненный шар',
+      'fireStorm': 'Огненный дождь'
     },
     'progress': {
       'lp': 'Очки обучения',
@@ -230,6 +231,7 @@ export default {
       'armorLeather': 'Кожаный доспех', 'armorGuard': 'Доспех стражника',
       'runeFire': 'Руна огненной стрелы', 'scrollFire': 'Свиток огненной стрелы',
       'runeIce': 'Руна ледяной стрелы', 'scrollFireball': 'Свиток огненного шара',
+ 'runeFireStorm': 'Руна огненного дождя', 'scrollFireStorm': 'Свиток огненного дождя',
       'ringStr': 'Кольцо силы', 'ringDex': 'Кольцо ловкости', 'amuletMana': 'Амулет могущества',
       'potionHp': 'Эссенция лечения', 'potionMana': 'Эссенция маны', 'elixirStr': 'Эликсир силы',
       'apple': 'Яблоко', 'bread': 'Буханка хлеба', 'meat': 'Жареное мясо',

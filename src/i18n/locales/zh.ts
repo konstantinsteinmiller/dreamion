@@ -34,7 +34,8 @@ export default {
     'spells': {
       'fireBolt': '火焰箭',
       'iceBolt': '寒冰箭',
-      'fireball': '火球'
+      'fireball': '火球',
+      'fireStorm': '火焰骤雨'
     },
     'progress': {
       'lp': '学习点数',
@@ -230,6 +231,7 @@ export default {
       'armorLeather': '皮甲', 'armorGuard': '卫兵铠甲',
       'runeFire': '火焰箭符文', 'scrollFire': '火焰箭卷轴',
       'runeIce': '寒冰箭符文', 'scrollFireball': '火球卷轴',
+ 'runeFireStorm': '火焰骤雨符文', 'scrollFireStorm': '火焰骤雨卷轴',
       'ringStr': '力量之戒', 'ringDex': '敏捷之戒', 'amuletMana': '法力护符',
       'potionHp': '治疗精华', 'potionMana': '法力精华', 'elixirStr': '力量药剂',
       'apple': '苹果', 'bread': '面包', 'meat': '烤肉',

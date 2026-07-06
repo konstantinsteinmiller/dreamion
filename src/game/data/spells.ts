@@ -27,6 +27,12 @@ export interface SpellDef {
   /** Projectile visual. */
   color: number
   speed: number
+  /** When true, the bolt(s) lock onto and CHASE the nearest target — the
+   *  auto-aim is reserved for the special multi-bolt Fire Shower so normal
+   *  bolts must be manually aimed and are not overpowered. */
+  homing?: boolean
+  /** Number of projectiles emitted per cast (default 1). */
+  bolts?: number
 }
 
 export const SPELLS: Readonly<Record<string, SpellDef>> = {
@@ -63,10 +69,27 @@ export const SPELLS: Readonly<Record<string, SpellDef>> = {
     scrollItem: 'scrollFireball',
     color: 0xe86a20,
     speed: 18
+  },
+  // Feuerschnuppe / Fire Shower — the ONE auto-aiming spell: a volley of
+  // fire bolts that each lock onto and chase the nearest target, so it hits
+  // without aiming (the trade-off for its high mana cost + rune rarity).
+  fireStorm: {
+    id: 'fireStorm',
+    nameKey: 'fireStorm',
+    manaCost: 30,
+    damage: 20,
+    element: 'fire',
+    circle: 4,
+    runeItem: 'runeFireStorm',
+    scrollItem: 'scrollFireStorm',
+    color: 0xffb03a,
+    speed: 19,
+    homing: true,
+    bolts: 4
   }
 }
 
-/** Hotkey order (Digit4, Digit5, Digit6 — G2's rune hotbar 4-9). */
-export const SPELL_HOTBAR: ReadonlyArray<string> = ['fireBolt', 'iceBolt', 'fireball']
+/** Hotkey order (Digit4..Digit7 — G2's rune hotbar). */
+export const SPELL_HOTBAR: ReadonlyArray<string> = ['fireBolt', 'iceBolt', 'fireball', 'fireStorm']
 
 export const spellDef = (id: string): SpellDef | undefined => SPELLS[id]

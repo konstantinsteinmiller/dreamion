@@ -34,7 +34,8 @@ export default {
     'spells': {
       'fireBolt': 'Ognisty pocisk',
       'iceBolt': 'Lodowy pocisk',
-      'fireball': 'Kula ognia'
+      'fireball': 'Kula ognia',
+      'fireStorm': 'Deszcz ognia'
     },
     'progress': {
       'lp': 'Punkty nauki',
@@ -230,6 +231,7 @@ export default {
       'armorLeather': 'Skórzana zbroja', 'armorGuard': 'Zbroja strażnika',
       'runeFire': 'Runa ognistego pocisku', 'scrollFire': 'Zwój ognistego pocisku',
       'runeIce': 'Runa lodowego pocisku', 'scrollFireball': 'Zwój kuli ognia',
+ 'runeFireStorm': 'Runa deszczu ognia', 'scrollFireStorm': 'Zwój deszczu ognia',
       'ringStr': 'Pierścień siły', 'ringDex': 'Pierścień zręczności', 'amuletMana': 'Amulet mocy',
       'potionHp': 'Esencja lecznicza', 'potionMana': 'Esencja many', 'elixirStr': 'Eliksir siły',
       'apple': 'Jabłko', 'bread': 'Bochenek chleba', 'meat': 'Pieczone mięso',

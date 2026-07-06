@@ -34,7 +34,8 @@ export default {
     'spells': {
       'fireBolt': 'Вогняна стріла',
       'iceBolt': 'Крижана стріла',
-      'fireball': 'Вогняна куля'
+      'fireball': 'Вогняна куля',
+      'fireStorm': 'Вогняний дощ'
     },
     'progress': {
       'lp': 'Очки навчання',
@@ -230,6 +231,7 @@ export default {
       'armorLeather': 'Шкіряний обладунок', 'armorGuard': 'Обладунок вартового',
       'runeFire': 'Руна вогняної стріли', 'scrollFire': 'Сувій вогняної стріли',
       'runeIce': 'Руна крижаної стріли', 'scrollFireball': 'Сувій вогняної кулі',
+ 'runeFireStorm': 'Руна вогняного дощу', 'scrollFireStorm': 'Сувій вогняного дощу',
       'ringStr': 'Перстень сили', 'ringDex': 'Перстень спритності', 'amuletMana': 'Амулет могутності',
       'potionHp': 'Есенція зцілення', 'potionMana': 'Есенція мани', 'elixirStr': 'Еліксир сили',
       'apple': 'Яблуко', 'bread': 'Буханець хліба', 'meat': 'Смажене мʼясо',

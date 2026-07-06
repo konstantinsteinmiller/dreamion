@@ -158,6 +158,21 @@ const defs: ItemDef[] = [
     icon: 'scroll-fireball',
     stackable: true
   },
+  {
+    id: 'runeFireStorm',
+    nameKey: 'runeFireStorm',
+    category: 'rune',
+    value: 1200,
+    icon: 'rune-storm'
+  },
+  {
+    id: 'scrollFireStorm',
+    nameKey: 'scrollFireStorm',
+    category: 'rune',
+    value: 300,
+    icon: 'scroll-fireball',
+    stackable: true
+  },
   // ── magic accessories (ITEM_KAT_MAGIC) ─────────────────────────────────
   {
     id: 'ringStr',

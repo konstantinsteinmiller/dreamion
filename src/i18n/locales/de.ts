@@ -34,7 +34,8 @@ export default {
     'spells': {
       'fireBolt': 'Feuerpfeil',
       'iceBolt': 'Eispfeil',
-      'fireball': 'Feuerball'
+      'fireball': 'Feuerball',
+      'fireStorm': 'Feuerschnuppe'
     },
     'progress': {
       'lp': 'Lernpunkte',
@@ -230,6 +231,7 @@ export default {
       'armorLeather': 'Lederrüstung', 'armorGuard': 'Gardistenrüstung',
       'runeFire': 'Feuerpfeil-Rune', 'scrollFire': 'Feuerpfeil-Schriftrolle',
       'runeIce': 'Eispfeil-Rune', 'scrollFireball': 'Feuerball-Schriftrolle',
+ 'runeFireStorm': 'Feuerschnuppe-Rune', 'scrollFireStorm': 'Feuerschnuppe-Schriftrolle',
       'ringStr': 'Ring der Kraft', 'ringDex': 'Ring der Geschicklichkeit', 'amuletMana': 'Amulett der Macht',
       'potionHp': 'Heilessenz', 'potionMana': 'Manaessenz', 'elixirStr': 'Elixier der Stärke',
       'apple': 'Apfel', 'bread': 'Laib Brot', 'meat': 'Gebratenes Fleisch',

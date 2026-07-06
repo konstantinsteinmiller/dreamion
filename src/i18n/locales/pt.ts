@@ -34,7 +34,8 @@ export default {
     'spells': {
       'fireBolt': 'Seta de fogo',
       'iceBolt': 'Seta de gelo',
-      'fireball': 'Bola de fogo'
+      'fireball': 'Bola de fogo',
+      'fireStorm': 'Chuva de fogo'
     },
     'progress': {
       'lp': 'Pontos de aprendizado',
@@ -230,6 +231,7 @@ export default {
       'armorLeather': 'Armadura de couro', 'armorGuard': 'Armadura de guarda',
       'runeFire': 'Runa da seta de fogo', 'scrollFire': 'Pergaminho da seta de fogo',
       'runeIce': 'Runa da seta de gelo', 'scrollFireball': 'Pergaminho de bola de fogo',
+ 'runeFireStorm': 'Runa de chuva de fogo', 'scrollFireStorm': 'Pergaminho de chuva de fogo',
       'ringStr': 'Anel de força', 'ringDex': 'Anel de destreza', 'amuletMana': 'Amuleto de poder',
       'potionHp': 'Essência de cura', 'potionMana': 'Essência de mana', 'elixirStr': 'Elixir de força',
       'apple': 'Maçã', 'bread': 'Pão', 'meat': 'Carne assada',

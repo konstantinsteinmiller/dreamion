@@ -34,7 +34,8 @@ export default {
     'spells': {
       'fireBolt': 'Olov oʻqi',
       'iceBolt': 'Muz oʻqi',
-      'fireball': 'Olov shari'
+      'fireball': 'Olov shari',
+      'fireStorm': 'Olov yomgʻiri'
     },
     'progress': {
       'lp': 'Oʻrganish ballari',
@@ -230,6 +231,7 @@ export default {
       'armorLeather': 'Teri sovut', 'armorGuard': 'Soqchi sovuti',
       'runeFire': 'Olov oʻqi runasi', 'scrollFire': 'Olov oʻqi oʻrami',
       'runeIce': 'Muz oʻqi runasi', 'scrollFireball': 'Olov shari oʻrami',
+ 'runeFireStorm': 'Olov yomgʻiri runasi', 'scrollFireStorm': 'Olov yomgʻiri oʻrami',
       'ringStr': 'Kuch uzugi', 'ringDex': 'Chaqqonlik uzugi', 'amuletMana': 'Qudrat tumori',
       'potionHp': 'Shifo essensiyasi', 'potionMana': 'Mana essensiyasi', 'elixirStr': 'Kuch eliksiri',
       'apple': 'Olma', 'bread': 'Non', 'meat': 'Qovurilgan goʻsht',

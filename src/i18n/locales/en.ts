@@ -38,7 +38,8 @@ export default {
     'spells': {
       'fireBolt': 'Fire Bolt',
       'iceBolt': 'Ice Bolt',
-      'fireball': 'Fireball'
+      'fireball': 'Fireball',
+      'fireStorm': 'Fire Shower'
     },
     'progress': {
       'lp': 'Learning Points',
@@ -234,6 +235,7 @@ export default {
       'armorLeather': 'Leather Armor', 'armorGuard': 'Guard Armor',
       'runeFire': 'Fire Bolt Rune', 'scrollFire': 'Fire Bolt Scroll',
       'runeIce': 'Ice Bolt Rune', 'scrollFireball': 'Fireball Scroll',
+ 'runeFireStorm': 'Fire Shower Rune', 'scrollFireStorm': 'Fire Shower Scroll',
       'ringStr': 'Ring of Strength', 'ringDex': 'Ring of Dexterity', 'amuletMana': 'Amulet of Power',
       'potionHp': 'Essence of Healing', 'potionMana': 'Essence of Mana', 'elixirStr': 'Elixir of Strength',
       'apple': 'Apple', 'bread': 'Loaf of Bread', 'meat': 'Fried Meat',

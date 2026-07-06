@@ -34,7 +34,8 @@ export default {
     'spells': {
       'fireBolt': 'سهم ناري',
       'iceBolt': 'سهم جليدي',
-      'fireball': 'كرة نارية'
+      'fireball': 'كرة نارية',
+      'fireStorm': 'مطر النار'
     },
     'progress': {
       'lp': 'نقاط التعلم',
@@ -230,6 +231,7 @@ export default {
       'armorLeather': 'درع جلدي', 'armorGuard': 'درع الحارس',
       'runeFire': 'رونة السهم الناري', 'scrollFire': 'لفيفة السهم الناري',
       'runeIce': 'رونة السهم الجليدي', 'scrollFireball': 'لفيفة الكرة النارية',
+ 'runeFireStorm': 'رونة مطر النار', 'scrollFireStorm': 'لفيفة مطر النار',
       'ringStr': 'خاتم القوة', 'ringDex': 'خاتم الرشاقة', 'amuletMana': 'تميمة القدرة',
       'potionHp': 'جوهر الشفاء', 'potionMana': 'جوهر المانا', 'elixirStr': 'إكسير القوة',
       'apple': 'تفاحة', 'bread': 'رغيف خبز', 'meat': 'لحم مشوي',

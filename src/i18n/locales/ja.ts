@@ -34,7 +34,8 @@ export default {
     'spells': {
       'fireBolt': 'ファイアボルト',
       'iceBolt': 'アイスボルト',
-      'fireball': 'ファイアボール'
+      'fireball': 'ファイアボール',
+      'fireStorm': '火の雨'
     },
     'progress': {
       'lp': '学習ポイント',
@@ -230,6 +231,7 @@ export default {
       'armorLeather': '革の鎧', 'armorGuard': '衛兵の鎧',
       'runeFire': 'ファイアボルトのルーン', 'scrollFire': 'ファイアボルトの巻物',
       'runeIce': 'アイスボルトのルーン', 'scrollFireball': 'ファイアボールの巻物',
+ 'runeFireStorm': '火の雨のルーン', 'scrollFireStorm': '火の雨の巻物',
       'ringStr': '力の指輪', 'ringDex': '器用さの指輪', 'amuletMana': 'マナの護符',
       'potionHp': '治癒のエッセンス', 'potionMana': 'マナのエッセンス', 'elixirStr': '力のエリクサー',
       'apple': 'リンゴ', 'bread': 'パン', 'meat': '焼き肉',

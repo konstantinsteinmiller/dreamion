@@ -1723,6 +1723,7 @@ const drawItemIcons = () => {
   }
   saveLod('item-rune-fire.png', false, runeIcon(hex('#ff9a3c'), hex('#ffd28a'), hex('#9a5c28')))
   saveLod('item-rune-ice.png', false, runeIcon(hex('#6ac8ff'), hex('#c8ecff'), hex('#2c5a80')))
+  saveLod('item-rune-storm.png', false, runeIcon(hex('#ffb03a'), hex('#ffe6a0'), hex('#a05010')))
 
   const scrollIcon = (seal, sealD, mark) => (S) => {
     const img = new Img(16 * S, 16 * S)

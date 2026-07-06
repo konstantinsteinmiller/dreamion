@@ -34,7 +34,8 @@ export default {
     'spells': {
       'fireBolt': 'Panah api',
       'iceBolt': 'Panah es',
-      'fireball': 'Bola api'
+      'fireball': 'Bola api',
+      'fireStorm': 'Hujan api'
     },
     'progress': {
       'lp': 'Poin belajar',
@@ -230,6 +231,7 @@ export default {
       'armorLeather': 'Zirah kulit', 'armorGuard': 'Zirah pengawal',
       'runeFire': 'Rune panah api', 'scrollFire': 'Gulungan panah api',
       'runeIce': 'Rune panah es', 'scrollFireball': 'Gulungan bola api',
+ 'runeFireStorm': 'Rune hujan api', 'scrollFireStorm': 'Gulungan hujan api',
       'ringStr': 'Cincin kekuatan', 'ringDex': 'Cincin ketangkasan', 'amuletMana': 'Jimat kekuatan',
       'potionHp': 'Esens penyembuh', 'potionMana': 'Esens mana', 'elixirStr': 'Eliksir kekuatan',
       'apple': 'Apel', 'bread': 'Roti', 'meat': 'Daging panggang',

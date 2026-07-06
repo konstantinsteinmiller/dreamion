@@ -34,7 +34,8 @@ export default {
     'spells': {
       'fireBolt': '화염 볼트',
       'iceBolt': '얼음 볼트',
-      'fireball': '화염구'
+      'fireball': '화염구',
+      'fireStorm': '화염 세례'
     },
     'progress': {
       'lp': '학습 포인트',
@@ -230,6 +231,7 @@ export default {
       'armorLeather': '가죽 갑옷', 'armorGuard': '경비병 갑옷',
       'runeFire': '화염 볼트 룬', 'scrollFire': '화염 볼트 두루마리',
       'runeIce': '얼음 볼트 룬', 'scrollFireball': '화염구 두루마리',
+ 'runeFireStorm': '화염 세례 룬', 'scrollFireStorm': '화염 세례 두루마리',
       'ringStr': '힘의 반지', 'ringDex': '민첩의 반지', 'amuletMana': '마나의 부적',
       'potionHp': '치유의 정수', 'potionMana': '마나의 정수', 'elixirStr': '힘의 비약',
       'apple': '사과', 'bread': '빵', 'meat': '구운 고기',

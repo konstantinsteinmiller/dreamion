@@ -34,7 +34,8 @@ export default {
     'spells': {
       'fireBolt': 'ลูกศรไฟ',
       'iceBolt': 'ลูกศรน้ำแข็ง',
-      'fireball': 'ลูกไฟ'
+      'fireball': 'ลูกไฟ',
+      'fireStorm': 'ห่าไฟ'
     },
     'progress': {
       'lp': 'แต้มการเรียนรู้',
@@ -230,6 +231,7 @@ export default {
       'armorLeather': 'เกราะหนัง', 'armorGuard': 'เกราะทหารยาม',
       'runeFire': 'รูนลูกศรไฟ', 'scrollFire': 'ม้วนคัมภีร์ลูกศรไฟ',
       'runeIce': 'รูนลูกศรน้ำแข็ง', 'scrollFireball': 'ม้วนคัมภีร์ลูกไฟ',
+ 'runeFireStorm': 'รูนห่าไฟ', 'scrollFireStorm': 'ม้วนคัมภีร์ห่าไฟ',
       'ringStr': 'แหวนพลัง', 'ringDex': 'แหวนความคล่องแคล่ว', 'amuletMana': 'เครื่องรางมานา',
       'potionHp': 'สารสกัดรักษา', 'potionMana': 'สารสกัดมานา', 'elixirStr': 'อิลิกเซอร์พลัง',
       'apple': 'แอปเปิล', 'bread': 'ขนมปัง', 'meat': 'เนื้อย่าง',

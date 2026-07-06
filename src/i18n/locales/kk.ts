@@ -34,7 +34,8 @@ export default {
     'spells': {
       'fireBolt': 'От жебесі',
       'iceBolt': 'Мұз жебесі',
-      'fireball': 'От шары'
+      'fireball': 'От шары',
+      'fireStorm': 'От жаңбыры'
     },
     'progress': {
       'lp': 'Оқу ұпайлары',
@@ -230,6 +231,7 @@ export default {
       'armorLeather': 'Былғары сауыт', 'armorGuard': 'Күзетші сауыты',
       'runeFire': 'От жебесі рунасы', 'scrollFire': 'От жебесі шиыршығы',
       'runeIce': 'Мұз жебесі рунасы', 'scrollFireball': 'От шары шиыршығы',
+ 'runeFireStorm': 'От жаңбыры рунасы', 'scrollFireStorm': 'От жаңбыры орамы',
       'ringStr': 'Күш сақинасы', 'ringDex': 'Ептілік сақинасы', 'amuletMana': 'Құдірет тұмары',
       'potionHp': 'Емдік эссенция', 'potionMana': 'Мана эссенциясы', 'elixirStr': 'Күш эликсирі',
       'apple': 'Алма', 'bread': 'Нан', 'meat': 'Қуырылған ет',

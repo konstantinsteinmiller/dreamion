@@ -34,7 +34,8 @@ export default {
     'spells': {
       'fireBolt': 'अग्नि बाण',
       'iceBolt': 'हिम बाण',
-      'fireball': 'अग्नि गोला'
+      'fireball': 'अग्नि गोला',
+      'fireStorm': 'अग्नि वर्षा'
     },
     'progress': {
       'lp': 'सीखने के अंक',
@@ -230,6 +231,7 @@ export default {
       'armorLeather': 'चमड़े का कवच', 'armorGuard': 'रक्षक कवच',
       'runeFire': 'अग्नि बाण रून', 'scrollFire': 'अग्नि बाण स्क्रॉल',
       'runeIce': 'हिम बाण रून', 'scrollFireball': 'अग्नि गोला स्क्रॉल',
+ 'runeFireStorm': 'अग्नि वर्षा रून', 'scrollFireStorm': 'अग्नि वर्षा स्क्रॉल',
       'ringStr': 'शक्ति की अंगूठी', 'ringDex': 'दक्षता की अंगूठी', 'amuletMana': 'शक्ति का ताबीज़',
       'potionHp': 'उपचार सार', 'potionMana': 'माना सार', 'elixirStr': 'शक्ति का अमृत',
       'apple': 'सेब', 'bread': 'रोटी', 'meat': 'भुना मांस',

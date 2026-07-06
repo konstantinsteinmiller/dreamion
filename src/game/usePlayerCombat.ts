@@ -254,16 +254,27 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     swingTick.value++
     const p = engine.player
     const cosP = Math.cos(p.pitch)
-    opts.spawnProjectile?.({
-      kind: 'spell',
-      color: spell.color,
-      speed: spell.speed,
-      gravity: 0,
-      dir: { x: -Math.sin(p.yaw) * cosP, y: Math.sin(p.pitch), z: -Math.cos(p.yaw) * cosP },
-      trackTargetId: opts.findSpellTarget?.() ?? undefined,
-      payload: { type: 'spell', spellId: spell.id }
-    })
-    opts.playSound?.('clash-3', 0.03, 1.8)
+    // homing spells lock onto the nearest target; normal bolts fly straight
+    // along the crosshair and must be aimed
+    const track = spell.homing ? (opts.findSpellTarget?.() ?? undefined) : undefined
+    const bolts = Math.max(1, spell.bolts ?? 1)
+    const baseDir = { x: -Math.sin(p.yaw) * cosP, y: Math.sin(p.pitch), z: -Math.cos(p.yaw) * cosP }
+    for (let i = 0; i < bolts; i++) {
+      // spread a volley slightly so the bolts fan out before homing in
+      const spread = bolts > 1 ? 0.16 : 0
+      const ox = (Math.random() - 0.5) * spread
+      const oy = (Math.random() - 0.5) * spread
+      opts.spawnProjectile?.({
+        kind: 'spell',
+        color: spell.color,
+        speed: spell.speed,
+        gravity: 0,
+        dir: { x: baseDir.x + ox, y: baseDir.y + oy, z: baseDir.z + ox },
+        trackTargetId: track,
+        payload: { type: 'spell', spellId: spell.id }
+      })
+    }
+    opts.playSound?.('clash-3', 0.03, spell.homing ? 1.4 : 1.8)
   }
 
   const setBlocking = (on: boolean): void => {
@@ -310,7 +321,7 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     if (e.code === 'Digit1') setMode('melee')
     else if (e.code === 'Digit2') {
       if (rangedDef.value) setMode('ranged')
-    } else if (e.code === 'Digit4' || e.code === 'Digit5' || e.code === 'Digit6') {
+    } else if (['Digit4', 'Digit5', 'Digit6', 'Digit7'].includes(e.code)) {
       const idx = Number(e.code.slice(-1)) - 4
       const id = SPELL_HOTBAR[idx]
       if (id) selectSpell(id)
