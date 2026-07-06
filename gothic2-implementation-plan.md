@@ -112,7 +112,12 @@ everything needed to exercise that phase's features exhaustively:
 - [x] **P10 — Crime, ownership & factions** ✅ 2026-07-06
 - [x] **P11 — World interactables (MOBSI suite) & crafting** ✅ 2026-07-06
 - [x] **P12 — Quest log, journal, chapters, sleep/time skip** ✅ 2026-07-06
-- [ ] **P13 — Full-game integration pass in the real scene + save/load audit**
+- [x] **P13 — Full-game integration pass in the real scene + save/load audit** ✅ 2026-07-06
+
+**🎉 ALL PHASES P0–P13 COMPLETE.** Every Gothic 2 mechanic from the design
+doc is reimplemented in the project's TS style, verified in the Feature
+Gauntlet (`#/gauntlet`, 13 stations), and the core loop is folded into the
+real DreamScene. 98 game unit tests + 13 headless smoke scripts green.
 
 **Session log** (append one line per session):
 - 2026-07-05 — Plan created; Gothic 2 design doc fetched and cached to
@@ -336,6 +341,24 @@ everything needed to exercise that phase's features exhaustively:
   start→slay→success→reward, journal tabs, chapter card + advance.
   **All gameplay phases P0-P12 complete.** Next: **P13** (integration into
   DreamScene + save audit).
+- 2026-07-06 — **P13 done. ALL PHASES COMPLETE.** Save audit:
+  `tests/game/saveAudit.test.ts` (10 tests) mutates every gameplay system,
+  `flushPersist()` → `reloadEpicState()` (simulates a fresh session) →
+  each system's `reload*()`, and asserts stats/skills/magicCircle,
+  inventory/gold/equipment, mobsi, dialogue told-flags + quest flags,
+  merchant depleted stock, crime registry + hostility, quest topics +
+  entries + state, and chapter number all survive — plus a check that every
+  `G2_*` key is registered. DreamScene integration: folded the shipped
+  systems into the real world — a Dream Warden NPC (sprite at `npcPos`) with
+  dialogue (greet → shard-gathering quest → trade → exit), the shared
+  interactables focus HUD (`[E] Talk` label via `onFocusChange`/
+  `onFocusScreen`), Inventory (Tab/I) / Character (B) / Journal (J) panels,
+  DialogueBox + TradePanel + chapter card, an HP/mana/gold vitals HUD, and a
+  touch interact button. The shard-collection objective now completes the
+  `q_dreamShards` quest. `p13-smoke.mjs` 6/6 on the ACTUAL root scene —
+  warden dialogue opens, quest starts, trade opens, journal + inventory
+  work. Gauntlet kept as the permanent regression environment (`#/gauntlet`,
+  all 13 stations). 98 game unit tests green, build clean, no regressions.
 
 ---
 

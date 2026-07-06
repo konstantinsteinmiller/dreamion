@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import * as THREE from 'three'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DreamEngine } from '@/dream/engine'
@@ -11,8 +12,23 @@ import { mobileCheck } from '@/utils/function'
 // applies the persisted asset detail level before the engine loads any
 // texture (module side effect) + drives render-res changes below
 import { detailLevel } from '@/use/useDetailLevel'
+import { cutoutMaterial } from '@/dream/textures'
+// ── game systems (P1-P12), folded into the real world here (P13) ──
+import { registerInteractable, clearInteractables, type Interactable } from '@/game/interactables'
+import { playerStats } from '@/game/stats'
+import { effectiveStat } from '@/game/systems/equipment'
+import { goldCount } from '@/game/systems/inventory'
+import { registerDialogue, clearDialogues, startDialogue, dialogueActive } from '@/game/systems/dialogue'
+import { startTrade, tradeActive, closeTrade } from '@/game/systems/trade'
+import { startQuest, setQuestState, questState, hasQuest } from '@/game/systems/quests'
+import { chapterCard, dismissChapterCard } from '@/game/systems/chapter'
 import FMuteButton from '@/components/atoms/FMuteButton.vue'
 import TouchControls from '@/components/game/TouchControls.vue'
+import InventoryPanel from '@/components/game/InventoryPanel.vue'
+import CharacterSheet from '@/components/game/CharacterSheet.vue'
+import DialogueBox from '@/components/game/DialogueBox.vue'
+import TradePanel from '@/components/game/TradePanel.vue'
+import JournalPanel from '@/components/game/JournalPanel.vue'
 
 const { t } = useI18n()
 const { playSound } = useSounds()
@@ -29,12 +45,111 @@ const npcNear = ref(false)
 const isPointerLocked = ref(false)
 const isTouch = mobileCheck() || (typeof window !== 'undefined' && 'ontouchstart' in window)
 
+// ─── Game UI panels + focus (P13 integration) ────────────────────────────────
+const showInventory = ref(false)
+const showSheet = ref(false)
+const showJournal = ref(false)
+const focusName = ref('')
+const focusPrompt = ref('')
+const focusScreen = ref({ x: 50, y: 50, visible: false })
+const hpPct = computed(() => Math.round((playerStats.value.hp / Math.max(1, effectiveStat('hpMax'))) * 100))
+const manaPct = computed(() => Math.round((playerStats.value.mana / Math.max(1, effectiveStat('manaMax'))) * 100))
+
+const SHARD_QUEST = 'q_dreamShards'
+
+/** Fold the shipped systems into the dream world: one Dream Warden who
+ *  greets, offers the shard-gathering quest, and trades. */
+const setupGameLayer = (): void => {
+  if (!engine) return
+  const world = engine.getWorld()
+  const p = world.npcPos
+
+  // dialogue: greet → quest → trade → exit
+  registerDialogue({
+    id: 'warden_greet', npcId: 'dream-warden', nr: 1, important: true,
+    run: (api) => api.say('npc', 'warden.hello1'), descriptionKey: 'dia.warden.helloChoice'
+  })
+  registerDialogue({
+    id: 'warden_quest', npcId: 'dream-warden', nr: 2,
+    condition: () => !hasQuest(SHARD_QUEST),
+    descriptionKey: 'dia.mara.questChoice',
+    run: (api) => {
+      api.say('npc', 'gwen.quest1')
+      api.say('hero', 'gwen.accept')
+      startQuest(SHARD_QUEST, 'quest.lostRing.name', 'quest.wolfHunt.e1')
+    }
+  })
+  registerDialogue({
+    id: 'warden_trade', npcId: 'dream-warden', nr: 3, permanent: true, trade: true,
+    descriptionKey: 'dia.edgar.tradeChoice',
+    run: (api) => { api.say('npc', 'edgar.trade1'); api.trade() }
+  })
+  registerDialogue({
+    id: 'warden_exit', npcId: 'dream-warden', nr: 999, permanent: true,
+    descriptionKey: 'dia.exit', run: (api) => api.end()
+  })
+
+  // sprite at the existing NPC anchor
+  const geo = new THREE.PlaneGeometry(1.0, 1.7)
+  geo.translate(0, 0.85, 0)
+  const mesh = new THREE.Mesh(geo, cutoutMaterial('npc', { doubleSide: true }))
+  mesh.position.set(p.x, 0, p.z)
+  world.group.add(mesh)
+  world.billboards.push(mesh)
+
+  registerInteractable({
+    id: 'dream-warden', kind: 'npc', x: p.x, z: p.z, labelY: 1.9, radius: 2.8,
+    focusName: () => t('dream.crime.warden'), prompt: () => t('dream.actions.talk'),
+    onInteract: () => {
+      if (document.pointerLockElement) document.exitPointerLock()
+      startDialogue({
+        npcId: 'dream-warden',
+        npcName: t('dream.crime.warden'),
+        onTrade: () => startTrade('edgar', 'Edgar')
+      })
+    }
+  })
+}
+
+const onFocusChange = (focus: Interactable | null): void => {
+  focusName.value = focus?.focusName() ?? ''
+  focusPrompt.value = focus?.prompt?.() ?? ''
+}
+const onFocusScreen = (x: number, y: number, visible: boolean): void => {
+  focusScreen.value = { x, y, visible: visible && !!focusName.value }
+}
+
+const anyPanelOpen = computed(() =>
+  showInventory.value || showSheet.value || showJournal.value ||
+  dialogueActive.value || tradeActive.value || chapterCard.value.visible
+)
+watch(anyPanelOpen, (open) => engine?.setPaused(open || !isLive.value))
+
+const onGameKey = (e: KeyboardEvent): void => {
+  const tgt = e.target
+  if (tgt instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tgt.tagName)) return
+  if (e.code === 'Tab' || e.code === 'KeyI') {
+    e.preventDefault(); showInventory.value = !showInventory.value
+    if (showInventory.value && document.pointerLockElement) document.exitPointerLock()
+  } else if (e.code === 'KeyB') {
+    e.preventDefault(); showSheet.value = !showSheet.value
+    if (showSheet.value && document.pointerLockElement) document.exitPointerLock()
+  } else if (e.code === 'KeyJ') {
+    e.preventDefault(); showJournal.value = !showJournal.value
+    if (showJournal.value && document.pointerLockElement) document.exitPointerLock()
+  }
+}
+
 // ─── Shard collection ───────────────────────────────────────────────────────
 const onShardCollected = (id: string): void => {
   if (collectedIds.value.includes(id)) return
   collectedIds.value = [...collectedIds.value, id]
   setState(DREAM_SHARDS_KEY, collectedIds.value)
   playSound('level-up', 0.07)
+  // shard-gathering quest tracks the objective
+  if (hasQuest(SHARD_QUEST) && questState(SHARD_QUEST) === 'running' && collectedIds.value.length >= TOTAL_SHARDS) {
+    setQuestState(SHARD_QUEST, 'success', 'quest.wolfHunt.cleared')
+  }
   if (collectedIds.value.length >= TOTAL_SHARDS) {
     window.setTimeout(() => {
       showComplete.value = true
@@ -83,18 +198,37 @@ onMounted(() => {
   if (!canvas) return
   engine = new DreamEngine(canvas, collectedIds.value, {
     onShardCollected,
-    onNpcNear: (near) => { npcNear.value = near }
+    onNpcNear: (near) => { npcNear.value = near },
+    onFocusChange,
+    onFocusScreen
   })
   engine.setPaused(!isLive.value)
   engine.start()
+  setupGameLayer()
+  // QA handle (mirrors the gauntlet's, for the P13 integration smoke)
+  ;(window as unknown as Record<string, unknown>).__dreamEngine = engine
+  ;(window as unknown as Record<string, unknown>).__dream = {
+    stats: playerStats,
+    questState: (id: string) => questState(id),
+    hasQuest: (id: string) => hasQuest(id),
+    npcPos: () => { const p = engine!.getWorld().npcPos; return { x: p.x, z: p.z } },
+    toggleInventory: () => { showInventory.value = !showInventory.value },
+    toggleJournal: () => { showJournal.value = !showJournal.value },
+    giveItem: (id: string, n = 1) => import('@/game/systems/inventory').then((m) => m.addItem(id, n))
+  }
   startGameplay()
   document.addEventListener('pointerlockchange', onPointerLockChange)
+  window.addEventListener('keydown', onGameKey, { capture: true })
 })
 
 onUnmounted(() => {
   stopGameplay()
   document.removeEventListener('pointerlockchange', onPointerLockChange)
+  window.removeEventListener('keydown', onGameKey, { capture: true })
   if (document.pointerLockElement) document.exitPointerLock()
+  clearInteractables()
+  clearDialogues()
+  closeTrade()
   engine?.dispose()
   engine = null
 })
@@ -112,6 +246,28 @@ onUnmounted(() => {
     div.absolute.inset-0.pointer-events-none
       //- crosshair (corner brackets, like the reference)
       div.dream-crosshair.absolute(class="left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2")
+
+      //- floating focus label ([E] Talk over the warden)
+      div.absolute.text-center(
+        v-if="focusScreen.visible"
+        class="-translate-x-1/2 -translate-y-full"
+        :style="{ left: focusScreen.x + '%', top: focusScreen.y + '%' }"
+      )
+        div.dream-focus-name {{ focusName }}
+        div.dream-focus-prompt(v-if="focusPrompt") [E] {{ focusPrompt }}
+
+      //- vitals HUD (top-right): HP / mana / gold
+      div.absolute.flex.flex-col.gap-1(
+        :style="{\
+          top: 'calc(1rem + env(safe-area-inset-top, 0px))',\
+          right: 'calc(1rem + env(safe-area-inset-right, 0px))'\
+        }"
+      )
+        div.dream-bar
+          div.dream-bar-fill.dream-bar-hp(:style="{ width: hpPct + '%' }")
+        div.dream-bar
+          div.dream-bar-fill.dream-bar-mana(:style="{ width: manaPct + '%' }")
+        div.dream-text.text-right(class="!text-xs") {{ goldCount }} ⛃
 
       //- top-left control hints (reference style: "- (Shift) Run")
       div.dream-text.absolute.flex.flex-col.gap-1(
@@ -139,14 +295,40 @@ onUnmounted(() => {
 
       //- "click to look around" prompt (desktop, before pointer lock)
       div.dream-text.absolute.left-0.right-0.text-center.animate-pulse(
-        v-if="!isTouch && !isPointerLocked && !showComplete"
+        v-if="!isTouch && !isPointerLocked && !showComplete && !anyPanelOpen"
         class="top-[62%]"
       ) {{ t('dream.clickToLook') }}
 
-      //- NPC speech bubble
+      //- NPC speech bubble (ambient — hidden while in a real conversation)
       Transition(name="dream-fade")
-        div.absolute.left-0.right-0.flex.justify-center(v-if="npcNear && !showComplete" class="top-[30%]")
+        div.absolute.left-0.right-0.flex.justify-center(v-if="npcNear && !showComplete && !anyPanelOpen" class="top-[30%]")
           div.dream-bubble {{ t('dream.npcLine') }}
+
+      //- chapter title card
+      Transition(name="dream-fade")
+        div.fixed.inset-0.flex.items-center.justify-center.pointer-events-auto(
+          v-if="chapterCard.visible"
+          class="z-[110] bg-black/80"
+          @click="dismissChapterCard"
+        )
+          div.dream-text(class="!text-3xl text-[#e8b23a]") {{ t('dream.journal.chapter') }} {{ chapterCard.chapter }}
+
+    //- ── game panels (P13) ─────────────────────────────────────────────
+    InventoryPanel(:open="showInventory" @close="showInventory = false")
+    CharacterSheet(:open="showSheet" @close="showSheet = false")
+    JournalPanel(:open="showJournal" @close="showJournal = false")
+    DialogueBox
+    TradePanel
+
+    //- interact button (touch)
+    button.dream-interact.absolute.pointer-events-auto(
+      v-if="isTouch && focusScreen.visible"
+      :style="{\
+        bottom: 'calc(9rem + env(safe-area-inset-bottom, 0px))',\
+        right: 'calc(0.75rem + env(safe-area-inset-right, 0px))'\
+      }"
+      @click="engine && engine.interact()"
+    ) E
 
     //- ── touch controls (shared component) ─────────────────────────────
     TouchControls(
@@ -213,6 +395,50 @@ onUnmounted(() => {
     border-top: 2px solid #e8e8e8
     border-bottom: 2px solid #e8e8e8
     clip-path: polygon(0 0, 30% 0, 30% 100%, 0 100%, 70% 0, 100% 0, 100% 100%, 70% 100%)
+
+.dream-focus-name
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.85rem
+  color: #f2f2ee
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000
+  white-space: nowrap
+
+.dream-focus-prompt
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.72rem
+  color: #e8b23a
+  text-shadow: 1px 1px 0 #000
+
+.dream-bar
+  width: 8rem
+  height: 0.55rem
+  background: rgba(0, 0, 0, 0.55)
+  border: 1px solid rgba(255, 255, 255, 0.3)
+  border-radius: 0.2rem
+  overflow: hidden
+
+.dream-bar-fill
+  height: 100%
+  transition: width 0.2s ease
+
+.dream-bar-hp
+  background: linear-gradient(90deg, #b02a2a, #e85a5a)
+
+.dream-bar-mana
+  background: linear-gradient(90deg, #2a4fb0, #5a8ae8)
+
+.dream-interact
+  width: 3.2rem
+  height: 3.2rem
+  border-radius: 9999px
+  background: rgba(232, 178, 58, 0.85)
+  border: 2px solid #fff
+  color: #0a0a10
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 1.1rem
 
 .dream-bubble
   font-family: 'Courier New', ui-monospace, monospace
