@@ -152,12 +152,22 @@ export default {
       'youPay': 'तुम देते हो',
       'youGet': 'तुम पाते हो',
       'evenTrade': 'बराबर सौदा',
-      'confirm': 'व्यापार'
+      'confirm': 'व्यापार',
+      'merchantGold': 'व्यापारी का सोना',
+      'merchantBroke': 'व्यापारी के पास सोना नहीं बचा।'
     },
     'ai': {
       'sneaking': 'छिपकर',
       'sneakOn': 'तुम छिपकर चलने लगे।',
       'sneakOff': 'तुम खड़े हो गए।'
+    },
+    'hotbar': {
+      'empty': 'उपयोग के लिए कुछ नहीं'
+    },
+    'save': {
+      'saved': 'क्विक सेव',
+      'loaded': 'क्विक लोड',
+      'none': 'कोई क्विक सेव नहीं'
     },
     'svm': {
       'weaponsDown': 'वह हथियार रखो!',

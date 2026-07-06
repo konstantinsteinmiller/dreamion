@@ -24,8 +24,9 @@ export const advanceChapter = (next?: number): number => {
   if (target <= chapter.value) return chapter.value
   chapter.value = target
   setState(G2_CHAPTER_KEY, target)
-  // world updates on chapter change
-  for (const id of Object.keys(MERCHANTS)) restockMerchant(id)
+  // world updates on chapter change: merchants restock stock AND carry a
+  // bigger gold stash each chapter (real NPCs accumulate coin over time)
+  for (const id of Object.keys(MERCHANTS)) restockMerchant(id, target)
   chapterCard.value = { visible: true, chapter: target }
   return target
 }

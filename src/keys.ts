@@ -55,6 +55,8 @@ export const G2_MOBSI_KEY = 'g2_mobsi'
 export const G2_DIALOGUE_KEY = 'g2_dialogue'
 // Merchant stocks: merchantId → InvEntry[] (systems/trade.ts).
 export const G2_MERCHANTS_KEY = 'g2_merchants'
+// Merchant gold pools: merchantId → number (systems/trade.ts).
+export const G2_MERCHANT_GOLD_KEY = 'g2_merchant_gold'
 // Crime registry: factionId → { theft, assault, murder, hostile, lockout }.
 export const G2_CRIME_KEY = 'g2_crime'
 // Quest log: topicId → { state, entries[] } (systems/quests.ts).

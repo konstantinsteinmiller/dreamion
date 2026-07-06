@@ -40,6 +40,8 @@ import {
   isFactionHostile
 } from '@/game/systems/crime'
 import { sleepUntil } from '@/game/systems/crafting'
+import { useHotbarSlot, hotbarItem, hotbarCount } from '@/game/systems/hotbar'
+import { quickSave, quickLoad } from '@/game/systems/persistence'
 import type { StationKind } from '@/game/data/recipes'
 import {
   startQuest,
@@ -422,6 +424,25 @@ const playerManaPct = computed(() => {
   return max > 0 ? Math.round((Math.min(playerStats.value.mana, max) / max) * 100) : 0
 })
 const combatMode = computed(() => combatRef.value?.mode ?? 'none')
+// ── torch + day/night (visual overlays over the unlit scene) ──
+const torchDrawn = ref(false)
+/** 0 = full daylight … 1 = deep night, smoothly ramped over dawn/dusk. */
+const darkness = computed(() => {
+  const tHr = clockHour.value + clockMinute.value / 60
+  if (tHr >= 7 && tHr <= 18) return 0
+  if (tHr > 18 && tHr < 21) return (tHr - 18) / 3 // dusk 18→21
+  if (tHr >= 21 || tHr < 5) return 1 // night
+  return 1 - (tHr - 5) / 2 // dawn 5→7
+})
+/** Night darkening overlay (multiply-blended blue). */
+const nightStyle = computed(() => ({
+  opacity: String(darkness.value * 0.62),
+  background: 'linear-gradient(180deg, #0a1430 0%, #101a38 60%, #14203f 100%)'
+}))
+const torchGlowStyle = computed(() => ({
+  opacity: torchDrawn.value ? String(0.35 + darkness.value * 0.5) : '0'
+}))
+
 const charging = computed(() => combatRef.value?.charging ?? false)
 /** CSS colour of the currently-selected spell (drives the charge/cast VFX). */
 const chargeColor = computed(() => {
@@ -1669,6 +1690,23 @@ const onInventoryKey = (e: KeyboardEvent): void => {
     e.preventDefault()
     showJournal.value = !showJournal.value
     if (showJournal.value && document.pointerLockElement) document.exitPointerLock()
+  } else if (/^F[1-4]$/.test(e.key)) {
+    // consumable hotbar
+    e.preventDefault()
+    const slot = Number(e.key.slice(1)) - 1
+    const res = useHotbarSlot(slot)
+    toast(res.ok && res.itemId ? `${t(`dream.items.${itemDef(res.itemId)?.nameKey ?? ''}`)} ✓` : t('dream.hotbar.empty'))
+  } else if (e.key === 'F5') {
+    e.preventDefault()
+    quickSave()
+    toast(t('dream.save.saved'))
+  } else if (e.key === 'F9') {
+    e.preventDefault()
+    toast(quickLoad() ? t('dream.save.loaded') : t('dream.save.none'))
+  } else if (e.code === 'KeyT') {
+    // draw / sheathe the torch
+    e.preventDefault()
+    torchDrawn.value = !torchDrawn.value
   }
 }
 
@@ -1876,6 +1914,11 @@ onUnmounted(() => {
       @contextmenu.prevent
     )
 
+    //- day/night darkening overlay (over the unlit scene)
+    div.absolute.inset-0.pointer-events-none(class="mix-blend-multiply transition-opacity duration-1000" :style="nightStyle")
+    //- torch light pool (warm radial glow that lifts the darkness near you)
+    div.torch-glow.absolute.inset-0.pointer-events-none(class="transition-opacity duration-300" :style="torchGlowStyle")
+
     //- ── HUD ────────────────────────────────────────────────────────────
     div.absolute.inset-0.pointer-events-none
       div.dream-crosshair.absolute(class="left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2")
@@ -1990,6 +2033,24 @@ onUnmounted(() => {
         div.wo-slash(v-if="swingTick > 0 && !blocking && (weaponMode === 'melee')")
         img.wo-img(v-if="weaponOverlaySrc" :src="weaponOverlaySrc" alt="")
         div.wo-fist(v-else) ✊
+
+      //- torch viewmodel (held in the off-hand, flickering)
+      div.torch-vm(v-if="torchDrawn")
+        div.torch-stick
+        div.torch-flame
+
+      //- consumable hotbar (F1-F4)
+      div.hotbar.absolute.flex.gap-1(
+        :style="{\
+          bottom: 'calc(0.6rem + env(safe-area-inset-bottom, 0px))',\
+          left: '50%',\
+          transform: 'translateX(-50%)'\
+        }"
+      )
+        div.hotbar-slot(v-for="s in 4" :key="s" :class="{ 'hotbar-empty': hotbarCount(s - 1) === 0 }")
+          div.hotbar-key F{{ s }}
+          img.hotbar-icon(v-if="hotbarItem(s - 1)" :src="prependBaseUrl(`/images/dream/item-${itemDef(hotbarItem(s - 1)).icon}${detailAssetSuffix}.png`)" alt="")
+          span.hotbar-count(v-if="hotbarCount(s - 1) > 0") {{ hotbarCount(s - 1) }}
 
     //- ── stats debug panel (top-right) ──────────────────────────────────
     div.absolute.pointer-events-auto(
@@ -2393,6 +2454,100 @@ onUnmounted(() => {
   100%
     transform: scale(3)
     opacity: 0
+
+// ── torch light pool ──
+.torch-glow
+  background: radial-gradient(ellipse 55% 55% at 50% 58%, rgba(255, 170, 70, 0.55) 0%, rgba(255, 140, 50, 0.22) 35%, transparent 68%)
+  mix-blend-mode: screen
+  animation: torch-flicker 0.5s ease-in-out infinite
+
+@keyframes torch-flicker
+  0%, 100%
+    filter: brightness(1)
+  50%
+    filter: brightness(1.12)
+
+// ── torch viewmodel (off-hand) ──
+.torch-vm
+  position: absolute
+  left: 8%
+  bottom: 0
+  width: 3rem
+  height: 11rem
+  transform: rotate(-14deg)
+  animation: torch-sway 2.4s ease-in-out infinite
+
+.torch-stick
+  position: absolute
+  left: 50%
+  bottom: 0
+  width: 0.5rem
+  height: 8rem
+  margin-left: -0.25rem
+  background: linear-gradient(90deg, #4a3018, #6b4a24, #4a3018)
+  border-radius: 0.2rem
+
+.torch-flame
+  position: absolute
+  left: 50%
+  top: 0
+  width: 2.2rem
+  height: 3rem
+  margin-left: -1.1rem
+  border-radius: 50% 50% 45% 45%
+  background: radial-gradient(ellipse at 50% 70%, #fff2b0 0%, #ffb23a 45%, #ff6a20 80%, transparent 100%)
+  filter: blur(1px) drop-shadow(0 0 14px rgba(255, 150, 60, 0.9))
+  animation: torch-flame-anim 0.32s ease-in-out infinite
+
+@keyframes torch-flame-anim
+  0%, 100%
+    transform: scaleY(1) scaleX(1)
+  50%
+    transform: scaleY(1.14) scaleX(0.92)
+
+@keyframes torch-sway
+  50%
+    transform: rotate(-11deg) translateY(-2%)
+
+// ── consumable hotbar ──
+.hotbar-slot
+  position: relative
+  width: 2.6rem
+  height: 2.6rem
+  border-radius: 0.35rem
+  background: rgba(12, 10, 18, 0.72)
+  border: 1px solid rgba(232, 178, 58, 0.4)
+  display: flex
+  align-items: center
+  justify-content: center
+
+.hotbar-empty
+  opacity: 0.4
+
+.hotbar-key
+  position: absolute
+  top: -0.05rem
+  left: 0.15rem
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.55rem
+  color: #e8b23a
+  text-shadow: 1px 1px 0 #000
+
+.hotbar-icon
+  width: 74%
+  height: 74%
+  image-rendering: pixelated
+
+.hotbar-count
+  position: absolute
+  bottom: 0
+  right: 0.2rem
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.6rem
+  color: #fff
+  text-shadow: 1px 1px 0 #000
 
 .weapon-overlay
   position: absolute

@@ -152,12 +152,22 @@ export default {
       'youPay': 'Du zahlst',
       'youGet': 'Du erhältst',
       'evenTrade': 'Ausgeglichen',
-      'confirm': 'Handeln'
+      'confirm': 'Handeln',
+      'merchantGold': 'Händlergold',
+      'merchantBroke': 'Der Händler hat kein Gold mehr.'
     },
     'ai': {
       'sneaking': 'Schleichen',
       'sneakOn': 'Du beginnst zu schleichen.',
       'sneakOff': 'Du richtest dich auf.'
+    },
+    'hotbar': {
+      'empty': 'Nichts zu benutzen'
+    },
+    'save': {
+      'saved': 'Schnellgespeichert',
+      'loaded': 'Schnellgeladen',
+      'none': 'Kein Schnellspeicher'
     },
     'svm': {
       'weaponsDown': 'Steck die Waffe weg!',

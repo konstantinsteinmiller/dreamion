@@ -152,12 +152,22 @@ export default {
       'youPay': 'Jij betaalt',
       'youGet': 'Jij ontvangt',
       'evenTrade': 'Gelijke ruil',
-      'confirm': 'Handelen'
+      'confirm': 'Handelen',
+      'merchantGold': 'Goud van handelaar',
+      'merchantBroke': 'De handelaar heeft geen goud meer.'
     },
     'ai': {
       'sneaking': 'Sluipen',
       'sneakOn': 'Je begint te sluipen.',
       'sneakOff': 'Je staat op.'
+    },
+    'hotbar': {
+      'empty': 'Niets te gebruiken'
+    },
+    'save': {
+      'saved': 'Snel opgeslagen',
+      'loaded': 'Snel geladen',
+      'none': 'Geen snelle save'
     },
     'svm': {
       'weaponsDown': 'Berg dat wapen op!',

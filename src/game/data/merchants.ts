@@ -17,12 +17,16 @@ export interface MerchantDef {
   /** Categories this merchant refuses to buy (G2 blacksmiths won't buy
    *  potions, etc.). Empty = buys anything of value. */
   wontBuy?: string[]
+  /** Gold the merchant can pay out for the player's goods (chapter 1). A
+   *  real NPC can't conjure coin — the pool grows each chapter on restock. */
+  gold: number
 }
 
 export const MERCHANTS: Readonly<Record<string, MerchantDef>> = {
   edgar: {
     id: 'edgar',
     nameKey: 'edgar',
+    gold: 800,
     stock: [
       { id: 'swordShort', count: 2 },
       { id: 'swordWar', count: 1 },

@@ -156,12 +156,22 @@ export default {
       'youPay': 'You pay',
       'youGet': 'You receive',
       'evenTrade': 'Even trade',
-      'confirm': 'Trade'
+      'confirm': 'Trade',
+      'merchantGold': 'Merchant gold',
+      'merchantBroke': 'The merchant is out of gold.'
     },
     'ai': {
       'sneaking': 'Sneaking',
       'sneakOn': 'You start to sneak.',
       'sneakOff': 'You stand up.'
+    },
+    'hotbar': {
+      'empty': 'Nothing to use'
+    },
+    'save': {
+      'saved': 'Quick-saved',
+      'loaded': 'Quick-loaded',
+      'none': 'No quick save'
     },
     'svm': {
       'weaponsDown': 'Put that weapon away!',

@@ -152,12 +152,22 @@ export default {
       'youPay': '지불',
       'youGet': '받음',
       'evenTrade': '등가 교환',
-      'confirm': '거래'
+      'confirm': '거래',
+      'merchantGold': '상인의 금화',
+      'merchantBroke': '상인의 금화가 바닥났다.'
     },
     'ai': {
       'sneaking': '은신',
       'sneakOn': '몸을 낮춰 숨어 움직인다.',
       'sneakOff': '몸을 일으킨다.'
+    },
+    'hotbar': {
+      'empty': '쓸 것이 없다'
+    },
+    'save': {
+      'saved': '빠른 저장',
+      'loaded': '빠른 불러오기',
+      'none': '빠른 저장 없음'
     },
     'svm': {
       'weaponsDown': '그 무기 치워!',

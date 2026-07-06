@@ -152,12 +152,22 @@ export default {
       'youPay': 'คุณจ่าย',
       'youGet': 'คุณได้รับ',
       'evenTrade': 'แลกเท่ากัน',
-      'confirm': 'ค้าขาย'
+      'confirm': 'ค้าขาย',
+      'merchantGold': 'ทองของพ่อค้า',
+      'merchantBroke': 'พ่อค้าไม่มีทองแล้ว'
     },
     'ai': {
       'sneaking': 'ย่องเบา',
       'sneakOn': 'คุณเริ่มย่องเบา',
       'sneakOff': 'คุณลุกขึ้นยืน'
+    },
+    'hotbar': {
+      'empty': 'ไม่มีอะไรให้ใช้'
+    },
+    'save': {
+      'saved': 'บันทึกด่วน',
+      'loaded': 'โหลดด่วน',
+      'none': 'ไม่มีบันทึกด่วน'
     },
     'svm': {
       'weaponsDown': 'เก็บอาวุธนั่นซะ!',

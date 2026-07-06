@@ -152,12 +152,22 @@ export default {
       'youPay': 'Төлейсің',
       'youGet': 'Аласың',
       'evenTrade': 'Тең айырбас',
-      'confirm': 'Сауда'
+      'confirm': 'Сауда',
+      'merchantGold': 'Саудагердің алтыны',
+      'merchantBroke': 'Саудагердің алтыны бітті.'
     },
     'ai': {
       'sneaking': 'Жасырын',
       'sneakOn': 'Жасырын жүре бастадың.',
       'sneakOff': 'Тұрып кеттің.'
+    },
+    'hotbar': {
+      'empty': 'Қолданатын ешнәрсе жоқ'
+    },
+    'save': {
+      'saved': 'Жылдам сақтау',
+      'loaded': 'Жылдам жүктеу',
+      'none': 'Жылдам сақтау жоқ'
     },
     'svm': {
       'weaponsDown': 'Ол қаруды тығып қой!',

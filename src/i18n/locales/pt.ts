@@ -152,12 +152,22 @@ export default {
       'youPay': 'Você paga',
       'youGet': 'Você recebe',
       'evenTrade': 'Troca justa',
-      'confirm': 'Negociar'
+      'confirm': 'Negociar',
+      'merchantGold': 'Ouro do mercador',
+      'merchantBroke': 'O mercador está sem ouro.'
     },
     'ai': {
       'sneaking': 'Furtivo',
       'sneakOn': 'Você começa a se esgueirar.',
       'sneakOff': 'Você se levanta.'
+    },
+    'hotbar': {
+      'empty': 'Nada para usar'
+    },
+    'save': {
+      'saved': 'Salvo rápido',
+      'loaded': 'Carregado rápido',
+      'none': 'Sem save rápido'
     },
     'svm': {
       'weaponsDown': 'Guarde essa arma!',

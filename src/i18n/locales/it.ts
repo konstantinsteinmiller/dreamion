@@ -152,12 +152,22 @@ export default {
       'youPay': 'Paghi',
       'youGet': 'Ricevi',
       'evenTrade': 'Scambio equo',
-      'confirm': 'Commercia'
+      'confirm': 'Commercia',
+      'merchantGold': 'Oro del mercante',
+      'merchantBroke': 'Il mercante non ha più oro.'
     },
     'ai': {
       'sneaking': 'Furtivo',
       'sneakOn': 'Inizi a muoverti furtivamente.',
       'sneakOff': 'Ti rialzi.'
+    },
+    'hotbar': {
+      'empty': 'Niente da usare'
+    },
+    'save': {
+      'saved': 'Salvataggio rapido',
+      'loaded': 'Caricamento rapido',
+      'none': 'Nessun salvataggio rapido'
     },
     'svm': {
       'weaponsDown': 'Metti via quell’arma!',

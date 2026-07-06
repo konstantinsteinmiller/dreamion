@@ -152,12 +152,22 @@ export default {
       'youPay': '支払い',
       'youGet': '受取り',
       'evenTrade': '等価交換',
-      'confirm': '取引'
+      'confirm': '取引',
+      'merchantGold': '商人の所持金',
+      'merchantBroke': '商人の金が尽きた。'
     },
     'ai': {
       'sneaking': '忍び足',
       'sneakOn': '忍び足を始めた。',
       'sneakOff': '立ち上がった。'
+    },
+    'hotbar': {
+      'empty': '使えるものがない'
+    },
+    'save': {
+      'saved': 'クイックセーブ',
+      'loaded': 'クイックロード',
+      'none': 'クイックセーブがない'
     },
     'svm': {
       'weaponsDown': 'その武器をしまえ!',

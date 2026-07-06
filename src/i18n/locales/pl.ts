@@ -152,12 +152,22 @@ export default {
       'youPay': 'Płacisz',
       'youGet': 'Otrzymujesz',
       'evenTrade': 'Równa wymiana',
-      'confirm': 'Handluj'
+      'confirm': 'Handluj',
+      'merchantGold': 'Złoto kupca',
+      'merchantBroke': 'Kupiec nie ma więcej złota.'
     },
     'ai': {
       'sneaking': 'Skradanie',
       'sneakOn': 'Zaczynasz się skradać.',
       'sneakOff': 'Wstajesz.'
+    },
+    'hotbar': {
+      'empty': 'Nic do użycia'
+    },
+    'save': {
+      'saved': 'Szybki zapis',
+      'loaded': 'Szybkie wczytanie',
+      'none': 'Brak szybkiego zapisu'
     },
     'svm': {
       'weaponsDown': 'Schowaj tę broń!',

@@ -152,12 +152,22 @@ export default {
       'youPay': 'Toʻlaysan',
       'youGet': 'Olasan',
       'evenTrade': 'Teng ayirboshlash',
-      'confirm': 'Savdo'
+      'confirm': 'Savdo',
+      'merchantGold': 'Savdogar oltini',
+      'merchantBroke': 'Savdogarning oltini tugadi.'
     },
     'ai': {
       'sneaking': 'Pisib yurish',
       'sneakOn': 'Pisib yura boshlading.',
       'sneakOff': 'Tik turding.'
+    },
+    'hotbar': {
+      'empty': 'Ishlatadigan narsa yoʻq'
+    },
+    'save': {
+      'saved': 'Tez saqlash',
+      'loaded': 'Tez yuklash',
+      'none': 'Tez saqlash yoʻq'
     },
     'svm': {
       'weaponsDown': 'Qurolni yashir!',

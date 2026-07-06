@@ -1,6 +1,6 @@
 import { ref, computed } from 'vue'
 import { getState, setState } from '@/use/useEpicState'
-import { G2_MERCHANTS_KEY } from '@/keys'
+import { G2_MERCHANTS_KEY, G2_MERCHANT_GOLD_KEY } from '@/keys'
 import type { InvEntry } from './inventory'
 import { inventory, countOf, addItem, removeItem, goldCount, addGold } from './inventory'
 import { itemDef, GOLD_ID } from '../data/items'
@@ -38,12 +38,38 @@ const ensureStock = (merchantId: string): InvEntry[] => {
   return store.value[merchantId]!
 }
 
-/** Reset a merchant to its defined stock (chapter/time restock). */
-export const restockMerchant = (merchantId: string): void => {
+// ─── merchant gold pool ─────────────────────────────────────────────────────
+const loadGold = (): Record<string, number> => {
+  const raw = getState<Record<string, number>>(G2_MERCHANT_GOLD_KEY, {})
+  return raw && typeof raw === 'object' ? raw : {}
+}
+const goldStore = ref<Record<string, number>>(loadGold())
+const persistGold = (): void => setState(G2_MERCHANT_GOLD_KEY, goldStore.value)
+
+const ensureGold = (merchantId: string): number => {
+  if (goldStore.value[merchantId] === undefined) {
+    const def = merchantDef(merchantId)
+    goldStore.value = { ...goldStore.value, [merchantId]: def?.gold ?? 0 }
+    persistGold()
+  }
+  return goldStore.value[merchantId]!
+}
+
+/** Gold the given merchant can still pay out. */
+export const merchantGold = (merchantId: string): number => ensureGold(merchantId)
+
+/**
+ * Reset a merchant to its defined stock and refill its gold pool (chapter/
+ * time restock). `goldMultiplier` scales the base pool so a merchant carries
+ * a bigger stash in later chapters (passed the chapter number).
+ */
+export const restockMerchant = (merchantId: string, goldMultiplier = 1): void => {
   const def = merchantDef(merchantId)
   if (!def) return
   store.value = { ...store.value, [merchantId]: def.stock.map((e) => ({ ...e })) }
+  goldStore.value = { ...goldStore.value, [merchantId]: Math.round(def.gold * Math.max(1, goldMultiplier)) }
   persist()
+  persistGold()
 }
 
 // ─── active trade session ───────────────────────────────────────────────────
@@ -83,7 +109,23 @@ export const sellValue = computed(() =>
 )
 /** Positive = player pays this much gold; negative = player receives. */
 export const tradeBalance = computed(() => buyValue.value - sellValue.value)
-export const canConfirm = computed(() => goldCount.value >= tradeBalance.value)
+/** Gold the active merchant can still pay out. */
+export const activeMerchantGold = computed(() =>
+  tradeMerchantId.value ? merchantGold(tradeMerchantId.value) : 0
+)
+/**
+ * Confirmable when the player can pay a positive balance AND the merchant can
+ * cover a negative balance (it never conjures coin — real NPC pockets).
+ */
+export const canConfirm = computed(() => {
+  if (goldCount.value < tradeBalance.value) return false
+  if (tradeBalance.value < 0 && activeMerchantGold.value < -tradeBalance.value) return false
+  return true
+})
+/** True when the deal is blocked only because the merchant is out of coin. */
+export const merchantBroke = computed(() =>
+  tradeBalance.value < 0 && activeMerchantGold.value < -tradeBalance.value
+)
 
 const canSellItem = (id: string): boolean => {
   const wontBuy = tradeMerchantId.value ? merchantDef(tradeMerchantId.value)?.wontBuy : undefined
@@ -151,8 +193,14 @@ export const confirmTrade = (): boolean => {
     s.count -= n
     addItem(id, n)
   }
-  // gold settlement (exact both ways)
+  // gold settlement (exact both ways) — the merchant's pool moves opposite
+  // to the player's: it GAINS when the player pays, SPENDS when it buys
   addGold(-tradeBalance.value)
+  goldStore.value = {
+    ...goldStore.value,
+    [merchantId]: Math.max(0, ensureGold(merchantId) + tradeBalance.value)
+  }
+  persistGold()
 
   store.value = { ...store.value, [merchantId]: stock.filter((e) => e.count > 0) }
   persist()
@@ -181,10 +229,13 @@ export const closeTrade = (): void => {
 
 export const reloadMerchants = (): void => {
   store.value = loadStore()
+  goldStore.value = loadGold()
 }
 
 /** Test/debug helper. */
 export const __resetMerchants = (): void => {
   store.value = {}
+  goldStore.value = {}
   persist()
+  persistGold()
 }

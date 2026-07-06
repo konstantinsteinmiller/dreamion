@@ -152,12 +152,22 @@ export default {
       'youPay': 'Ödersin',
       'youGet': 'Alırsın',
       'evenTrade': 'Denk takas',
-      'confirm': 'Ticaret'
+      'confirm': 'Ticaret',
+      'merchantGold': 'Tüccarın altını',
+      'merchantBroke': 'Tüccarın altını kalmadı.'
     },
     'ai': {
       'sneaking': 'Gizlilik',
       'sneakOn': 'Sinsice hareket etmeye başlıyorsun.',
       'sneakOff': 'Doğruluyorsun.'
+    },
+    'hotbar': {
+      'empty': 'Kullanılacak bir şey yok'
+    },
+    'save': {
+      'saved': 'Hızlı kaydedildi',
+      'loaded': 'Hızlı yüklendi',
+      'none': 'Hızlı kayıt yok'
     },
     'svm': {
       'weaponsDown': 'Şu silahı indir!',

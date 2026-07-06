@@ -152,12 +152,22 @@ export default {
       'youPay': 'Kau bayar',
       'youGet': 'Kau terima',
       'evenTrade': 'Tukar setara',
-      'confirm': 'Dagang'
+      'confirm': 'Dagang',
+      'merchantGold': 'Emas pedagang',
+      'merchantBroke': 'Pedagang kehabisan emas.'
     },
     'ai': {
       'sneaking': 'Mengendap',
       'sneakOn': 'Kamu mulai mengendap.',
       'sneakOff': 'Kamu berdiri.'
+    },
+    'hotbar': {
+      'empty': 'Tak ada yang bisa dipakai'
+    },
+    'save': {
+      'saved': 'Simpan cepat',
+      'loaded': 'Muat cepat',
+      'none': 'Tak ada simpanan cepat'
     },
     'svm': {
       'weaponsDown': 'Simpan senjata itu!',

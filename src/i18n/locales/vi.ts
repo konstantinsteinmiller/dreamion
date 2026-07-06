@@ -152,12 +152,22 @@ export default {
       'youPay': 'Bạn trả',
       'youGet': 'Bạn nhận',
       'evenTrade': 'Trao đổi ngang giá',
-      'confirm': 'Giao dịch'
+      'confirm': 'Giao dịch',
+      'merchantGold': 'Vàng của thương nhân',
+      'merchantBroke': 'Thương nhân hết vàng rồi.'
     },
     'ai': {
       'sneaking': 'Ẩn nấp',
       'sneakOn': 'Bạn bắt đầu lén lút.',
       'sneakOff': 'Bạn đứng dậy.'
+    },
+    'hotbar': {
+      'empty': 'Không có gì để dùng'
+    },
+    'save': {
+      'saved': 'Lưu nhanh',
+      'loaded': 'Tải nhanh',
+      'none': 'Không có bản lưu nhanh'
     },
     'svm': {
       'weaponsDown': 'Cất vũ khí đó đi!',

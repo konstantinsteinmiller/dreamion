@@ -152,12 +152,22 @@ export default {
       'youPay': 'تدفع',
       'youGet': 'تحصل على',
       'evenTrade': 'مقايضة عادلة',
-      'confirm': 'تاجر'
+      'confirm': 'تاجر',
+      'merchantGold': 'ذهب التاجر',
+      'merchantBroke': 'نفد ذهب التاجر.'
     },
     'ai': {
       'sneaking': 'تسلل',
       'sneakOn': 'بدأت تتسلل.',
       'sneakOff': 'وقفت منتصبًا.'
+    },
+    'hotbar': {
+      'empty': 'لا شيء للاستخدام'
+    },
+    'save': {
+      'saved': 'حفظ سريع',
+      'loaded': 'تحميل سريع',
+      'none': 'لا يوجد حفظ سريع'
     },
     'svm': {
       'weaponsDown': 'أبعد ذلك السلاح!',

@@ -152,12 +152,22 @@ export default {
       'youPay': '你付',
       'youGet': '你得',
       'evenTrade': '等价交易',
-      'confirm': '交易'
+      'confirm': '交易',
+      'merchantGold': '商人的金币',
+      'merchantBroke': '商人没有金币了。'
     },
     'ai': {
       'sneaking': '潜行',
       'sneakOn': '你开始潜行。',
       'sneakOff': '你站起身。'
+    },
+    'hotbar': {
+      'empty': '没有可用之物'
+    },
+    'save': {
+      'saved': '快速存档',
+      'loaded': '快速读档',
+      'none': '没有快速存档'
     },
     'svm': {
       'weaponsDown': '把武器收起来！',

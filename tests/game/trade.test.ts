@@ -87,6 +87,52 @@ describe('trade value balance', () => {
     expect(merchantOffer.value.find((e) => e.id === 'swordShort')?.count).toBe(2)
   })
 
+  it('a merchant can only pay out up to its own gold pool', async () => {
+    const { activeMerchantGold, merchantBroke } = await import('@/game/systems/trade')
+    addGold(0)
+    // give the player a hoard of high-value items to dump
+    addItem('swordWar', 5) // 900 each = 4500
+    startTrade('edgar', 'Edgar')
+    const pool = activeMerchantGold.value // Edgar's base pool (800)
+    expect(pool).toBeGreaterThan(0)
+    addToSell('swordWar', 5) // wants 4500 back — far over the pool
+    expect(merchantBroke.value).toBe(true)
+    expect(canConfirm.value).toBe(false)
+    expect(confirmTrade()).toBe(false)
+  })
+
+  it('buying feeds the merchant gold; selling drains it', async () => {
+    const { activeMerchantGold } = await import('@/game/systems/trade')
+    addGold(1000)
+    startTrade('edgar', 'Edgar')
+    const before = activeMerchantGold.value
+    addToBuy('swordShort', 1) // 250 → player pays, merchant gains
+    confirmTrade()
+    startTrade('edgar', 'Edgar')
+    expect(activeMerchantGold.value).toBe(before + val('swordShort'))
+  })
+
+  it('chapter advance refills + grows the merchant pool', async () => {
+    const { chapter } = await import('@/game/systems/chapter')
+    const { advanceChapter } = await import('@/game/systems/chapter')
+    const { activeMerchantGold, restockMerchant } = await import('@/game/systems/trade')
+    // spend the pool down
+    addGold(0)
+    addItem('ringStr', 2) // 250 each
+    startTrade('edgar', 'Edgar')
+    addToSell('ringStr', 2)
+    confirmTrade()
+    startTrade('edgar', 'Edgar')
+    const afterSell = activeMerchantGold.value
+    // chapter 2 → pool = base × 2
+    void chapter
+    advanceChapter(2)
+    startTrade('edgar', 'Edgar')
+    expect(activeMerchantGold.value).toBe(800 * 2)
+    expect(activeMerchantGold.value).toBeGreaterThan(afterSell)
+    void restockMerchant
+  })
+
   it('cart edits update the running balance', () => {
     addGold(1000)
     startTrade('edgar', 'Edgar')

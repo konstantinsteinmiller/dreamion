@@ -14,6 +14,8 @@ import {
   sellValue,
   tradeBalance,
   canConfirm,
+  activeMerchantGold,
+  merchantBroke,
   isSellable,
   addToBuy,
   removeFromBuy,
@@ -63,7 +65,10 @@ const doConfirm = (): void => {
       div.tr-panel.flex.flex-col(class="w-full max-w-3xl max-h-[92vh]")
         //- header
         div.flex.items-center.justify-between.px-4.py-2
-          div.tr-title {{ tradeMerchantName }}
+          div.flex.flex-col
+            div.tr-title {{ tradeMerchantName }}
+            //- the merchant's own purse — it can only buy up to this much
+            div.tr-text.opacity-70(class="!text-[0.66rem]") {{ t('dream.trade.merchantGold') }}: {{ activeMerchantGold }}
           div.flex.items-center.gap-1
             img.tr-icon-sm(:src="iconSrc('gold')" alt="")
             span.tr-text {{ goldCount }}
@@ -109,8 +114,9 @@ const doConfirm = (): void => {
         div.flex.items-center.justify-between.px-4.py-2.gap-2(
           :style="{ paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px))' }"
         )
-          div.tr-text(:class="tradeBalance > goldCount ? 'tr-unmet' : ''")
-            template(v-if="tradeBalance > 0") {{ t('dream.trade.youPay') }}: {{ tradeBalance }}
+          div.tr-text(:class="(tradeBalance > goldCount || merchantBroke) ? 'tr-unmet' : ''")
+            template(v-if="merchantBroke") {{ t('dream.trade.merchantBroke') }}
+            template(v-else-if="tradeBalance > 0") {{ t('dream.trade.youPay') }}: {{ tradeBalance }}
             template(v-else-if="tradeBalance < 0") {{ t('dream.trade.youGet') }}: {{ -tradeBalance }}
             template(v-else) {{ t('dream.trade.evenTrade') }}
           div.flex.gap-2

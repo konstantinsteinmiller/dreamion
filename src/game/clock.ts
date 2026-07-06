@@ -58,6 +58,15 @@ const advanceMinute = (): void => {
   persist()
 }
 
+/** Re-read the clock from the state blob (quick-load / cloud hydrate). */
+export const reloadClock = (): void => {
+  const s = load()
+  clockDay.value = s.day
+  clockHour.value = s.hour
+  clockMinute.value = s.minute
+  minuteFraction = 0
+}
+
 /** Advance game time by `dt` real seconds — call from the sim loop only
  *  (never from rendering), so pauses freeze the world clock. */
 export const tickClock = (dt: number): void => {
