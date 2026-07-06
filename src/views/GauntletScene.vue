@@ -41,12 +41,22 @@ import {
 } from '@/game/systems/crime'
 import { sleepUntil } from '@/game/systems/crafting'
 import type { StationKind } from '@/game/data/recipes'
+import {
+  startQuest,
+  addQuestEntry,
+  setQuestState,
+  questState,
+  hasQuest,
+  activeQuests
+} from '@/game/systems/quests'
+import { advanceChapter, chapter, chapterCard, dismissChapterCard } from '@/game/systems/chapter'
 import TrainerPanel, { type TrainerInfo } from '@/components/game/TrainerPanel.vue'
 import CharacterSheet from '@/components/game/CharacterSheet.vue'
 import DialogueBox from '@/components/game/DialogueBox.vue'
 import TradePanel from '@/components/game/TradePanel.vue'
 import CraftPanel from '@/components/game/CraftPanel.vue'
 import SleepOverlay from '@/components/game/SleepOverlay.vue'
+import JournalPanel from '@/components/game/JournalPanel.vue'
 import { combatRuleset } from '@/game/systems/combat'
 import { fistDamage } from '@/game/systems/combat'
 import { effectiveStat } from '@/game/systems/equipment'
@@ -1028,6 +1038,75 @@ const tickBeast = (dt: number): void => {
   }
 }
 
+// ─── Station 12: quests, journal & chapters (P12) ────────────────────────────
+const showJournal = ref(false)
+let wolfHuntTargets: string[] = []
+
+const setupStation12 = (world: GauntletWorld): void => {
+  const x12 = stationX(12)
+  // two quest-givers (dialogues already registered via GAUNTLET_DIALOGUES).
+  // Kept within ±1.5 of centre so they don't overlap the neighbouring
+  // stations' edge props (station spacing 6, props reach ±4).
+  const givers: Array<[string, string, number]> = [
+    ['npc-mara', 'Mara', -1.5],
+    ['npc-bran', 'Bran', 1.5]
+  ]
+  for (const [id, name, dx] of givers) {
+    spawnCombatSprite(world, id, 'npc', x12 + dx, -5.4, 0.95, 1.55)
+    registerInteractable({
+      id, kind: 'npc', x: x12 + dx, z: -5.4, labelY: 1.8, radius: 2.6,
+      focusName: () => name, prompt: () => t('dream.actions.talk'),
+      onInteract: () => {
+        if (document.pointerLockElement) document.exitPointerLock()
+        startDialogue({ npcId: id, npcName: name })
+      }
+    })
+  }
+  // wolf-hunt targets: 2 wolves the player must kill for Bran's quest
+  wolfHuntTargets = []
+  for (let i = 0; i < 2; i++) {
+    const wid = `huntwolf-${i}`
+    const wx = x12 - 3 + i * 6
+    const wz = -9
+    const agent = new NpcAgent({ id: wid, x: wx, z: wz, waynet: new Waynet(), species: 'wolf' })
+    agent.setState(getAiState('ZS_Wander')!)
+    agentManager.add(agent)
+    agentSprites?.add(agent, 'wolf', 'wolf-walk', 1.3, 0.85)
+    registerTarget({
+      id: wid, x: wx, z: wz, hpMax: 40, hp: 40, armor: 3, isHuman: false, state: 'alive',
+      onStateChange: (s) => { applyTargetVisual(wid, s); if (s === 'dead') onWolfKilled() }
+    })
+    wolfHuntTargets.push(wid)
+  }
+  // a ring the player can fetch for Mara's quest
+  spawnStationItem('ringDex', x12 - 3, -7.6, { count: 1 })
+  // chapter-advance obelisk (debug/trigger)
+  const obelisk = new THREE.Mesh(new THREE.ConeGeometry(0.4, 1.6, 4), new THREE.MeshBasicMaterial({ color: 0x6a4fb0 }))
+  obelisk.position.set(x12 + 3, 0.8, -7.5)
+  world.group.add(obelisk)
+  registerInteractable({
+    id: 'chapter-obelisk', kind: 'mobsi', x: x12 + 3, z: -6.9, labelY: 1.8, radius: 2.2,
+    focusName: () => t('dream.journal.chapterAdvance'), prompt: () => t('dream.actions.interact'),
+    onInteract: () => advanceChapter()
+  })
+}
+
+/** Bran's kill quest: when both hunt-wolves die, mark it success. */
+const onWolfKilled = (): void => {
+  if (questState('q_wolfHunt') !== 'running') return
+  const alive = wolfHuntTargets.filter((id) => getTarget(id)?.state === 'alive').length
+  addQuestEntry('q_wolfHunt', 'quest.wolfHunt.progress', { n: wolfHuntTargets.length - alive, total: wolfHuntTargets.length })
+  if (alive === 0) {
+    setQuestState('q_wolfHunt', 'success', 'quest.wolfHunt.cleared')
+    toast(t('dream.journal.questDone'))
+  }
+}
+
+const onChapterCardDismiss = (): void => {
+  dismissChapterCard()
+  toast(t('dream.journal.chapterNow', { n: chapter.value }))
+}
+
 // ─── Station 11: interactables & crafting (P11) ──────────────────────────────
 const showCraft = ref(false)
 const craftStation = ref<StationKind | null>(null)
@@ -1386,6 +1465,11 @@ const onInventoryKey = (e: KeyboardEvent): void => {
     e.preventDefault()
     sneaking.value = !sneaking.value
     toast(sneaking.value ? t('dream.ai.sneakOn') : t('dream.ai.sneakOff'))
+  } else if (e.code === 'KeyJ') {
+    // journal (G2's log book)
+    e.preventDefault()
+    showJournal.value = !showJournal.value
+    if (showJournal.value && document.pointerLockElement) document.exitPointerLock()
   }
 }
 
@@ -1421,7 +1505,7 @@ const onPointerLockChange = (): void => {
 const isSimPaused = computed(() =>
   isGamePaused.value || showInventory.value || showLockpick.value || showContainer.value ||
   showTrainer.value || showSheet.value || dialogueActive.value || tradeActive.value ||
-  showCraft.value || showSleep.value
+  showCraft.value || showSleep.value || showJournal.value || chapterCard.value.visible
 )
 watch(isSimPaused, (paused) => {
   engine?.setPaused(paused)
@@ -1486,6 +1570,7 @@ onMounted(() => {
   setupStation9(world)
   setupStation10(world)
   setupStation11(world)
+  setupStation12(world)
   combat = createPlayerCombat({
     engine: () => engine,
     playSound: (n, r, p) => playSound(n, r, p),
@@ -1531,6 +1616,14 @@ onMounted(() => {
     commitCrime,
     factionFine: () => factionFine(CRIME_FACTION),
     isHostile: () => isFactionHostile(CRIME_FACTION),
+    toggleJournal: () => { showJournal.value = !showJournal.value },
+    questState: (id: string) => questState(id),
+    hasQuest: (id: string) => hasQuest(id),
+    activeQuests: () => activeQuests.value.map((q) => ({ id: q.id, entries: q.entries.length })),
+    advanceChapter: () => advanceChapter(),
+    chapter: () => chapter.value,
+    dismissChapterCard: onChapterCardDismiss,
+    killHuntWolves: () => { for (const id of wolfHuntTargets) { const tgt = getTarget(id); if (tgt) applyHit(tgt, 999, false) } },
     resetStation3,
     resetStation4,
     projectileHits,
@@ -1565,6 +1658,7 @@ onUnmounted(() => {
   arenaAgentIds.length = 0
   crimeWitnesses.length = 0
   privateZone = null
+  wolfHuntTargets = []
   clearInteractables()
   delete (window as unknown as { __gauntlet?: unknown }).__gauntlet
   engine?.dispose()
@@ -1721,6 +1815,10 @@ onUnmounted(() => {
           button.gauntlet-btn(@click="spawnArena('master')") Master
           button.gauntlet-btn(@click="spawnArena('wolves')") Wolves
           button.gauntlet-btn(@click="spawnArena('duel')") Duel
+        div.mt-1.flex.flex-wrap.items-center.gap-1
+          span.opacity-70.mr-1 Journal
+          button.gauntlet-btn(@click="showJournal = !showJournal") Log (J)
+          button.gauntlet-btn(@click="advanceChapter()") Ch. {{ chapter + 1 }}
 
     //- ── teleport bar (desktop: bottom-center; touch: top, clear of the
     //- joystick/jump zones) ───────────────────────────────────────────────
@@ -1883,6 +1981,22 @@ onUnmounted(() => {
       @close="showSleep = false"
       @sleep="onSleep"
     )
+
+    JournalPanel(
+      :open="showJournal"
+      @close="showJournal = false"
+    )
+
+    //- chapter title card
+    Transition(name="dream-fade")
+      div.fixed.inset-0.flex.items-center.justify-center(
+        v-if="chapterCard.visible"
+        class="z-[110] bg-black/80"
+        @click="onChapterCardDismiss"
+      )
+        div.flex.flex-col.items-center.gap-2
+          div.chapter-roman {{ t('dream.journal.chapter') }} {{ chapterCard.chapter }}
+          div.chapter-tap {{ t('dream.actions.interact') }}
 </template>
 
 <style scoped lang="sass">
@@ -1940,6 +2054,20 @@ onUnmounted(() => {
     background: rgba(40, 52, 96, 0.9)
   &:active
     transform: scale(0.94)
+
+.chapter-roman
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: clamp(1.6rem, 6vmin, 3rem)
+  color: #e8b23a
+  letter-spacing: 0.1em
+  text-shadow: 3px 3px 0 #000, 0 0 30px rgba(232, 178, 58, 0.5)
+
+.chapter-tap
+  font-family: 'Courier New', ui-monospace, monospace
+  font-size: 0.72rem
+  color: #f2f2ee
+  opacity: 0.55
 
 .gauntlet-panel
   font-family: 'Courier New', ui-monospace, monospace

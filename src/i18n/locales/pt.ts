@@ -94,6 +94,26 @@ export default {
         'noCrime': 'Você não deve nada. Que continue assim.',
         'paid': 'Pago por completo — {n} de ouro. Os guardas vão recuar.',
         'noGold': 'Faltam {n} de ouro. Volte quando puder pagar.'
+      },
+      'mara': {
+        'helloChoice': 'Saudações, Mara.',
+        'hello1': 'Você tem um rosto gentil. Talvez possa me ajudar.',
+        'questChoice': 'O que a aflige?',
+        'quest1': 'Perdi meu anel perto daqui. Você o encontraria?',
+        'accept': 'Vou procurá-lo.',
+        'turninChoice': 'Encontrei seu anel.',
+        'turnin': 'Aqui está.',
+        'turninReply': 'Bendito seja! Pegue este ouro pelo seu esforço.'
+      },
+      'bran': {
+        'helloChoice': 'Bem encontrado, Bran.',
+        'hello1': 'Lobos rondam os arredores. Não é seguro.',
+        'questChoice': 'Posso ajudar com os lobos?',
+        'quest1': 'Mate a matilha e eu lhe pagarei bem.',
+        'accept': 'Os lobos já estão mortos.',
+        'turninChoice': 'Os lobos estão mortos.',
+        'turnin': 'Seu problema com lobos acabou.',
+        'turninReply': 'Bom trabalho! Aqui está sua recompensa, caçador.'
       }
     },
     'crime': {
@@ -103,6 +123,26 @@ export default {
       'theftSeen': 'Você foi visto roubando!',
       'guardsHostile': 'Os guardas se voltam contra você!',
       'intrusionAlarm': 'Intruso! Os guardas são chamados!'
+    },
+    'journal': {
+      'title': 'Diário', 'active': 'Ativas', 'done': 'Concluídas', 'notes': 'Notas',
+      'empty': 'Ainda não há nada.', 'chapter': 'Capítulo', 'chapterAdvance': 'Obelisco de capítulo',
+      'chapterNow': 'Começa o capítulo {n}.', 'questDone': 'Missão concluída!'
+    },
+    'quest': {
+      'lostRing': {
+        'name': 'O anel perdido',
+        'e1': 'Mara me pediu para achar o anel perdido dela por perto.',
+        'e2': 'Devolvi o anel a Mara.',
+        'done': 'Mara me recompensou pelo anel.'
+      },
+      'wolfHunt': {
+        'name': 'A ameaça dos lobos',
+        'e1': 'Bran quer que eu mate os lobos que rondam os arredores.',
+        'progress': 'Lobos abatidos: {n}/{total}.',
+        'cleared': 'A matilha está morta.',
+        'done': 'Bran me pagou por eliminar os lobos.'
+      }
     },
     'trade': {
       'merchantGoods': 'Mercador',

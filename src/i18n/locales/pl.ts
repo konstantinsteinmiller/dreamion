@@ -94,6 +94,26 @@ export default {
         'noCrime': 'Nic nie jesteś winien. Niech tak zostanie.',
         'paid': 'Zapłacone w całości — {n} złota. Strażnicy się wycofają.',
         'noGold': 'Brakuje ci {n} złota. Wróć, gdy będziesz mógł zapłacić.'
+      },
+      'mara': {
+        'helloChoice': 'Witaj, Maro.',
+        'hello1': 'Masz życzliwą twarz. Może zdołasz mi pomóc.',
+        'questChoice': 'Co cię trapi?',
+        'quest1': 'Zgubiłam pierścień w pobliżu. Odnajdziesz go?',
+        'accept': 'Poszukam go.',
+        'turninChoice': 'Znalazłem twój pierścień.',
+        'turnin': 'Oto on.',
+        'turninReply': 'Bądź błogosławiony! Weź to złoto za trud.'
+      },
+      'bran': {
+        'helloChoice': 'Dobrze cię widzieć, Bran.',
+        'hello1': 'Wilki krążą po przedmieściach. Nie jest bezpiecznie.',
+        'questChoice': 'Mogę pomóc z wilkami?',
+        'quest1': 'Zabij watahę, a dobrze ci zapłacę.',
+        'accept': 'Wilki są już martwe.',
+        'turninChoice': 'Wilki nie żyją.',
+        'turnin': 'Twój problem z wilkami się skończył.',
+        'turninReply': 'Dobra robota! Oto twoja nagroda, łowco.'
       }
     },
     'crime': {
@@ -103,6 +123,26 @@ export default {
       'theftSeen': 'Widziano, jak kradniesz!',
       'guardsHostile': 'Strażnicy zwracają się przeciw tobie!',
       'intrusionAlarm': 'Intruz! Wzywają straże!'
+    },
+    'journal': {
+      'title': 'Dziennik', 'active': 'Aktywne', 'done': 'Ukończone', 'notes': 'Notatki',
+      'empty': 'Jeszcze nic tu nie ma.', 'chapter': 'Rozdział', 'chapterAdvance': 'Obelisk rozdziału',
+      'chapterNow': 'Zaczyna się rozdział {n}.', 'questDone': 'Zadanie ukończone!'
+    },
+    'quest': {
+      'lostRing': {
+        'name': 'Zgubiony pierścień',
+        'e1': 'Mara poprosiła mnie o znalezienie jej zgubionego pierścienia w pobliżu.',
+        'e2': 'Zwróciłem Marze pierścień.',
+        'done': 'Mara nagrodziła mnie za pierścień.'
+      },
+      'wolfHunt': {
+        'name': 'Zagrożenie wilkami',
+        'e1': 'Bran chce, bym ubił wilki nękające przedmieścia.',
+        'progress': 'Zabite wilki: {n}/{total}.',
+        'cleared': 'Wataha nie żyje.',
+        'done': 'Bran zapłacił mi za rozprawienie się z wilkami.'
+      }
     },
     'trade': {
       'merchantGoods': 'Kupiec',

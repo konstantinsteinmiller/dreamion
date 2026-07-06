@@ -94,6 +94,26 @@ export default {
         'noCrime': 'Kau tak berutang apa pun. Pertahankan begitu.',
         'paid': 'Lunas — {n} emas. Para penjaga akan mundur.',
         'noGold': 'Kau kurang {n} emas. Kembalilah bila mampu membayar.'
+      },
+      'mara': {
+        'helloChoice': 'Salam, Mara.',
+        'hello1': 'Wajahmu ramah. Mungkin kau bisa membantuku.',
+        'questChoice': 'Apa yang mengganggumu?',
+        'quest1': 'Cincinku hilang di dekat sini. Maukah kau mencarinya?',
+        'accept': 'Akan kucari.',
+        'turninChoice': 'Aku menemukan cincinmu.',
+        'turnin': 'Ini dia.',
+        'turninReply': 'Diberkatilah kau! Ambil emas ini atas jerih payahmu.'
+      },
+      'bran': {
+        'helloChoice': 'Salam jumpa, Bran.',
+        'hello1': 'Serigala berkeliaran di pinggiran. Tidak aman.',
+        'questChoice': 'Bisa kubantu soal serigala?',
+        'quest1': 'Bunuh kawanan itu dan akan kubayar mahal.',
+        'accept': 'Serigala itu sudah seperti mati.',
+        'turninChoice': 'Serigala sudah mati.',
+        'turnin': 'Masalah serigalamu usai.',
+        'turninReply': 'Kerja bagus! Ini imbalanmu, pemburu.'
       }
     },
     'crime': {
@@ -103,6 +123,26 @@ export default {
       'theftSeen': 'Kau ketahuan mencuri!',
       'guardsHostile': 'Para penjaga berbalik melawanmu!',
       'intrusionAlarm': 'Penyusup! Para penjaga dipanggil!'
+    },
+    'journal': {
+      'title': 'Jurnal', 'active': 'Aktif', 'done': 'Selesai', 'notes': 'Catatan',
+      'empty': 'Belum ada apa-apa.', 'chapter': 'Bab', 'chapterAdvance': 'Obelisk bab',
+      'chapterNow': 'Bab {n} dimulai.', 'questDone': 'Misi selesai!'
+    },
+    'quest': {
+      'lostRing': {
+        'name': 'Cincin yang Hilang',
+        'e1': 'Mara memintaku mencari cincinnya yang hilang di dekat sini.',
+        'e2': 'Aku mengembalikan cincin itu kepada Mara.',
+        'done': 'Mara memberiku imbalan untuk cincin itu.'
+      },
+      'wolfHunt': {
+        'name': 'Ancaman Serigala',
+        'e1': 'Bran ingin aku membunuh serigala yang mengancam pinggiran.',
+        'progress': 'Serigala dibunuh: {n}/{total}.',
+        'cleared': 'Kawanan serigala mati.',
+        'done': 'Bran membayarku karena membersihkan serigala.'
+      }
     },
     'trade': {
       'merchantGoods': 'Pedagang',

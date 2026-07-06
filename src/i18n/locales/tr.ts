@@ -94,6 +94,26 @@ export default {
         'noCrime': 'Borcun yok. Böyle kalsın.',
         'paid': 'Tamamı ödendi — {n} altın. Muhafızlar geri çekilecek.',
         'noGold': '{n} altının eksik. Ödeyebildiğinde geri gel.'
+      },
+      'mara': {
+        'helloChoice': 'Selam, Mara.',
+        'hello1': 'İyi bir yüzün var. Belki bana yardım edebilirsin.',
+        'questChoice': 'Seni ne üzüyor?',
+        'quest1': 'Yüzüğümü buralarda kaybettim. Bulur musun?',
+        'accept': 'Onu arayacağım.',
+        'turninChoice': 'Yüzüğünü buldum.',
+        'turnin': 'İşte burada.',
+        'turninReply': 'Var ol! Bu altını zahmetin için al.'
+      },
+      'bran': {
+        'helloChoice': 'İyi karşılaşmalar, Bran.',
+        'hello1': 'Kurtlar çevrede dolanıyor. Güvenli değil.',
+        'questChoice': 'Kurtlar konusunda yardım edebilir miyim?',
+        'quest1': 'Sürüyü öldür, sana iyi öderim.',
+        'accept': 'Kurtlar öldü sayılır.',
+        'turninChoice': 'Kurtlar öldü.',
+        'turnin': 'Kurt derdin bitti.',
+        'turninReply': 'Güzel iş! İşte ödülün, avcı.'
       }
     },
     'crime': {
@@ -103,6 +123,26 @@ export default {
       'theftSeen': 'Çalarken görüldün!',
       'guardsHostile': 'Muhafızlar sana karşı dönüyor!',
       'intrusionAlarm': 'Davetsiz misafir! Muhafızlar çağrılıyor!'
+    },
+    'journal': {
+      'title': 'Günlük', 'active': 'Etkin', 'done': 'Tamamlanan', 'notes': 'Notlar',
+      'empty': 'Henüz bir şey yok.', 'chapter': 'Bölüm', 'chapterAdvance': 'Bölüm dikilitaşı',
+      'chapterNow': 'Bölüm {n} başlıyor.', 'questDone': 'Görev tamamlandı!'
+    },
+    'quest': {
+      'lostRing': {
+        'name': 'Kayıp Yüzük',
+        'e1': 'Mara yakınlarda kaybettiği yüzüğü bulmamı istedi.',
+        'e2': 'Yüzüğü Mara’ya geri verdim.',
+        'done': 'Mara yüzük için beni ödüllendirdi.'
+      },
+      'wolfHunt': {
+        'name': 'Kurt Tehdidi',
+        'e1': 'Bran, çevreyi tehdit eden kurtları öldürmemi istiyor.',
+        'progress': 'Öldürülen kurt: {n}/{total}.',
+        'cleared': 'Kurt sürüsü öldü.',
+        'done': 'Bran kurtları temizlediğim için ödedi.'
+      }
     },
     'trade': {
       'merchantGoods': 'Tüccar',

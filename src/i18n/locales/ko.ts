@@ -94,6 +94,26 @@ export default {
         'noCrime': '빚진 게 없소. 그대로 두시오.',
         'paid': '전액 지불됐소 — 금화 {n}. 경비병이 물러날 거요.',
         'noGold': '금화 {n}이 부족하오. 낼 수 있을 때 다시 오시오.'
+      },
+      'mara': {
+        'helloChoice': '안녕하세요, 마라.',
+        'hello1': '얼굴이 선하군요. 어쩌면 절 도와줄 수 있겠어요.',
+        'questChoice': '무슨 걱정이 있나요?',
+        'quest1': '근처에서 반지를 잃어버렸어요. 찾아줄래요?',
+        'accept': '찾아보겠소.',
+        'turninChoice': '반지를 찾았소.',
+        'turnin': '여기 있소.',
+        'turninReply': '고마워요! 수고비로 이 금을 받아요.'
+      },
+      'bran': {
+        'helloChoice': '반갑네, 브란.',
+        'hello1': '늑대들이 변두리를 맴돌고 있네. 위험해.',
+        'questChoice': '늑대 일을 도울까?',
+        'quest1': '무리를 처치하면 후하게 값을 치르지.',
+        'accept': '늑대는 죽은 목숨이오.',
+        'turninChoice': '늑대들이 죽었소.',
+        'turnin': '늑대 문제는 끝났네.',
+        'turninReply': '훌륭해! 보상일세, 사냥꾼.'
       }
     },
     'crime': {
@@ -103,6 +123,26 @@ export default {
       'theftSeen': '도둑질을 들켰다!',
       'guardsHostile': '위병들이 너에게 달려든다!',
       'intrusionAlarm': '침입자다! 위병을 부른다!'
+    },
+    'journal': {
+      'title': '일지', 'active': '진행 중', 'done': '완료', 'notes': '메모',
+      'empty': '아직 아무것도 없다.', 'chapter': '장', 'chapterAdvance': '장 오벨리스크',
+      'chapterNow': '{n}장이 시작된다.', 'questDone': '퀘스트 완료!'
+    },
+    'quest': {
+      'lostRing': {
+        'name': '잃어버린 반지',
+        'e1': '마라가 근처에서 잃어버린 반지를 찾아달라고 부탁했다.',
+        'e2': '마라에게 반지를 돌려주었다.',
+        'done': '마라가 반지에 대한 보상을 주었다.'
+      },
+      'wolfHunt': {
+        'name': '늑대의 위협',
+        'e1': '브란이 변두리를 위협하는 늑대들을 처치해 달라고 한다.',
+        'progress': '처치한 늑대: {n}/{total}.',
+        'cleared': '늑대 무리가 죽었다.',
+        'done': '브란이 늑대 처치에 대한 값을 치렀다.'
+      }
     },
     'trade': {
       'merchantGoods': '상인',

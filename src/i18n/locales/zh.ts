@@ -94,6 +94,26 @@ export default {
         'noCrime': '你没有欠款。保持下去。',
         'paid': '全额付清——{n} 金币。卫兵会收手。',
         'noGold': '你还差 {n} 金币。等付得起再来。'
+      },
+      'mara': {
+        'helloChoice': '你好，玛拉。',
+        'hello1': '你面善。也许你能帮我。',
+        'questChoice': '你有什么烦恼？',
+        'quest1': '我在附近弄丢了戒指。你能找回来吗？',
+        'accept': '我去找找。',
+        'turninChoice': '我找到你的戒指了。',
+        'turnin': '给你。',
+        'turninReply': '祝福你！这点金币是你的辛苦费。'
+      },
+      'bran': {
+        'helloChoice': '幸会，布兰。',
+        'hello1': '狼群在郊外徘徊，很危险。',
+        'questChoice': '狼群的事我能帮忙吗？',
+        'quest1': '杀掉狼群，我重重酬谢你。',
+        'accept': '狼群死定了。',
+        'turninChoice': '狼群死了。',
+        'turnin': '你的狼患解决了。',
+        'turninReply': '干得漂亮！这是你的报酬，猎人。'
       }
     },
     'crime': {
@@ -103,6 +123,26 @@ export default {
       'theftSeen': '你偷窃被看见了！',
       'guardsHostile': '卫兵们对你动手了！',
       'intrusionAlarm': '有入侵者！卫兵被召来了！'
+    },
+    'journal': {
+      'title': '日志', 'active': '进行中', 'done': '已完成', 'notes': '笔记',
+      'empty': '这里还没有内容。', 'chapter': '章', 'chapterAdvance': '章节方尖碑',
+      'chapterNow': '第 {n} 章开始了。', 'questDone': '任务完成！'
+    },
+    'quest': {
+      'lostRing': {
+        'name': '遗失的戒指',
+        'e1': '玛拉请我在附近找回她遗失的戒指。',
+        'e2': '我把戒指还给了玛拉。',
+        'done': '玛拉为戒指酬谢了我。'
+      },
+      'wolfHunt': {
+        'name': '恶狼威胁',
+        'e1': '布兰要我杀掉在郊外肆虐的狼群。',
+        'progress': '已杀狼：{n}/{total}。',
+        'cleared': '狼群已死。',
+        'done': '布兰为清剿狼群付了钱。'
+      }
     },
     'trade': {
       'merchantGoods': '商人',

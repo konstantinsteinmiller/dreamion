@@ -94,6 +94,26 @@ export default {
         'noCrime': '借りはない。そのまま保て。',
         'paid': '全額払った——金貨{n}枚。衛兵は退く。',
         'noGold': '金貨が{n}枚足りん。払えるときに戻れ。'
+      },
+      'mara': {
+        'helloChoice': 'こんにちは、マーラ。',
+        'hello1': '優しい顔をしているね。助けてくれるかもしれない。',
+        'questChoice': '何を悩んでいる?',
+        'quest1': 'この近くで指輪を失くしたの。探してくれる?',
+        'accept': '探してみよう。',
+        'turninChoice': '指輪を見つけた。',
+        'turnin': 'これだ。',
+        'turninReply': 'ありがとう! 手間賃にこの金貨を取っておくれ。'
+      },
+      'bran': {
+        'helloChoice': 'やあ、ブラン。',
+        'hello1': '狼が外れをうろついている。危険だ。',
+        'questChoice': '狼の件で手伝おうか?',
+        'quest1': '群れを倒せば、たっぷり払おう。',
+        'accept': '狼は倒したも同然だ。',
+        'turninChoice': '狼は死んだ。',
+        'turnin': '狼の問題は片付いた。',
+        'turninReply': 'よくやった! 報酬だ、狩人よ。'
       }
     },
     'crime': {
@@ -103,6 +123,26 @@ export default {
       'theftSeen': '盗みを見られた!',
       'guardsHostile': '衛兵が襲いかかってくる!',
       'intrusionAlarm': '侵入者だ! 衛兵が呼ばれる!'
+    },
+    'journal': {
+      'title': '日誌', 'active': '進行中', 'done': '完了', 'notes': 'メモ',
+      'empty': 'まだ何もない。', 'chapter': '章', 'chapterAdvance': '章のオベリスク',
+      'chapterNow': '第{n}章が始まる。', 'questDone': 'クエスト完了!'
+    },
+    'quest': {
+      'lostRing': {
+        'name': '失われた指輪',
+        'e1': 'マーラが近くで失くした指輪を探してほしいと頼んできた。',
+        'e2': 'マーラに指輪を返した。',
+        'done': 'マーラが指輪の礼をくれた。'
+      },
+      'wolfHunt': {
+        'name': '狼の脅威',
+        'e1': 'ブランが外れをうろつく狼を倒してほしいと言う。',
+        'progress': '倒した狼: {n}/{total}。',
+        'cleared': '狼の群れは死んだ。',
+        'done': 'ブランが狼退治の報酬をくれた。'
+      }
     },
     'trade': {
       'merchantGoods': '商人',

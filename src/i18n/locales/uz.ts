@@ -94,6 +94,26 @@ export default {
         'noCrime': 'Qarzing yoʻq. Shunday qolsin.',
         'paid': 'Toʻliq toʻlandi — {n} oltin. Qorovullar chekinadi.',
         'noGold': 'Senga {n} oltin yetmayapti. Toʻlay olganingda qayt.'
+      },
+      'mara': {
+        'helloChoice': 'Salom, Mara.',
+        'hello1': 'Yuzing mehribon. Balki menga yordam bera olarsan.',
+        'questChoice': 'Seni nima tashvishga solyapti?',
+        'quest1': 'Yaqin atrofda uzugimni yoʻqotdim. Topib bera olasanmi?',
+        'accept': 'Uni qidiraman.',
+        'turninChoice': 'Uzugingni topdim.',
+        'turnin': 'Mana.',
+        'turninReply': 'Rahmat senga! Zahmating uchun mana bu oltinni ol.'
+      },
+      'bran': {
+        'helloChoice': 'Xayrli uchrashuv, Bran.',
+        'hello1': 'Boʻrilar chekka hududda aylanyapti. Xavfli.',
+        'questChoice': 'Boʻrilar boʻyicha yordam beraymi?',
+        'quest1': 'Toʻdani oʻldir, senga yaxshi toʻlayman.',
+        'accept': 'Boʻrilar oʻlgan deb bil.',
+        'turninChoice': 'Boʻrilar oʻldi.',
+        'turnin': 'Boʻri tashvishing tugadi.',
+        'turninReply': 'Zoʻr ish! Mana mukofoting, ovchi.'
       }
     },
     'crime': {
@@ -103,6 +123,26 @@ export default {
       'theftSeen': 'Oʻgʻirlik qilayotganingda koʻrishdi!',
       'guardsHostile': 'Qorovullar senga qarshi chiqdi!',
       'intrusionAlarm': 'Buzgʻunchi! Qorovullar chaqirildi!'
+    },
+    'journal': {
+      'title': 'Kundalik', 'active': 'Faol', 'done': 'Bajarilgan', 'notes': 'Eslatmalar',
+      'empty': 'Bu yerda hali hech narsa yoʻq.', 'chapter': 'Bob', 'chapterAdvance': 'Bob obeliski',
+      'chapterNow': '{n}-bob boshlanadi.', 'questDone': 'Vazifa bajarildi!'
+    },
+    'quest': {
+      'lostRing': {
+        'name': 'Yoʻqolgan uzuk',
+        'e1': 'Mara yaqin atrofda yoʻqotgan uzugini topishimni soʻradi.',
+        'e2': 'Uzukni Maraga qaytardim.',
+        'done': 'Mara uzuk uchun meni taqdirladi.'
+      },
+      'wolfHunt': {
+        'name': 'Boʻri xavfi',
+        'e1': 'Bran chekka hududdagi boʻrilarni oʻldirishimni xohlaydi.',
+        'progress': 'Oʻldirilgan boʻrilar: {n}/{total}.',
+        'cleared': 'Boʻrilar toʻdasi oʻldi.',
+        'done': 'Bran boʻrilarni tozalaganim uchun toʻladi.'
+      }
     },
     'trade': {
       'merchantGoods': 'Savdogar',

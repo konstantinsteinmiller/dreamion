@@ -98,6 +98,26 @@ export default {
         'noCrime': 'You owe nothing. Keep it that way.',
         'paid': 'Paid in full — {n} gold. The guards will stand down.',
         'noGold': 'You are {n} gold short. Come back when you can pay.'
+      },
+      'mara': {
+        'helloChoice': 'Greetings, Mara.',
+        'hello1': 'You have a kind face. Perhaps you can help me.',
+        'questChoice': 'What troubles you?',
+        'quest1': 'I lost my ring near here. Would you find it?',
+        'accept': 'I will look for it.',
+        'turninChoice': 'I found your ring.',
+        'turnin': 'Here it is.',
+        'turninReply': 'Bless you! Take this gold for your trouble.'
+      },
+      'bran': {
+        'helloChoice': 'Well met, Bran.',
+        'hello1': 'Wolves have been circling the outskirts. It is not safe.',
+        'questChoice': 'Can I help with the wolves?',
+        'quest1': 'Kill the pack and I will pay you well.',
+        'accept': 'The wolves are as good as dead.',
+        'turninChoice': 'The wolves are dead.',
+        'turnin': 'Your wolf trouble is over.',
+        'turninReply': 'Fine work! Here is your reward, hunter.'
       }
     },
     'crime': {
@@ -107,6 +127,26 @@ export default {
       'theftSeen': 'You were seen stealing!',
       'guardsHostile': 'The guards turn on you!',
       'intrusionAlarm': 'Intruder! The guards are called!'
+    },
+    'journal': {
+      'title': 'Journal', 'active': 'Active', 'done': 'Done', 'notes': 'Notes',
+      'empty': 'Nothing here yet.', 'chapter': 'Chapter', 'chapterAdvance': 'Chapter Obelisk',
+      'chapterNow': 'Chapter {n} begins.', 'questDone': 'Quest complete!'
+    },
+    'quest': {
+      'lostRing': {
+        'name': 'The Lost Ring',
+        'e1': 'Mara asked me to find her lost ring somewhere nearby.',
+        'e2': 'I returned the ring to Mara.',
+        'done': 'Mara rewarded me for the ring.'
+      },
+      'wolfHunt': {
+        'name': 'The Wolf Threat',
+        'e1': 'Bran wants me to slay the wolves menacing the outskirts.',
+        'progress': 'Wolves slain: {n}/{total}.',
+        'cleared': 'The wolf pack is dead.',
+        'done': 'Bran paid me for clearing the wolves.'
+      }
     },
     'trade': {
       'merchantGoods': 'Merchant',

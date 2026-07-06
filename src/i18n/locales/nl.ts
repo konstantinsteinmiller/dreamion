@@ -94,6 +94,26 @@ export default {
         'noCrime': 'Je bent niets schuldig. Houd het zo.',
         'paid': 'Volledig betaald — {n} goud. De wachters trekken zich terug.',
         'noGold': 'Je komt {n} goud tekort. Kom terug als je kunt betalen.'
+      },
+      'mara': {
+        'helloChoice': 'Gegroet, Mara.',
+        'hello1': 'Je hebt een vriendelijk gezicht. Misschien kun je me helpen.',
+        'questChoice': 'Wat zit je dwars?',
+        'quest1': 'Ik ben mijn ring hier in de buurt kwijt. Wil je hem zoeken?',
+        'accept': 'Ik ga hem zoeken.',
+        'turninChoice': 'Ik heb je ring gevonden.',
+        'turnin': 'Hier is hij.',
+        'turninReply': 'Wees gezegend! Neem dit goud voor je moeite.'
+      },
+      'bran': {
+        'helloChoice': 'Goed je te zien, Bran.',
+        'hello1': 'Wolven zwerven om de rand van de stad. Het is niet veilig.',
+        'questChoice': 'Kan ik helpen met de wolven?',
+        'quest1': 'Dood de roedel en ik betaal je goed.',
+        'accept': 'De wolven zijn zo goed als dood.',
+        'turninChoice': 'De wolven zijn dood.',
+        'turnin': 'Je wolvenprobleem is voorbij.',
+        'turninReply': 'Goed werk! Hier is je beloning, jager.'
       }
     },
     'crime': {
@@ -103,6 +123,26 @@ export default {
       'theftSeen': 'Je bent betrapt op stelen!',
       'guardsHostile': 'De wachters keren zich tegen je!',
       'intrusionAlarm': 'Indringer! De wachters worden geroepen!'
+    },
+    'journal': {
+      'title': 'Dagboek', 'active': 'Actief', 'done': 'Voltooid', 'notes': 'Notities',
+      'empty': 'Nog niets hier.', 'chapter': 'Hoofdstuk', 'chapterAdvance': 'Hoofdstukobelisk',
+      'chapterNow': 'Hoofdstuk {n} begint.', 'questDone': 'Opdracht voltooid!'
+    },
+    'quest': {
+      'lostRing': {
+        'name': 'De verloren ring',
+        'e1': 'Mara vroeg me haar verloren ring hier in de buurt te vinden.',
+        'e2': 'Ik gaf de ring terug aan Mara.',
+        'done': 'Mara beloonde me voor de ring.'
+      },
+      'wolfHunt': {
+        'name': 'De wolvendreiging',
+        'e1': 'Bran wil dat ik de wolven aan de rand van de stad dood.',
+        'progress': 'Wolven gedood: {n}/{total}.',
+        'cleared': 'De roedel is dood.',
+        'done': 'Bran betaalde me voor het opruimen van de wolven.'
+      }
     },
     'trade': {
       'merchantGoods': 'Handelaar',

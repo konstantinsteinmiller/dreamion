@@ -94,6 +94,26 @@ export default {
         'noCrime': 'Tu ne dois rien. Que cela dure.',
         'paid': 'Réglé — {n} pièces d’or. Les gardes se retirent.',
         'noGold': 'Il te manque {n} pièces d’or. Reviens quand tu pourras payer.'
+      },
+      'mara': {
+        'helloChoice': 'Salutations, Mara.',
+        'hello1': 'Tu as un visage aimable. Peut-être peux-tu m’aider.',
+        'questChoice': 'Qu’est-ce qui te tracasse ?',
+        'quest1': 'J’ai perdu mon anneau près d’ici. Le retrouverais-tu ?',
+        'accept': 'Je vais le chercher.',
+        'turninChoice': 'J’ai trouvé ton anneau.',
+        'turnin': 'Le voici.',
+        'turninReply': 'Sois béni ! Prends cet or pour ta peine.'
+      },
+      'bran': {
+        'helloChoice': 'Bien le bonjour, Bran.',
+        'hello1': 'Des loups rôdent aux abords. Ce n’est pas sûr.',
+        'questChoice': 'Puis-je aider contre les loups ?',
+        'quest1': 'Tue la meute et je te paierai grassement.',
+        'accept': 'Les loups sont déjà morts.',
+        'turninChoice': 'Les loups sont morts.',
+        'turnin': 'Ton problème de loups est réglé.',
+        'turninReply': 'Beau travail ! Voici ta récompense, chasseur.'
       }
     },
     'crime': {
@@ -103,6 +123,26 @@ export default {
       'theftSeen': 'On t’a vu voler !',
       'guardsHostile': 'Les gardes se retournent contre toi !',
       'intrusionAlarm': 'Intrus ! On appelle les gardes !'
+    },
+    'journal': {
+      'title': 'Journal', 'active': 'En cours', 'done': 'Terminées', 'notes': 'Notes',
+      'empty': 'Rien pour l’instant.', 'chapter': 'Chapitre', 'chapterAdvance': 'Obélisque de chapitre',
+      'chapterNow': 'Le chapitre {n} commence.', 'questDone': 'Quête terminée !'
+    },
+    'quest': {
+      'lostRing': {
+        'name': 'L’anneau perdu',
+        'e1': 'Mara m’a demandé de retrouver son anneau perdu dans les environs.',
+        'e2': 'J’ai rendu l’anneau à Mara.',
+        'done': 'Mara m’a récompensé pour l’anneau.'
+      },
+      'wolfHunt': {
+        'name': 'La menace des loups',
+        'e1': 'Bran veut que j’abatte les loups qui rôdent aux abords.',
+        'progress': 'Loups tués : {n}/{total}.',
+        'cleared': 'La meute est morte.',
+        'done': 'Bran m’a payé pour avoir éliminé les loups.'
+      }
     },
     'trade': {
       'merchantGoods': 'Marchand',

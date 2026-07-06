@@ -94,6 +94,26 @@ export default {
         'noCrime': 'Du schuldest nichts. Lass es dabei.',
         'paid': 'Voll bezahlt — {n} Gold. Die Wachen lassen ab.',
         'noGold': 'Dir fehlen {n} Gold. Komm wieder, wenn du zahlen kannst.'
+      },
+      'mara': {
+        'helloChoice': 'Sei gegrüßt, Mara.',
+        'hello1': 'Du hast ein gütiges Gesicht. Vielleicht kannst du mir helfen.',
+        'questChoice': 'Was bekümmert dich?',
+        'quest1': 'Ich habe meinen Ring hier in der Nähe verloren. Findest du ihn?',
+        'accept': 'Ich werde danach suchen.',
+        'turninChoice': 'Ich habe deinen Ring gefunden.',
+        'turnin': 'Hier ist er.',
+        'turninReply': 'Sei gesegnet! Nimm dieses Gold für deine Mühe.'
+      },
+      'bran': {
+        'helloChoice': 'Gut getroffen, Bran.',
+        'hello1': 'Wölfe streifen um den Stadtrand. Es ist nicht sicher.',
+        'questChoice': 'Kann ich bei den Wölfen helfen?',
+        'quest1': 'Töte das Rudel, und ich zahle dir gut.',
+        'accept': 'Die Wölfe sind so gut wie tot.',
+        'turninChoice': 'Die Wölfe sind tot.',
+        'turnin': 'Dein Wolfsproblem ist gelöst.',
+        'turninReply': 'Gute Arbeit! Hier ist dein Lohn, Jäger.'
       }
     },
     'crime': {
@@ -103,6 +123,26 @@ export default {
       'theftSeen': 'Du wurdest beim Stehlen gesehen!',
       'guardsHostile': 'Die Wachen greifen dich an!',
       'intrusionAlarm': 'Eindringling! Die Wachen werden gerufen!'
+    },
+    'journal': {
+      'title': 'Tagebuch', 'active': 'Aktiv', 'done': 'Erledigt', 'notes': 'Notizen',
+      'empty': 'Noch nichts hier.', 'chapter': 'Kapitel', 'chapterAdvance': 'Kapitel-Obelisk',
+      'chapterNow': 'Kapitel {n} beginnt.', 'questDone': 'Quest abgeschlossen!'
+    },
+    'quest': {
+      'lostRing': {
+        'name': 'Der verlorene Ring',
+        'e1': 'Mara bat mich, ihren verlorenen Ring in der Nähe zu finden.',
+        'e2': 'Ich gab Mara den Ring zurück.',
+        'done': 'Mara belohnte mich für den Ring.'
+      },
+      'wolfHunt': {
+        'name': 'Die Wolfsgefahr',
+        'e1': 'Bran will, dass ich die Wölfe am Rand der Stadt erschlage.',
+        'progress': 'Wölfe erlegt: {n}/{total}.',
+        'cleared': 'Das Wolfsrudel ist tot.',
+        'done': 'Bran bezahlte mich für die erledigten Wölfe.'
+      }
     },
     'trade': {
       'merchantGoods': 'Händler',

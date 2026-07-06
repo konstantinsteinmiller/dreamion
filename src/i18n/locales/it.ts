@@ -94,6 +94,26 @@ export default {
         'noCrime': 'Non devi nulla. Che rimanga così.',
         'paid': 'Saldato — {n} d’oro. Le guardie si ritireranno.',
         'noGold': 'Ti mancano {n} d’oro. Torna quando puoi pagare.'
+      },
+      'mara': {
+        'helloChoice': 'Salve, Mara.',
+        'hello1': 'Hai un volto gentile. Forse puoi aiutarmi.',
+        'questChoice': 'Cosa ti turba?',
+        'quest1': 'Ho perso il mio anello qui vicino. Lo cercheresti?',
+        'accept': 'Lo cercherò.',
+        'turninChoice': 'Ho trovato il tuo anello.',
+        'turnin': 'Eccolo.',
+        'turninReply': 'Che tu sia benedetto! Prendi quest’oro per il disturbo.'
+      },
+      'bran': {
+        'helloChoice': 'Ben trovato, Bran.',
+        'hello1': 'I lupi si aggirano nei dintorni. Non è sicuro.',
+        'questChoice': 'Posso aiutare con i lupi?',
+        'quest1': 'Uccidi il branco e ti pagherò bene.',
+        'accept': 'I lupi sono già morti.',
+        'turninChoice': 'I lupi sono morti.',
+        'turnin': 'Il tuo problema con i lupi è finito.',
+        'turninReply': 'Bel lavoro! Ecco la tua ricompensa, cacciatore.'
       }
     },
     'crime': {
@@ -103,6 +123,26 @@ export default {
       'theftSeen': 'Sei stato visto rubare!',
       'guardsHostile': 'Le guardie ti si rivoltano contro!',
       'intrusionAlarm': 'Intruso! Chiamano le guardie!'
+    },
+    'journal': {
+      'title': 'Diario', 'active': 'Attive', 'done': 'Completate', 'notes': 'Note',
+      'empty': 'Ancora niente qui.', 'chapter': 'Capitolo', 'chapterAdvance': 'Obelisco del capitolo',
+      'chapterNow': 'Inizia il capitolo {n}.', 'questDone': 'Missione completata!'
+    },
+    'quest': {
+      'lostRing': {
+        'name': 'L’anello perduto',
+        'e1': 'Mara mi ha chiesto di trovare il suo anello perduto qui vicino.',
+        'e2': 'Ho restituito l’anello a Mara.',
+        'done': 'Mara mi ha ricompensato per l’anello.'
+      },
+      'wolfHunt': {
+        'name': 'La minaccia dei lupi',
+        'e1': 'Bran vuole che uccida i lupi che minacciano i dintorni.',
+        'progress': 'Lupi uccisi: {n}/{total}.',
+        'cleared': 'Il branco è morto.',
+        'done': 'Bran mi ha pagato per aver eliminato i lupi.'
+      }
     },
     'trade': {
       'merchantGoods': 'Mercante',

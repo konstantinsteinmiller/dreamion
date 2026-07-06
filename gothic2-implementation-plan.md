@@ -111,7 +111,7 @@ everything needed to exercise that phase's features exhaustively:
 - [x] **P9 — Combat AI (fight tactics, decision matrix)** ✅ 2026-07-06
 - [x] **P10 — Crime, ownership & factions** ✅ 2026-07-06
 - [x] **P11 — World interactables (MOBSI suite) & crafting** ✅ 2026-07-06
-- [ ] **P12 — Quest log, journal, chapters, sleep/time skip**
+- [x] **P12 — Quest log, journal, chapters, sleep/time skip** ✅ 2026-07-06
 - [ ] **P13 — Full-game integration pass in the real scene + save/load audit**
 
 **Session log** (append one line per session):
@@ -315,6 +315,27 @@ everything needed to exercise that phase's features exhaustively:
   alchemy consumption, sleep heal + clock wrap). `p11-smoke.mjs` 7/7 — forge
   opens, full smithing chain end-to-end, alchemy brews, sleep heals +
   advances to 08:00. Next: **P12**.
+- 2026-07-06 — **P12 done.** `systems/quests.ts` — topics with running/
+  success/failed state + ordered entries each stamped with the in-game clock
+  (Log_* port); `startQuest`/`addQuestEntry`/`setQuestState`/`addNote`;
+  active/finished/notes computed views; persisted `g2_quests`.
+  `systems/chapter.ts` — chapter var (`g2_chapter`), `advanceChapter` shows a
+  title card + restocks all merchants (P7), never goes backwards.
+  `JournalPanel.vue` (Active/Done/Notes tabs, topic list, timestamped
+  entries; J key) + chapter title-card overlay. Two quests wired through the
+  P6 dialogue system: Mara's FETCH quest (accept → journal entry → return
+  ringDex → gold+XP, topic → success) and Bran's KILL quest (accept →
+  scene marks success when both hunt-wolves die via combat targets → reward
+  at giver). Station 12: 2 quest-givers + huntable wolves + fetch ring +
+  chapter obelisk. Fixed a layout bug: station props reach ±4 but stations
+  are 6 apart, so station-12 givers at ±2 stole focus from station-11's edge
+  prop — pulled givers/props to ±1.5/±3. i18n `dream.journal.*`,
+  `dream.quest.*`, Mara/Bran dialogue ×21. 7 unit tests (topic create/
+  dedupe/entries/state, notes tab, chapter advance+restock+no-backward).
+  `p12-smoke.mjs` 10/10 — fetch start→journal→turn-in reward, kill
+  start→slay→success→reward, journal tabs, chapter card + advance.
+  **All gameplay phases P0-P12 complete.** Next: **P13** (integration into
+  DreamScene + save audit).
 
 ---
 

@@ -94,6 +94,26 @@ export default {
         'noCrime': 'Ngươi không nợ gì. Giữ vậy đi.',
         'paid': 'Đã trả đủ — {n} vàng. Lính gác sẽ rút lui.',
         'noGold': 'Ngươi còn thiếu {n} vàng. Quay lại khi trả nổi.'
+      },
+      'mara': {
+        'helloChoice': 'Chào Mara.',
+        'hello1': 'Ngươi có khuôn mặt hiền. Có lẽ ngươi giúp được ta.',
+        'questChoice': 'Điều gì làm ngươi bận lòng?',
+        'quest1': 'Ta đánh mất nhẫn gần đây. Ngươi tìm giúp nhé?',
+        'accept': 'Ta sẽ đi tìm.',
+        'turninChoice': 'Ta tìm thấy nhẫn của ngươi.',
+        'turnin': 'Đây rồi.',
+        'turninReply': 'Cảm tạ ngươi! Cầm chỗ vàng này cho công sức.'
+      },
+      'bran': {
+        'helloChoice': 'Chào Bran.',
+        'hello1': 'Bầy sói lởn vởn ngoại ô. Không an toàn.',
+        'questChoice': 'Ta giúp vụ bầy sói được chứ?',
+        'quest1': 'Giết cả bầy đi, ta trả hậu hĩnh.',
+        'accept': 'Bầy sói coi như đã chết.',
+        'turninChoice': 'Bầy sói chết rồi.',
+        'turnin': 'Rắc rối sói của ngươi đã xong.',
+        'turninReply': 'Làm tốt lắm! Đây là phần thưởng, thợ săn.'
       }
     },
     'crime': {
@@ -103,6 +123,26 @@ export default {
       'theftSeen': 'Ngươi bị thấy đang trộm!',
       'guardsHostile': 'Lính gác quay ra tấn công ngươi!',
       'intrusionAlarm': 'Kẻ đột nhập! Lính gác được gọi tới!'
+    },
+    'journal': {
+      'title': 'Nhật ký', 'active': 'Đang làm', 'done': 'Hoàn thành', 'notes': 'Ghi chú',
+      'empty': 'Chưa có gì ở đây.', 'chapter': 'Chương', 'chapterAdvance': 'Bia đá chương',
+      'chapterNow': 'Chương {n} bắt đầu.', 'questDone': 'Nhiệm vụ hoàn thành!'
+    },
+    'quest': {
+      'lostRing': {
+        'name': 'Chiếc nhẫn thất lạc',
+        'e1': 'Mara nhờ ta tìm chiếc nhẫn bị mất gần đây.',
+        'e2': 'Ta đã trả nhẫn lại cho Mara.',
+        'done': 'Mara thưởng cho ta vì chiếc nhẫn.'
+      },
+      'wolfHunt': {
+        'name': 'Hiểm họa bầy sói',
+        'e1': 'Bran muốn ta giết bầy sói đe dọa vùng ngoại ô.',
+        'progress': 'Sói đã giết: {n}/{total}.',
+        'cleared': 'Bầy sói đã chết.',
+        'done': 'Bran trả công cho ta vì dẹp sạch bầy sói.'
+      }
     },
     'trade': {
       'merchantGoods': 'Thương nhân',
