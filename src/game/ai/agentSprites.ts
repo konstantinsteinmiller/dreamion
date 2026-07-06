@@ -6,65 +6,81 @@ const FLASH_RED = new THREE.Color(0xff4030)
 const FLASH_BLUE = new THREE.Color(0x60a0ff)
 
 /**
- * Renders AI agents as camera-facing billboards with a 2-frame walk cycle.
- * Each agent gets an idle mesh and a walk mesh at the same anchor; we toggle
- * visibility by anim state + `animPhase` parity so walking villagers/wolves
- * visibly step. Sleeping/sitting lower the sprite slightly.
- *
- * DIRECTIONAL sprites (humans) also get a BACK image: when the camera is
- * behind the character's facing we show the back, so a villager looks solid —
- * you see their back as you walk around them, not a flat front from every
- * angle.
+ * Renders AI agents as EXTRUDED 2.5D characters, not flat planes: each agent
+ * is a yaw-oriented slab — a front image, a back image, and several
+ * solid-colour "core" silhouette layers stacked through the depth between
+ * them. Oriented to the agent's facing (not billboarded), so as the camera
+ * circles a character it sees the front, then a thick shaded side, then the
+ * back — giving real volume. A 2-frame walk cycle swaps the front image.
  */
+
+const DEPTH = 0.26 // slab thickness (metres)
+const CORE_LAYERS = 5
 
 interface AgentSprite {
   agent: NpcAgent
-  idle: THREE.Mesh
+  group: THREE.Group
+  front: THREE.Mesh
   walk: THREE.Mesh
-  /** Optional back-view mesh (directional characters). */
-  back: THREE.Mesh | null
-  meshes: THREE.Mesh[]
-  baseY: number
+  back: THREE.Mesh
+  cores: THREE.Mesh[]
+  all: THREE.Mesh[]
   h: number
-  /** Transient combat flash: red on hit, blue on block; decays to 0. */
   flash: number
   block: number
   jolt: number
-  /** Forward attack lunge (+recoil back): rises then settles. */
   lunge: number
   tint: number
 }
 
 export class AgentSpriteSet {
   private sprites: AgentSprite[] = []
-  /** Camera/player world position, fed each frame for the front/back swap. */
-  private camX = 0
-  private camZ = 0
-  constructor(private group: THREE.Group, private billboards: THREE.Mesh[]) {}
+  private _c = new THREE.Color()
+  // `billboards` kept for signature compatibility (extruded sprites are
+  // yaw-oriented, so they are NOT registered for camera billboarding)
+  constructor(private group: THREE.Group, private _billboards: THREE.Mesh[]) { void _billboards }
 
   add(agent: NpcAgent, idleTex: string, walkTex: string, w: number, h: number, backTex?: string): void {
-    const mk = (tex: string): THREE.Mesh => {
+    const group = new THREE.Group()
+    const plane = (tex: string, z: number, opts: { tint?: number; back?: boolean; core?: boolean } = {}): THREE.Mesh => {
       const geo = new THREE.PlaneGeometry(w, h)
       geo.translate(0, h / 2, 0)
-      const mesh = new THREE.Mesh(geo, cutoutMaterial(tex, { doubleSide: true }))
-      mesh.position.set(agent.x, 0, agent.z)
-      this.group.add(mesh)
-      this.billboards.push(mesh)
-      return mesh
+      const mat = cutoutMaterial(tex, { doubleSide: opts.core === true, tint: opts.tint })
+      if (!opts.core) mat.side = opts.back ? THREE.BackSide : THREE.FrontSide
+      const m = new THREE.Mesh(geo, mat)
+      m.position.z = z
+      if (opts.back) m.rotation.y = Math.PI
+      group.add(m)
+      return m
     }
-    const idle = mk(idleTex)
-    const walk = mk(walkTex)
+    const front = plane(idleTex, DEPTH / 2)
+    const walk = plane(walkTex, DEPTH / 2)
     walk.visible = false
-    const back = backTex ? mk(backTex) : null
-    if (back) back.visible = false
-    const meshes = back ? [idle, walk, back] : [idle, walk]
-    this.sprites.push({ agent, idle, walk, back, meshes, baseY: 0, h, flash: 0, block: 0, jolt: 0, lunge: 0, tint: 0xffffff })
+    const back = plane(backTex ?? idleTex, -DEPTH / 2, { back: true })
+    // dark silhouette cores give the slab visible thickness from an angle
+    const cores: THREE.Mesh[] = []
+    for (let i = 0; i < CORE_LAYERS; i++) {
+      const z = DEPTH / 2 - (DEPTH / (CORE_LAYERS + 1)) * (i + 1)
+      cores.push(plane(idleTex, z, { tint: 0x2a2016, core: true }))
+    }
+    // perpendicular silhouette planes (cross-hatch) so the slab still shows a
+    // body when viewed edge-on from the exact side, not a vanishing line
+    for (const cx of [-DEPTH / 4, DEPTH / 4]) {
+      const perp = plane(idleTex, 0, { tint: 0x6a5238, core: true })
+      perp.position.set(cx, 0, 0)
+      perp.rotation.y = Math.PI / 2
+      cores.push(perp)
+    }
+    group.position.set(agent.x, 0, agent.z)
+    this.group.add(group)
+    const all = [front, walk, back, ...cores]
+    this.sprites.push({ agent, group, front, walk, back, cores, all, h, flash: 0, block: 0, jolt: 0, lunge: 0, tint: 0xffffff })
   }
 
-  setCamera(x: number, z: number): void { this.camX = x; this.camZ = z }
+  /** camera position no longer needed (geometry is directional) — kept for
+   *  signature compatibility with the scenes. */
+  setCamera(_x: number, _z: number): void { /* no-op */ }
 
-  /** Trigger a combat reaction on an agent: 'hit' (red flash + recoil),
-   *  'block' (blue flash + brief lean), or 'attack' (forward lunge tell). */
   react(agentId: string, kind: 'hit' | 'block' | 'attack'): void {
     for (const s of this.sprites) {
       if (s.agent.id !== agentId) continue
@@ -74,60 +90,42 @@ export class AgentSpriteSet {
     }
   }
 
-  private _c = new THREE.Color()
-
-  /** Sync sprite transforms to agent state — call each frame. */
   update(dt = 0.016): void {
     for (const s of this.sprites) {
-      // directional: show the BACK when the camera is behind the agent's
-      // facing (forward · camDir < 0). Only when a back mesh exists.
-      let showBack = false
-      if (s.back) {
-        const fx = -Math.sin(s.agent.yaw)
-        const fz = -Math.cos(s.agent.yaw)
-        const cx = this.camX - s.agent.x
-        const cz = this.camZ - s.agent.z
-        showBack = (fx * cx + fz * cz) < 0
-      }
       const walking = s.agent.anim === 'walk'
       const stepUp = walking && Math.floor(s.agent.animPhase) % 2 === 1
-      s.idle.visible = !showBack && !(walking && stepUp)
-      s.walk.visible = !showBack && walking && stepUp
-      if (s.back) s.back.visible = showBack
-      // decay transient combat reactions
+      s.front.visible = !(walking && stepUp)
+      s.walk.visible = walking && stepUp
       s.flash = Math.max(0, s.flash - dt * 5)
       s.block = Math.max(0, s.block - dt * 4)
       s.jolt = Math.max(0, s.jolt - dt * 1.6)
       s.lunge = Math.max(0, s.lunge - dt * 3.5)
-      // lie/sit lower the sprite anchor
       const drop = s.agent.anim === 'sleep' ? 0.55 : s.agent.anim === 'sit' ? 0.28 : 0
-      // recoil (hit) shoves the sprite back along facing; lunge (attack)
-      // drives it FORWARD along facing — a quick sin() surge then settle
+      // recoil (hit) back along facing; lunge (attack) forward along facing
       const lungeF = Math.sin(s.lunge * Math.PI) * 0.5
-      const fwd = s.jolt - lungeF // forward = -facing, so subtract lunge
+      const fwd = s.jolt - lungeF
       const rx = Math.sin(s.agent.yaw) * fwd
       const rz = Math.cos(s.agent.yaw) * fwd
+      // orient the slab to the agent's facing (front faces forward)
+      s.group.position.set(s.agent.x + rx, -drop - s.flash * 0.04, s.agent.z + rz)
+      s.group.rotation.y = s.agent.yaw + Math.PI
+      s.group.rotation.z = s.agent.anim === 'sleep' ? 1.15 : s.block * -0.22
+      const punch = 1 + s.flash * 0.1
+      s.group.scale.set(punch, 1 + s.flash * 0.05, punch)
+      // colour: base tint, flashed red on hit / blue on block (front + back)
       this._c.set(s.tint)
       if (s.flash > 0) this._c.lerp(FLASH_RED, s.flash * 0.8)
       else if (s.block > 0) this._c.lerp(FLASH_BLUE, s.block * 0.7)
-      const punch = 1 + s.flash * 0.1
-      for (const m of s.meshes) {
-        m.position.set(s.agent.x + rx, -drop - s.flash * 0.04, s.agent.z + rz)
-        m.rotation.z = s.agent.anim === 'sleep' ? 1.15 : s.block * -0.22
-        ;(m.material as THREE.MeshBasicMaterial).color.copy(this._c)
-        m.scale.set(punch, 1 + s.flash * 0.05, punch)
-      }
+      for (const m of [s.front, s.walk, s.back]) (m.material as THREE.MeshBasicMaterial).color.copy(this._c)
     }
   }
 
-  /** Reflect a state-driven texture change (e.g. beast → attack tint). */
+  /** State-driven base tint (e.g. dead → grey, role colour). */
   setTint(agentId: string, color: number): void {
     for (const s of this.sprites) {
       if (s.agent.id !== agentId) continue
       s.tint = color
-      for (const m of s.meshes) {
-        (m.material as THREE.MeshBasicMaterial).color.set(color)
-      }
+      for (const m of [s.front, s.walk, s.back]) (m.material as THREE.MeshBasicMaterial).color.set(color)
     }
   }
 
@@ -137,12 +135,8 @@ export class AgentSpriteSet {
 
   dispose(): void {
     for (const s of this.sprites) {
-      for (const m of s.meshes) {
-        this.group.remove(m)
-        const i = this.billboards.indexOf(m)
-        if (i >= 0) this.billboards.splice(i, 1)
-        m.geometry.dispose()
-      }
+      this.group.remove(s.group)
+      for (const m of s.all) m.geometry.dispose()
     }
     this.sprites = []
   }
