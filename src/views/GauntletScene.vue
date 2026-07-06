@@ -31,6 +31,7 @@ import { NpcAgent } from '@/game/ai/agent'
 import { getAiState, setStatesWaynet, ZS_Warn } from '@/game/ai/states'
 import { agentManager } from '@/game/ai/manager'
 import { AgentSpriteSet } from '@/game/ai/agentSprites'
+import { fightManager, TACTICS } from '@/game/ai/fightManager'
 import TrainerPanel, { type TrainerInfo } from '@/components/game/TrainerPanel.vue'
 import CharacterSheet from '@/components/game/CharacterSheet.vue'
 import DialogueBox from '@/components/game/DialogueBox.vue'
@@ -1016,6 +1017,89 @@ const tickBeast = (dt: number): void => {
   }
 }
 
+// ─── Station 9: combat AI arena (P9) ─────────────────────────────────────────
+let arenaSeq = 0
+const arenaAgentIds: string[] = []
+
+const setupStation9 = (world: GauntletWorld): void => {
+  // fight manager: NPCs attack the player through the P3 damage pipeline
+  fightManager.init({
+    playerPos: () => ({ x: engine?.player.x ?? 0, z: engine?.player.z ?? 0 }),
+    damagePlayer: (raw) => combat?.damagePlayer(raw),
+    playerAttacking: () => (combatRef.value?.swingTick ?? 0) > 0 && (combatRef.value?.mode === 'melee'),
+    playSound: (n, r, p) => playSound(n, r, p)
+  })
+}
+
+/** Spawn an arena combatant and enrol it in the fight manager. `enemy` is
+ *  'player' or another combatant's id (NPC-vs-NPC). */
+const spawnArenaFighter = (
+  species: 'human' | 'wolf' | 'beast',
+  tacticId: keyof typeof TACTICS,
+  x: number,
+  z: number,
+  enemy: string,
+  side: 'a' | 'b'
+): string => {
+  if (!engine || !agentSprites) return ''
+  const world = engine.getWorld() as GauntletWorld
+  const id = `arena-${++arenaSeq}`
+  // arena fighters are driven ENTIRELY by the fight manager (position +
+  // anim), so they are NOT registered with agentManager — otherwise a ZS
+  // routine state would fight the combat AI for movement control.
+  const agent = new NpcAgent({ id, x, z, waynet: new Waynet(), species })
+  const tex = species === 'wolf' ? 'wolf' : species === 'beast' ? 'beast' : 'npc'
+  const walkTex = species === 'wolf' ? 'wolf-walk' : species === 'beast' ? 'beast' : 'npc-walk'
+  const w = species === 'wolf' ? 1.3 : species === 'beast' ? 2.0 : 0.95
+  const h = species === 'wolf' ? 0.85 : species === 'beast' ? 1.3 : 1.55
+  agentSprites.add(agent, tex, walkTex, w, h)
+  registerTarget({
+    id, x, z, hpMax: species === 'human' ? 60 : 45, hp: species === 'human' ? 60 : 45,
+    armor: 5, isHuman: species === 'human', state: 'alive',
+    onStateChange: (state) => applyTargetVisual(id, state)
+  })
+  fightManager.add({
+    agent, targetId: id, tactic: TACTICS[tacticId] ?? TACTICS.fighter!, damage: species === 'beast' ? 18 : 12, enemy, side
+  })
+  arenaAgentIds.push(id)
+  return id
+}
+
+const spawnArena = (kind: 'rookie' | 'master' | 'wolves' | 'duel'): void => {
+  if (!engine) return
+  const x9 = stationX(9)
+  const px = engine.player.x
+  const pz = engine.player.z
+  if (kind === 'rookie') {
+    spawnArenaFighter('human', 'rookie', x9, -8, 'player', 'a')
+    toast('Spawned: Rookie (attacks the player)')
+  } else if (kind === 'master') {
+    spawnArenaFighter('human', 'master', x9, -8, 'player', 'a')
+    toast('Spawned: Master (attacks the player)')
+  } else if (kind === 'wolves') {
+    for (let i = 0; i < 3; i++) spawnArenaFighter('wolf', 'wolf', x9 - 3 + i * 3, -9, 'player', 'a')
+    toast('Spawned: 3 wolves (circle the player)')
+  } else if (kind === 'duel') {
+    // NPC-vs-NPC: rookie (side a) vs master (side b)
+    const rookie = spawnArenaFighter('human', 'rookie', x9 - 3, -8, '', 'a')
+    const master = spawnArenaFighter('human', 'master', x9 + 3, -8, '', 'b')
+    const rf = fightManager.get(rookie)
+    const mf = fightManager.get(master)
+    if (rf) rf.enemy = master
+    if (mf) mf.enemy = rookie
+    toast('Spawned: Rookie vs Master duel')
+  }
+}
+
+const clearArena = (): void => {
+  fightManager.clear()
+  for (const id of arenaAgentIds) {
+    // agents/targets/sprites are torn down with the scene; just drop refs
+  }
+  arenaAgentIds.length = 0
+  toast('Arena cleared (reload station to fully reset sprites)')
+}
+
 /** Debug: jump the clock (routines re-evaluate on the hour edge). */
 const jumpToHour = (h: number): void => {
   setClock(h, 0)
@@ -1026,6 +1110,7 @@ const tickAgents = (dt: number): void => {
   if (!engine) return
   const p = engine.player
   agentManager.tick(dt, { x: p.x, z: p.z, sneaking: sneaking.value, loud: p.speed > 6 })
+  fightManager.tick(dt)
   agentSprites?.update()
   tickBeast(dt)
   // keep villager interactables anchored to their moving agents
@@ -1154,6 +1239,7 @@ onMounted(() => {
   setupStation6(world)
   setupStation7(world)
   setupStation8(world)
+  setupStation9(world)
   combat = createPlayerCombat({
     engine: () => engine,
     playSound: (n, r, p) => playSound(n, r, p),
@@ -1193,6 +1279,9 @@ onMounted(() => {
     setSneaking: (v: boolean) => { sneaking.value = v },
     beastState: () => beastState.value,
     jumpToHour,
+    spawnArena,
+    fighter: (id: string) => fightManager.get(id),
+    fighters: () => fightManager.all().map((f) => ({ id: f.targetId, tactic: f.tactic.id, counts: f.vars.counts, enemy: f.enemy })),
     resetStation3,
     resetStation4,
     projectileHits,
@@ -1220,9 +1309,11 @@ onUnmounted(() => {
   clearDialogues()
   closeTrade()
   agentManager.clear()
+  fightManager.clear()
   agentSprites?.dispose()
   agentSprites = null
   villagerAnchors.length = 0
+  arenaAgentIds.length = 0
   clearInteractables()
   delete (window as unknown as { __gauntlet?: unknown }).__gauntlet
   engine?.dispose()
@@ -1373,6 +1464,12 @@ onUnmounted(() => {
           span.opacity-70.mr-1 Set hour
           button.gauntlet-btn(v-for="h in [3, 8, 14, 23]" :key="h" @click="jumpToHour(h)") {{ h }}:00
           button.gauntlet-btn(:class="{ 'ring-1 ring-white': sneaking }" @click="sneaking = !sneaking") Sneak
+        div.mt-1.flex.flex-wrap.items-center.gap-1
+          span.opacity-70.mr-1 Arena
+          button.gauntlet-btn(@click="spawnArena('rookie')") Rookie
+          button.gauntlet-btn(@click="spawnArena('master')") Master
+          button.gauntlet-btn(@click="spawnArena('wolves')") Wolves
+          button.gauntlet-btn(@click="spawnArena('duel')") Duel
 
     //- ── teleport bar (desktop: bottom-center; touch: top, clear of the
     //- joystick/jump zones) ───────────────────────────────────────────────

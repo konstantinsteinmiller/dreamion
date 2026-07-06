@@ -1,0 +1,242 @@
+import type { NpcAgent } from './agent'
+import {
+  decideMove,
+  newFighterVars,
+  moveDamageMult,
+  fighterReach,
+  TACTICS,
+  type FightTactic,
+  type FightMove,
+  type FighterVars
+} from './fightAi'
+import { getTarget, applyHit, type CombatTarget } from '../combat/targets'
+
+/**
+ * Fight manager — drives NPC fighters through Gothic's combat decision
+ * matrix on the P3 damage pipeline. Each fighter picks a move every
+ * decision tick, repositions/attacks accordingly, and shares a per-side
+ * "attack token" so groups circle instead of piling in (design doc: one
+ * attacks, the others strafe / flank).
+ *
+ * Targets are either the player (via a damage callback) or another fighter
+ * (resolved through the combat-target registry, so NPC-vs-NPC works and is
+ * measurable).
+ */
+
+const DECISION_INTERVAL = 0.75
+const MOVE_DURATION = 0.5
+const ATTACK_WINDUP = 0.25
+
+export interface Fighter {
+  agent: NpcAgent
+  /** Combat-target id for THIS fighter (its own HP/armor). */
+  targetId: string
+  tactic: FightTactic
+  damage: number
+  /** 'player' or another fighter's targetId. */
+  enemy: string
+  vars: FighterVars
+  /** True mid-swing (so the opponent's counter window can read it). */
+  attacking: boolean
+  parrying: boolean
+  side: 'a' | 'b'
+  active: boolean
+}
+
+export interface FightManagerHooks {
+  /** Player world position (for enemy = 'player'). */
+  playerPos: () => { x: number; z: number }
+  /** Deal raw damage to the player (routed through block/armor in P3). */
+  damagePlayer: (raw: number) => void
+  /** True while the player is mid-swing (fighter counter window). */
+  playerAttacking: () => boolean
+  playSound?: (name: string, ratio?: number, pitch?: number) => void
+}
+
+class FightManager {
+  private fighters: Fighter[] = []
+  private hooks: FightManagerHooks | null = null
+  /** Attack token per side — only the holder may commit an attack. */
+  private token: Record<'a' | 'b', string | null> = { a: null, b: null }
+
+  init(hooks: FightManagerHooks): void {
+    this.hooks = hooks
+  }
+
+  add(f: Omit<Fighter, 'vars' | 'attacking' | 'parrying' | 'active'>): Fighter {
+    const fighter: Fighter = { ...f, vars: newFighterVars(), attacking: false, parrying: false, active: true }
+    this.fighters.push(fighter)
+    return fighter
+  }
+
+  clear(): void {
+    this.fighters = []
+    this.token = { a: null, b: null }
+  }
+
+  get(targetId: string): Fighter | undefined {
+    return this.fighters.find((f) => f.targetId === targetId)
+  }
+  all(): Fighter[] { return this.fighters }
+
+  private enemyPos(f: Fighter): { x: number; z: number } | null {
+    if (f.enemy === 'player') return this.hooks?.playerPos() ?? null
+    const et = getTarget(f.enemy)
+    return et ? { x: et.x, z: et.z } : null
+  }
+
+  private enemyAttacking(f: Fighter): boolean {
+    if (f.enemy === 'player') return this.hooks?.playerAttacking() ?? false
+    return this.get(f.enemy)?.attacking ?? false
+  }
+
+  private enemyAlive(f: Fighter): boolean {
+    if (f.enemy === 'player') return true
+    const et = getTarget(f.enemy)
+    return !!et && et.state === 'alive'
+  }
+
+  tick(dt: number): void {
+    for (const f of this.fighters) {
+      const self = getTarget(f.targetId)
+      if (!self || self.state !== 'alive') { f.active = false; this.releaseToken(f); continue }
+      if (!this.enemyAlive(f)) { this.releaseToken(f); continue }
+      this.tickFighter(f, dt)
+    }
+  }
+
+  private releaseToken(f: Fighter): void {
+    if (this.token[f.side] === f.targetId) this.token[f.side] = null
+  }
+
+  private tickFighter(f: Fighter, dt: number): void {
+    const ep = this.enemyPos(f)
+    if (!ep) return
+    const dist = Math.hypot(ep.x - f.agent.x, ep.z - f.agent.z)
+    const reach = fighterReach(f.agent)
+
+    // resolve an in-progress move first
+    f.vars.moveTimer -= dt
+    if (f.vars.moveTimer > 0) {
+      this.executeContinuous(f, ep, dist, dt)
+      return
+    }
+
+    // new decision
+    f.vars.decisionTimer -= dt
+    if (f.vars.decisionTimer > 0) return
+    f.vars.decisionTimer = DECISION_INTERVAL
+    f.attacking = false
+    f.parrying = false
+
+    const allyAttacking = this.token[f.side] !== null && this.token[f.side] !== f.targetId
+    const move = decideMove({
+      dist,
+      reach,
+      targetAttacking: this.enemyAttacking(f),
+      allyAttacking,
+      tactic: f.tactic,
+      rng: Math.random
+    })
+    f.vars.currentMove = move
+    f.vars.counts[move] += 1
+    f.vars.moveTimer = MOVE_DURATION
+
+    switch (move) {
+      case 'attack':
+      case 'whirl': {
+        // only the token holder commits an attack (group circling)
+        if (this.token[f.side] === null || this.token[f.side] === f.targetId) {
+          this.token[f.side] = f.targetId
+          f.attacking = true
+          f.agent.setAnim('work')
+          window.setTimeout(() => this.landHit(f, move), ATTACK_WINDUP * 1000)
+        } else {
+          f.vars.currentMove = 'strafe'
+        }
+        break
+      }
+      case 'parry':
+        f.parrying = true
+        f.agent.setAnim('idle')
+        break
+      case 'strafe':
+        f.agent.setAnim('walk')
+        break
+      case 'close':
+        f.agent.setAnim('walk')
+        break
+      case 'wait':
+        f.agent.setAnim('idle')
+        this.releaseToken(f)
+        break
+    }
+  }
+
+  private executeContinuous(f: Fighter, ep: { x: number; z: number }, dist: number, dt: number): void {
+    const move = f.vars.currentMove
+    if (move === 'close') {
+      this.stepToward(f, ep.x, ep.z, dt, f.agent.runSpeed)
+    } else if (move === 'strafe') {
+      // sidestep perpendicular to the enemy while keeping distance
+      const ang = Math.atan2(ep.z - f.agent.z, ep.x - f.agent.x) + Math.PI / 2
+      const dir = (f.vars.counts.strafe % 2 === 0) ? 1 : -1
+      this.stepToward(f, f.agent.x + Math.cos(ang) * dir * 2, f.agent.z + Math.sin(ang) * dir * 2, dt, f.agent.walkSpeed)
+      f.agent.yaw = Math.atan2(-(ep.x - f.agent.x), -(ep.z - f.agent.z))
+    } else {
+      // face the enemy while attacking/parrying/waiting
+      f.agent.yaw = Math.atan2(-(ep.x - f.agent.x), -(ep.z - f.agent.z))
+    }
+  }
+
+  private stepToward(f: Fighter, tx: number, tz: number, dt: number, speed: number): void {
+    const dx = tx - f.agent.x
+    const dz = tz - f.agent.z
+    const d = Math.hypot(dx, dz) || 1
+    const step = Math.min(d, speed * dt)
+    f.agent.x += (dx / d) * step
+    f.agent.z += (dz / d) * step
+    f.agent.yaw = Math.atan2(-dx, -dz)
+    f.agent.animPhase += dt * 6
+  }
+
+  private landHit(f: Fighter, move: FightMove): void {
+    if (!f.active) return
+    const ep = this.enemyPos(f)
+    if (!ep) return
+    const dist = Math.hypot(ep.x - f.agent.x, ep.z - f.agent.z)
+    if (dist > fighterReach(f.agent) + 0.4) { this.releaseToken(f); return }
+    const dmg = Math.round(f.damage * moveDamageMult(move))
+    if (f.enemy === 'player') {
+      this.hooks?.damagePlayer(dmg)
+    } else {
+      const enemyFighter = this.get(f.enemy)
+      const et = getTarget(f.enemy)
+      if (et) {
+        // enemy parry negates the hit (P3 parry semantics)
+        if (enemyFighter?.parrying) {
+          this.hooks?.playSound?.('clash-5', 0.03, 1.1)
+        } else {
+          applyHit(et, dmg, false)
+          this.hooks?.playSound?.('clash-1', 0.03, 0.9)
+        }
+      }
+    }
+    this.releaseToken(f)
+  }
+}
+
+export const fightManager = new FightManager()
+
+export { TACTICS }
+export type { FightTactic, FightMove }
+
+/** Build a combat target shell for an NPC fighter and register it. */
+export interface FighterSpawn {
+  id: string
+  x: number
+  z: number
+  hp: number
+  armor: number
+  isHuman?: boolean
+}

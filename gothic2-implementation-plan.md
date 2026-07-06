@@ -108,7 +108,7 @@ everything needed to exercise that phase's features exhaustively:
 - [x] **P6 — Dialogue system & SVM barks** ✅ 2026-07-06
 - [x] **P7 — Trading** ✅ 2026-07-06
 - [x] **P8 — NPC AI: waynet, routines, perceptions, monster instincts** ✅ 2026-07-06
-- [ ] **P9 — Combat AI (fight tactics, decision matrix)**
+- [x] **P9 — Combat AI (fight tactics, decision matrix)** ✅ 2026-07-06
 - [ ] **P10 — Crime, ownership & factions**
 - [ ] **P11 — World interactables (MOBSI suite) & crafting**
 - [ ] **P12 — Quest log, journal, chapters, sleep/time skip**
@@ -270,6 +270,22 @@ everything needed to exercise that phase's features exhaustively:
   perception interrupt). `p8-smoke.mjs` 8/8 — villagers migrate + distinct
   spots, cook/sit by hour, beast warns/calms/attacks, sneak avoids
   detection. Next: **P9**.
+- 2026-07-06 — **P9 done.** `ai/fightAi.ts` — the 4-priority decision matrix
+  (P1 counter when target attacking → parry/strafe, P2 close-range tactic
+  pick, P3/P4 close the gap) + `C_FightAI` weighted move arrays per tier
+  (rookie=cautious wait/parry, fighter=balanced, master=attack/whirl,
+  wolf=dart/strafe); group-circle rule (strafe when an ally holds the attack
+  token). `ai/fightManager.ts` drives NPC fighters through the P3 damage
+  pipeline: per-side attack token, decision/move timers, attack→landHit
+  (player via `damagePlayer`, NPC-vs-NPC via `applyHit` with parry negation),
+  strafe/close movement. Station 9 arena: spawn buttons (rookie/master vs
+  player, 3 wolves, rookie-vs-master duel); arena fighters are owned solely
+  by the fight manager (not agentManager) so ZS routines don't fight for
+  movement. 6 unit tests (matrix priorities, tactic pool, ally-circle
+  strafe, rookie-vs-master aggression gap ×2000 samples, whirl damage).
+  `p9-smoke.mjs` 5/5 — NPC damages (in fact kills) the player, master
+  out-attacks rookie 6:1 while rookie parries 9:2, wolves circle (6 strafes)
+  and take turns (7 attacks). Next: **P10**.
 
 ---
 
