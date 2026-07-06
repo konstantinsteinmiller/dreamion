@@ -74,6 +74,12 @@ export default {
         'mayor2': 'Ta sẽ ngắn gọn.',
         'tradeLine': 'Xem hàng của ta đi.'
       },
+      'dungeon': {
+        'intro1': 'Cổng này dẫn xuống hang động bên dưới. Hạ gục thứ rình rập ở đó và tìm cổng đến tầng sâu kế tiếp.',
+        'intro2': 'Để quay lại mà không phải đi bộ xa, dùng Cuộn giấy hồi quy. Đây — cầm lấy cái này.',
+        'intro3': 'Nếu hết cuộn giấy, cổng vào sẽ đưa ngươi về Dreamis — không bao giờ về tầng đã rời.',
+        'gotScroll': 'Đã nhận: Cuộn giấy hồi quy'
+      },
       'gwen': {
         'helloChoice': 'Xin chào.',
         'hello1': 'Một gương mặt mới trong giấc mơ. Trông ngươi lạc lối đấy, lữ khách.',
@@ -186,6 +192,22 @@ export default {
       'loaded': 'Tải nhanh',
       'none': 'Không có bản lưu nhanh'
     },
+    'dungeon': {
+      'portalTown': 'Cổng đến Dreamis',
+      'portalNext': 'Cổng — Tầng 2',
+      'leave': 'Trở về Dreamis',
+      'descend': 'Xuống Tầng 2',
+      'floor2Soon': 'Đường xuống bị niêm phong — Tầng 2 sẽ có sau.',
+      'returned': 'Ngươi bước trở lại hầm ngục.',
+      'defeated': 'Ngươi đã bị đánh bại…',
+      'portal': 'Cổng hầm ngục',
+      'enter': 'Vào hầm ngục',
+      'guideName': 'Người gác Ksenia',
+      'intro1': 'Cổng này dẫn xuống hang động bên dưới. Hạ gục thứ rình rập ở đó và tìm cổng đến tầng sâu kế tiếp.',
+      'intro2': 'Để quay lại mà không phải đi bộ xa, dùng Cuộn giấy hồi quy. Đây — cầm lấy cái này.',
+      'intro3': 'Nếu hết cuộn giấy, cổng vào sẽ đưa ngươi về Dreamis — không bao giờ về tầng đã rời.',
+      'gotScroll': 'Đã nhận: Cuộn giấy hồi quy'
+    },
     'poi': {
       'placeTitle': 'Đặt tên mốc này',
       'placeholder': 'Tên mốc',
@@ -283,7 +305,7 @@ export default {
       'armorLeather': 'Giáp da', 'armorGuard': 'Giáp vệ binh',
       'runeFire': 'Rune tia lửa', 'scrollFire': 'Cuộn giấy tia lửa',
       'runeIce': 'Rune tia băng', 'scrollFireball': 'Cuộn giấy cầu lửa',
- 'runeFireStorm': 'Rune mưa lửa', 'scrollFireStorm': 'Cuộn giấy mưa lửa',
+ 'runeFireStorm': 'Rune mưa lửa', 'scrollFireStorm': 'Cuộn giấy mưa lửa', 'scrollReturn': 'Cuộn giấy hồi quy',
       'ringStr': 'Nhẫn sức mạnh', 'ringDex': 'Nhẫn khéo léo', 'amuletMana': 'Bùa mana',
       'potionHp': 'Tinh chất hồi máu', 'potionMana': 'Tinh chất mana', 'elixirStr': 'Tiên dược sức mạnh',
       'apple': 'Táo', 'bread': 'Ổ bánh mì', 'meat': 'Thịt nướng',

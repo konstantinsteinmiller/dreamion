@@ -1707,6 +1707,7 @@ const drawItemIcons = () => {
   }
   saveLod('item-scroll-fire.png', false, scrollIcon(hex('#c03030'), hex('#902020'), hex('#ff9a3c')))
   saveLod('item-scroll-fireball.png', false, scrollIcon(hex('#e86a20'), hex('#a03c10'), hex('#ffd28a')))
+  saveLod('item-scroll-return.png', false, scrollIcon(hex('#3a7ad0'), hex('#265090'), hex('#bfe0ff')))
 
   const ringIcon = (gemD, gemL) => (S) => {
     const img = new Img(16 * S, 16 * S)

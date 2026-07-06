@@ -74,6 +74,12 @@ export default {
         'mayor2': 'Ich fasse mich kurz.',
         'tradeLine': 'Sieh dir meine Waren an.'
       },
+      'dungeon': {
+        'intro1': 'Dieses Portal führt in die Höhlen hinab. Erschlage, was dort lauert, und finde das Portal zur nächsten Tiefe.',
+        'intro2': 'Um ohne langen Marsch zurückzukehren, nutze eine Rückkehr-Schriftrolle. Hier — nimm diese.',
+        'intro3': 'Gehen dir die Schriftrollen aus, bringt dich das Eingangsportal heim nach Dreamis — nie zu einer verlassenen Ebene.',
+        'gotScroll': 'Erhalten: Rückkehr-Schriftrolle'
+      },
       'gwen': {
         'helloChoice': 'Sei gegrüßt.',
         'hello1': 'Ein neues Gesicht im Traum. Du wirkst verloren, Wanderer.',
@@ -186,6 +192,22 @@ export default {
       'loaded': 'Schnellgeladen',
       'none': 'Kein Schnellspeicher'
     },
+    'dungeon': {
+      'portalTown': 'Portal nach Dreamis',
+      'portalNext': 'Portal — Ebene 2',
+      'leave': 'Zurück nach Dreamis',
+      'descend': 'Hinab zu Ebene 2',
+      'floor2Soon': 'Der Weg nach unten ist versiegelt — Ebene 2 folgt später.',
+      'returned': 'Du trittst zurück in den Kerker.',
+      'defeated': 'Du wurdest besiegt…',
+      'portal': 'Kerkerportal',
+      'enter': 'Kerker betreten',
+      'guideName': 'Wächterin Ksenia',
+      'intro1': 'Dieses Portal führt in die Höhlen hinab. Erschlage, was dort lauert, und finde das Portal zur nächsten Tiefe.',
+      'intro2': 'Um ohne langen Marsch zurückzukehren, nutze eine Rückkehr-Schriftrolle. Hier — nimm diese.',
+      'intro3': 'Gehen dir die Schriftrollen aus, bringt dich das Eingangsportal heim nach Dreamis — nie zu einer verlassenen Ebene.',
+      'gotScroll': 'Erhalten: Rückkehr-Schriftrolle'
+    },
     'poi': {
       'placeTitle': 'Marke benennen',
       'placeholder': 'Markenname',
@@ -283,7 +305,7 @@ export default {
       'armorLeather': 'Lederrüstung', 'armorGuard': 'Gardistenrüstung',
       'runeFire': 'Feuerpfeil-Rune', 'scrollFire': 'Feuerpfeil-Schriftrolle',
       'runeIce': 'Eispfeil-Rune', 'scrollFireball': 'Feuerball-Schriftrolle',
- 'runeFireStorm': 'Feuerschnuppe-Rune', 'scrollFireStorm': 'Feuerschnuppe-Schriftrolle',
+ 'runeFireStorm': 'Feuerschnuppe-Rune', 'scrollFireStorm': 'Feuerschnuppe-Schriftrolle', 'scrollReturn': 'Rückkehr-Schriftrolle',
       'ringStr': 'Ring der Kraft', 'ringDex': 'Ring der Geschicklichkeit', 'amuletMana': 'Amulett der Macht',
       'potionHp': 'Heilessenz', 'potionMana': 'Manaessenz', 'elixirStr': 'Elixier der Stärke',
       'apple': 'Apfel', 'bread': 'Laib Brot', 'meat': 'Gebratenes Fleisch',

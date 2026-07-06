@@ -74,6 +74,12 @@ export default {
         'mayor2': '간단히 하겠소.',
         'tradeLine': '내 물건을 보시오.'
       },
+      'dungeon': {
+        'intro1': '이 관문은 아래 동굴로 이어진다. 도사린 것을 베고 다음 심층으로 가는 관문을 찾아라.',
+        'intro2': '긴 길을 걷지 않고 돌아오려면 귀환 두루마리를 써라. 자 — 이것을 받아라.',
+        'intro3': '두루마리가 떨어지면 입구 관문이 너를 드리미스로 보낸다 — 떠난 층으로는 결코.',
+        'gotScroll': '획득: 귀환 두루마리'
+      },
       'gwen': {
         'helloChoice': '안녕하세요.',
         'hello1': '꿈속의 새로운 얼굴이군요. 길을 잃은 듯하네요, 방랑자여.',
@@ -186,6 +192,22 @@ export default {
       'loaded': '빠른 불러오기',
       'none': '빠른 저장 없음'
     },
+    'dungeon': {
+      'portalTown': '드리미스로 가는 관문',
+      'portalNext': '관문 — 2층',
+      'leave': '드리미스로 귀환',
+      'descend': '2층으로 내려가기',
+      'floor2Soon': '내려가는 길이 봉인됨 — 2층은 나중에.',
+      'returned': '당신은 던전으로 되돌아간다.',
+      'defeated': '당신은 패배했다…',
+      'portal': '던전 관문',
+      'enter': '던전 입장',
+      'guideName': '수호자 크세니아',
+      'intro1': '이 관문은 아래 동굴로 이어진다. 도사린 것을 베고 다음 심층으로 가는 관문을 찾아라.',
+      'intro2': '긴 길을 걷지 않고 돌아오려면 귀환 두루마리를 써라. 자 — 이것을 받아라.',
+      'intro3': '두루마리가 떨어지면 입구 관문이 너를 드리미스로 보낸다 — 떠난 층으로는 결코.',
+      'gotScroll': '획득: 귀환 두루마리'
+    },
     'poi': {
       'placeTitle': '표식 이름 짓기',
       'placeholder': '표식 이름',
@@ -283,7 +305,7 @@ export default {
       'armorLeather': '가죽 갑옷', 'armorGuard': '경비병 갑옷',
       'runeFire': '화염 볼트 룬', 'scrollFire': '화염 볼트 두루마리',
       'runeIce': '얼음 볼트 룬', 'scrollFireball': '화염구 두루마리',
- 'runeFireStorm': '화염 세례 룬', 'scrollFireStorm': '화염 세례 두루마리',
+ 'runeFireStorm': '화염 세례 룬', 'scrollFireStorm': '화염 세례 두루마리', 'scrollReturn': '귀환 두루마리',
       'ringStr': '힘의 반지', 'ringDex': '민첩의 반지', 'amuletMana': '마나의 부적',
       'potionHp': '치유의 정수', 'potionMana': '마나의 정수', 'elixirStr': '힘의 비약',
       'apple': '사과', 'bread': '빵', 'meat': '구운 고기',

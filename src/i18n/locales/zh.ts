@@ -74,6 +74,12 @@ export default {
         'mayor2': '我长话短说。',
         'tradeLine': '看看我的货。'
       },
+      'dungeon': {
+        'intro1': '此门通往下方洞窟。斩杀潜伏之物，寻得通往更深处的传送门。',
+        'intro2': '要免去长途跋涉返回，使用归返卷轴。拿去——这个给你。',
+        'intro3': '若卷轴用尽，入口传送门会带你回德里米斯——绝不会回到你离开的楼层。',
+        'gotScroll': '获得：归返卷轴'
+      },
       'gwen': {
         'helloChoice': '你好。',
         'hello1': '梦里来了张新面孔。你看起来迷路了，旅人。',
@@ -186,6 +192,22 @@ export default {
       'loaded': '快速读档',
       'none': '没有快速存档'
     },
+    'dungeon': {
+      'portalTown': '通往德里米斯的传送门',
+      'portalNext': '传送门 — 第二层',
+      'leave': '返回德里米斯',
+      'descend': '下降至第二层',
+      'floor2Soon': '向下之路封闭——第二层稍后开放。',
+      'returned': '你重新踏入地牢。',
+      'defeated': '你被击败了……',
+      'portal': '地牢传送门',
+      'enter': '进入地牢',
+      'guideName': '守卫克塞尼娅',
+      'intro1': '此门通往下方洞窟。斩杀潜伏之物，寻得通往更深处的传送门。',
+      'intro2': '要免去长途跋涉返回，使用归返卷轴。拿去——这个给你。',
+      'intro3': '若卷轴用尽，入口传送门会带你回德里米斯——绝不会回到你离开的楼层。',
+      'gotScroll': '获得：归返卷轴'
+    },
     'poi': {
       'placeTitle': '命名此标记',
       'placeholder': '标记名称',
@@ -283,7 +305,7 @@ export default {
       'armorLeather': '皮甲', 'armorGuard': '卫兵铠甲',
       'runeFire': '火焰箭符文', 'scrollFire': '火焰箭卷轴',
       'runeIce': '寒冰箭符文', 'scrollFireball': '火球卷轴',
- 'runeFireStorm': '火焰骤雨符文', 'scrollFireStorm': '火焰骤雨卷轴',
+ 'runeFireStorm': '火焰骤雨符文', 'scrollFireStorm': '火焰骤雨卷轴', 'scrollReturn': '归返卷轴',
       'ringStr': '力量之戒', 'ringDex': '敏捷之戒', 'amuletMana': '法力护符',
       'potionHp': '治疗精华', 'potionMana': '法力精华', 'elixirStr': '力量药剂',
       'apple': '苹果', 'bread': '面包', 'meat': '烤肉',

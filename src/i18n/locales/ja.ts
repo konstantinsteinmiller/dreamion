@@ -74,6 +74,12 @@ export default {
         'mayor2': '手短に。',
         'tradeLine': '商品を見ていけ。'
       },
+      'dungeon': {
+        'intro1': 'この門は下の洞窟へ通じる。潜むものを討ち、次の深層への門を探せ。',
+        'intro2': '長い道を歩かず戻るには、帰還の巻物を使え。ほら — これを持っていけ。',
+        'intro3': '巻物が尽きれば、入口の門が君をドリーミスへ帰す — 去った階層へは決して戻らぬ。',
+        'gotScroll': '入手：帰還の巻物'
+      },
       'gwen': {
         'helloChoice': 'こんにちは。',
         'hello1': '夢に新しい顔ね。迷っているようね、旅人さん。',
@@ -186,6 +192,22 @@ export default {
       'loaded': 'クイックロード',
       'none': 'クイックセーブがない'
     },
+    'dungeon': {
+      'portalTown': 'ドリーミスへの門',
+      'portalNext': '門 — 2階層',
+      'leave': 'ドリーミスへ戻る',
+      'descend': '2階層へ降りる',
+      'floor2Soon': '下りは封じられている — 2階層は後日。',
+      'returned': '君は地下迷宮へ戻る。',
+      'defeated': '君は倒れた…',
+      'portal': 'ダンジョンの門',
+      'enter': 'ダンジョンに入る',
+      'guideName': '番人クセニア',
+      'intro1': 'この門は下の洞窟へ通じる。潜むものを討ち、次の深層への門を探せ。',
+      'intro2': '長い道を歩かず戻るには、帰還の巻物を使え。ほら — これを持っていけ。',
+      'intro3': '巻物が尽きれば、入口の門が君をドリーミスへ帰す — 去った階層へは決して戻らぬ。',
+      'gotScroll': '入手：帰還の巻物'
+    },
     'poi': {
       'placeTitle': '目印に名前を付ける',
       'placeholder': '目印の名前',
@@ -283,7 +305,7 @@ export default {
       'armorLeather': '革の鎧', 'armorGuard': '衛兵の鎧',
       'runeFire': 'ファイアボルトのルーン', 'scrollFire': 'ファイアボルトの巻物',
       'runeIce': 'アイスボルトのルーン', 'scrollFireball': 'ファイアボールの巻物',
- 'runeFireStorm': '火の雨のルーン', 'scrollFireStorm': '火の雨の巻物',
+ 'runeFireStorm': '火の雨のルーン', 'scrollFireStorm': '火の雨の巻物', 'scrollReturn': '帰還の巻物',
       'ringStr': '力の指輪', 'ringDex': '器用さの指輪', 'amuletMana': 'マナの護符',
       'potionHp': '治癒のエッセンス', 'potionMana': 'マナのエッセンス', 'elixirStr': '力のエリクサー',
       'apple': 'リンゴ', 'bread': 'パン', 'meat': '焼き肉',

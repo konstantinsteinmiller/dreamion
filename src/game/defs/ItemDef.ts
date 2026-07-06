@@ -42,6 +42,7 @@ export type UseEffect =
   | { kind: 'permHpMax'; amount: number }
   | { kind: 'permManaMax'; amount: number }
   | { kind: 'read' }
+  | { kind: 'returnToDungeon' }
 
 export interface ItemDef {
   id: string

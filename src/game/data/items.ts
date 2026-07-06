@@ -183,6 +183,18 @@ const defs: ItemDef[] = [
     icon: 'scroll-fireball',
     stackable: true
   },
+  {
+    // teleports the player back INTO the dungeon; without one you must walk out
+    // the entrance portal (which returns to town, not the previous floor)
+    id: 'scrollReturn',
+    nameKey: 'scrollReturn',
+    category: 'misc',
+    value: 150,
+    icon: 'scroll-return',
+    stackable: true,
+    use: { kind: 'returnToDungeon' },
+    consumable: true
+  },
   // ── magic accessories (ITEM_KAT_MAGIC) ─────────────────────────────────
   {
     id: 'ringStr',

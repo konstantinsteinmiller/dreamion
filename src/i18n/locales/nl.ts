@@ -74,6 +74,12 @@ export default {
         'mayor2': 'Ik zal het kort houden.',
         'tradeLine': 'Bekijk mijn waren.'
       },
+      'dungeon': {
+        'intro1': 'Dit portaal leidt naar de grotten beneden. Vel wat daar loert en vind het portaal naar de volgende diepte.',
+        'intro2': 'Om zonder lange tocht terug te keren, gebruik een Terugkeerrol. Hier — neem deze.',
+        'intro3': 'Raken je rollen op, dan brengt het ingangsportaal je thuis in Dreamis — nooit naar een verlaten verdieping.',
+        'gotScroll': 'Ontvangen: Terugkeerrol'
+      },
       'gwen': {
         'helloChoice': 'Gegroet.',
         'hello1': 'Een nieuw gezicht in de droom. Je lijkt verdwaald, zwerver.',
@@ -186,6 +192,22 @@ export default {
       'loaded': 'Snel geladen',
       'none': 'Geen snelle save'
     },
+    'dungeon': {
+      'portalTown': 'Portaal naar Dreamis',
+      'portalNext': 'Portaal — Verdieping 2',
+      'leave': 'Terug naar Dreamis',
+      'descend': 'Afdalen naar verdieping 2',
+      'floor2Soon': 'De afdaling is verzegeld — verdieping 2 volgt later.',
+      'returned': 'Je stapt terug de kerker in.',
+      'defeated': 'Je bent verslagen…',
+      'portal': 'Kerkerportaal',
+      'enter': 'Kerker betreden',
+      'guideName': 'Wachter Ksenia',
+      'intro1': 'Dit portaal leidt naar de grotten beneden. Vel wat daar loert en vind het portaal naar de volgende diepte.',
+      'intro2': 'Om zonder lange tocht terug te keren, gebruik een Terugkeerrol. Hier — neem deze.',
+      'intro3': 'Raken je rollen op, dan brengt het ingangsportaal je thuis in Dreamis — nooit naar een verlaten verdieping.',
+      'gotScroll': 'Ontvangen: Terugkeerrol'
+    },
     'poi': {
       'placeTitle': 'Markering benoemen',
       'placeholder': 'Naam markering',
@@ -283,7 +305,7 @@ export default {
       'armorLeather': 'Leren harnas', 'armorGuard': 'Wachterharnas',
       'runeFire': 'Vuurpijl-rune', 'scrollFire': 'Vuurpijl-perkament',
       'runeIce': 'IJspijl-rune', 'scrollFireball': 'Vuurbal-perkament',
- 'runeFireStorm': 'Vuurregenrune', 'scrollFireStorm': 'Vuurregenrol',
+ 'runeFireStorm': 'Vuurregenrune', 'scrollFireStorm': 'Vuurregenrol', 'scrollReturn': 'Terugkeerrol',
       'ringStr': 'Ring van kracht', 'ringDex': 'Ring van behendigheid', 'amuletMana': 'Amulet van macht',
       'potionHp': 'Helende essence', 'potionMana': 'Mana-essence', 'elixirStr': 'Elixer van kracht',
       'apple': 'Appel', 'bread': 'Brood', 'meat': 'Gebraden vlees',

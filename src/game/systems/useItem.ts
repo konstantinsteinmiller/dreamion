@@ -2,6 +2,7 @@ import { itemDef } from '../data/items'
 import { playerStats, addAttribute, setAttribute } from '../stats'
 import { effectiveStat } from './equipment'
 import { removeItem, countOf } from './inventory'
+import { gameEvents } from '../events'
 
 /**
  * Consuming/reading items — the TS port of Gothic's `on_state[0]` use
@@ -14,7 +15,7 @@ import { removeItem, countOf } from './inventory'
  */
 
 export type UseItemResult =
-  | { ok: true; effect: 'restoreHp' | 'restoreMana' | 'permStrength' | 'permDexterity' | 'permHpMax' | 'permManaMax' | 'read'; amount?: number; consumed: boolean }
+  | { ok: true; effect: 'restoreHp' | 'restoreMana' | 'permStrength' | 'permDexterity' | 'permHpMax' | 'permManaMax' | 'read' | 'returnToDungeon'; amount?: number; consumed: boolean }
   | { ok: false; reason: 'notOwned' | 'notUsable' }
 
 export const useItem = (id: string): UseItemResult => {
@@ -47,6 +48,10 @@ export const useItem = (id: string): UseItemResult => {
       addAttribute('manaMax', use.amount)
       break
     case 'read':
+      break
+    case 'returnToDungeon':
+      // teleport back into the dungeon (the active scene handles navigation)
+      gameEvents.emit('travel', { dest: 'dungeon' })
       break
   }
 

@@ -78,6 +78,12 @@ export default {
         'mayor2': 'I will be brief.',
         'tradeLine': 'Take a look at my goods.'
       },
+      'dungeon': {
+        'intro1': 'This portal leads into the caves below. Cut down what lurks there and find the portal to the next depth.',
+        'intro2': 'To slip back in without the long walk, use a Scroll of Return. Here — take this one.',
+        'intro3': 'If your scrolls run out, the entrance portal carries you home to Dreamis — never to a floor you left behind.',
+        'gotScroll': 'Received: Scroll of Return'
+      },
       'gwen': {
         'helloChoice': 'Greetings.',
         'hello1': 'A new face in the dream. You look lost, wanderer.',
@@ -190,6 +196,22 @@ export default {
       'loaded': 'Quick-loaded',
       'none': 'No quick save'
     },
+    'dungeon': {
+      'portalTown': 'Portal to Dreamis',
+      'portalNext': 'Portal — Floor 2',
+      'leave': 'Return to Dreamis',
+      'descend': 'Descend to Floor 2',
+      'floor2Soon': 'The way down is sealed — Floor 2 comes later.',
+      'returned': 'You step back into the dungeon.',
+      'defeated': 'You have been defeated…',
+      'portal': 'Dungeon Portal',
+      'enter': 'Enter the dungeon',
+      'guideName': 'Warden Ksenia',
+      'intro1': 'This portal leads into the caves below. Cut down what lurks there and find the portal to the next depth.',
+      'intro2': 'To slip back in without the long walk, use a Scroll of Return. Here — take this one.',
+      'intro3': 'If your scrolls run out, the entrance portal carries you home to Dreamis — never to a floor you left behind.',
+      'gotScroll': 'Received: Scroll of Return'
+    },
     'poi': {
       'placeTitle': 'Name this marker',
       'placeholder': 'Marker name',
@@ -287,7 +309,7 @@ export default {
       'armorLeather': 'Leather Armor', 'armorGuard': 'Guard Armor',
       'runeFire': 'Fire Bolt Rune', 'scrollFire': 'Fire Bolt Scroll',
       'runeIce': 'Ice Bolt Rune', 'scrollFireball': 'Fireball Scroll',
- 'runeFireStorm': 'Fire Shower Rune', 'scrollFireStorm': 'Fire Shower Scroll',
+ 'runeFireStorm': 'Fire Shower Rune', 'scrollFireStorm': 'Fire Shower Scroll', 'scrollReturn': 'Scroll of Return',
       'ringStr': 'Ring of Strength', 'ringDex': 'Ring of Dexterity', 'amuletMana': 'Amulet of Power',
       'potionHp': 'Essence of Healing', 'potionMana': 'Essence of Mana', 'elixirStr': 'Elixir of Strength',
       'apple': 'Apple', 'bread': 'Loaf of Bread', 'meat': 'Fried Meat',

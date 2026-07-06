@@ -74,6 +74,12 @@ export default {
         'mayor2': 'Serei breve.',
         'tradeLine': 'Veja minhas mercadorias.'
       },
+      'dungeon': {
+        'intro1': 'Este portal leva às cavernas abaixo. Abata o que espreita ali e encontre o portal para a próxima profundidade.',
+        'intro2': 'Para voltar sem a longa caminhada, use um Pergaminho de retorno. Aqui — pegue este.',
+        'intro3': 'Se seus pergaminhos acabarem, o portal de entrada o leva para Dreamis — nunca a um andar deixado para trás.',
+        'gotScroll': 'Recebido: Pergaminho de retorno'
+      },
       'gwen': {
         'helloChoice': 'Saudações.',
         'hello1': 'Um rosto novo no sonho. Você parece perdido, viajante.',
@@ -186,6 +192,22 @@ export default {
       'loaded': 'Carregado rápido',
       'none': 'Sem save rápido'
     },
+    'dungeon': {
+      'portalTown': 'Portal para Dreamis',
+      'portalNext': 'Portal — Andar 2',
+      'leave': 'Voltar a Dreamis',
+      'descend': 'Descer ao andar 2',
+      'floor2Soon': 'A descida está selada — o andar 2 virá depois.',
+      'returned': 'Você volta para a masmorra.',
+      'defeated': 'Você foi derrotado…',
+      'portal': 'Portal da masmorra',
+      'enter': 'Entrar na masmorra',
+      'guideName': 'Guardiã Ksenia',
+      'intro1': 'Este portal leva às cavernas abaixo. Abata o que espreita ali e encontre o portal para a próxima profundidade.',
+      'intro2': 'Para voltar sem a longa caminhada, use um Pergaminho de retorno. Aqui — pegue este.',
+      'intro3': 'Se seus pergaminhos acabarem, o portal de entrada o leva para Dreamis — nunca a um andar deixado para trás.',
+      'gotScroll': 'Recebido: Pergaminho de retorno'
+    },
     'poi': {
       'placeTitle': 'Nomear esta marca',
       'placeholder': 'Nome da marca',
@@ -283,7 +305,7 @@ export default {
       'armorLeather': 'Armadura de couro', 'armorGuard': 'Armadura de guarda',
       'runeFire': 'Runa da seta de fogo', 'scrollFire': 'Pergaminho da seta de fogo',
       'runeIce': 'Runa da seta de gelo', 'scrollFireball': 'Pergaminho de bola de fogo',
- 'runeFireStorm': 'Runa de chuva de fogo', 'scrollFireStorm': 'Pergaminho de chuva de fogo',
+ 'runeFireStorm': 'Runa de chuva de fogo', 'scrollFireStorm': 'Pergaminho de chuva de fogo', 'scrollReturn': 'Pergaminho de retorno',
       'ringStr': 'Anel de força', 'ringDex': 'Anel de destreza', 'amuletMana': 'Amuleto de poder',
       'potionHp': 'Essência de cura', 'potionMana': 'Essência de mana', 'elixirStr': 'Elixir de força',
       'apple': 'Maçã', 'bread': 'Pão', 'meat': 'Carne assada',

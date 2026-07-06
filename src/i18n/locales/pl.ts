@@ -74,6 +74,12 @@ export default {
         'mayor2': 'Będę krótki.',
         'tradeLine': 'Obejrzyj mój towar.'
       },
+      'dungeon': {
+        'intro1': 'Ten portal wiedzie do jaskiń poniżej. Zetnij to, co tam czyha, i znajdź portal ku kolejnej głębi.',
+        'intro2': 'By wrócić bez długiej wędrówki, użyj Zwoju powrotu. Masz — weź ten.',
+        'intro3': 'Gdy skończą ci się zwoje, portal wejściowy zabierze cię do Dreamis — nigdy na porzucony poziom.',
+        'gotScroll': 'Otrzymano: Zwój powrotu'
+      },
       'gwen': {
         'helloChoice': 'Witaj.',
         'hello1': 'Nowa twarz we śnie. Wyglądasz na zagubionego, wędrowcze.',
@@ -186,6 +192,22 @@ export default {
       'loaded': 'Szybkie wczytanie',
       'none': 'Brak szybkiego zapisu'
     },
+    'dungeon': {
+      'portalTown': 'Portal do Dreamis',
+      'portalNext': 'Portal — Poziom 2',
+      'leave': 'Powrót do Dreamis',
+      'descend': 'Zejdź na poziom 2',
+      'floor2Soon': 'Zejście jest zapieczętowane — poziom 2 pojawi się później.',
+      'returned': 'Wracasz do lochu.',
+      'defeated': 'Zostałeś pokonany…',
+      'portal': 'Portal lochu',
+      'enter': 'Wejdź do lochu',
+      'guideName': 'Strażniczka Ksenia',
+      'intro1': 'Ten portal wiedzie do jaskiń poniżej. Zetnij to, co tam czyha, i znajdź portal ku kolejnej głębi.',
+      'intro2': 'By wrócić bez długiej wędrówki, użyj Zwoju powrotu. Masz — weź ten.',
+      'intro3': 'Gdy skończą ci się zwoje, portal wejściowy zabierze cię do Dreamis — nigdy na porzucony poziom.',
+      'gotScroll': 'Otrzymano: Zwój powrotu'
+    },
     'poi': {
       'placeTitle': 'Nazwij znacznik',
       'placeholder': 'Nazwa znacznika',
@@ -283,7 +305,7 @@ export default {
       'armorLeather': 'Skórzana zbroja', 'armorGuard': 'Zbroja strażnika',
       'runeFire': 'Runa ognistego pocisku', 'scrollFire': 'Zwój ognistego pocisku',
       'runeIce': 'Runa lodowego pocisku', 'scrollFireball': 'Zwój kuli ognia',
- 'runeFireStorm': 'Runa deszczu ognia', 'scrollFireStorm': 'Zwój deszczu ognia',
+ 'runeFireStorm': 'Runa deszczu ognia', 'scrollFireStorm': 'Zwój deszczu ognia', 'scrollReturn': 'Zwój powrotu',
       'ringStr': 'Pierścień siły', 'ringDex': 'Pierścień zręczności', 'amuletMana': 'Amulet mocy',
       'potionHp': 'Esencja lecznicza', 'potionMana': 'Esencja many', 'elixirStr': 'Eliksir siły',
       'apple': 'Jabłko', 'bread': 'Bochenek chleba', 'meat': 'Pieczone mięso',

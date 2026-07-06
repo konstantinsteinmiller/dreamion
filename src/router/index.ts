@@ -8,6 +8,8 @@ const routes: RouteRecordRaw[] = [
   { path: '/gauntlet', name: 'gauntlet', component: () => import('@/views/GauntletScene.vue') },
   // Dreamis — the harbour-town main world.
   { path: '/world', name: 'world', component: () => import('@/views/WorldScene.vue') },
+  // The dungeon (floor 1) — reached via the town portal / return scroll.
+  { path: '/dungeon', name: 'dungeon', component: () => import('@/views/DungeonScene.vue') },
   { path: '/:pathMatch(.*)*', redirect: '/' }
 ]
 

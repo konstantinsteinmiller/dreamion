@@ -74,6 +74,12 @@ export default {
         'mayor2': 'Sarò breve.',
         'tradeLine': 'Guarda la mia merce.'
       },
+      'dungeon': {
+        'intro1': 'Questo portale porta alle grotte sottostanti. Abbatti ciò che vi si annida e trova il portale per la profondità successiva.',
+        'intro2': 'Per rientrare senza la lunga camminata, usa una Pergamena del ritorno. Ecco — prendi questa.',
+        'intro3': 'Se le pergamene finiscono, il portale d’ingresso ti riporta a Dreamis — mai a un piano lasciato.',
+        'gotScroll': 'Ricevuto: Pergamena del ritorno'
+      },
       'gwen': {
         'helloChoice': 'Salve.',
         'hello1': 'Un volto nuovo nel sogno. Sembri smarrito, viandante.',
@@ -186,6 +192,22 @@ export default {
       'loaded': 'Caricamento rapido',
       'none': 'Nessun salvataggio rapido'
     },
+    'dungeon': {
+      'portalTown': 'Portale per Dreamis',
+      'portalNext': 'Portale — Piano 2',
+      'leave': 'Torna a Dreamis',
+      'descend': 'Scendi al piano 2',
+      'floor2Soon': 'La discesa è sigillata — il piano 2 arriverà più avanti.',
+      'returned': 'Rientri nel dungeon.',
+      'defeated': 'Sei stato sconfitto…',
+      'portal': 'Portale del dungeon',
+      'enter': 'Entra nel dungeon',
+      'guideName': 'Guardiana Ksenia',
+      'intro1': 'Questo portale porta alle grotte sottostanti. Abbatti ciò che vi si annida e trova il portale per la profondità successiva.',
+      'intro2': 'Per rientrare senza la lunga camminata, usa una Pergamena del ritorno. Ecco — prendi questa.',
+      'intro3': 'Se le pergamene finiscono, il portale d’ingresso ti riporta a Dreamis — mai a un piano lasciato.',
+      'gotScroll': 'Ricevuto: Pergamena del ritorno'
+    },
     'poi': {
       'placeTitle': 'Dai un nome al segnale',
       'placeholder': 'Nome del segnale',
@@ -283,7 +305,7 @@ export default {
       'armorLeather': 'Armatura di cuoio', 'armorGuard': 'Armatura da guardia',
       'runeFire': 'Runa dardo di fuoco', 'scrollFire': 'Pergamena dardo di fuoco',
       'runeIce': 'Runa dardo di ghiaccio', 'scrollFireball': 'Pergamena palla di fuoco',
- 'runeFireStorm': 'Runa di pioggia di fuoco', 'scrollFireStorm': 'Pergamena di pioggia di fuoco',
+ 'runeFireStorm': 'Runa di pioggia di fuoco', 'scrollFireStorm': 'Pergamena di pioggia di fuoco', 'scrollReturn': 'Pergamena del ritorno',
       'ringStr': 'Anello della forza', 'ringDex': 'Anello della destrezza', 'amuletMana': 'Amuleto del potere',
       'potionHp': 'Essenza curativa', 'potionMana': 'Essenza di mana', 'elixirStr': 'Elisir di forza',
       'apple': 'Mela', 'bread': 'Pagnotta', 'meat': 'Carne arrostita',

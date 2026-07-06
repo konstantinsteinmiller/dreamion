@@ -38,6 +38,7 @@ import type { InvEntry } from '@/game/systems/inventory'
 import ContainerPanel from '@/components/game/ContainerPanel.vue'
 import { quickSave, quickLoad } from '@/game/systems/persistence'
 import { actionForEvent, bindToken, keybinds } from '@/game/systems/keybinds'
+import { gameEvents } from '@/game/events'
 import { poisForWorld, placePoi, removePoi, type Poi } from '@/game/systems/poi'
 import { buildPoiMarker } from '@/dream/poiMarkers'
 // panels
@@ -254,6 +255,14 @@ const populate = (w: DreamisWorld): void => {
     })
   }
 
+  // the dungeon portal — enter it to descend to Floor 1
+  registerInteractable({
+    id: 'dungeon-portal', kind: 'mobsi', x: w.dungeonPortal.x, z: w.dungeonPortal.z + 1, labelY: 3, radius: 2.6,
+    focusName: () => t('dream.dungeon.portal'),
+    prompt: () => `[E] ${t('dream.dungeon.enter')}`,
+    onInteract: () => { if (document.pointerLockElement) document.exitPointerLock(); void router.push('/dungeon') }
+  })
+
   // lootable crate/barrel containers (mobsi loot persists once looted)
   for (const c of w.containers) {
     defineMobsi({ id: c.id, kind: 'chest', loot: rollLoot(c.id) })
@@ -420,6 +429,8 @@ const isLive = computed(() => !isGamePaused.value && !anyPanelOpen.value)
 watch(isLive, (live) => { engine?.setPaused(!live); if (live) startGameplay(); else stopGameplay() })
 watch(detailLevel, () => engine?.resize())
 watch(keybinds, () => engine?.setCameraKeys(bindToken('camera'), bindToken('lookBack'), [bindToken('sprint')]), { deep: true })
+// a Scroll of Return used in town teleports the player into the dungeon
+const offTravel = gameEvents.on('travel', ({ dest }) => { if (dest === 'dungeon') { if (document.pointerLockElement) document.exitPointerLock(); void router.push('/dungeon') } })
 // resume an NPC's daily routine once the player closes the dialogue
 watch(dialogueActive, (active) => {
   if (!active && talkingAgent) { talkingAgent.applyRoutine(getAiState, clockHour.value, true); talkingAgent = null }
@@ -486,6 +497,7 @@ onUnmounted(() => {
   clearTargets()
   clearBarks()
   closeTrade()
+  offTravel()
   engine?.dispose()
   engine = null
   world = null

@@ -74,6 +74,12 @@ export default {
         'mayor2': 'Aku akan singkat.',
         'tradeLine': 'Lihat barang daganganku.'
       },
+      'dungeon': {
+        'intro1': 'Portal ini menuju gua di bawah. Tebas yang mengintai di sana dan temukan portal ke kedalaman berikutnya.',
+        'intro2': 'Untuk kembali tanpa perjalanan jauh, pakai Gulungan kembali. Ini — ambillah.',
+        'intro3': 'Jika gulunganmu habis, portal masuk membawamu pulang ke Dreamis — tak pernah ke lantai yang kau tinggalkan.',
+        'gotScroll': 'Diterima: Gulungan kembali'
+      },
       'gwen': {
         'helloChoice': 'Salam.',
         'hello1': 'Wajah baru dalam mimpi. Kau tampak tersesat, pengembara.',
@@ -186,6 +192,22 @@ export default {
       'loaded': 'Muat cepat',
       'none': 'Tak ada simpanan cepat'
     },
+    'dungeon': {
+      'portalTown': 'Portal ke Dreamis',
+      'portalNext': 'Portal — Lantai 2',
+      'leave': 'Kembali ke Dreamis',
+      'descend': 'Turun ke Lantai 2',
+      'floor2Soon': 'Jalan turun tersegel — Lantai 2 menyusul nanti.',
+      'returned': 'Kau melangkah kembali ke dungeon.',
+      'defeated': 'Kau telah dikalahkan…',
+      'portal': 'Portal dungeon',
+      'enter': 'Masuki dungeon',
+      'guideName': 'Penjaga Ksenia',
+      'intro1': 'Portal ini menuju gua di bawah. Tebas yang mengintai di sana dan temukan portal ke kedalaman berikutnya.',
+      'intro2': 'Untuk kembali tanpa perjalanan jauh, pakai Gulungan kembali. Ini — ambillah.',
+      'intro3': 'Jika gulunganmu habis, portal masuk membawamu pulang ke Dreamis — tak pernah ke lantai yang kau tinggalkan.',
+      'gotScroll': 'Diterima: Gulungan kembali'
+    },
     'poi': {
       'placeTitle': 'Beri nama penanda',
       'placeholder': 'Nama penanda',
@@ -283,7 +305,7 @@ export default {
       'armorLeather': 'Zirah kulit', 'armorGuard': 'Zirah pengawal',
       'runeFire': 'Rune panah api', 'scrollFire': 'Gulungan panah api',
       'runeIce': 'Rune panah es', 'scrollFireball': 'Gulungan bola api',
- 'runeFireStorm': 'Rune hujan api', 'scrollFireStorm': 'Gulungan hujan api',
+ 'runeFireStorm': 'Rune hujan api', 'scrollFireStorm': 'Gulungan hujan api', 'scrollReturn': 'Gulungan kembali',
       'ringStr': 'Cincin kekuatan', 'ringDex': 'Cincin ketangkasan', 'amuletMana': 'Jimat kekuatan',
       'potionHp': 'Esens penyembuh', 'potionMana': 'Esens mana', 'elixirStr': 'Eliksir kekuatan',
       'apple': 'Apel', 'bread': 'Roti', 'meat': 'Daging panggang',

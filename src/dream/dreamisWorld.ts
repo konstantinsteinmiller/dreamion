@@ -59,6 +59,8 @@ export interface DreamisWorld extends DreamWorld {
   doors: BuildingDoor[]
   /** Lootable crate/barrel containers (the scene defines their mobsi loot). */
   containers: Array<{ id: string; x: number; z: number; kind: 'crate' | 'barrel' }>
+  /** The dungeon portal's spot (the scene wires it to the /dungeon route). */
+  dungeonPortal: { x: number; z: number }
 }
 
 // ── named waypoints: the street network the townsfolk walk between ──
@@ -530,7 +532,19 @@ export const buildDreamisWorld = (): DreamisWorld => {
   waterTop.rotation.x = -Math.PI / 2
   waterTop.position.set(0, 0.82, -24)
   group.add(waterTop)
+  // ── dungeon portal (east of the plaza) + its warden ──
+  const dungeonPortal = { x: 14, z: -22 }
+  const pframe = flat(0x4a4038)
+  box(group, colliders, dungeonPortal.x - 1.3, 2, dungeonPortal.z, 0.5, 4, 0.6, pframe)
+  box(group, colliders, dungeonPortal.x + 1.3, 2, dungeonPortal.z, 0.5, 4, 0.6, pframe)
+  box(group, null, dungeonPortal.x, 4, dungeonPortal.z, 3.1, 0.6, 0.6, pframe)
+  const pveil = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 3.4), flat(0x3aa0ff))
+  pveil.position.set(dungeonPortal.x, 1.9, dungeonPortal.z)
+  pveil.renderOrder = 2
+  group.add(pveil)
+  billboards.push(pveil)
   npcSpots.push(
+    { id: 'dungeon-guide', kind: 'noble', x: dungeonPortal.x - 3.5, z: dungeonPortal.z + 1.5, name: 'Warden Ksenia', dialogue: 'dungeon-guide' },
     { id: 'guard-upper-1', kind: 'guard', x: -3.7, z: -40.4, name: 'Gate Guard', routine: guardRoutine('GATE_N', 13) },
     { id: 'guard-upper-2', kind: 'guard', x: 3.7, z: -40.4, name: 'Gate Guard', routine: guardRoutine('GATE_N', 20) },
     { id: 'judge', kind: 'noble', x: -24, z: -20, name: 'Judge Halvard', dialogue: 'town-noble', routine: nobleRoutine('COURT', 'SIT', 'COURT') },
@@ -691,7 +705,8 @@ export const buildDreamisWorld = (): DreamisWorld => {
     spawn,
     waynet: buildDreamisWaynet(),
     doors,
-    containers
+    containers,
+    dungeonPortal
   }
 }
 

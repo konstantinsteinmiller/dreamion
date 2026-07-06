@@ -1,0 +1,588 @@
+<script setup lang="ts">
+import * as THREE from 'three'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import { DreamEngine } from '@/dream/engine'
+import { buildDungeonWorld, type DungeonWorld, type MonsterSpawn } from '@/dream/dungeonWorld'
+import { isGamePaused } from '@/use/useGamePause'
+import { startGameplay, stopGameplay } from '@/use/useCrazyGames'
+import useSounds from '@/use/useSound'
+import { mobileCheck, prependBaseUrl } from '@/utils/function'
+import { detailLevel, detailAssetSuffix } from '@/use/useDetailLevel'
+import { registerInteractable, clearInteractables, getInteractable, type Interactable } from '@/game/interactables'
+import { playerStats } from '@/game/stats'
+import { effectiveStat } from '@/game/systems/equipment'
+import { goldCount } from '@/game/systems/inventory'
+import { itemDef } from '@/game/data/items'
+import { createPlayerCombat, type PlayerCombat, type ProjectileSpawn } from '@/game/usePlayerCombat'
+import { registerTarget, getTarget, allTargets, applyHit, clearTargets, type TargetState, type HitOutcome } from '@/game/combat/targets'
+import { rangedDamage, spellDamage } from '@/game/systems/combat'
+import { spellDef } from '@/game/data/spells'
+import { fightManager, TACTICS } from '@/game/ai/fightManager'
+import { NpcAgent } from '@/game/ai/agent'
+import { Waynet } from '@/game/ai/waynet'
+import { AgentSpriteSet } from '@/game/ai/agentSprites'
+import { defineMobsi, tryOpenMobsi, mobsiState } from '@/game/systems/mobsi'
+import type { InvEntry } from '@/game/systems/inventory'
+import { useHotbarSlot, hotbarItem, hotbarCount } from '@/game/systems/hotbar'
+import { actionForEvent, bindToken, keybinds } from '@/game/systems/keybinds'
+import { quickSave, quickLoad } from '@/game/systems/persistence'
+import { gameEvents } from '@/game/events'
+import FMuteButton from '@/components/atoms/FMuteButton.vue'
+import TouchControls from '@/components/game/TouchControls.vue'
+import InventoryPanel from '@/components/game/InventoryPanel.vue'
+import CharacterSheet from '@/components/game/CharacterSheet.vue'
+import JournalPanel from '@/components/game/JournalPanel.vue'
+import SettingsMenu from '@/components/game/SettingsMenu.vue'
+import ContainerPanel from '@/components/game/ContainerPanel.vue'
+
+/**
+ * Dungeon — Floor 1. A dark cave: fight through weak monsters down the
+ * corridors, loot the chests, find the portal to Floor 2. The entrance portal
+ * returns you to Dreamis (NOT the previous floor). Reuses the combat, fight
+ * manager, projectile and container systems.
+ */
+
+const { t } = useI18n()
+const { playSound } = useSounds()
+const router = useRouter()
+
+const canvasRef = ref<HTMLCanvasElement | null>(null)
+let engine: DreamEngine | null = null
+let world: DungeonWorld | null = null
+let agentSprites: AgentSpriteSet | null = null
+let combat: PlayerCombat | null = null
+const combatRef = ref<PlayerCombat | null>(null)
+
+const isTouch = mobileCheck() || (typeof window !== 'undefined' && 'ontouchstart' in window)
+const isPointerLocked = ref(false)
+const showInventory = ref(false)
+const showSheet = ref(false)
+const showJournal = ref(false)
+const showSettings = ref(false)
+const showContainer = ref(false)
+const containerTarget = ref<string | null>(null)
+const dead = ref(false)
+
+const focusName = ref('')
+const focusPrompt = ref('')
+const focusScreen = ref({ x: 50, y: 50, visible: false })
+
+const toasts = ref<{ id: number; text: string }[]>([])
+let toastSeq = 0
+const toast = (text: string): void => {
+  const id = ++toastSeq
+  toasts.value = [...toasts.value, { id, text }].slice(-5)
+  window.setTimeout(() => { toasts.value = toasts.value.filter((x) => x.id !== id) }, 2400)
+}
+
+const hpPct = computed(() => Math.round((playerStats.value.hp / Math.max(1, effectiveStat('hpMax'))) * 100))
+const manaPct = computed(() => Math.round((playerStats.value.mana / Math.max(1, effectiveStat('manaMax'))) * 100))
+const weaponIconSrc = computed(() => {
+  const icon = combatRef.value?.weaponIcon
+  return icon ? prependBaseUrl(`/images/dream/item-${icon}${detailAssetSuffix.value}.png`) : ''
+})
+const charging = computed(() => combatRef.value?.charging ?? false)
+
+// ─── projectiles (arrows + spell bolts) ──────────────────────────────────────
+interface Proj { mesh: THREE.Object3D; vx: number; vy: number; vz: number; gravity: number; life: number; trackId?: string; payload: ProjectileSpawn['payload'] }
+const projectiles: Proj[] = []
+const buildProjMesh = (s: ProjectileSpawn): THREE.Object3D => {
+  const g = new THREE.Group()
+  if (s.kind === 'arrow') {
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.7, 5), new THREE.MeshBasicMaterial({ color: 0x6a4a28, fog: false }))
+    shaft.rotation.x = Math.PI / 2
+    g.add(shaft)
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.1, 5), new THREE.MeshBasicMaterial({ color: 0xcfd4dc, fog: false }))
+    head.rotation.x = -Math.PI / 2; head.position.z = -0.4; g.add(head)
+  } else {
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), new THREE.MeshBasicMaterial({ color: s.color, fog: false }))
+    g.add(core)
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), new THREE.MeshBasicMaterial({ color: s.color, fog: false, transparent: true, opacity: 0.3, depthWrite: false }))
+    g.add(glow)
+  }
+  return g
+}
+const spawnProjectile = (s: ProjectileSpawn): void => {
+  if (!engine || !world) return
+  const mesh = buildProjMesh(s)
+  const p = engine.player
+  mesh.position.set(p.x + s.dir.x * 0.5, p.y + 1.5, p.z + s.dir.z * 0.5)
+  world.group.add(mesh)
+  projectiles.push({ mesh, vx: s.dir.x * s.speed, vy: s.dir.y * s.speed, vz: s.dir.z * s.speed, gravity: s.gravity, life: 3, trackId: s.trackTargetId, payload: s.payload })
+}
+const removeProjectile = (i: number): void => {
+  const pr = projectiles[i]
+  if (!pr || !world) return
+  world.group.remove(pr.mesh)
+  pr.mesh.traverse((o) => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose() })
+  projectiles.splice(i, 1)
+}
+const updateProjectiles = (dt: number): void => {
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const pr = projectiles[i]!
+    pr.life -= dt
+    if (pr.life <= 0) { removeProjectile(i); continue }
+    if (pr.trackId) {
+      const tgt = getTarget(pr.trackId)
+      if (tgt && tgt.state !== 'dead') {
+        const sp = Math.hypot(pr.vx, pr.vy, pr.vz)
+        const dx = tgt.x - pr.mesh.position.x, dy = 1 - pr.mesh.position.y, dz = tgt.z - pr.mesh.position.z
+        const d = Math.hypot(dx, dy, dz) || 1
+        const bl = Math.min(1, 6 * dt)
+        pr.vx += (dx / d * sp - pr.vx) * bl; pr.vy += (dy / d * sp - pr.vy) * bl; pr.vz += (dz / d * sp - pr.vz) * bl
+      }
+    }
+    pr.vy -= pr.gravity * dt
+    pr.mesh.position.x += pr.vx * dt; pr.mesh.position.y += pr.vy * dt; pr.mesh.position.z += pr.vz * dt
+    if (pr.payload.type === 'arrow') pr.mesh.lookAt(pr.mesh.position.x + pr.vx, pr.mesh.position.y + pr.vy, pr.mesh.position.z + pr.vz)
+    else pr.mesh.rotation.y += dt * 8
+    if (pr.mesh.position.y <= 0.05) { removeProjectile(i); continue }
+    for (const target of allTargets()) {
+      if (target.state === 'dead') continue
+      const dx = target.x - pr.mesh.position.x, dy = 0.9 - pr.mesh.position.y, dz = target.z - pr.mesh.position.z
+      if (dx * dx + dy * dy + dz * dz > 0.5) continue
+      let dmg = 0
+      if (pr.payload.type === 'arrow') dmg = rangedDamage(effectiveStat('dexterity'), pr.payload.weaponDamage, target.armor).damage
+      else { const sp = spellDef(pr.payload.spellId); if (sp) dmg = spellDamage(sp.damage, target.elementalArmor?.[sp.element] ?? 0).damage }
+      const outcome = applyHit(target, dmg, false)
+      reactTarget(target.id, outcome)
+      toast(`-${dmg}${outcome === 'dead' ? ' ✝' : ''}`)
+      playSound('clash-1', 0.03, pr.payload.type === 'spell' ? 1.5 : 1.1)
+      removeProjectile(i)
+      break
+    }
+  }
+}
+const findSpellTarget = (): string | null => {
+  if (!engine) return null
+  const p = engine.player
+  const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw)
+  let best: string | null = null, bestD = 30
+  for (const target of allTargets()) {
+    if (target.state === 'dead') continue
+    const dx = target.x - p.x, dz = target.z - p.z
+    const d = Math.hypot(dx, dz)
+    if (d > 30 || d < 0.1) continue
+    if ((dx * fx + dz * fz) / d < 0.85) continue
+    if (d < bestD) { bestD = d; best = target.id }
+  }
+  return best
+}
+
+// ─── monsters ────────────────────────────────────────────────────────────────
+const monsterIds: string[] = []
+const MONSTER: Record<MonsterSpawn['kind'], { hp: number; dmg: number; species: 'wolf' | 'beast'; tactic: keyof typeof TACTICS; name: string }> = {
+  crawler: { hp: 16, dmg: 5, species: 'wolf', tactic: 'wolf', name: 'Cave Crawler' },
+  lurker: { hp: 24, dmg: 7, species: 'wolf', tactic: 'wolf', name: 'Cave Lurker' },
+  guardian: { hp: 46, dmg: 11, species: 'beast', tactic: 'fighter', name: 'Cave Guardian' }
+}
+const applyMonsterVisual = (id: string, state: TargetState): void => {
+  if (state === 'dead') {
+    agentSprites?.setTint(id, 0x555555)
+    fightManager.get(id)?.agent.setAnim('sleep') // the manager skips dead fighters
+  }
+}
+const reactTarget = (id: string, outcome: HitOutcome): void => {
+  agentSprites?.react(id, outcome === 'parried' ? 'block' : 'hit')
+}
+const spawnMonsters = (w: DungeonWorld): void => {
+  fightManager.init({
+    playerPos: () => ({ x: engine?.player.x ?? 0, z: engine?.player.z ?? 0 }),
+    damagePlayer: (raw) => combat?.damagePlayer(raw),
+    playerAttacking: () => (combatRef.value?.swingTick ?? 0) > 0 && combatRef.value?.mode === 'melee',
+    onFighterAttack: (id) => agentSprites?.react(id, 'attack'),
+    playSound: (n, r, p) => playSound(n, r, p)
+  })
+  for (const m of w.monsters) {
+    const def = MONSTER[m.kind]
+    const agent = new NpcAgent({ id: m.id, x: m.x, z: m.z, waynet: new Waynet(), species: def.species })
+    const tex = def.species === 'wolf' ? 'wolf' : 'beast'
+    const walkTex = def.species === 'wolf' ? 'wolf-walk' : 'beast'
+    const sw = def.species === 'wolf' ? 1.3 : 2.0
+    const sh = def.species === 'wolf' ? 0.85 : 1.3
+    agentSprites?.add(agent, tex, walkTex, sw, sh)
+    registerTarget({ id: m.id, x: m.x, z: m.z, hpMax: def.hp, hp: def.hp, armor: 2, isHuman: false, state: 'alive', onStateChange: (s) => applyMonsterVisual(m.id, s) })
+    fightManager.add({ agent, targetId: m.id, tactic: TACTICS[def.tactic] ?? TACTICS.wolf!, damage: def.dmg, enemy: 'player', side: 'a' })
+    // combat targets need a focus name for the crosshair
+    registerInteractable({ id: `mob-${m.id}`, kind: 'npc', x: m.x, z: m.z, labelY: sh, radius: 0.1, focusName: () => def.name })
+    monsterIds.push(m.id)
+  }
+}
+
+// ─── chests + portals ────────────────────────────────────────────────────────
+const rng32 = (seed: number): (() => number) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+const rollDungeonLoot = (id: string, valuable: boolean): InvEntry[] => {
+  const rng = rng32(id.split('').reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261))
+  const out: InvEntry[] = [{ id: 'gold', count: (valuable ? 60 : 20) + Math.floor(rng() * (valuable ? 80 : 40)) }]
+  out.push({ id: rng() < 0.5 ? 'potionHp' : 'potionMana', count: 1 + (valuable ? 1 : 0) })
+  if (rng() < 0.6) out.push({ id: rng() < 0.5 ? 'arrow' : 'bolt', count: 5 + Math.floor(rng() * 8) })
+  if (valuable) out.push({ id: rng() < 0.5 ? 'swordShort' : 'scrollReturn', count: 1 })
+  return out
+}
+const buildChestMeshAt = (x: number, z: number, valuable: boolean): void => {
+  if (!world) return
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1, 0.6, 0.7), new THREE.MeshBasicMaterial({ color: valuable ? 0xcaa23a : 0x6a4a28 }))
+  body.position.set(x, 0.3, z)
+  world.group.add(body)
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.22, 0.72), new THREE.MeshBasicMaterial({ color: valuable ? 0xa8842a : 0x543a1e }))
+  lid.position.set(x, 0.65, z - 0.2); lid.rotation.x = -0.5
+  world.group.add(lid)
+}
+
+const setupContentEntities = (w: DungeonWorld): void => {
+  for (const c of w.chests) {
+    defineMobsi({ id: c.id, kind: 'chest', loot: rollDungeonLoot(c.id, c.valuable) })
+    buildChestMeshAt(c.x, c.z, c.valuable)
+    registerInteractable({
+      id: c.id, kind: 'mobsi', x: c.x, z: c.z + 0.6, labelY: 1, radius: 2,
+      focusName: () => t('dream.mobsi.chest'),
+      prompt: () => t('dream.actions.open'),
+      onInteract: () => { tryOpenMobsi(c.id); containerTarget.value = c.id; showContainer.value = true; if (document.pointerLockElement) document.exitPointerLock() }
+    })
+  }
+  registerInteractable({
+    id: 'portal-town', kind: 'mobsi', x: w.entrance.x, z: w.entrance.z, labelY: 3, radius: 2.6,
+    focusName: () => t('dream.dungeon.portalTown'),
+    prompt: () => `[E] ${t('dream.dungeon.leave')}`,
+    onInteract: () => travelTo('town')
+  })
+  registerInteractable({
+    id: 'portal-next', kind: 'mobsi', x: w.exit.x, z: w.exit.z, labelY: 3, radius: 2.6,
+    focusName: () => t('dream.dungeon.portalNext'),
+    prompt: () => `[E] ${t('dream.dungeon.descend')}`,
+    onInteract: () => travelTo('floor2')
+  })
+}
+
+const travelTo = (dest: 'town' | 'floor2' | 'dungeon'): void => {
+  if (dest === 'floor2') { toast(t('dream.dungeon.floor2Soon')); return }
+  if (document.pointerLockElement) document.exitPointerLock()
+  void router.push(dest === 'town' ? '/world' : '/dungeon')
+}
+
+// ─── engine callbacks + HUD ──────────────────────────────────────────────────
+const onFocusChange = (focus: Interactable | null): void => {
+  focusName.value = focus?.focusName() ?? ''
+  focusPrompt.value = focus?.prompt?.() ?? ''
+}
+const onFocusScreen = (x: number, y: number, visible: boolean): void => {
+  focusScreen.value = { x, y, visible: visible && !!focusName.value }
+}
+
+const anyPanelOpen = computed(() => showInventory.value || showSheet.value || showJournal.value || showSettings.value || showContainer.value || dead.value)
+const onCanvasClick = (): void => {
+  if (isTouch || anyPanelOpen.value) return
+  if (document.pointerLockElement !== canvasRef.value) canvasRef.value?.requestPointerLock()
+}
+const onPointerLockChange = (): void => { isPointerLocked.value = document.pointerLockElement === canvasRef.value }
+const onExitGame = (): void => { showSettings.value = false; void router.push('/world') }
+
+const onPlayerDeath = (): void => {
+  dead.value = true
+  stopGameplay()
+  window.setTimeout(() => { playerStats.value.hp = effectiveStat('hpMax'); void router.push('/world') }, 2600)
+}
+
+const onGameKey = (e: KeyboardEvent): void => {
+  const tgt = e.target
+  if (tgt instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tgt.tagName)) return
+  const action = actionForEvent(e)
+  if (!action || action === 'camera' || action === 'sprint' || action === 'lookBack') return
+  const exitLock = (v: boolean): void => { if (v && document.pointerLockElement) document.exitPointerLock() }
+  e.preventDefault()
+  switch (action) {
+    case 'inventory': showInventory.value = !showInventory.value; exitLock(showInventory.value); break
+    case 'character': showSheet.value = !showSheet.value; exitLock(showSheet.value); break
+    case 'journal': showJournal.value = !showJournal.value; exitLock(showJournal.value); break
+    case 'settings': showSettings.value = !showSettings.value; exitLock(showSettings.value); break
+    case 'hotbar1': case 'hotbar2': case 'hotbar3': case 'hotbar4': {
+      const res = useHotbarSlot(Number(action.slice(-1)) - 1)
+      toast(res.ok && res.itemId ? `${t(`dream.items.${itemDef(res.itemId)?.nameKey ?? ''}`)} ✓` : t('dream.hotbar.empty'))
+      break
+    }
+    case 'quickSave': quickSave(); toast(t('dream.save.saved')); break
+    case 'quickLoad': toast(quickLoad() ? t('dream.save.loaded') : t('dream.save.none')); break
+  }
+}
+
+const isLive = computed(() => !isGamePaused.value && !anyPanelOpen.value)
+watch(isLive, (live) => { engine?.setPaused(!live); if (live) startGameplay(); else stopGameplay() })
+watch(detailLevel, () => engine?.resize())
+watch(keybinds, () => engine?.setCameraKeys(bindToken('camera'), bindToken('lookBack'), [bindToken('sprint')]), { deep: true })
+// a Scroll of Return used here just re-centres us at the entrance
+const offTravel = gameEvents.on('travel', ({ dest }) => { if (dest === 'dungeon' && engine && world) { engine.player.x = world.entrance.x; engine.player.z = world.entrance.z - 2; toast(t('dream.dungeon.returned')) } })
+
+let torchPhase = 0
+
+onMounted(() => {
+  const canvas = canvasRef.value
+  if (!canvas) return
+  engine = new DreamEngine(canvas, [], {
+    onShardCollected: () => {},
+    onNpcNear: () => {},
+    onTick: (dt) => {
+      updateProjectiles(dt)
+      for (const a of fightManager.all()) { const tg = getTarget(a.targetId); if (tg && tg.state !== 'dead') { tg.x = a.agent.x; tg.z = a.agent.z } }
+      fightManager.tick(dt)
+      // keep monster focus interactables on their agents
+      for (const id of monsterIds) { const it = getInteractable(`mob-${id}`); const f = fightManager.get(id); if (it && f) { it.x = f.agent.x; it.z = f.agent.z } }
+      agentSprites?.setCamera(engine!.player.x, engine!.player.z)
+      agentSprites?.update(dt)
+      // flicker the torches
+      torchPhase += dt * 9
+      world?.torches.forEach((fl, i) => { (fl.material as THREE.MeshBasicMaterial).opacity = 0.8 + 0.2 * Math.sin(torchPhase + i) })
+    },
+    onFocusChange,
+    onFocusScreen
+  }, buildDungeonWorld)
+  world = engine.getWorld() as DungeonWorld
+  agentSprites = new AgentSpriteSet(world.group, world.billboards)
+  // arrive just inside the entrance, facing into the cave
+  engine.player.x = world.entrance.x
+  engine.player.z = world.entrance.z - 2
+  engine.player.yaw = Math.PI
+  combat = createPlayerCombat({
+    engine: () => engine,
+    playSound: (n, r, p) => playSound(n, r, p),
+    spawnProjectile,
+    findSpellTarget,
+    onTargetReact: reactTarget,
+    onFeedback: (key) => toast(t(`dream.combat.${key}`)),
+    onOutcome: (outcome, damage, crit) => { if (outcome === 'hit' || outcome === 'ko' || outcome === 'dead') toast(`${crit ? '✦ ' : ''}-${damage}${outcome === 'dead' ? ' ✝' : outcome === 'ko' ? ' · KO' : ''}`) },
+    onPlayerDeath
+  })
+  combatRef.value = combat
+  spawnMonsters(world)
+  setupContentEntities(world)
+  engine.setPaused(!isLive.value)
+  engine.start()
+  engine.setCameraKeys(bindToken('camera'), bindToken('lookBack'), [bindToken('sprint')])
+  ;(window as unknown as Record<string, unknown>).__dreamEngine = engine
+  ;(window as unknown as Record<string, unknown>).__dungeon = {
+    monsters: () => allTargets().map((tg) => ({ id: tg.id, hp: tg.hp, state: tg.state, x: Math.round(tg.x), z: Math.round(tg.z) })),
+    combat: () => combatRef.value,
+    playerHp: () => playerStats.value.hp,
+    fighters: () => fightManager.all().map((f) => ({ id: f.targetId, active: f.active, x: Math.round(f.agent.x), z: Math.round(f.agent.z) }))
+  }
+  startGameplay()
+  document.addEventListener('pointerlockchange', onPointerLockChange)
+  window.addEventListener('keydown', onGameKey, { capture: true })
+})
+
+onUnmounted(() => {
+  stopGameplay()
+  offTravel()
+  document.removeEventListener('pointerlockchange', onPointerLockChange)
+  window.removeEventListener('keydown', onGameKey, { capture: true })
+  if (document.pointerLockElement) document.exitPointerLock()
+  combat?.dispose()
+  fightManager.clear()
+  agentSprites?.dispose()
+  clearInteractables()
+  clearTargets()
+  for (let i = projectiles.length - 1; i >= 0; i--) removeProjectile(i)
+  engine?.dispose()
+  engine = null
+  world = null
+})
+
+void mobsiState
+</script>
+
+<template lang="pug">
+  div.dungeon-scene.relative.w-screen.overflow-hidden.select-none(class="h-screen h-dvh bg-black")
+    canvas.dg-canvas.block.absolute.inset-0.w-full.h-full.touch-none(ref="canvasRef" @click="onCanvasClick" @contextmenu.prevent)
+
+    //- cave darkness + torch-warm vignette
+    div.absolute.inset-0.pointer-events-none.dg-dark
+    div.absolute.inset-0.pointer-events-none.dg-vignette
+
+    div.absolute.inset-0.pointer-events-none
+      div.dg-crosshair.absolute(class="left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2")
+      div.dg-text.absolute(class="!text-xs" style="top:calc(1rem + env(safe-area-inset-top,0px));left:calc(1rem + env(safe-area-inset-left,0px))") DUNGEON · FLOOR 1
+
+      //- focus (enemy name / chest / portal)
+      div.absolute.text-center(v-if="focusScreen.visible" class="-translate-x-1/2 -translate-y-full" :style="{ left: focusScreen.x + '%', top: focusScreen.y + '%' }")
+        div.dg-focus-name {{ focusName }}
+        div.dg-focus-prompt(v-if="focusPrompt") {{ focusPrompt }}
+
+      //- vitals
+      div.absolute.flex.flex-col.gap-1(style="top:calc(1rem + env(safe-area-inset-top,0px));right:calc(1rem + env(safe-area-inset-right,0px))")
+        div.dg-bar
+          div.dg-bar-fill.dg-hp(:style="{ width: hpPct + '%' }")
+        div.dg-bar
+          div.dg-bar-fill.dg-mana(:style="{ width: manaPct + '%' }")
+        div.dg-text.text-right(class="!text-xs") {{ goldCount }} ⛃
+
+      //- weapon icon + charge
+      div.absolute(v-if="weaponIconSrc" style="bottom:calc(4.2rem + env(safe-area-inset-bottom,0px));left:calc(1rem + env(safe-area-inset-left,0px))")
+        img.dg-weapon(:src="weaponIconSrc" alt="")
+        div.dg-charge(v-if="charging")
+
+      //- toasts
+      div.absolute.left-0.right-0.flex.flex-col.items-center.gap-1(class="top-[62%]")
+        div.dg-bubble(v-for="tst in toasts" :key="tst.id" class="!text-xs") {{ tst.text }}
+
+      div.dg-text.absolute.left-0.right-0.text-center.animate-pulse(v-if="!isTouch && !isPointerLocked && !anyPanelOpen" class="top-[58%]") {{ t('dream.clickToLook') }}
+
+      //- hotbar
+      div.absolute.flex.gap-1(style="bottom:calc(0.6rem + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%)")
+        div.hotbar-slot(v-for="s in 4" :key="s" :class="{ 'hotbar-empty': hotbarCount(s - 1) === 0 }")
+          div.hotbar-key F{{ s }}
+          img.hotbar-icon(v-if="hotbarItem(s - 1)" :src="prependBaseUrl(`/images/dream/item-${itemDef(hotbarItem(s - 1)).icon}${detailAssetSuffix}.png`)" alt="")
+          span.hotbar-count(v-if="hotbarCount(s - 1) > 0") {{ hotbarCount(s - 1) }}
+
+    InventoryPanel(:open="showInventory" @close="showInventory = false")
+    CharacterSheet(:open="showSheet" @close="showSheet = false")
+    JournalPanel(:open="showJournal" @close="showJournal = false")
+    SettingsMenu(:open="showSettings" @close="showSettings = false" @exit="onExitGame")
+    ContainerPanel(:open="showContainer" :mobsi-id="containerTarget" title-key="dream.mobsi.chest" @close="showContainer = false" @taken="toast")
+
+    Transition(name="dg-fade")
+      div.fixed.inset-0.flex.items-center.justify-center.pointer-events-auto(v-if="dead" class="z-[130] bg-black/85")
+        div.dg-text(class="!text-2xl text-[#c33]") {{ t('dream.dungeon.defeated') }}
+
+    button.dg-interact.absolute.pointer-events-auto(v-if="isTouch && focusScreen.visible" style="bottom:calc(9rem + env(safe-area-inset-bottom,0px));right:calc(0.75rem + env(safe-area-inset-right,0px))" @click="engine && engine.interact()") E
+    TouchControls(v-if="isTouch" :jump-label="t('dream.hints.jumpTouch')" @move="(x, y) => engine && engine.setTouchMove(x, y)" @look="(dx, dy) => engine && engine.addTouchLook(dx, dy)" @jump="engine && engine.pressJump()")
+    div.absolute.pointer-events-auto(style="bottom:calc(1rem + env(safe-area-inset-bottom,0px));right:calc(0.75rem + env(safe-area-inset-right,0px))")
+      FMuteButton
+</template>
+
+<style scoped lang="sass">
+.dg-canvas
+  image-rendering: pixelated
+.dg-dark
+  background: #05060a
+  mix-blend-mode: multiply
+  opacity: 0.55
+.dg-vignette
+  background: radial-gradient(ellipse 60% 55% at 50% 55%, rgba(255,150,60,0.14) 0%, transparent 60%), radial-gradient(ellipse 120% 120% at 50% 50%, transparent 45%, rgba(0,0,0,0.7) 100%)
+.dg-text, .dg-text :deep(*)
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: clamp(0.8rem, 2.4vmin, 1.05rem)
+  color: #e6e2d6
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000
+.dg-crosshair
+  width: 14px
+  height: 14px
+  opacity: 0.85
+  &::before, &::after
+    content: ''
+    position: absolute
+    background: #e8e8e8
+  &::before
+    left: 50%
+    top: 0
+    width: 2px
+    height: 100%
+    margin-left: -1px
+  &::after
+    top: 50%
+    left: 0
+    height: 2px
+    width: 100%
+    margin-top: -1px
+.dg-focus-name
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.85rem
+  color: #f2ddd0
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000
+  white-space: nowrap
+.dg-focus-prompt
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.72rem
+  color: #e8b23a
+  text-shadow: 1px 1px 0 #000
+.dg-bar
+  width: 8rem
+  height: 0.55rem
+  background: rgba(0,0,0,0.6)
+  border: 1px solid rgba(255,255,255,0.25)
+  border-radius: 0.2rem
+  overflow: hidden
+.dg-bar-fill
+  height: 100%
+  transition: width 0.15s ease
+.dg-hp
+  background: linear-gradient(90deg,#b02a2a,#e85a5a)
+.dg-mana
+  background: linear-gradient(90deg,#2a4fb0,#5a8ae8)
+.dg-weapon
+  width: 2.6rem
+  height: 2.6rem
+  image-rendering: pixelated
+  filter: drop-shadow(1px 1px 0 #000)
+.dg-charge
+  height: 0.3rem
+  margin-top: 0.2rem
+  border-radius: 0.2rem
+  background: linear-gradient(90deg,#e8b23a,#fff2c0)
+  animation: dg-charge 0.6s ease-in-out infinite alternate
+@keyframes dg-charge
+  from
+    width: 0.6rem
+  to
+    width: 2.6rem
+.dg-bubble
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.8rem
+  color: #f4f1e4
+  background: rgba(20,16,12,0.8)
+  border: 1px solid rgba(232,178,58,0.4)
+  border-radius: 0.4rem
+  padding: 0.15rem 0.6rem
+.hotbar-slot
+  position: relative
+  width: 2.6rem
+  height: 2.6rem
+  border-radius: 0.35rem
+  background: rgba(12,10,18,0.75)
+  border: 1px solid rgba(232,178,58,0.4)
+  display: flex
+  align-items: center
+  justify-content: center
+.hotbar-empty
+  opacity: 0.4
+.hotbar-key
+  position: absolute
+  top: -0.05rem
+  left: 0.15rem
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.55rem
+  color: #e8b23a
+  text-shadow: 1px 1px 0 #000
+.hotbar-icon
+  width: 74%
+  height: 74%
+  image-rendering: pixelated
+.hotbar-count
+  position: absolute
+  bottom: 0
+  right: 0.2rem
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.6rem
+  color: #fff
+  text-shadow: 1px 1px 0 #000
+.dg-interact
+  width: 3.2rem
+  height: 3.2rem
+  border-radius: 9999px
+  background: rgba(232,178,58,0.85)
+  border: 2px solid #fff
+  color: #0a0a10
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 1.1rem
+.dg-fade-enter-active, .dg-fade-leave-active
+  transition: opacity 0.4s ease
+.dg-fade-enter-from, .dg-fade-leave-to
+  opacity: 0
+</style>

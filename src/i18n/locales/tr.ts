@@ -74,6 +74,12 @@ export default {
         'mayor2': 'Kısa keseceğim.',
         'tradeLine': 'Mallarıma bak.'
       },
+      'dungeon': {
+        'intro1': 'Bu portal aşağıdaki mağaralara açılır. Orada pusuya yatanı devir ve bir sonraki derinliğe açılan portalı bul.',
+        'intro2': 'Uzun yürüyüş olmadan dönmek için bir Dönüş parşömeni kullan. Al — bu senin.',
+        'intro3': 'Parşömenlerin biterse, giriş portalı seni Dreamis’e götürür — asla terk ettiğin kata değil.',
+        'gotScroll': 'Alındı: Dönüş parşömeni'
+      },
       'gwen': {
         'helloChoice': 'Selam.',
         'hello1': 'Rüyada yeni bir yüz. Kaybolmuş görünüyorsun, gezgin.',
@@ -186,6 +192,22 @@ export default {
       'loaded': 'Hızlı yüklendi',
       'none': 'Hızlı kayıt yok'
     },
+    'dungeon': {
+      'portalTown': 'Dreamis’e portal',
+      'portalNext': 'Portal — Kat 2',
+      'leave': 'Dreamis’e dön',
+      'descend': 'Kat 2’ye in',
+      'floor2Soon': 'İniş mühürlü — Kat 2 sonra gelecek.',
+      'returned': 'Zindana geri adım atıyorsun.',
+      'defeated': 'Yenildin…',
+      'portal': 'Zindan portalı',
+      'enter': 'Zindana gir',
+      'guideName': 'Muhafız Ksenia',
+      'intro1': 'Bu portal aşağıdaki mağaralara açılır. Orada pusuya yatanı devir ve bir sonraki derinliğe açılan portalı bul.',
+      'intro2': 'Uzun yürüyüş olmadan dönmek için bir Dönüş parşömeni kullan. Al — bu senin.',
+      'intro3': 'Parşömenlerin biterse, giriş portalı seni Dreamis’e götürür — asla terk ettiğin kata değil.',
+      'gotScroll': 'Alındı: Dönüş parşömeni'
+    },
     'poi': {
       'placeTitle': 'Bu işareti adlandır',
       'placeholder': 'İşaret adı',
@@ -283,7 +305,7 @@ export default {
       'armorLeather': 'Deri zırh', 'armorGuard': 'Muhafız zırhı',
       'runeFire': 'Ateş oku rünü', 'scrollFire': 'Ateş oku parşömeni',
       'runeIce': 'Buz oku rünü', 'scrollFireball': 'Ateş topu parşömeni',
- 'runeFireStorm': 'Ateş yağmuru rünü', 'scrollFireStorm': 'Ateş yağmuru parşömeni',
+ 'runeFireStorm': 'Ateş yağmuru rünü', 'scrollFireStorm': 'Ateş yağmuru parşömeni', 'scrollReturn': 'Dönüş parşömeni',
       'ringStr': 'Güç yüzüğü', 'ringDex': 'Çeviklik yüzüğü', 'amuletMana': 'Kudret tılsımı',
       'potionHp': 'Şifa özü', 'potionMana': 'Mana özü', 'elixirStr': 'Güç iksiri',
       'apple': 'Elma', 'bread': 'Somun ekmek', 'meat': 'Kızarmış et',

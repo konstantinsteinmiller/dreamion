@@ -74,6 +74,12 @@ export default {
         'mayor2': 'Qisqa qilaman.',
         'tradeLine': 'Mollarimni koʻr.'
       },
+      'dungeon': {
+        'intro1': 'Bu portal pastdagi gʻorlarga eltadi. U yerda pistirmadagini qir va keyingi chuqurlik portalini top.',
+        'intro2': 'Uzoq yurmasdan qaytish uchun Qaytish oʻramidan foydalan. Mana — buni ol.',
+        'intro3': 'Oʻramlaring tugasa, kirish portali seni Dreamisga olib boradi — hech qachon tashlab ketgan qavatga emas.',
+        'gotScroll': 'Olindi: Qaytish oʻrami'
+      },
       'gwen': {
         'helloChoice': 'Salom.',
         'hello1': 'Tushda yangi chehra. Adashganga oʻxshaysan, sayohatchi.',
@@ -186,6 +192,22 @@ export default {
       'loaded': 'Tez yuklash',
       'none': 'Tez saqlash yoʻq'
     },
+    'dungeon': {
+      'portalTown': 'Dreamisga portal',
+      'portalNext': 'Portal — 2-qavat',
+      'leave': 'Dreamisga qaytish',
+      'descend': '2-qavatga tushish',
+      'floor2Soon': 'Pastga yoʻl muhrlangan — 2-qavat keyinroq.',
+      'returned': 'Zindonga qaytib qadam qoʻyasan.',
+      'defeated': 'Sen magʻlub boʻlding…',
+      'portal': 'Zindon portali',
+      'enter': 'Zindonga kirish',
+      'guideName': 'Qorovul Kseniya',
+      'intro1': 'Bu portal pastdagi gʻorlarga eltadi. U yerda pistirmadagini qir va keyingi chuqurlik portalini top.',
+      'intro2': 'Uzoq yurmasdan qaytish uchun Qaytish oʻramidan foydalan. Mana — buni ol.',
+      'intro3': 'Oʻramlaring tugasa, kirish portali seni Dreamisga olib boradi — hech qachon tashlab ketgan qavatga emas.',
+      'gotScroll': 'Olindi: Qaytish oʻrami'
+    },
     'poi': {
       'placeTitle': 'Belgiga nom bering',
       'placeholder': 'Belgi nomi',
@@ -283,7 +305,7 @@ export default {
       'armorLeather': 'Teri sovut', 'armorGuard': 'Soqchi sovuti',
       'runeFire': 'Olov oʻqi runasi', 'scrollFire': 'Olov oʻqi oʻrami',
       'runeIce': 'Muz oʻqi runasi', 'scrollFireball': 'Olov shari oʻrami',
- 'runeFireStorm': 'Olov yomgʻiri runasi', 'scrollFireStorm': 'Olov yomgʻiri oʻrami',
+ 'runeFireStorm': 'Olov yomgʻiri runasi', 'scrollFireStorm': 'Olov yomgʻiri oʻrami', 'scrollReturn': 'Qaytish oʻrami',
       'ringStr': 'Kuch uzugi', 'ringDex': 'Chaqqonlik uzugi', 'amuletMana': 'Qudrat tumori',
       'potionHp': 'Shifo essensiyasi', 'potionMana': 'Mana essensiyasi', 'elixirStr': 'Kuch eliksiri',
       'apple': 'Olma', 'bread': 'Non', 'meat': 'Qovurilgan goʻsht',

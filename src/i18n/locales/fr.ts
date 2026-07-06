@@ -74,6 +74,12 @@ export default {
         'mayor2': 'Je serai bref.',
         'tradeLine': 'Regarde mes marchandises.'
       },
+      'dungeon': {
+        'intro1': 'Ce portail mène aux grottes en contrebas. Abats ce qui y rôde et trouve le portail vers la profondeur suivante.',
+        'intro2': 'Pour revenir sans la longue marche, utilise un Parchemin de retour. Tiens — prends celui-ci.',
+        'intro3': 'Si tes parchemins s\'épuisent, le portail d\'entrée te ramène à Dreamis — jamais à un étage quitté.',
+        'gotScroll': 'Reçu : Parchemin de retour'
+      },
       'gwen': {
         'helloChoice': 'Salutations.',
         'hello1': 'Un nouveau visage dans le rêve. Tu sembles perdu, vagabond.',
@@ -186,6 +192,22 @@ export default {
       'loaded': 'Chargement rapide',
       'none': 'Aucune sauvegarde rapide'
     },
+    'dungeon': {
+      'portalTown': 'Portail vers Dreamis',
+      'portalNext': 'Portail — Étage 2',
+      'leave': 'Retour à Dreamis',
+      'descend': 'Descendre à l\'étage 2',
+      'floor2Soon': 'La descente est scellée — l\'étage 2 viendra plus tard.',
+      'returned': 'Tu retournes dans le donjon.',
+      'defeated': 'Tu as été vaincu…',
+      'portal': 'Portail du donjon',
+      'enter': 'Entrer dans le donjon',
+      'guideName': 'Gardienne Ksenia',
+      'intro1': 'Ce portail mène aux grottes en contrebas. Abats ce qui y rôde et trouve le portail vers la profondeur suivante.',
+      'intro2': 'Pour revenir sans la longue marche, utilise un Parchemin de retour. Tiens — prends celui-ci.',
+      'intro3': 'Si tes parchemins s\'épuisent, le portail d\'entrée te ramène à Dreamis — jamais à un étage quitté.',
+      'gotScroll': 'Reçu : Parchemin de retour'
+    },
     'poi': {
       'placeTitle': 'Nommer ce repère',
       'placeholder': 'Nom du repère',
@@ -283,7 +305,7 @@ export default {
       'armorLeather': 'Armure de cuir', 'armorGuard': 'Armure de garde',
       'runeFire': 'Rune de trait de feu', 'scrollFire': 'Parchemin de trait de feu',
       'runeIce': 'Rune de trait de glace', 'scrollFireball': 'Parchemin de boule de feu',
- 'runeFireStorm': 'Rune de pluie de feu', 'scrollFireStorm': 'Parchemin de pluie de feu',
+ 'runeFireStorm': 'Rune de pluie de feu', 'scrollFireStorm': 'Parchemin de pluie de feu', 'scrollReturn': 'Parchemin de retour',
       'ringStr': 'Anneau de force', 'ringDex': 'Anneau de dextérité', 'amuletMana': 'Amulette de pouvoir',
       'potionHp': 'Essence de soin', 'potionMana': 'Essence de mana', 'elixirStr': 'Élixir de force',
       'apple': 'Pomme', 'bread': 'Miche de pain', 'meat': 'Viande grillée',

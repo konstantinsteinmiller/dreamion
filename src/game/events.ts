@@ -17,6 +17,8 @@ export interface GameEventMap {
   'focus:change': { id: string | null }
   'interact': { id: string; kind: string }
   'toast': { text: string }
+  /** Request a scene change (portals / the return scroll). */
+  'travel': { dest: 'dungeon' | 'town' | 'floor2' }
 }
 
 type Handler<K extends keyof GameEventMap> = (payload: GameEventMap[K]) => void
