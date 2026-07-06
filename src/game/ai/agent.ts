@@ -92,6 +92,9 @@ export class NpcAgent {
    *  reads these on enter, unlike `vars` which setState clears). */
   routineWp: string | undefined
   routineFp: string | undefined
+  /** World AABB colliders — the agent slides along them so it can't walk
+   *  through walls (the scene assigns this from the world). */
+  colliders: Array<{ x0: number; z0: number; x1: number; z1: number }> = []
 
   constructor(opts: AgentOpts) {
     this.id = opts.id
@@ -250,6 +253,35 @@ export class NpcAgent {
     const step = Math.min(d, speed * dt)
     this.x += (dx / d) * step
     this.z += (dz / d) * step
+    this.resolveCollision()
     this.yaw = Math.atan2(-dx, -dz)
+  }
+
+  /** Push the agent circle out of any AABB wall it overlaps (min-penetration
+   *  axis), so it slides along walls and passes through open doorways. */
+  private resolveCollision(): void {
+    const R = 0.3
+    for (const c of this.colliders) {
+      const cx = Math.max(c.x0, Math.min(this.x, c.x1))
+      const cz = Math.max(c.z0, Math.min(this.z, c.z1))
+      const dx = this.x - cx
+      const dz = this.z - cz
+      const d2 = dx * dx + dz * dz
+      if (d2 >= R * R) continue
+      if (d2 > 1e-6) {
+        const d = Math.sqrt(d2)
+        this.x = cx + (dx / d) * R
+        this.z = cz + (dz / d) * R
+      } else {
+        // centre inside the box — eject along the nearest face
+        const left = this.x - c.x0, right = c.x1 - this.x
+        const near = this.z - c.z0, far = c.z1 - this.z
+        const m = Math.min(left, right, near, far)
+        if (m === left) this.x = c.x0 - R
+        else if (m === right) this.x = c.x1 + R
+        else if (m === near) this.z = c.z0 - R
+        else this.z = c.z1 + R
+      }
+    }
   }
 }

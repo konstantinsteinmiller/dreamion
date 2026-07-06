@@ -24,7 +24,7 @@ import { GAUNTLET_DIALOGUES } from '@/game/data/dialogues'
 import { TOWN_DIALOGUES } from '@/game/data/townDialogues'
 import { startTrade, tradeActive, closeTrade } from '@/game/systems/trade'
 import { chapterCard, dismissChapterCard } from '@/game/systems/chapter'
-import { tickClock, clockHour, clockMinute, setClock } from '@/game/clock'
+import { tickClock, clockHour, clockMinute, setClock, clockSpeed } from '@/game/clock'
 import { NpcAgent } from '@/game/ai/agent'
 import { getAiState, setStatesWaynet } from '@/game/ai/states'
 import { agentManager } from '@/game/ai/manager'
@@ -138,6 +138,7 @@ const populate = (w: DreamisWorld): void => {
 
   for (const spot of w.npcSpots) {
     const agent = new NpcAgent({ id: spot.id, x: spot.x, z: spot.z, waynet: w.waynet, species: 'human', routine: spot.routine })
+    agent.colliders = w.colliders // slide along walls, don't clip through them
     agent.yaw = spot.z > 0 ? 0 : Math.PI
     // the manager seeds the routine for the current hour on add(); NPCs with
     // no routine just idle in place
@@ -373,8 +374,9 @@ onMounted(() => {
   engine.setCameraKeys(bindToken('camera'), bindToken('lookBack'), [bindToken('sprint')])
   ;(window as unknown as Record<string, unknown>).__dreamEngine = engine
   ;(window as unknown as Record<string, unknown>).__town = {
-    agents: () => npcAgents.map((a) => ({ id: a.id, x: a.x, z: a.z, yaw: a.yaw, anim: a.anim })),
-    setHour: (h: number) => setClock(h, 5)
+    agents: () => npcAgents.map((a) => ({ id: a.id, x: a.x, z: a.z, yaw: a.yaw, anim: a.anim, state: a.currentStateId, wp: a.routineWp })),
+    setHour: (h: number) => setClock(h, 5),
+    freeze: () => { clockSpeed.value = 0 }
   }
   startGameplay()
   document.addEventListener('pointerlockchange', onPointerLockChange)

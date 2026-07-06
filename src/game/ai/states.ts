@@ -23,6 +23,9 @@ const makeRoutineState = (id: string, anim: 'sit' | 'sleep' | 'work' | 'idle'): 
       if (wp && fpPrefix && sharedWaynet) {
         const fp = sharedWaynet.claimFreepoint(fpPrefix, wp, a.id)
         if (fp) {
+          // walk in through the doorway (outside → inside) before the spot,
+          // so the NPC enters the building by the door instead of the wall
+          if (fp.via) for (const [vx, vz] of fp.via) a.gotoPoint(vx, vz)
           a.gotoPoint(fp.x, fp.z, fp.yaw)
           a.setAnim(anim)
           a.vars.settled = true

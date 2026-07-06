@@ -55,47 +55,56 @@ const WP: Record<string, [number, number]> = {
   DOCK: [0, 34], GATE_S: [0, 24], MARKET: [0, 15], CROSS_T: [0, 8],
   FORGE_JCT: [0, 2], ART: [0, -4], CROSS_A: [0, -10], PLAZA: [0, -20],
   HIGH: [0, -30], GATE_N: [0, -42],
-  // trading district spurs
-  TRADER: [-22, 19], TAVERN: [12, 13], STALL_W: [-8, 15.5], STALL_E: [8, 15.5],
-  BARRACKS: [20, 16], YARD: [18, 20], PRISON: [22, 22],
+  // trading district spurs — building nodes sit OUTSIDE the door so agents
+  // approach from the street and enter through the doorway (never a wall)
+  TRADER: [-24, 21.5], TAVERN: [12, 19], STALL_W: [-8, 16.8], STALL_E: [8, 16.8],
+  BARRACKS: [24, 10], YARD: [18, 22], PRISON: [23, 24],
   // artisan spurs
-  SMITHY: [-16, 4], ARMOURY: [20, 4], ALCHEMY: [-19, -10],
+  SMITHY: [-15, 5], ARMOURY: [22, 6], ALCHEMY: [-22, -8.5],
   // high district spurs
-  COURT: [-22, -18], FINEGOODS: [22, -18], FOUNTAIN: [2, -22], MAYOR: [-15, -33],
-  ESTATE_W: [-30, -28], ESTATE_E: [22, -33],
+  COURT: [-24, -15], FINEGOODS: [24, -15.5], FOUNTAIN: [2, -22], MAYOR: [-15, -33],
+  ESTATE_W: [-30, -27], ESTATE_E: [22, -29],
   // outskirts
   FIELD: [46, -6], MINE: [-46, -6]
 }
 
-/** Freepoints (activity anchors) — [prefix, x, z, yaw, wp]. */
-const FREEPOINTS: Array<[string, number, number, number, string]> = [
-  // gate guard posts (face into the gateway)
+/** Freepoints — [prefix, x, z, yaw, wp, via?]. `via` is a chain of doorway
+ *  approach points the agent walks THROUGH before the spot, so it enters a
+ *  building by the door (last via point is just inside the doorway). */
+type Fp = [string, number, number, number, string, Array<[number, number]>?]
+const FREEPOINTS: Fp[] = [
+  // ── EXTERIOR posts (clear of walls/counters) ──
   ['GUARD', -3.7, 22.4, 0, 'GATE_S'], ['GUARD', 3.7, 22.4, 0, 'GATE_S'],
   ['GUARD', -3.7, -40.4, Math.PI, 'GATE_N'], ['GUARD', 3.7, -40.4, Math.PI, 'GATE_N'],
-  // shop counters (merchant stands behind, facing the street)
-  ['STAND', -22, 19.5, 0, 'TRADER'], ['STAND', 20, 3.6, 0, 'ARMOURY'],
-  ['STAND', -19, -9.6, 0, 'ALCHEMY'], ['STAND', 24, -18, 0, 'FINEGOODS'],
-  ['STAND', -8, 15.4, 0, 'STALL_W'], ['STAND', 8, 15.4, 0, 'STALL_E'],
-  // smith at the forge/anvil
-  ['SMITH', -16, 3.6, Math.PI, 'SMITHY'],
-  // tavern tables + inn beds (lodgers)
-  ['EAT', 10, 11.5, 0, 'TAVERN'], ['EAT', 14, 11.5, Math.PI, 'TAVERN'],
-  ['EAT', 10, 14.5, 0, 'TAVERN'], ['EAT', 14, 14.5, Math.PI, 'TAVERN'],
-  ['SLEEP', 9, 9, 0, 'TAVERN'], ['SLEEP', 12, 9, 0, 'TAVERN'], ['SLEEP', 15, 9, 0, 'TAVERN'],
-  ['SLEEP', 9, 16.5, 0, 'TAVERN'], ['SLEEP', 15, 16.5, 0, 'TAVERN'],
-  // beds at homes/shops
-  ['SLEEP', -22, 15, 0, 'TRADER'], ['SLEEP', -16, 0, 0, 'SMITHY'],
-  ['SLEEP', 22, 1, 0, 'ARMOURY'], ['SLEEP', -22, -14, 0, 'ALCHEMY'],
-  ['SLEEP', 20, 16, 0, 'BARRACKS'], ['SLEEP', 22, 15, 0, 'BARRACKS'], ['SLEEP', 18, 16, 0, 'BARRACKS'],
-  ['SLEEP', -30, -32, 0, 'ESTATE_W'], ['SLEEP', 22, -33, 0, 'ESTATE_E'], ['SLEEP', -15, -39, 0, 'MAYOR'],
-  // recruit yard, prison cell, plaza/fountain benches, seats of office
-  ['STAND', 17, 20, Math.PI, 'YARD'], ['STAND', 19, 20, Math.PI, 'YARD'],
-  ['SIT', 22, 22.5, 0, 'PRISON'],
+  // shopkeepers stand in their doorway facing the street
+  ['STAND', -24, 20.4, Math.PI, 'TRADER'], ['STAND', 22, 4.9, Math.PI, 'ARMOURY'],
+  ['STAND', -22, -9.7, Math.PI, 'ALCHEMY'], ['STAND', 24, -17.1, Math.PI, 'FINEGOODS'],
+  ['STAND', -8, 16, Math.PI, 'STALL_W'], ['STAND', 8, 16, Math.PI, 'STALL_E'],
+  ['SMITH', -14.5, 3, 0, 'SMITHY'], // beside the anvil, clear of its collider
+  ['STAND', 17, 21, Math.PI, 'YARD'], ['STAND', 19, 21, Math.PI, 'YARD'],
   ['SIT', 3, -22, 0, 'FOUNTAIN'], ['SIT', -2, -22, Math.PI, 'FOUNTAIN'],
-  ['SIT', -24, -20, 0, 'COURT'], ['SIT', -15, -36, 0, 'MAYOR'],
   ['STAND', 2, 15, 0, 'MARKET'], ['STAND', -2, 15, 0, 'MARKET'],
-  // field + mine work
-  ['RAKE', 46, -6, 0, 'FIELD'], ['PICK', -46, -4, 0, 'MINE']
+  ['RAKE', 46, -6, 0, 'FIELD'], ['PICK', -46, -4, 0, 'MINE'],
+  // ── INTERIOR spots (entered through the door via the last `via` point) ──
+  // tavern (door x12, z17): inside via (12,15). Plenty of seats + beds so the
+  // whole town can dine/lodge without a queue building up at the door.
+  ['EAT', 9, 11, 0, 'TAVERN', [[12, 15]]], ['EAT', 11, 11, 0, 'TAVERN', [[12, 15]]],
+  ['EAT', 13, 11, Math.PI, 'TAVERN', [[12, 15]]], ['EAT', 15, 11, Math.PI, 'TAVERN', [[12, 15]]],
+  ['EAT', 9, 13, 0, 'TAVERN', [[12, 15]]], ['EAT', 11, 13, 0, 'TAVERN', [[12, 15]]],
+  ['EAT', 13, 13, Math.PI, 'TAVERN', [[12, 15]]], ['EAT', 15, 13, Math.PI, 'TAVERN', [[12, 15]]],
+  ['SLEEP', 9, 10, 0, 'TAVERN', [[12, 15]]], ['SLEEP', 11, 10, 0, 'TAVERN', [[12, 15]]],
+  ['SLEEP', 13, 10, 0, 'TAVERN', [[12, 15]]], ['SLEEP', 15, 10, 0, 'TAVERN', [[12, 15]]],
+  ['SLEEP', 9, 12, 0, 'TAVERN', [[12, 15]]], ['SLEEP', 15, 12, 0, 'TAVERN', [[12, 15]]],
+  ['SLEEP', 10, 14, 0, 'TAVERN', [[12, 15]]], ['SLEEP', 14, 14, 0, 'TAVERN', [[12, 15]]],
+  // barracks (door x24, z12, faces north): inside via (24,14)
+  ['SLEEP', 21, 16, 0, 'BARRACKS', [[24, 14]]], ['SLEEP', 24, 17, 0, 'BARRACKS', [[24, 14]]],
+  ['SLEEP', 27, 16, 0, 'BARRACKS', [[24, 14]]],
+  // mayor's manor (door x-15, z-34.5): inside via (-15,-37)
+  ['SIT', -15, -40, 0, 'MAYOR', [[-15, -37]]], ['SLEEP', -18, -40, 0, 'MAYOR', [[-15, -37]]],
+  // courthouse (door x-24, z-17.5): inside via (-24,-20)
+  ['SIT', -24, -23, 0, 'COURT', [[-24, -20]]], ['SLEEP', -27, -23, 0, 'COURT', [[-24, -20]]],
+  // prison cell — the inmate is placed inside; no door transit needed
+  ['SIT', 24, 24, 0, 'PRISON']
 ]
 
 /** Build the shared town waynet: a connected street graph + freepoints. */
@@ -108,7 +117,7 @@ export const buildDreamisWaynet = (): Waynet => {
   // district spurs off the spine
   const spurs: Array<[string, string]> = [
     ['MARKET', 'TRADER'], ['MARKET', 'TAVERN'], ['MARKET', 'STALL_W'], ['MARKET', 'STALL_E'],
-    ['MARKET', 'BARRACKS'], ['BARRACKS', 'YARD'], ['BARRACKS', 'PRISON'],
+    ['MARKET', 'BARRACKS'], ['MARKET', 'YARD'],
     ['FORGE_JCT', 'SMITHY'], ['ART', 'ARMOURY'], ['CROSS_A', 'ALCHEMY'],
     ['PLAZA', 'COURT'], ['PLAZA', 'FINEGOODS'], ['PLAZA', 'FOUNTAIN'],
     ['HIGH', 'MAYOR'], ['HIGH', 'ESTATE_W'], ['HIGH', 'ESTATE_E'],
@@ -116,7 +125,7 @@ export const buildDreamisWaynet = (): Waynet => {
   ]
   for (const [a, b] of spurs) net.connect(a, b)
   let fpN = 0
-  for (const [prefix, x, z, yaw, wp] of FREEPOINTS) net.addFreepoint(`FP_${prefix}_${fpN++}`, prefix, x, z, yaw, wp)
+  for (const [prefix, x, z, yaw, wp, via] of FREEPOINTS) net.addFreepoint(`FP_${prefix}_${fpN++}`, prefix, x, z, yaw, wp, via)
   return net
 }
 
@@ -128,8 +137,9 @@ const STAND = 'ZS_Smalltalk' // stand at post/counter (idle anim)
 const SIT = 'ZS_SitAround'
 const SLEEP = 'ZS_Sleep'
 
-/** Shopkeeper/artisan: open the shop, break for meals at the inn, sleep home. */
-const shopRoutine = (shopWp: string, workState: string, workFp: string, homeWp = shopWp): RoutineEntry[] => [
+/** Shopkeeper/artisan: open the shop, break for meals + lodge at the inn
+ *  (they enter buildings by the door — sleeping is at the tavern inn). */
+const shopRoutine = (shopWp: string, workState: string, workFp: string, homeWp = 'TAVERN'): RoutineEntry[] => [
   r(8, 12, workState, shopWp, workFp),
   r(12, 13, SIT, 'TAVERN', 'EAT'),
   r(13, 19, workState, shopWp, workFp),
@@ -424,19 +434,21 @@ export const buildDreamisWorld = (): DreamisWorld => {
   building(-24, 16, 10, 7, 3.6, 'Trader')
 
   // ── shopfront counters + a tavern (layout polish) ──
-  // a serving counter the shopkeeper stands behind, facing the street
+  // a serving counter in the doorway (NOT a collider, so the keeper isn't
+  // pushed off it and the doorway stays passable)
   const counter = (cx: number, cz: number): void => {
-    box(group, colliders, cx, 0.55, cz, 2.4, 1.1, 0.8, tiledMaterial('wall-planks'))
+    box(group, null, cx, 0.55, cz, 2.4, 1.1, 0.8, tiledMaterial('wall-planks'))
     box(group, null, cx, 1.12, cz, 2.6, 0.12, 1.0, flat(0x8a6a3c)) // worn top
   }
-  counter(-22, 20.6) // Trader (street side, south)
-  counter(20, 5.2) // Armoury
-  counter(-19, -8.8) // Alchemist
-  counter(24, -17) // Fine Goods
-  // The Anchor — tavern/inn with outdoor tables where townsfolk take meals
+  counter(-24, 20.9) // Trader
+  counter(22, 5.4) // Armoury
+  counter(-22, -9.1) // Alchemist
+  counter(24, -17.4) // Fine Goods
+  // The Anchor — tavern/inn; tables + beds are non-colliders so diners/sleepers
+  // settle at them instead of being shoved away
   building(12, 13, 9, 8, 4.2, 'Tavern')
-  for (const [tx, tz] of [[10, 11.5], [14, 11.5], [10, 14.5], [14, 14.5]] as const) {
-    box(group, colliders, tx, 0.5, tz, 1.3, 0.9, 1.3, woodMat) // table
+  for (const [tx, tz] of [[10, 12.5], [14, 12.5]] as const) {
+    box(group, null, tx, 0.5, tz, 1.3, 0.9, 1.3, woodMat) // table
     for (const [bx, bz] of [[0, -1], [0, 1]] as const) box(group, null, tx + bx, 0.28, tz + bz, 1.1, 0.28, 0.4, woodMat) // benches
   }
   // hanging tavern sign
@@ -489,10 +501,10 @@ export const buildDreamisWorld = (): DreamisWorld => {
   npcSpots.push(
     { id: 'guard-upper-1', kind: 'guard', x: -3.7, z: -40.4, name: 'Gate Guard', routine: guardRoutine('GATE_N', 13) },
     { id: 'guard-upper-2', kind: 'guard', x: 3.7, z: -40.4, name: 'Gate Guard', routine: guardRoutine('GATE_N', 20) },
-    { id: 'judge', kind: 'noble', x: -24, z: -20, name: 'Judge Halvard', dialogue: 'town-noble', routine: nobleRoutine('COURT', 'SIT', 'ESTATE_W') },
+    { id: 'judge', kind: 'noble', x: -24, z: -20, name: 'Judge Halvard', dialogue: 'town-noble', routine: nobleRoutine('COURT', 'SIT', 'COURT') },
     { id: 'mayor', kind: 'noble', x: -15, z: -35, name: 'Mayor Aldric', dialogue: 'town-mayor', routine: nobleRoutine('MAYOR', 'SIT', 'MAYOR') },
     { id: 'fine-trader', kind: 'merchant', x: 24, z: -18, name: 'Isolde', merchant: 'edgar', dialogue: 'town-merchant', routine: shopRoutine('FINEGOODS', STAND, 'STAND') },
-    { id: 'noble-1', kind: 'noble', x: 3, z: -22, name: 'Noblewoman', dialogue: 'town-noble', routine: nobleRoutine('FOUNTAIN', 'SIT', 'ESTATE_E') },
+    { id: 'noble-1', kind: 'noble', x: 3, z: -22, name: 'Noblewoman', dialogue: 'town-noble', routine: nobleRoutine('FOUNTAIN', 'SIT', 'TAVERN') },
     { id: 'guard-patrol', kind: 'guard', x: 0, z: -20, name: 'Town Guard', routine: [r(0, 12, STAND, 'MARKET', 'STAND'), r(12, 13, SIT, 'TAVERN', 'EAT'), r(13, 24, STAND, 'PLAZA', 'SIT')] },
     { id: 'farmer', kind: 'citizen', x: 46, z: -6, name: 'Farmhand', routine: labourRoutine('FIELD', 'RAKE') },
     { id: 'miner', kind: 'citizen', x: -46, z: -4, name: 'Miner', routine: labourRoutine('MINE', 'PICK') }

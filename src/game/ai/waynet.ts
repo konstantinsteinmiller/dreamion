@@ -25,6 +25,9 @@ export interface Freepoint {
   yaw: number
   wp: string
   occupiedBy: string | null
+  /** Optional doorway approach points [outside, inside] the agent walks
+   *  through before the freepoint, so it enters a building by the door. */
+  via?: Array<[number, number]>
 }
 
 export class Waynet {
@@ -54,8 +57,8 @@ export class Waynet {
     return this.wps.get(name)
   }
 
-  addFreepoint(name: string, prefix: string, x: number, z: number, yaw: number, wp: string): void {
-    this.fps.push({ name, prefix, x, z, yaw, wp, occupiedBy: null })
+  addFreepoint(name: string, prefix: string, x: number, z: number, yaw: number, wp: string, via?: Array<[number, number]>): void {
+    this.fps.push({ name, prefix, x, z, yaw, wp, occupiedBy: null, via })
   }
 
   /** Nearest waypoint to a world position (A* start/end anchoring). */
