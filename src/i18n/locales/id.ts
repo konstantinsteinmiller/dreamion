@@ -86,7 +86,23 @@ export default {
         'hello1': 'Ah, pembeli! Emas tetap emas, bahkan dalam mimpi.',
         'tradeChoice': 'Mari berdagang.',
         'trade1': 'Lihatlah — semua ada harganya.'
+      },
+      'warden': {
+        'helloChoice': 'Penjaga.',
+        'hello1': 'Jaga kedamaian dan kita takkan bermasalah, pengembara.',
+        'payChoice': 'Aku ingin melunasi dendaku.',
+        'noCrime': 'Kau tak berutang apa pun. Pertahankan begitu.',
+        'paid': 'Lunas — {n} emas. Para penjaga akan mundur.',
+        'noGold': 'Kau kurang {n} emas. Kembalilah bila mampu membayar.'
       }
+    },
+    'crime': {
+      'resident': 'Penghuni',
+      'guard': 'Penjaga kota',
+      'warden': 'Penjaga',
+      'theftSeen': 'Kau ketahuan mencuri!',
+      'guardsHostile': 'Para penjaga berbalik melawanmu!',
+      'intrusionAlarm': 'Penyusup! Para penjaga dipanggil!'
     },
     'trade': {
       'merchantGoods': 'Pedagang',

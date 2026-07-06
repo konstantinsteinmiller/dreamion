@@ -86,7 +86,23 @@ export default {
         'hello1': 'Ach, klient! Złoto to złoto, nawet we śnie.',
         'tradeChoice': 'Handlujmy.',
         'trade1': 'Rozejrzyj się — wszystko ma swoją cenę.'
+      },
+      'warden': {
+        'helloChoice': 'Strażniku.',
+        'hello1': 'Zachowaj spokój, a nie będzie kłopotów, wędrowcze.',
+        'payChoice': 'Chcę uregulować grzywny.',
+        'noCrime': 'Nic nie jesteś winien. Niech tak zostanie.',
+        'paid': 'Zapłacone w całości — {n} złota. Strażnicy się wycofają.',
+        'noGold': 'Brakuje ci {n} złota. Wróć, gdy będziesz mógł zapłacić.'
       }
+    },
+    'crime': {
+      'resident': 'Mieszkaniec',
+      'guard': 'Straż miejska',
+      'warden': 'Strażnik',
+      'theftSeen': 'Widziano, jak kradniesz!',
+      'guardsHostile': 'Strażnicy zwracają się przeciw tobie!',
+      'intrusionAlarm': 'Intruz! Wzywają straże!'
     },
     'trade': {
       'merchantGoods': 'Kupiec',

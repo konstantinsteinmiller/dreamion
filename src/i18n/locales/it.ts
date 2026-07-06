@@ -86,7 +86,23 @@ export default {
         'hello1': 'Ah, un cliente! L’oro è oro, anche in un sogno.',
         'tradeChoice': 'Facciamo affari.',
         'trade1': 'Dai un’occhiata — ogni cosa ha il suo prezzo.'
+      },
+      'warden': {
+        'helloChoice': 'Guardiano.',
+        'hello1': 'Mantieni la pace e non avremo guai, viandante.',
+        'payChoice': 'Vorrei saldare le mie multe.',
+        'noCrime': 'Non devi nulla. Che rimanga così.',
+        'paid': 'Saldato — {n} d’oro. Le guardie si ritireranno.',
+        'noGold': 'Ti mancano {n} d’oro. Torna quando puoi pagare.'
       }
+    },
+    'crime': {
+      'resident': 'Residente',
+      'guard': 'Guardia cittadina',
+      'warden': 'Guardiano',
+      'theftSeen': 'Sei stato visto rubare!',
+      'guardsHostile': 'Le guardie ti si rivoltano contro!',
+      'intrusionAlarm': 'Intruso! Chiamano le guardie!'
     },
     'trade': {
       'merchantGoods': 'Mercante',

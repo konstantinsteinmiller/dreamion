@@ -86,7 +86,23 @@ export default {
         'hello1': 'A, khách hàng! Vàng vẫn là vàng, kể cả trong mơ.',
         'tradeChoice': 'Ta buôn bán nào.',
         'trade1': 'Cứ xem đi — thứ gì cũng có giá của nó.'
+      },
+      'warden': {
+        'helloChoice': 'Cai ngục.',
+        'hello1': 'Giữ yên bình thì chẳng có rắc rối, lữ khách.',
+        'payChoice': 'Ta muốn nộp phạt.',
+        'noCrime': 'Ngươi không nợ gì. Giữ vậy đi.',
+        'paid': 'Đã trả đủ — {n} vàng. Lính gác sẽ rút lui.',
+        'noGold': 'Ngươi còn thiếu {n} vàng. Quay lại khi trả nổi.'
       }
+    },
+    'crime': {
+      'resident': 'Cư dân',
+      'guard': 'Lính gác thành',
+      'warden': 'Cai ngục',
+      'theftSeen': 'Ngươi bị thấy đang trộm!',
+      'guardsHostile': 'Lính gác quay ra tấn công ngươi!',
+      'intrusionAlarm': 'Kẻ đột nhập! Lính gác được gọi tới!'
     },
     'trade': {
       'merchantGoods': 'Thương nhân',

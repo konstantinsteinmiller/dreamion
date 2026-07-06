@@ -90,7 +90,23 @@ export default {
         'hello1': 'Ah, a customer! Coin is coin, even in a dream.',
         'tradeChoice': 'Let us trade.',
         'trade1': 'Take a look — everything has its price.'
+      },
+      'warden': {
+        'helloChoice': 'Warden.',
+        'hello1': 'Keep the peace and we will have no trouble, wanderer.',
+        'payChoice': 'I would settle my fines.',
+        'noCrime': 'You owe nothing. Keep it that way.',
+        'paid': 'Paid in full — {n} gold. The guards will stand down.',
+        'noGold': 'You are {n} gold short. Come back when you can pay.'
       }
+    },
+    'crime': {
+      'resident': 'Resident',
+      'guard': 'Town Guard',
+      'warden': 'Warden',
+      'theftSeen': 'You were seen stealing!',
+      'guardsHostile': 'The guards turn on you!',
+      'intrusionAlarm': 'Intruder! The guards are called!'
     },
     'trade': {
       'merchantGoods': 'Merchant',

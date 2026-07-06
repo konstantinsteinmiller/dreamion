@@ -86,7 +86,23 @@ export default {
         'hello1': '啊，顾客！金子就是金子，即便在梦里。',
         'tradeChoice': '我们来做买卖。',
         'trade1': '看看吧——一切都有价钱。'
+      },
+      'warden': {
+        'helloChoice': '守卫长。',
+        'hello1': '守规矩，就没麻烦，旅人。',
+        'payChoice': '我想缴清罚金。',
+        'noCrime': '你没有欠款。保持下去。',
+        'paid': '全额付清——{n} 金币。卫兵会收手。',
+        'noGold': '你还差 {n} 金币。等付得起再来。'
       }
+    },
+    'crime': {
+      'resident': '住户',
+      'guard': '城市卫兵',
+      'warden': '守卫长',
+      'theftSeen': '你偷窃被看见了！',
+      'guardsHostile': '卫兵们对你动手了！',
+      'intrusionAlarm': '有入侵者！卫兵被召来了！'
     },
     'trade': {
       'merchantGoods': '商人',

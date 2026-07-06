@@ -134,5 +134,33 @@ export const GAUNTLET_DIALOGUES: DialogueDef[] = [
     permanent: true,
     descriptionKey: 'dia.exit',
     run: (api) => api.end()
+  },
+
+  // ── Warden: the authority who takes fines (P10) ──
+  {
+    id: 'warden_hello',
+    npcId: 'npc-warden',
+    nr: 1,
+    important: true,
+    run: (api) => api.say('npc', 'warden.hello1'),
+    descriptionKey: 'dia.warden.helloChoice'
+  },
+  {
+    id: 'warden_payfine',
+    npcId: 'npc-warden',
+    nr: 2,
+    permanent: true,
+    descriptionKey: 'dia.warden.payChoice',
+    // the run body is replaced at registration by the scene (needs live
+    // crime state + payFine); this is a placeholder that the scene overrides.
+    run: (api) => api.say('npc', 'warden.noCrime')
+  },
+  {
+    id: 'warden_exit',
+    npcId: 'npc-warden',
+    nr: 999,
+    permanent: true,
+    descriptionKey: 'dia.exit',
+    run: (api) => api.end()
   }
 ]

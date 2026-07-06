@@ -109,7 +109,7 @@ everything needed to exercise that phase's features exhaustively:
 - [x] **P7 — Trading** ✅ 2026-07-06
 - [x] **P8 — NPC AI: waynet, routines, perceptions, monster instincts** ✅ 2026-07-06
 - [x] **P9 — Combat AI (fight tactics, decision matrix)** ✅ 2026-07-06
-- [ ] **P10 — Crime, ownership & factions**
+- [x] **P10 — Crime, ownership & factions** ✅ 2026-07-06
 - [ ] **P11 — World interactables (MOBSI suite) & crafting**
 - [ ] **P12 — Quest log, journal, chapters, sleep/time skip**
 - [ ] **P13 — Full-game integration pass in the real scene + save/load audit**
@@ -286,6 +286,21 @@ everything needed to exercise that phase's features exhaustively:
   `p9-smoke.mjs` 5/5 — NPC damages (in fact kills) the player, master
   out-attacks rookie 6:1 while rookie parries 9:2, wolves circle (6 strafes)
   and take turns (7 attacks). Next: **P10**.
+- 2026-07-06 — **P10 done.** `systems/crime.ts` — three infraction tiers
+  (theft/assault/murder), per-faction registry (persisted `g2_crime`), fines
+  (150/500/1000), `witnesses()` cone check (15 m daylight, ×0.5 night, ×0.5
+  sneak, + 6 m auditory for loud actions), `payFine` clears + calms guards,
+  permanent lockout can't be paid off. Station 10: private plank house
+  (portal zone), owned chest (loot-while-seen → theft), resident witness
+  (registered with agentManager so it's aimable), patrolling guard that goes
+  hostile via the P9 fight manager on any logged crime, Warden authority NPC
+  whose pay-fine dialogue body is overridden at registration with live
+  `factionFine`/`payFine`. Private-zone intrusion warn→alarm on a 4 s timer.
+  9 unit tests (witness day/night/sneak/auditory, tier pricing, hostility,
+  fine clear, no-gold reject, lockout). `dream.crime.*` + Warden dialogue
+  i18n ×21. `p10-smoke.mjs` 6/6 — assault+murder priced separately, crime →
+  hostile, pay fine clears + calms, UNSEEN theft = no crime, SEEN theft →
+  hostile. Next: **P11**.
 
 ---
 

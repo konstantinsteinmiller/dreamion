@@ -86,7 +86,23 @@ export default {
         'hello1': 'おや、客か! 金は金だ、夢の中でもな。',
         'tradeChoice': '取引しよう。',
         'trade1': '見ていけ——何にでも値はつく。'
+      },
+      'warden': {
+        'helloChoice': '番人。',
+        'hello1': '秩序を守れば、面倒は起きん、旅人。',
+        'payChoice': '罰金を払いたい。',
+        'noCrime': '借りはない。そのまま保て。',
+        'paid': '全額払った——金貨{n}枚。衛兵は退く。',
+        'noGold': '金貨が{n}枚足りん。払えるときに戻れ。'
       }
+    },
+    'crime': {
+      'resident': '住人',
+      'guard': '衛兵',
+      'warden': '番人',
+      'theftSeen': '盗みを見られた!',
+      'guardsHostile': '衛兵が襲いかかってくる!',
+      'intrusionAlarm': '侵入者だ! 衛兵が呼ばれる!'
     },
     'trade': {
       'merchantGoods': '商人',

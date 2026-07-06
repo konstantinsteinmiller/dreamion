@@ -86,7 +86,23 @@ export default {
         'hello1': 'Ah, ein Kunde! Gold ist Gold, selbst im Traum.',
         'tradeChoice': 'Lass uns handeln.',
         'trade1': 'Schau dich um — alles hat seinen Preis.'
+      },
+      'warden': {
+        'helloChoice': 'Wächter.',
+        'hello1': 'Halte Frieden, dann gibt es keinen Ärger, Wanderer.',
+        'payChoice': 'Ich möchte meine Strafen begleichen.',
+        'noCrime': 'Du schuldest nichts. Lass es dabei.',
+        'paid': 'Voll bezahlt — {n} Gold. Die Wachen lassen ab.',
+        'noGold': 'Dir fehlen {n} Gold. Komm wieder, wenn du zahlen kannst.'
       }
+    },
+    'crime': {
+      'resident': 'Bewohner',
+      'guard': 'Stadtwache',
+      'warden': 'Wächter',
+      'theftSeen': 'Du wurdest beim Stehlen gesehen!',
+      'guardsHostile': 'Die Wachen greifen dich an!',
+      'intrusionAlarm': 'Eindringling! Die Wachen werden gerufen!'
     },
     'trade': {
       'merchantGoods': 'Händler',

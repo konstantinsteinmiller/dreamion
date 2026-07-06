@@ -32,6 +32,13 @@ import { getAiState, setStatesWaynet, ZS_Warn } from '@/game/ai/states'
 import { agentManager } from '@/game/ai/manager'
 import { AgentSpriteSet } from '@/game/ai/agentSprites'
 import { fightManager, TACTICS } from '@/game/ai/fightManager'
+import {
+  witnesses,
+  reportCrime,
+  payFine,
+  factionFine,
+  isFactionHostile
+} from '@/game/systems/crime'
 import TrainerPanel, { type TrainerInfo } from '@/components/game/TrainerPanel.vue'
 import CharacterSheet from '@/components/game/CharacterSheet.vue'
 import DialogueBox from '@/components/game/DialogueBox.vue'
@@ -1017,6 +1024,178 @@ const tickBeast = (dt: number): void => {
   }
 }
 
+// ─── Station 10: crime, ownership & factions (P10) ───────────────────────────
+const CRIME_FACTION = 'townsfolk'
+interface WitnessNpc { id: string; agent: NpcAgent }
+const crimeWitnesses: WitnessNpc[] = []
+let privateZone: { x0: number; z0: number; x1: number; z1: number } | null = null
+let intrusionTimer = 0
+let intrusionAlarmed = false
+let guardHostile = false
+
+/** Is a crime at (px,pz) seen by any resident witness? */
+const crimeWitnessed = (px: number, pz: number): boolean => {
+  for (const w of crimeWitnesses) {
+    if (witnesses(w.agent.x, w.agent.z, w.agent.yaw, px, pz, { sneaking: sneaking.value })) return true
+  }
+  return false
+}
+
+/** Turn the town guard hostile: enrol it in the fight manager against the
+ *  player (design doc: witnessed crime → guards hostile). */
+const makeGuardHostile = (): void => {
+  if (guardHostile) return
+  guardHostile = true
+  const guard = agentManager.get('guard10')
+  if (!guard) return
+  // register a combat target + fighter for the guard
+  registerTarget({
+    id: 'guard10', x: guard.x, z: guard.z, hpMax: 80, hp: 80, armor: 10,
+    isHuman: true, state: 'alive', onStateChange: (s) => applyTargetVisual('guard10', s)
+  })
+  fightManager.add({
+    agent: guard, targetId: 'guard10', tactic: TACTICS.fighter!, damage: 14, enemy: 'player', side: 'a'
+  })
+  // stop its patrol routine so the fight manager owns it
+  guard.routine = []
+  guard.clearQueue()
+  emitBark('guard10', 'theft', guard.x, 1.85, guard.z)
+  toast(t('dream.crime.guardsHostile'))
+}
+
+const commitCrime = (kind: 'theft' | 'assault' | 'murder'): void => {
+  reportCrime(CRIME_FACTION, kind)
+  makeGuardHostile()
+}
+
+const setupStation10 = (world: GauntletWorld): void => {
+  const x10 = stationX(10)
+  const wallMat = tiledMaterial('wall-planks', 2, 1.5)
+  // a small private house (3 walls + doorway on the south) = a portal zone
+  const hx = x10 - 1
+  const hz = -8
+  const box3 = (cx: number, cy: number, cz: number, sx: number, sy: number, sz: number) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), wallMat)
+    m.position.set(cx, cy, cz)
+    world.group.add(m)
+    world.colliders.push({ x0: cx - sx / 2, z0: cz - sz / 2, x1: cx + sx / 2, z1: cz + sz / 2 })
+  }
+  box3(hx, 1.4, hz - 2, 5, 2.8, 0.3) // north
+  box3(hx - 2.4, 1.4, hz, 0.3, 2.8, 4) // west
+  box3(hx + 2.4, 1.4, hz, 0.3, 2.8, 4) // east
+  box3(hx - 1.7, 1.4, hz + 2, 1.4, 2.8, 0.3) // south-left (doorway gap in middle)
+  box3(hx + 1.7, 1.4, hz + 2, 1.4, 2.8, 0.3) // south-right
+  privateZone = { x0: hx - 2.4, z0: hz - 2, x1: hx + 2.4, z1: hz + 2 }
+
+  // resident witness inside — registered with agentManager so it is
+  // reachable (and could be given a routine later); no routine = stands still
+  const resident = new NpcAgent({ id: 'resident10', x: hx + 1, z: hz - 1, waynet: new Waynet(), species: 'human' })
+  resident.yaw = Math.PI // face the doorway (south)
+  agentManager.add(resident)
+  crimeWitnesses.push({ id: 'resident10', agent: resident })
+  agentSprites?.add(resident, 'npc', 'npc-walk', 0.95, 1.55)
+  registerInteractable({
+    id: 'resident10', kind: 'npc', x: resident.x, z: resident.z, labelY: 1.8, radius: 2.2,
+    focusName: () => t('dream.crime.resident'), prompt: () => t('dream.actions.talk'),
+    onInteract: () => toast(`${t('dream.crime.resident')}: ${t('dream.svm.trespass')}`)
+  })
+
+  // owned chest inside the house — looting it while seen = theft
+  defineMobsi({ id: 'chest-owned', kind: 'chest', loot: [{ id: 'gold', count: 80 }, { id: 'ringStr', count: 1 }] })
+  const chestMesh = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.6, 0.7), tiledMaterial('crate-b'))
+  chestMesh.position.set(hx - 1.4, 0.3, hz - 1.4)
+  world.group.add(chestMesh)
+  registerInteractable({
+    id: 'mobsi-chest-owned', kind: 'mobsi', x: hx - 1.4, z: hz - 1.4, labelY: 1.1, radius: 2.0,
+    focusName: () => t('dream.mobsi.chest'), prompt: () => t('dream.actions.open'),
+    onInteract: () => {
+      const seenBefore = crimeWitnessed(engine?.player.x ?? 0, engine?.player.z ?? 0)
+      tryOpenMobsi('chest-owned')
+      containerTarget.value = 'chest-owned'
+      showContainer.value = true
+      if (seenBefore) {
+        commitCrime('theft')
+        toast(t('dream.crime.theftSeen'))
+      }
+    }
+  })
+
+  // patrolling guard outside (patrols between two points until hostile)
+  const guard = new NpcAgent({
+    id: 'guard10', x: x10 + 3, z: -5, waynet: new Waynet(), species: 'human',
+    routine: []
+  })
+  guard.setState(getAiState('ZS_Wander')!)
+  agentManager.add(guard)
+  agentSprites?.add(guard, 'npc', 'npc-walk', 0.95, 1.55)
+  registerInteractable({
+    id: 'guard10-npc', kind: 'npc', x: guard.x, z: guard.z, labelY: 1.8, radius: 2.4,
+    focusName: () => t('dream.crime.guard'), prompt: () => t('dream.actions.talk'),
+    onInteract: () => toast(`${t('dream.crime.guard')}: ${isFactionHostile(CRIME_FACTION) ? t('dream.svm.theft') : t('dream.svm.greet')}`)
+  })
+  villagerAnchors.push({ interactableId: 'guard10-npc', agent: guard })
+
+  // authority (Warden) who takes fines — override the payfine dialogue body
+  const warden = new NpcAgent({ id: 'warden', x: x10 - 4, z: -5, waynet: new Waynet(), species: 'human' })
+  warden.yaw = 0
+  agentSprites?.add(warden, 'npc', 'npc-walk', 0.95, 1.55)
+  registerInteractable({
+    id: 'warden-npc', kind: 'npc', x: warden.x, z: warden.z, labelY: 1.8, radius: 2.6,
+    focusName: () => t('dream.crime.warden'), prompt: () => t('dream.actions.talk'),
+    onInteract: () => {
+      if (document.pointerLockElement) document.exitPointerLock()
+      startDialogue({ npcId: 'npc-warden', npcName: t('dream.crime.warden') })
+    }
+  })
+  // re-register the warden payfine info with a live body
+  registerDialogue({
+    id: 'warden_payfine',
+    npcId: 'npc-warden',
+    nr: 2,
+    permanent: true,
+    descriptionKey: 'dia.warden.payChoice',
+    run: (api) => {
+      const fine = factionFine(CRIME_FACTION)
+      if (fine === 0) {
+        api.say('npc', 'warden.noCrime')
+        return
+      }
+      const res = payFine(CRIME_FACTION)
+      if (res.ok) {
+        guardHostile = false
+        const guardFighter = fightManager.get('guard10')
+        if (guardFighter) guardFighter.active = false
+        api.say('npc', 'warden.paid', { n: res.paid })
+      } else if (res.reason === 'noGold') {
+        api.say('npc', 'warden.noGold', { n: fine })
+      } else {
+        api.say('npc', 'warden.noCrime')
+      }
+    }
+  })
+}
+
+/** Per-frame crime checks: private-zone intrusion warn→alarm. */
+const tickCrime = (dt: number): void => {
+  if (!engine || !privateZone) return
+  const p = engine.player
+  const inside = p.x >= privateZone.x0 && p.x <= privateZone.x1 && p.z >= privateZone.z0 && p.z <= privateZone.z1
+  if (inside) {
+    intrusionTimer += dt
+    if (intrusionTimer > 0.5 && !intrusionAlarmed && crimeWitnessed(p.x, p.z)) {
+      const resident = crimeWitnesses[0]
+      if (resident) emitBark(resident.id, 'trespass', resident.agent.x, 1.85, resident.agent.z)
+    }
+    if (intrusionTimer > 4 && !intrusionAlarmed) {
+      intrusionAlarmed = true
+      makeGuardHostile()
+      toast(t('dream.crime.intrusionAlarm'))
+    }
+  } else {
+    intrusionTimer = 0
+  }
+}
+
 // ─── Station 9: combat AI arena (P9) ─────────────────────────────────────────
 let arenaSeq = 0
 const arenaAgentIds: string[] = []
@@ -1210,6 +1389,7 @@ onMounted(() => {
         updateProjectiles(dt)
         tickBarks()
         tickAgents(dt)
+        tickCrime(dt)
       },
       onAfterRender: projectBarks,
       onFocusChange: (f: Interactable | null) => {
@@ -1240,6 +1420,7 @@ onMounted(() => {
   setupStation7(world)
   setupStation8(world)
   setupStation9(world)
+  setupStation10(world)
   combat = createPlayerCombat({
     engine: () => engine,
     playSound: (n, r, p) => playSound(n, r, p),
@@ -1282,6 +1463,9 @@ onMounted(() => {
     spawnArena,
     fighter: (id: string) => fightManager.get(id),
     fighters: () => fightManager.all().map((f) => ({ id: f.targetId, tactic: f.tactic.id, counts: f.vars.counts, enemy: f.enemy })),
+    commitCrime,
+    factionFine: () => factionFine(CRIME_FACTION),
+    isHostile: () => isFactionHostile(CRIME_FACTION),
     resetStation3,
     resetStation4,
     projectileHits,
@@ -1314,6 +1498,8 @@ onUnmounted(() => {
   agentSprites = null
   villagerAnchors.length = 0
   arenaAgentIds.length = 0
+  crimeWitnesses.length = 0
+  privateZone = null
   clearInteractables()
   delete (window as unknown as { __gauntlet?: unknown }).__gauntlet
   engine?.dispose()

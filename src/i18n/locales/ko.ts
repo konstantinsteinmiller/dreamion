@@ -86,7 +86,23 @@ export default {
         'hello1': '오, 손님이군! 꿈속에서도 금은 금이지.',
         'tradeChoice': '거래합시다.',
         'trade1': '둘러보시오 — 무엇이든 값이 있소.'
+      },
+      'warden': {
+        'helloChoice': '경비관.',
+        'hello1': '질서를 지키면 아무 탈 없소, 방랑자여.',
+        'payChoice': '벌금을 치르고 싶소.',
+        'noCrime': '빚진 게 없소. 그대로 두시오.',
+        'paid': '전액 지불됐소 — 금화 {n}. 경비병이 물러날 거요.',
+        'noGold': '금화 {n}이 부족하오. 낼 수 있을 때 다시 오시오.'
       }
+    },
+    'crime': {
+      'resident': '주민',
+      'guard': '위병',
+      'warden': '경비관',
+      'theftSeen': '도둑질을 들켰다!',
+      'guardsHostile': '위병들이 너에게 달려든다!',
+      'intrusionAlarm': '침입자다! 위병을 부른다!'
     },
     'trade': {
       'merchantGoods': '상인',

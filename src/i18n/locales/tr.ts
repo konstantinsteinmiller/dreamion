@@ -86,7 +86,23 @@ export default {
         'hello1': 'Ah, bir müşteri! Altın altındır, rüyada bile.',
         'tradeChoice': 'Ticaret yapalım.',
         'trade1': 'Bir bak — her şeyin bir fiyatı var.'
+      },
+      'warden': {
+        'helloChoice': 'Muhafız.',
+        'hello1': 'Huzuru koru, sorun çıkmaz, gezgin.',
+        'payChoice': 'Cezalarımı ödemek istiyorum.',
+        'noCrime': 'Borcun yok. Böyle kalsın.',
+        'paid': 'Tamamı ödendi — {n} altın. Muhafızlar geri çekilecek.',
+        'noGold': '{n} altının eksik. Ödeyebildiğinde geri gel.'
       }
+    },
+    'crime': {
+      'resident': 'Sakin',
+      'guard': 'Şehir muhafızı',
+      'warden': 'Muhafız',
+      'theftSeen': 'Çalarken görüldün!',
+      'guardsHostile': 'Muhafızlar sana karşı dönüyor!',
+      'intrusionAlarm': 'Davetsiz misafir! Muhafızlar çağrılıyor!'
     },
     'trade': {
       'merchantGoods': 'Tüccar',

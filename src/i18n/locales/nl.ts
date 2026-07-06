@@ -86,7 +86,23 @@ export default {
         'hello1': 'Ah, een klant! Goud is goud, zelfs in een droom.',
         'tradeChoice': 'Laten we handelen.',
         'trade1': 'Kijk maar rond — alles heeft zijn prijs.'
+      },
+      'warden': {
+        'helloChoice': 'Wachter.',
+        'hello1': 'Houd de vrede, dan hebben we geen problemen, zwerver.',
+        'payChoice': 'Ik wil mijn boetes betalen.',
+        'noCrime': 'Je bent niets schuldig. Houd het zo.',
+        'paid': 'Volledig betaald — {n} goud. De wachters trekken zich terug.',
+        'noGold': 'Je komt {n} goud tekort. Kom terug als je kunt betalen.'
       }
+    },
+    'crime': {
+      'resident': 'Bewoner',
+      'guard': 'Stadswacht',
+      'warden': 'Wachter',
+      'theftSeen': 'Je bent betrapt op stelen!',
+      'guardsHostile': 'De wachters keren zich tegen je!',
+      'intrusionAlarm': 'Indringer! De wachters worden geroepen!'
     },
     'trade': {
       'merchantGoods': 'Handelaar',

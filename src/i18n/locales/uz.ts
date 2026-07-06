@@ -86,7 +86,23 @@ export default {
         'hello1': 'Ha, xaridor! Oltin — oltin, hatto tushda ham.',
         'tradeChoice': 'Savdo qilaylik.',
         'trade1': 'Qarab chiq — har narsaning narxi bor.'
+      },
+      'warden': {
+        'helloChoice': 'Qorovul.',
+        'hello1': 'Tinchlikni saqla, muammo boʻlmaydi, sayohatchi.',
+        'payChoice': 'Jarimalarimni toʻlamoqchiman.',
+        'noCrime': 'Qarzing yoʻq. Shunday qolsin.',
+        'paid': 'Toʻliq toʻlandi — {n} oltin. Qorovullar chekinadi.',
+        'noGold': 'Senga {n} oltin yetmayapti. Toʻlay olganingda qayt.'
       }
+    },
+    'crime': {
+      'resident': 'Aholi',
+      'guard': 'Shahar qorovuli',
+      'warden': 'Qorovul',
+      'theftSeen': 'Oʻgʻirlik qilayotganingda koʻrishdi!',
+      'guardsHostile': 'Qorovullar senga qarshi chiqdi!',
+      'intrusionAlarm': 'Buzgʻunchi! Qorovullar chaqirildi!'
     },
     'trade': {
       'merchantGoods': 'Savdogar',
