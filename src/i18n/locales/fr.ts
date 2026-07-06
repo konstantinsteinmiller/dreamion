@@ -53,6 +53,42 @@ export default {
       'pickpocket': 'Vol à la tire',
       'lockpicking': 'Crochetage'
     },
+    'dia': {
+      'you': 'Toi',
+      'advance': 'Clique pour continuer',
+      'exit': 'Terminer la conversation',
+      'gwen': {
+        'helloChoice': 'Salutations.',
+        'hello1': 'Un nouveau visage dans le rêve. Tu sembles perdu, vagabond.',
+        'hello2': 'Je ne fais que passer.',
+        'questChoice': 'Tu sembles inquiète — puis-je t’aider ?',
+        'quest1': 'J’ai perdu un anneau d’argent près du vieil étang.',
+        'quest2': 'Rapporte-le et je te récompenserai grassement.',
+        'acceptChoice': 'Je trouverai ton anneau.',
+        'accept': 'Considère que c’est fait.',
+        'acceptReply': 'Que le rêve guide tes pas. Merci.',
+        'declineChoice': 'Trouve-le toi-même.',
+        'decline': 'Ce n’est pas mon problème.',
+        'declineReply': 'Pff. Comme tu veux, étranger.',
+        'turninChoice': 'J’ai trouvé ton anneau.',
+        'turnin': 'Tiens — ton anneau d’argent.',
+        'turninReply': 'Merci à toi ! Prends cet or, tu l’as mérité.',
+        'thanksChoice': 'Comment vas-tu ?',
+        'thanks': 'Bien mieux, grâce à toi. Le rêve semble plus doux.'
+      },
+      'rook': {
+        'talkChoice': 'Quel est cet endroit ?',
+        'talk1': 'Un rassemblement d’échos, l’ami. Rien ici n’est tout à fait réel.',
+        'talk2': 'Alors j’avancerai prudemment.'
+      }
+    },
+    'svm': {
+      'weaponsDown': 'Range cette arme !',
+      'trespass': 'Tu n’es pas le bienvenu ici — pars !',
+      'theft': 'Voleur ! Ne touche pas à ce qui n’est pas à toi !',
+      'murder': 'Assassin ! Gardes, à moi !',
+      'greet': 'Passe ton chemin, vagabond.'
+    },
     'inv': {
       'title': 'Inventaire',
       'empty': 'Rien ici pour l’instant',

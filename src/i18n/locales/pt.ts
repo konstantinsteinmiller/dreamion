@@ -53,6 +53,42 @@ export default {
       'pickpocket': 'Bater carteira',
       'lockpicking': 'Arrombamento'
     },
+    'dia': {
+      'you': 'Você',
+      'advance': 'Clique para continuar',
+      'exit': 'Encerrar conversa',
+      'gwen': {
+        'helloChoice': 'Saudações.',
+        'hello1': 'Um rosto novo no sonho. Você parece perdido, viajante.',
+        'hello2': 'Estou apenas de passagem.',
+        'questChoice': 'Você parece preocupada — posso ajudar?',
+        'quest1': 'Perdi um anel de prata perto do velho lago.',
+        'quest2': 'Traga-o de volta e eu o recompensarei bem.',
+        'acceptChoice': 'Encontrarei seu anel.',
+        'accept': 'Considere feito.',
+        'acceptReply': 'Que o sonho guie seus passos. Obrigada.',
+        'declineChoice': 'Procure você mesma.',
+        'decline': 'Isso não é problema meu.',
+        'declineReply': 'Hunf. Como quiser, estranho.',
+        'turninChoice': 'Encontrei seu anel.',
+        'turnin': 'Aqui — seu anel de prata.',
+        'turninReply': 'Meus agradecimentos! Pegue este ouro, você merece.',
+        'thanksChoice': 'Como você está?',
+        'thanks': 'Muito melhor, graças a você. O sonho parece mais gentil agora.'
+      },
+      'rook': {
+        'talkChoice': 'Que lugar é este?',
+        'talk1': 'Uma reunião de ecos, amigo. Nada aqui é totalmente real.',
+        'talk2': 'Então pisarei com cuidado.'
+      }
+    },
+    'svm': {
+      'weaponsDown': 'Guarde essa arma!',
+      'trespass': 'Você não é bem-vindo aqui — saia!',
+      'theft': 'Ladrão! Tire as mãos do que não é seu!',
+      'murder': 'Assassino! Guardas, a mim!',
+      'greet': 'Siga em frente, viajante.'
+    },
     'inv': {
       'title': 'Inventário',
       'empty': 'Nada aqui ainda',

@@ -53,6 +53,42 @@ export default {
       'pickpocket': 'Robar bolsillos',
       'lockpicking': 'Forzar cerraduras'
     },
+    'dia': {
+      'you': 'Tú',
+      'advance': 'Haz clic para continuar',
+      'exit': 'Terminar conversación',
+      'gwen': {
+        'helloChoice': 'Saludos.',
+        'hello1': 'Una cara nueva en el sueño. Pareces perdido, viajero.',
+        'hello2': 'Solo estoy de paso.',
+        'questChoice': 'Pareces preocupada, ¿puedo ayudarte?',
+        'quest1': 'Perdí un anillo de plata cerca del viejo estanque.',
+        'quest2': 'Tráemelo y te recompensaré bien.',
+        'acceptChoice': 'Encontraré tu anillo.',
+        'accept': 'Dalo por hecho.',
+        'acceptReply': 'Que el sueño guíe tus pasos. Gracias.',
+        'declineChoice': 'Búscalo tú misma.',
+        'decline': 'No es asunto mío.',
+        'declineReply': 'Bah. Como quieras, forastero.',
+        'turninChoice': 'Encontré tu anillo.',
+        'turnin': 'Toma, tu anillo de plata.',
+        'turninReply': '¡Te lo agradezco! Toma este oro, te lo has ganado.',
+        'thanksChoice': '¿Cómo te encuentras?',
+        'thanks': 'Mucho mejor, gracias a ti. El sueño se siente más amable.'
+      },
+      'rook': {
+        'talkChoice': '¿Qué es este lugar?',
+        'talk1': 'Un cúmulo de ecos, amigo. Nada aquí es del todo real.',
+        'talk2': 'Entonces andaré con cuidado.'
+      }
+    },
+    'svm': {
+      'weaponsDown': '¡Guarda esa arma!',
+      'trespass': 'No eres bienvenido aquí, ¡vete!',
+      'theft': '¡Ladrón! ¡Aparta las manos de lo ajeno!',
+      'murder': '¡Asesino! ¡Guardias, a mí!',
+      'greet': 'Sigue tu camino, viajero.'
+    },
     'inv': {
       'title': 'Inventario',
       'empty': 'Nada por aquí todavía',

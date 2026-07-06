@@ -53,6 +53,42 @@ export default {
       'pickpocket': 'Taschendiebstahl',
       'lockpicking': 'Schlösserknacken'
     },
+    'dia': {
+      'you': 'Du',
+      'advance': 'Klicke zum Fortfahren',
+      'exit': 'Gespräch beenden',
+      'gwen': {
+        'helloChoice': 'Sei gegrüßt.',
+        'hello1': 'Ein neues Gesicht im Traum. Du wirkst verloren, Wanderer.',
+        'hello2': 'Ich bin nur auf der Durchreise.',
+        'questChoice': 'Du wirkst bekümmert — kann ich helfen?',
+        'quest1': 'Ich habe einen silbernen Ring am alten Teich verloren.',
+        'quest2': 'Bring ihn zurück, und ich belohne dich reich.',
+        'acceptChoice': 'Ich finde deinen Ring.',
+        'accept': 'Betrachte es als erledigt.',
+        'acceptReply': 'Der Traum leite deine Schritte. Danke.',
+        'declineChoice': 'Such ihn doch selbst.',
+        'decline': 'Das ist nicht meine Sorge.',
+        'declineReply': 'Pah. Wie du meinst, Fremder.',
+        'turninChoice': 'Ich habe deinen Ring gefunden.',
+        'turnin': 'Hier — dein silberner Ring.',
+        'turninReply': 'Hab Dank! Nimm dieses Gold, du hast es verdient.',
+        'thanksChoice': 'Wie geht es dir?',
+        'thanks': 'Viel besser, dank dir. Der Traum fühlt sich milder an.'
+      },
+      'rook': {
+        'talkChoice': 'Was ist das für ein Ort?',
+        'talk1': 'Eine Ansammlung von Echos, Freund. Nichts hier ist ganz wirklich.',
+        'talk2': 'Dann gehe ich mit Vorsicht.'
+      }
+    },
+    'svm': {
+      'weaponsDown': 'Steck die Waffe weg!',
+      'trespass': 'Du bist hier nicht willkommen — verschwinde!',
+      'theft': 'Dieb! Finger weg von fremdem Gut!',
+      'murder': 'Mörder! Wachen, zu mir!',
+      'greet': 'Geh weiter, Wanderer.'
+    },
     'inv': {
       'title': 'Inventar',
       'empty': 'Noch nichts hier',

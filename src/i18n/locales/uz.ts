@@ -53,6 +53,42 @@ export default {
       'pickpocket': 'Choʻntak oʻgʻriligi',
       'lockpicking': 'Qulf buzish'
     },
+    'dia': {
+      'you': 'Sen',
+      'advance': 'Davom etish uchun bosing',
+      'exit': 'Suhbatni tugatish',
+      'gwen': {
+        'helloChoice': 'Salom.',
+        'hello1': 'Tushda yangi chehra. Adashganga oʻxshaysan, sayohatchi.',
+        'hello2': 'Men shunchaki oʻtib ketyapman.',
+        'questChoice': 'Xavotirda koʻrinasan — yordam beraymi?',
+        'quest1': 'Eski hovuz yonida kumush uzukni yoʻqotib qoʻydim.',
+        'quest2': 'Uni qaytar, seni yaxshi taqdirlayman.',
+        'acceptChoice': 'Uzugingni topaman.',
+        'accept': 'Bajarilgan deb bil.',
+        'acceptReply': 'Tush qadamlaringga yoʻl koʻrsatsin. Rahmat.',
+        'declineChoice': 'Oʻzing top.',
+        'decline': 'Bu mening ishim emas.',
+        'declineReply': 'Hah. Ixtiyoring, begona.',
+        'turninChoice': 'Uzugingni topdim.',
+        'turnin': 'Mana — kumush uzuging.',
+        'turninReply': 'Rahmat senga! Bu oltinni ol, munosibsan.',
+        'thanksChoice': 'Ahvoling qalay?',
+        'thanks': 'Sen tufayli ancha yaxshi. Tush endi mehribonroq tuyuladi.'
+      },
+      'rook': {
+        'talkChoice': 'Bu qanaqa joy?',
+        'talk1': 'Aks-sadolar yigʻini, doʻstim. Bu yerda hech narsa toʻliq haqiqiy emas.',
+        'talk2': 'Unda ehtiyotkorlik bilan yuraman.'
+      }
+    },
+    'svm': {
+      'weaponsDown': 'Qurolni yashir!',
+      'trespass': 'Bu yerda sen kutilmagansan — ket!',
+      'theft': 'Oʻgʻri! Begona narsaga qoʻl tegizma!',
+      'murder': 'Qotil! Qorovullar, bu yoqqa!',
+      'greet': 'Yoʻlingda davom et, sayohatchi.'
+    },
     'inv': {
       'title': 'Inventar',
       'empty': 'Hozircha boʻsh',

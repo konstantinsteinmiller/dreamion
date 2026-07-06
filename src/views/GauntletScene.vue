@@ -22,8 +22,12 @@ import { spellDef } from '@/game/data/spells'
 import { rangedDamage, spellDamage } from '@/game/systems/combat'
 import { grantXp } from '@/game/systems/progression'
 import { tiledMaterial } from '@/dream/textures'
+import { registerDialogue, startDialogue, dialogueActive, clearDialogues } from '@/game/systems/dialogue'
+import { GAUNTLET_DIALOGUES } from '@/game/data/dialogues'
+import { emitBark, tickBarks, activeBarks, clearBarks, type BarkId } from '@/game/systems/barks'
 import TrainerPanel, { type TrainerInfo } from '@/components/game/TrainerPanel.vue'
 import CharacterSheet from '@/components/game/CharacterSheet.vue'
+import DialogueBox from '@/components/game/DialogueBox.vue'
 import { combatRuleset } from '@/game/systems/combat'
 import { fistDamage } from '@/game/systems/combat'
 import { effectiveStat } from '@/game/systems/equipment'
@@ -750,6 +754,77 @@ const setupStation5 = (world: GauntletWorld): void => {
   spawnStationItem('elixirStr', x5 - 0.2, -7.8, { count: 2 })
 }
 
+// ─── Station 6: dialogue & barks (P6) ────────────────────────────────────────
+interface BarkNpc { id: string; x: number; z: number }
+const barkNpcs: BarkNpc[] = []
+const barkScreen = ref<Record<string, { x: number; y: number; visible: boolean }>>({})
+
+const setupStation6 = (world: GauntletWorld): void => {
+  for (const d of GAUNTLET_DIALOGUES) registerDialogue(d)
+  const x6 = stationX(6)
+  const talkers: Array<[string, string, number]> = [
+    ['npc-gwen', 'Gwen', -1.6],
+    ['npc-rook', 'Rook', 1.4]
+  ]
+  for (const [id, name, dx] of talkers) {
+    spawnCombatSprite(world, id, 'npc', x6 + dx, -5.2, 0.95, 1.55)
+    registerInteractable({
+      id,
+      kind: 'npc',
+      x: x6 + dx,
+      z: -5.2,
+      labelY: 1.8,
+      radius: 2.6,
+      focusName: () => name,
+      prompt: () => t('dream.actions.talk'),
+      onInteract: () => {
+        if (document.pointerLockElement) document.exitPointerLock()
+        startDialogue({ npcId: id, npcName: name })
+      }
+    })
+  }
+  // a guard who barks when the player draws a weapon nearby (SVM)
+  spawnCombatSprite(world, 'npc-guard6', 'npc', x6 + 3.4, -7.6, 0.95, 1.55)
+  barkNpcs.push({ id: 'npc-guard6', x: x6 + 3.4, z: -7.6 })
+  registerInteractable({
+    id: 'npc-guard6',
+    kind: 'npc',
+    x: x6 + 3.4,
+    z: -7.6,
+    labelY: 1.8,
+    radius: 2.6,
+    focusName: () => 'Town Guard',
+    prompt: () => t('dream.actions.talk'),
+    onInteract: () => emitBark('npc-guard6', 'greet', x6 + 3.4, 1.85, -7.6)
+  })
+}
+
+/** PERC_DRAWWEAPON: nearby guards bark a warning when the player draws
+ *  a weapon within ~10 m (design doc's weapon-warning radius). */
+const BARK_DRAW_RADIUS = 10
+const onWeaponModeChange = (armed: boolean): void => {
+  if (!armed || !engine) return
+  for (const g of barkNpcs) {
+    const dist = Math.hypot(g.x - engine.player.x, g.z - engine.player.z)
+    if (dist <= BARK_DRAW_RADIUS) {
+      if (emitBark(g.id, 'weaponsDown', g.x, 1.85, g.z)) playSound('clash-3', 0.02, 0.7)
+    }
+  }
+}
+
+const projectBarks = (): void => {
+  if (!engine || activeBarks.value.length === 0) {
+    if (Object.keys(barkScreen.value).length > 0) barkScreen.value = {}
+    return
+  }
+  const next: Record<string, { x: number; y: number; visible: boolean }> = {}
+  for (const b of activeBarks.value) {
+    const p = engine.projectToScreen(b.x, b.y, b.z)
+    next[b.id] = { x: p.xPct, y: p.yPct, visible: p.visible }
+  }
+  barkScreen.value = next
+}
+
 // ─── Inventory panel ─────────────────────────────────────────────────────────
 const showInventory = ref(false)
 
@@ -803,7 +878,7 @@ const onPointerLockChange = (): void => {
 // ─── Pause bridge (platform pause OR any panel open) ────────────────────────
 const isSimPaused = computed(() =>
   isGamePaused.value || showInventory.value || showLockpick.value || showContainer.value ||
-  showTrainer.value || showSheet.value
+  showTrainer.value || showSheet.value || dialogueActive.value
 )
 watch(isSimPaused, (paused) => {
   engine?.setPaused(paused)
@@ -833,7 +908,9 @@ onMounted(() => {
         tickClock(dt)
         station3Tick(dt)
         updateProjectiles(dt)
+        tickBarks()
       },
+      onAfterRender: projectBarks,
       onFocusChange: (f: Interactable | null) => {
         focus.value = f ? { name: f.focusName(), prompt: f.prompt ? f.prompt() : null } : null
         focusedTargetId.value = f && getTarget(f.id) ? f.id : null
@@ -858,11 +935,13 @@ onMounted(() => {
   setupStation3(world)
   setupStation4(world)
   setupStation5(world)
+  setupStation6(world)
   combat = createPlayerCombat({
     engine: () => engine,
     playSound: (n, r, p) => playSound(n, r, p),
     spawnProjectile,
     findSpellTarget,
+    onWeaponModeChange,
     onFeedback: (key) => toast(t(`dream.combat.${key}`)),
     onOutcome: (outcome, damage, crit) => {
       if (outcome === 'parried') toast(t('dream.combat.parried'))
@@ -915,6 +994,8 @@ onUnmounted(() => {
   combat = null
   combatRef.value = null
   clearTargets()
+  clearBarks()
+  clearDialogues()
   clearInteractables()
   delete (window as unknown as { __gauntlet?: unknown }).__gauntlet
   engine?.dispose()
@@ -933,6 +1014,16 @@ onUnmounted(() => {
     //- ── HUD ────────────────────────────────────────────────────────────
     div.absolute.inset-0.pointer-events-none
       div.dream-crosshair.absolute(class="left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2")
+
+      //- SVM barks — floating pixel lines above NPC heads (no world freeze)
+      div.absolute(
+        v-for="bark in activeBarks"
+        :key="bark.id"
+        v-show="barkScreen[bark.id] && barkScreen[bark.id].visible"
+        class="-translate-x-1/2 -translate-y-full"
+        :style="{ left: (barkScreen[bark.id] ? barkScreen[bark.id].x : 0) + '%', top: (barkScreen[bark.id] ? barkScreen[bark.id].y : 0) + '%' }"
+      )
+        div.dream-bubble(class="!text-xs whitespace-nowrap") {{ t(bark.textKey) }}
 
       //- floating focus label (moved per-frame via direct style writes)
       div.absolute.pointer-events-none.text-center(
@@ -1185,6 +1276,8 @@ onUnmounted(() => {
       :open="showSheet"
       @close="showSheet = false"
     )
+
+    DialogueBox
 </template>
 
 <style scoped lang="sass">

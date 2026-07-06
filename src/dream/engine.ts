@@ -56,6 +56,9 @@ export interface EngineCallbacks {
   onFocusChange?: (focus: Interactable | null) => void
   /** Per-frame screen position (in %) of the focus label anchor. */
   onFocusScreen?: (xPct: number, yPct: number, visible: boolean) => void
+  /** Fired after the camera is positioned each render, before draw — the
+   *  scene projects floating labels (SVM barks) here via `projectToScreen`. */
+  onAfterRender?: () => void
 }
 
 export class DreamEngine {
@@ -85,6 +88,7 @@ export class DreamEngine {
   private npcWasNear = false
   private focus: Interactable | null = null
   private focusProject = new THREE.Vector3()
+  private projectVec = new THREE.Vector3()
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -387,7 +391,17 @@ export class DreamEngine {
       }
     }
 
+    this.callbacks.onAfterRender?.()
+
     this.renderer.render(this.scene, this.camera)
+  }
+
+  /** Project a world point to screen percentages. `visible` is false when
+   *  the point is behind the camera. Used for floating labels (SVM barks). */
+  projectToScreen(x: number, y: number, z: number): { xPct: number; yPct: number; visible: boolean } {
+    this.projectVec.set(x, y, z).project(this.camera)
+    const v = this.projectVec
+    return { xPct: (v.x + 1) * 50, yPct: (1 - v.y) * 50, visible: v.z < 1 }
   }
 
   dispose(): void {

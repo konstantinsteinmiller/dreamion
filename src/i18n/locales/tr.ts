@@ -53,6 +53,42 @@ export default {
       'pickpocket': 'Yankesicilik',
       'lockpicking': 'Kilit açma'
     },
+    'dia': {
+      'you': 'Sen',
+      'advance': 'Devam etmek için tıkla',
+      'exit': 'Konuşmayı bitir',
+      'gwen': {
+        'helloChoice': 'Selam.',
+        'hello1': 'Rüyada yeni bir yüz. Kaybolmuş görünüyorsun, gezgin.',
+        'hello2': 'Sadece geçiyordum.',
+        'questChoice': 'Endişeli görünüyorsun — yardım edebilir miyim?',
+        'quest1': 'Eski göletin yakınında gümüş bir yüzük kaybettim.',
+        'quest2': 'Onu geri getir, seni cömertçe ödüllendireyim.',
+        'acceptChoice': 'Yüzüğünü bulacağım.',
+        'accept': 'Olmuş bil.',
+        'acceptReply': 'Rüya adımlarına yol göstersin. Teşekkürler.',
+        'declineChoice': 'Kendin bul.',
+        'decline': 'Bu benim sorunum değil.',
+        'declineReply': 'Hıh. Nasıl istersen, yabancı.',
+        'turninChoice': 'Yüzüğünü buldum.',
+        'turnin': 'Al — gümüş yüzüğün.',
+        'turninReply': 'Sağ ol! Şu altını al, hak ettin.',
+        'thanksChoice': 'Nasılsın?',
+        'thanks': 'Çok daha iyi, senin sayende. Rüya artık daha nazik geliyor.'
+      },
+      'rook': {
+        'talkChoice': 'Burası neresi?',
+        'talk1': 'Yankıların toplandığı yer, dostum. Buradaki hiçbir şey tam gerçek değil.',
+        'talk2': 'O halde dikkatle adım atacağım.'
+      }
+    },
+    'svm': {
+      'weaponsDown': 'Şu silahı indir!',
+      'trespass': 'Burada istenmiyorsun — git!',
+      'theft': 'Hırsız! Senin olmayana dokunma!',
+      'murder': 'Katil! Muhafızlar, bana!',
+      'greet': 'Yoluna devam et, gezgin.'
+    },
     'inv': {
       'title': 'Envanter',
       'empty': 'Burada henüz bir şey yok',

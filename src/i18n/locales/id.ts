@@ -53,6 +53,42 @@ export default {
       'pickpocket': 'Mencopet',
       'lockpicking': 'Mencongkel kunci'
     },
+    'dia': {
+      'you': 'Kamu',
+      'advance': 'Klik untuk lanjut',
+      'exit': 'Akhiri percakapan',
+      'gwen': {
+        'helloChoice': 'Salam.',
+        'hello1': 'Wajah baru dalam mimpi. Kau tampak tersesat, pengembara.',
+        'hello2': 'Aku hanya lewat.',
+        'questChoice': 'Kau tampak resah — bisa kubantu?',
+        'quest1': 'Aku kehilangan cincin perak di dekat kolam tua.',
+        'quest2': 'Bawa kembali dan akan kuberi imbalan besar.',
+        'acceptChoice': 'Akan kutemukan cincinmu.',
+        'accept': 'Anggap selesai.',
+        'acceptReply': 'Semoga mimpi memandu langkahmu. Terima kasih.',
+        'declineChoice': 'Cari sendiri.',
+        'decline': 'Itu bukan urusanku.',
+        'declineReply': 'Hmpf. Terserah kau, orang asing.',
+        'turninChoice': 'Kutemukan cincinmu.',
+        'turnin': 'Ini — cincin perakmu.',
+        'turninReply': 'Terima kasih! Ambil emas ini, kau pantas menerimanya.',
+        'thanksChoice': 'Bagaimana kabarmu?',
+        'thanks': 'Jauh lebih baik, berkat kau. Mimpi terasa lebih ramah kini.'
+      },
+      'rook': {
+        'talkChoice': 'Tempat apa ini?',
+        'talk1': 'Kumpulan gema, kawan. Tak ada yang benar-benar nyata di sini.',
+        'talk2': 'Kalau begitu aku akan melangkah hati-hati.'
+      }
+    },
+    'svm': {
+      'weaponsDown': 'Simpan senjata itu!',
+      'trespass': 'Kau tak diterima di sini — pergi!',
+      'theft': 'Pencuri! Jauhkan tanganmu dari milik orang!',
+      'murder': 'Pembunuh! Penjaga, ke sini!',
+      'greet': 'Lanjutkan jalanmu, pengembara.'
+    },
     'inv': {
       'title': 'Inventaris',
       'empty': 'Belum ada apa-apa di sini',

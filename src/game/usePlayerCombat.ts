@@ -49,6 +49,10 @@ export interface PlayerCombatOpts {
   onPlayerDamaged?: (amount: number) => void
   onPlayerDeath?: () => void
   onFeedback?: (key: 'noAmmo' | 'noMana' | 'circleTooLow' | 'spellUnknown') => void
+  /** Broadcast whenever a weapon is drawn/sheathed (PERC_DRAWWEAPON) — the
+   *  scene turns a draw into nearby-NPC SVM barks (P6) and, later, the crime
+   *  countdown (P10). `armed` is true when a weapon/spell is now in hand. */
+  onWeaponModeChange?: (armed: boolean) => void
   playSound?: (name: string, ratio?: number, pitch?: number) => void
 }
 
@@ -104,10 +108,13 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
   }
 
   const setMode = (next: CombatMode): void => {
+    const wasArmed = mode.value !== 'none'
     mode.value = mode.value === next ? 'none' : next
     if (mode.value !== 'melee') blocking.value = false
     if (mode.value !== 'magic') charging.value = false
     opts.playSound?.('clash-3', 0.02, mode.value === 'none' ? 0.9 : 1.2)
+    const armed = mode.value !== 'none'
+    if (armed !== wasArmed) opts.onWeaponModeChange?.(armed)
   }
 
   const selectSpell = (id: string): void => {

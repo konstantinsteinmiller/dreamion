@@ -53,6 +53,42 @@ export default {
       'pickpocket': 'Móc túi',
       'lockpicking': 'Cạy khóa'
     },
+    'dia': {
+      'you': 'Bạn',
+      'advance': 'Nhấp để tiếp tục',
+      'exit': 'Kết thúc trò chuyện',
+      'gwen': {
+        'helloChoice': 'Xin chào.',
+        'hello1': 'Một gương mặt mới trong giấc mơ. Trông ngươi lạc lối đấy, lữ khách.',
+        'hello2': 'Ta chỉ đi ngang qua thôi.',
+        'questChoice': 'Cô có vẻ lo lắng — ta giúp được không?',
+        'quest1': 'Tôi đánh mất một chiếc nhẫn bạc gần ao cũ.',
+        'quest2': 'Mang nó về, tôi sẽ hậu tạ ngươi.',
+        'acceptChoice': 'Ta sẽ tìm chiếc nhẫn của cô.',
+        'accept': 'Cứ coi như xong.',
+        'acceptReply': 'Mong giấc mơ dẫn lối cho ngươi. Cảm ơn.',
+        'declineChoice': 'Tự đi mà tìm.',
+        'decline': 'Đó không phải việc của ta.',
+        'declineReply': 'Hừ. Tùy ngươi, kẻ lạ.',
+        'turninChoice': 'Ta tìm thấy nhẫn của cô rồi.',
+        'turnin': 'Đây — chiếc nhẫn bạc của cô.',
+        'turninReply': 'Cảm ơn ngươi! Cầm lấy số vàng này, ngươi xứng đáng.',
+        'thanksChoice': 'Cô thế nào rồi?',
+        'thanks': 'Khá hơn nhiều, nhờ ngươi. Giấc mơ giờ dịu dàng hơn.'
+      },
+      'rook': {
+        'talkChoice': 'Đây là nơi nào?',
+        'talk1': 'Nơi tụ hội của những tiếng vọng, bạn ạ. Không gì ở đây hoàn toàn thật.',
+        'talk2': 'Vậy ta sẽ bước cẩn thận.'
+      }
+    },
+    'svm': {
+      'weaponsDown': 'Cất vũ khí đó đi!',
+      'trespass': 'Ngươi không được chào đón ở đây — cút!',
+      'theft': 'Trộm! Bỏ tay khỏi thứ không phải của ngươi!',
+      'murder': 'Kẻ sát nhân! Lính gác, lại đây!',
+      'greet': 'Đi tiếp đi, lữ khách.'
+    },
     'inv': {
       'title': 'Túi đồ',
       'empty': 'Chưa có gì ở đây',

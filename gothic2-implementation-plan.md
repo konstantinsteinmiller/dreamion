@@ -105,7 +105,7 @@ everything needed to exercise that phase's features exhaustively:
 - [x] **P3 — Melee combat & damage formulas** ✅ 2026-07-06
 - [x] **P4 — Ranged combat & magic** ✅ 2026-07-06
 - [x] **P5 — Character progression (XP/LP/trainers)** ✅ 2026-07-06
-- [ ] **P6 — Dialogue system & SVM barks**
+- [x] **P6 — Dialogue system & SVM barks** ✅ 2026-07-06
 - [ ] **P7 — Trading**
 - [ ] **P8 — NPC AI: waynet, routines, perceptions, monster instincts**
 - [ ] **P9 — Combat AI (fight tactics, decision matrix)**
@@ -218,6 +218,22 @@ everything needed to exercise that phase's features exhaustively:
   `dream.progress.*` + `dream.talents.*` i18n ×21. `scripts/p5-smoke.mjs`
   8/8 — level-up +10 LP, threshold leap, circle learn, sheet reflects ring
   bonus (39 +5), tablet raises base. Next: **P6**.
+- 2026-07-06 — **P6 done.** `defs/DialogueDef.ts` (C_INFO port: nr order,
+  important, permanent, condition/run closures over a `DialogueApi` with
+  say/choice/end/trade/flags/items/xp) + `systems/dialogue.ts` runner
+  (gather-by-condition, sort nr asc with EXIT 999 sinking, important
+  auto-run, sub-choices, told-tracking, persisted `g2_dialogue` flags,
+  freezes sim). `systems/barks.ts` SVM barks (per-NPC cooldown, no freeze).
+  `DialogueBox.vue` letterbox (speaker tag, subtitle, numbered choice list,
+  Space/digit keys) + bark overlay projected via new `engine.projectToScreen`
+  + `onAfterRender` hook. `data/dialogues.ts`: Gwen branching fetch quest
+  (accept→turn-in requires item+flag→gold+XP reward) + permanent Rook +
+  bark-guard; weapon-draw (PERC_DRAWWEAPON) → nearby-guard bark via new
+  `onWeaponModeChange`. Original dialogue text (not Gothic's) i18n'd under
+  `dream.dia.*`/`dream.svm.*` ×21. 6 unit tests (ordering, important,
+  branching, item/xp/flag turn-in, permanent-vs-once, EXIT). `p6-smoke.mjs`
+  8/8 — greeting auto-plays, quest accept→turn-in→reward, EXIT closes, bark
+  on draw. Next: **P7**.
 
 ---
 

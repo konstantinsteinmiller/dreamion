@@ -53,6 +53,42 @@ export default {
       'pickpocket': 'Kradzież kieszonkowa',
       'lockpicking': 'Otwieranie zamków'
     },
+    'dia': {
+      'you': 'Ty',
+      'advance': 'Kliknij, aby kontynuować',
+      'exit': 'Zakończ rozmowę',
+      'gwen': {
+        'helloChoice': 'Witaj.',
+        'hello1': 'Nowa twarz we śnie. Wyglądasz na zagubionego, wędrowcze.',
+        'hello2': 'Tylko przechodzę.',
+        'questChoice': 'Wyglądasz na zmartwioną — mogę pomóc?',
+        'quest1': 'Zgubiłam srebrny pierścień przy starym stawie.',
+        'quest2': 'Przynieś go, a sowicie cię wynagrodzę.',
+        'acceptChoice': 'Znajdę twój pierścień.',
+        'accept': 'Uważaj to za załatwione.',
+        'acceptReply': 'Niech sen prowadzi twe kroki. Dziękuję.',
+        'declineChoice': 'Sama go szukaj.',
+        'decline': 'To nie moja sprawa.',
+        'declineReply': 'Pff. Jak sobie chcesz, obcy.',
+        'turninChoice': 'Znalazłem twój pierścień.',
+        'turnin': 'Oto — twój srebrny pierścień.',
+        'turninReply': 'Dziękuję ci! Weź to złoto, zasłużyłeś.',
+        'thanksChoice': 'Jak się miewasz?',
+        'thanks': 'Dużo lepiej, dzięki tobie. Sen wydaje się teraz łagodniejszy.'
+      },
+      'rook': {
+        'talkChoice': 'Co to za miejsce?',
+        'talk1': 'Zbiorowisko ech, przyjacielu. Nic tu nie jest do końca prawdziwe.',
+        'talk2': 'Zatem będę stąpać ostrożnie.'
+      }
+    },
+    'svm': {
+      'weaponsDown': 'Schowaj tę broń!',
+      'trespass': 'Nie jesteś tu mile widziany — odejdź!',
+      'theft': 'Złodziej! Łapy precz od cudzego!',
+      'murder': 'Morderca! Straże, do mnie!',
+      'greet': 'Idź dalej, wędrowcze.'
+    },
     'inv': {
       'title': 'Ekwipunek',
       'empty': 'Jeszcze nic tu nie ma',

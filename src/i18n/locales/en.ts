@@ -57,6 +57,42 @@ export default {
       'pickpocket': 'Pickpocket',
       'lockpicking': 'Lockpicking'
     },
+    'dia': {
+      'you': 'You',
+      'advance': 'Click to continue',
+      'exit': 'End conversation',
+      'gwen': {
+        'helloChoice': 'Greetings.',
+        'hello1': 'A new face in the dream. You look lost, wanderer.',
+        'hello2': 'I am only passing through.',
+        'questChoice': 'You seem troubled — can I help?',
+        'quest1': 'I lost a silver ring somewhere near the old pond.',
+        'quest2': 'Bring it back and I will reward you well.',
+        'acceptChoice': 'I will find your ring.',
+        'accept': 'Consider it done.',
+        'acceptReply': 'The dream will guide your steps. Thank you.',
+        'declineChoice': 'Find it yourself.',
+        'decline': 'That is not my concern.',
+        'declineReply': 'Hmph. As you wish, stranger.',
+        'turninChoice': 'I found your ring.',
+        'turnin': 'Here — your silver ring.',
+        'turninReply': 'You have my thanks! Take this gold, you earned it.',
+        'thanksChoice': 'How are you faring?',
+        'thanks': 'Much better, thanks to you. The dream feels kinder now.'
+      },
+      'rook': {
+        'talkChoice': 'What is this place?',
+        'talk1': 'A gathering of echoes, friend. Nothing here is quite real.',
+        'talk2': 'Then I will tread carefully.'
+      }
+    },
+    'svm': {
+      'weaponsDown': 'Put that weapon away!',
+      'trespass': 'You are not welcome here — leave!',
+      'theft': 'Thief! Hands off what is not yours!',
+      'murder': 'Murderer! Guards, to me!',
+      'greet': 'Move along, wanderer.'
+    },
     'inv': {
       'title': 'Inventory',
       'empty': 'Nothing here yet',

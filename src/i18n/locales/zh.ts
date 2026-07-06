@@ -53,6 +53,42 @@ export default {
       'pickpocket': '扒窃',
       'lockpicking': '撬锁'
     },
+    'dia': {
+      'you': '你',
+      'advance': '点击继续',
+      'exit': '结束对话',
+      'gwen': {
+        'helloChoice': '你好。',
+        'hello1': '梦里来了张新面孔。你看起来迷路了，旅人。',
+        'hello2': '我只是路过。',
+        'questChoice': '你似乎有心事——我能帮忙吗？',
+        'quest1': '我在老池塘边丢了一枚银戒指。',
+        'quest2': '把它带回来，我会重重酬谢你。',
+        'acceptChoice': '我会找到你的戒指。',
+        'accept': '交给我吧。',
+        'acceptReply': '愿梦境指引你的脚步。谢谢你。',
+        'declineChoice': '自己去找。',
+        'decline': '这不关我的事。',
+        'declineReply': '哼。随你便，陌生人。',
+        'turninChoice': '我找到你的戒指了。',
+        'turnin': '给——你的银戒指。',
+        'turninReply': '谢谢你！拿着这些金币，是你应得的。',
+        'thanksChoice': '你还好吗？',
+        'thanks': '好多了，多亏了你。现在梦境感觉温柔多了。'
+      },
+      'rook': {
+        'talkChoice': '这是什么地方？',
+        'talk1': '回声的聚集地，朋友。这里没有什么是完全真实的。',
+        'talk2': '那我会小心行事。'
+      }
+    },
+    'svm': {
+      'weaponsDown': '把武器收起来！',
+      'trespass': '这里不欢迎你——走开！',
+      'theft': '小偷！别碰不属于你的东西！',
+      'murder': '杀人犯！卫兵，来人！',
+      'greet': '继续走吧，旅人。'
+    },
     'inv': {
       'title': '物品栏',
       'empty': '这里还没有东西',

@@ -53,6 +53,42 @@ export default {
       'pickpocket': '소매치기',
       'lockpicking': '자물쇠 따기'
     },
+    'dia': {
+      'you': '당신',
+      'advance': '계속하려면 클릭',
+      'exit': '대화 끝내기',
+      'gwen': {
+        'helloChoice': '안녕하세요.',
+        'hello1': '꿈속의 새로운 얼굴이군요. 길을 잃은 듯하네요, 방랑자여.',
+        'hello2': '그저 지나가는 길이오.',
+        'questChoice': '근심이 있어 보이는데 — 도울까요?',
+        'quest1': '오래된 연못 근처에서 은반지를 잃어버렸어요.',
+        'quest2': '되찾아 주면 후하게 보답하죠.',
+        'acceptChoice': '당신의 반지를 찾아 오겠소.',
+        'accept': '맡겨 두시오.',
+        'acceptReply': '꿈이 당신의 발걸음을 인도하길. 고마워요.',
+        'declineChoice': '직접 찾으시오.',
+        'decline': '내 알 바 아니오.',
+        'declineReply': '흥. 마음대로 하세요, 이방인.',
+        'turninChoice': '당신의 반지를 찾았소.',
+        'turnin': '여기 — 당신의 은반지요.',
+        'turninReply': '고마워요! 이 금을 받아요, 당연한 대가예요.',
+        'thanksChoice': '잘 지내요?',
+        'thanks': '당신 덕에 훨씬 나아요. 꿈이 이제 더 부드럽게 느껴져요.'
+      },
+      'rook': {
+        'talkChoice': '여긴 어디요?',
+        'talk1': '메아리들의 모임이라오, 친구. 여기 있는 건 무엇도 온전히 실재하지 않소.',
+        'talk2': '그럼 조심히 걷겠소.'
+      }
+    },
+    'svm': {
+      'weaponsDown': '그 무기 치워!',
+      'trespass': '넌 여기 환영받지 못해 — 떠나!',
+      'theft': '도둑! 남의 것에서 손 떼!',
+      'murder': '살인자! 경비병, 이리로!',
+      'greet': '갈 길 가시오, 방랑자.'
+    },
     'inv': {
       'title': '소지품',
       'empty': '아직 아무것도 없음',

@@ -53,6 +53,42 @@ export default {
       'pickpocket': 'Zakkenrollen',
       'lockpicking': 'Sloten kraken'
     },
+    'dia': {
+      'you': 'Jij',
+      'advance': 'Klik om verder te gaan',
+      'exit': 'Gesprek beëindigen',
+      'gwen': {
+        'helloChoice': 'Gegroet.',
+        'hello1': 'Een nieuw gezicht in de droom. Je lijkt verdwaald, zwerver.',
+        'hello2': 'Ik ben slechts op doorreis.',
+        'questChoice': 'Je lijkt bezorgd — kan ik helpen?',
+        'quest1': 'Ik ben een zilveren ring verloren bij de oude vijver.',
+        'quest2': 'Breng hem terug en ik beloon je rijkelijk.',
+        'acceptChoice': 'Ik vind je ring wel.',
+        'accept': 'Beschouw het als gedaan.',
+        'acceptReply': 'Moge de droom je stappen leiden. Dank je.',
+        'declineChoice': 'Zoek hem zelf maar.',
+        'decline': 'Dat is mijn zorg niet.',
+        'declineReply': 'Hmpf. Zoals je wilt, vreemdeling.',
+        'turninChoice': 'Ik heb je ring gevonden.',
+        'turnin': 'Hier — je zilveren ring.',
+        'turninReply': 'Mijn dank! Neem dit goud, je hebt het verdiend.',
+        'thanksChoice': 'Hoe gaat het met je?',
+        'thanks': 'Veel beter, dankzij jou. De droom voelt nu vriendelijker.'
+      },
+      'rook': {
+        'talkChoice': 'Wat is deze plek?',
+        'talk1': 'Een verzameling echo’s, vriend. Niets hier is helemaal echt.',
+        'talk2': 'Dan zal ik voorzichtig lopen.'
+      }
+    },
+    'svm': {
+      'weaponsDown': 'Berg dat wapen op!',
+      'trespass': 'Je bent hier niet welkom — vertrek!',
+      'theft': 'Dief! Blijf van andermans spullen af!',
+      'murder': 'Moordenaar! Wachters, naar mij!',
+      'greet': 'Loop door, zwerver.'
+    },
     'inv': {
       'title': 'Inventaris',
       'empty': 'Nog niets hier',

@@ -53,6 +53,42 @@ export default {
       'pickpocket': 'Borseggio',
       'lockpicking': 'Scassinare'
     },
+    'dia': {
+      'you': 'Tu',
+      'advance': 'Clicca per continuare',
+      'exit': 'Termina conversazione',
+      'gwen': {
+        'helloChoice': 'Salve.',
+        'hello1': 'Un volto nuovo nel sogno. Sembri smarrito, viandante.',
+        'hello2': 'Sono solo di passaggio.',
+        'questChoice': 'Sembri turbata — posso aiutarti?',
+        'quest1': 'Ho perso un anello d’argento vicino al vecchio stagno.',
+        'quest2': 'Riportamelo e ti ricompenserò bene.',
+        'acceptChoice': 'Troverò il tuo anello.',
+        'accept': 'Consideralo fatto.',
+        'acceptReply': 'Che il sogno guidi i tuoi passi. Grazie.',
+        'declineChoice': 'Cercalo da sola.',
+        'decline': 'Non sono affari miei.',
+        'declineReply': 'Puah. Come vuoi, straniero.',
+        'turninChoice': 'Ho trovato il tuo anello.',
+        'turnin': 'Ecco — il tuo anello d’argento.',
+        'turninReply': 'Ti ringrazio! Prendi quest’oro, te lo sei guadagnato.',
+        'thanksChoice': 'Come stai?',
+        'thanks': 'Molto meglio, grazie a te. Il sogno sembra più gentile ora.'
+      },
+      'rook': {
+        'talkChoice': 'Cos’è questo luogo?',
+        'talk1': 'Un’adunanza di echi, amico. Nulla qui è del tutto reale.',
+        'talk2': 'Allora camminerò con cautela.'
+      }
+    },
+    'svm': {
+      'weaponsDown': 'Metti via quell’arma!',
+      'trespass': 'Non sei il benvenuto qui — vattene!',
+      'theft': 'Ladro! Giù le mani da ciò che non è tuo!',
+      'murder': 'Assassino! Guardie, a me!',
+      'greet': 'Prosegui, viandante.'
+    },
     'inv': {
       'title': 'Inventario',
       'empty': 'Ancora niente qui',

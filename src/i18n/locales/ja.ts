@@ -53,6 +53,42 @@ export default {
       'pickpocket': 'スリ',
       'lockpicking': '解錠'
     },
+    'dia': {
+      'you': 'あなた',
+      'advance': 'クリックで続ける',
+      'exit': '会話を終える',
+      'gwen': {
+        'helloChoice': 'こんにちは。',
+        'hello1': '夢に新しい顔ね。迷っているようね、旅人さん。',
+        'hello2': 'ただ通りすがりだ。',
+        'questChoice': '困っているようだ——手伝おうか?',
+        'quest1': '古い池のそばで銀の指輪を失くしたの。',
+        'quest2': '取り戻してくれたら、たっぷり礼をするわ。',
+        'acceptChoice': '指輪を見つけよう。',
+        'accept': '任せてくれ。',
+        'acceptReply': '夢があなたの歩みを導きますように。ありがとう。',
+        'declineChoice': '自分で探せ。',
+        'decline': '私の知ったことではない。',
+        'declineReply': 'ふん。好きにすれば、よそ者。',
+        'turninChoice': '指輪を見つけた。',
+        'turnin': 'ほら——君の銀の指輪だ。',
+        'turninReply': 'ありがとう! この金を取って、当然の報酬よ。',
+        'thanksChoice': '調子はどう?',
+        'thanks': 'あなたのおかげでずっといいわ。夢が優しくなった気がする。'
+      },
+      'rook': {
+        'talkChoice': 'ここはどこだ?',
+        'talk1': 'こだまの集まりさ、友よ。ここには真に実在するものはない。',
+        'talk2': 'では慎重に進もう。'
+      }
+    },
+    'svm': {
+      'weaponsDown': 'その武器をしまえ!',
+      'trespass': 'ここは歓迎されない——去れ!',
+      'theft': '泥棒! 人の物に手を出すな!',
+      'murder': '人殺し! 衛兵、こっちだ!',
+      'greet': '先へ行きな、旅人。'
+    },
     'inv': {
       'title': '所持品',
       'empty': 'まだ何もない',
