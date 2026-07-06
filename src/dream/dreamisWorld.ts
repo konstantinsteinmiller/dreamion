@@ -251,6 +251,11 @@ export const buildDreamisWorld = (): DreamisWorld => {
   dock.rotation.x = -Math.PI / 2
   dock.position.set(0, 0.05, 38)
   group.add(dock)
+  // causeway bridging the dock to the Harbour Gate so the town is enterable
+  const causeway = new THREE.Mesh(new THREE.PlaneGeometry(6, 9), tiledMaterial('floor-paving', 3, 4))
+  causeway.rotation.x = -Math.PI / 2
+  causeway.position.set(0, 0.05, 28)
+  group.add(causeway)
   for (const dx of [-10, 10]) {
     const pier = new THREE.Mesh(new THREE.PlaneGeometry(3, 14), dockMat)
     pier.rotation.x = -Math.PI / 2
@@ -289,6 +294,60 @@ export const buildDreamisWorld = (): DreamisWorld => {
       group.add(lamp)
       billboards.push(lamp)
     }
+  }
+
+  // ── surrounding forest + roads out of the town ──
+  // dirt roads: north to the mountains, east to farmland, west to the mines
+  const roadMat = tiledMaterial('floor-dirt', 4, 20)
+  const road = (x: number, z: number, w: number, len: number, horiz: boolean): void => {
+    const r = new THREE.Mesh(new THREE.PlaneGeometry(horiz ? len : w, horiz ? w : len), roadMat)
+    r.rotation.x = -Math.PI / 2
+    r.position.set(x, 0.02, z)
+    group.add(r)
+  }
+  road(0, ZN - 24, 5, 40, false) // north road to the mountains
+  road(X1 + 22, -8, 5, 40, true) // east road to the farms
+  road(X0 - 22, -8, 5, 40, true) // west road to the mines
+  // signposts marking the roads
+  const signpost = (x: number, z: number): void => {
+    box(group, colliders, x, 1.2, z, 0.16, 2.4, 0.16, woodMat)
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.4, 0.1), roofMat)
+    arm.position.set(x + 0.6, 2.1, z)
+    group.add(arm)
+  }
+  signpost(3, ZN - 4)
+  signpost(X1 + 3, -6)
+  signpost(X0 - 3, -6)
+  // farmland patches to the east (tilled rows + a barn)
+  for (let i = 0; i < 4; i++) {
+    const fp = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), tiledMaterial('floor-dirt', 4, 2))
+    fp.rotation.x = -Math.PI / 2
+    fp.position.set(X1 + 30 + (i % 2) * 10, 0.02, -20 + Math.floor(i / 2) * 8)
+    group.add(fp)
+  }
+  // barn (east farmland)
+  box(group, colliders, X1 + 34, 2, -6, 8, 4, 6, woodMat)
+  box(group, null, X1 + 34, 4.6, -6, 8.6, 1.2, 6.6, roofMat)
+  // mine head to the west (stone frame + a dark adit)
+  box(group, colliders, X0 - 34, 2.2, -6, 6, 4.4, 5, stoneMat)
+  box(group, null, X0 - 34, 1.4, -3.2, 2.4, 2.8, 0.4, flat(0x14100c)) // mine mouth
+  // mountains foothill blocks to the north
+  for (let i = 0; i < 6; i++) {
+    box(group, colliders, -30 + i * 12, 3 + rnd() * 4, ZN - 40 - rnd() * 10, 8 + rnd() * 6, 8 + rnd() * 6, 8, flat(0x4a4640))
+  }
+
+  // forest ring: pines + oaks around the town perimeter (kept off the roads)
+  for (let i = 0; i < 140; i++) {
+    const ang = (i / 140) * Math.PI * 2
+    const rad = 52 + rnd() * 30
+    const px = Math.cos(ang) * rad
+    const pz = Math.sin(ang) * rad * 0.85 - 10
+    // skip near the three roads + the harbour front
+    if (Math.abs(px) < 5 && pz < ZN) continue
+    if (Math.abs(pz + 8) < 5 && Math.abs(px) > X1) continue
+    if (pz > 24) continue // leave the harbour clear
+    const oak = rnd() < 0.35
+    crossSprite(group, oak ? 'tree-oak' : 'pine', px, pz, oak ? 3 : 2.4, oak ? 4 : 3.6, rnd() * Math.PI)
   }
 
   return {

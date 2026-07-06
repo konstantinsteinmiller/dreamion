@@ -111,13 +111,19 @@ const openGate = (id: string, open: boolean): void => {
   if (!pivot) return
   pivot.rotation.y = open ? -1.6 : 0
   emitBark(`gate-${id}`, 'greet', pivot.position.x, 3, pivot.position.z)
-  // toggle the gate collider
+  // toggle the CENTRE gate collider (the towers keep theirs)
   const gz = world.gates.find((g) => g.id === id)?.z ?? 0
-  const idx = world.colliders.findIndex((c) => Math.abs((c.z0 + c.z1) / 2 - gz) < 0.6 && (c.x1 - c.x0) < 6)
-  if (open && idx >= 0) world.colliders.splice(idx, 1)
+  if (open) {
+    const idx = world.colliders.findIndex((c) => Math.abs((c.x0 + c.x1) / 2) < 1 && Math.abs((c.z0 + c.z1) / 2 - gz) < 0.6)
+    if (idx >= 0) world.colliders.splice(idx, 1)
+  } else if (!closedColliders.has(id)) {
+    world.colliders.push({ x0: -3.1, z0: gz - 0.4, x1: 3.1, z1: gz + 0.4 })
+    closedColliders.add(id)
+  }
   toast(open ? t('dream.town.gateNowOpen') : t('dream.town.gateNowClosed'))
 }
 const gateState = new Map<string, boolean>()
+const closedColliders = new Set<string>()
 
 const applyAgentVisual = (id: string, state: TargetState): void => {
   const a = agentManager.get(id)
@@ -163,9 +169,13 @@ const populate = (w: DreamisWorld): void => {
     }
   }
 
-  // gate interactables
+  // gate interactables — gates start OPEN so the town is enterable
   for (const g of w.gates) {
-    gateState.set(g.id, false)
+    gateState.set(g.id, true)
+    const pivot = w.props.get(`gate-${g.id}`)
+    if (pivot) pivot.rotation.y = -1.6
+    const idx = w.colliders.findIndex((c) => Math.abs((c.x0 + c.x1) / 2) < 1 && Math.abs((c.z0 + c.z1) / 2 - g.z) < 0.6)
+    if (idx >= 0) w.colliders.splice(idx, 1)
     registerInteractable({
       id: `gate-${g.id}`, kind: 'mobsi', x: g.x, z: g.z, labelY: 3, radius: 3.2,
       focusName: () => t('dream.mobsi.door'),
