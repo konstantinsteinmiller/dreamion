@@ -67,6 +67,8 @@ export const G2_CHAPTER_KEY = 'g2_chapter'
 export const DREAM_KEYBINDS_KEY = 'dream_keybinds'
 // Player-placed points of interest (named map markers), keyed by world id.
 export const DREAM_POIS_KEY = 'dream_pois'
+// Per-NPC appearance variant index (assigned once on first sighting).
+export const DREAM_NPC_LOOKS_KEY = 'dream_npc_looks'
 // Mobile-only hard audio mute (boolean). On phones the OS volume rocker owns the
 // device level and the Web Audio gain has no effect, so the on-screen mute is a
 // silence toggle instead: suspend all audio + block new music/SFX. Persisted so

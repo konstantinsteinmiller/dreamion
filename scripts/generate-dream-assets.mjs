@@ -922,79 +922,115 @@ const drawGrassTuft = (S) => {
   return img
 }
 
-const drawNpc = (S) => {
+// ── parametric villager: composed from interchangeable parts so the town is
+//    populated by individuals — 5 skin tones, 5 hair colours, 5 hairstyles per
+//    gender, 5 clothing sets (+ optional beards for men). ──
+const V_SKINS = [
+  ['#eab98c', '#d19a6b'], ['#d99a6a', '#b87a4e'], ['#b87848', '#96602f'],
+  ['#8a5a34', '#6e4526'], ['#f2cda4', '#dcac81']
+]
+const V_HAIRS = [
+  ['#3a2814', '#5b3a1e'], ['#171310', '#352518'], ['#9a7a40', '#c2a25e'],
+  ['#7a3216', '#a2502a'], ['#9a9a9e', '#c6c6ca']
+]
+const V_CLOTHS = [
+  ['#e0d6bd', '#c2b79c', '#8a5a30', '#6e4523'],
+  ['#c6d0e2', '#a6b0c8', '#39507e', '#26375c'],
+  ['#cadfc0', '#a8c69e', '#3d6a3c', '#28502a'],
+  ['#e2c2c0', '#c69e9c', '#7c2c2c', '#571b1b'],
+  ['#dadade', '#b8b8bc', '#4a4a54', '#31313a']
+]
+
+/** Draw one villager. `o` = {skinIdx, hairIdx, hairStyle, clothIdx, gender,
+ *  beard}; `pose` ∈ 'idle' | 'walk' | 'back'. hairStyle 0-4:
+ *  0 short · 1 long · 2 topknot/bun · 3 bald/short-crop · 4 ponytail. */
+const drawVillager = (S, o, pose) => {
   const img = new Img(24 * S, 36 * S)
-  const hair = hex('#5b3a1e')
-  const hairL = hex('#7a5128')
-  const skin = hex('#eab98c')
-  const skinD = hex('#d19a6b')
-  const shirt = hex('#e0d6bd')
-  const shirtD = hex('#c2b79c')
-  const ovr = hex('#8a5a30')
-  const ovrD = hex('#6e4523')
+  const [skin, skinD] = V_SKINS[o.skinIdx].map(hex)
+  const [hairC, hairL] = V_HAIRS[o.hairIdx].map(hex)
+  const hairD = shade(hairC, 0.72)
+  const [shirt, shirtD, coat, coatD] = V_CLOTHS[o.clothIdx].map(hex)
   const boot = hex('#3a2312')
   const R = (x, y, w, h, c) => img.rect(x * S, y * S, w * S, h * S, c)
   const P = (x, y, c) => img.rect(x * S, y * S, S, S, c)
-  // head
-  R(8, 1, 8, 4, hair)
-  R(7, 2, 10, 3, hair)
-  P(9, 1, hairL); P(10, 1, hairL); P(8, 2, hairL)
-  R(7, 5, 2, 3, hair)
-  R(15, 5, 2, 3, hair)
-  R(9, 5, 6, 6, skin)
-  R(8, 6, 1, 4, skin)
-  R(15, 6, 1, 4, skin)
-  P(10, 7, [30, 30, 40, 255]); P(13, 7, [30, 30, 40, 255])
-  P(11, 9, skinD); P(12, 9, skinD)
-  R(10, 10, 4, 1, [150, 90, 70, 255])
-  R(9, 11, 6, 1, skinD)
-  if (S >= 2) { // face detail: eye whites, brows, cheek shade, hair strands
-    img.set(10 * S, 7 * S, [240, 240, 245, 255]); img.set(10 * S + 1, 7 * S, [30, 30, 40, 255])
-    img.set(13 * S, 7 * S, [240, 240, 245, 255]); img.set(13 * S + 1, 7 * S, [30, 30, 40, 255])
-    img.rect(10 * S, 6 * S + 1, 2, 1, hex('#4a3018'))
-    img.rect(13 * S, 6 * S + 1, 2, 1, hex('#4a3018'))
-    img.set(9 * S, 9 * S, shade(skin, 1.08)) // cheek light
-    for (let i = 0; i < 5; i++) img.set((8 + i * 2) * S, 2 * S + (i % 2), shade(hair, 0.8)) // strands
-  }
-  // torso
-  R(7, 12, 10, 7, shirt)
-  R(7, 12, 1, 7, shirtD)
-  R(16, 12, 1, 7, shirtD)
-  R(5, 13, 2, 6, shirt); P(5, 13, shirtD)
-  R(17, 13, 2, 6, shirt); P(18, 13, shirtD)
-  R(5, 19, 2, 3, skin)
-  R(17, 19, 2, 3, skin)
-  R(9, 14, 6, 5, ovr)
-  P(9, 14, ovrD); P(14, 14, ovrD)
-  R(8, 12, 2, 3, ovr)
-  R(14, 12, 2, 3, ovr)
-  P(10, 16, hex('#c8a050'))
-  P(13, 16, hex('#c8a050'))
-  if (S >= 2) { // shirt folds, bib stitching, sleeve cuffs
-    img.rect(11 * S, 12 * S + 1, 1, 4 * S, shirtD)
-    for (let y = 14 * S + 1; y < 19 * S; y += 2) img.set(9 * S + 1, y, ovrD)
-    img.rect(5 * S, 18 * S, 2 * S, 1, shirtD)
-    img.rect(17 * S, 18 * S, 2 * S, 1, shirtD)
-  }
+  const back = pose === 'back'
+  const walk = pose === 'walk'
+  const female = o.gender === 1
+
   // legs + boots
-  R(8, 19, 8, 9, ovr)
-  R(8, 19, 8, 1, ovrD)
-  R(11, 22, 2, 6, ovrD)
-  R(8, 27, 3, 1, ovrD)
-  R(13, 27, 3, 1, ovrD)
-  R(8, 28, 3, 4, boot)
-  R(13, 28, 3, 4, boot)
-  R(7, 31, 4, 2, shade(boot, 0.8))
-  R(13, 31, 4, 2, shade(boot, 0.8))
-  if (S >= 2) { // trouser seams + boot highlights
-    img.rect(9 * S, 20 * S, 1, 6 * S, shade(ovr, 0.85))
-    img.rect(14 * S, 20 * S, 1, 6 * S, shade(ovr, 0.85))
-    img.set(8 * S + 1, 28 * S + 1, shade(boot, 1.5))
-    img.set(13 * S + 1, 28 * S + 1, shade(boot, 1.5))
+  R(8, 19, 8, 9, coat); R(8, 19, 8, 1, coatD)
+  if (walk) {
+    R(7, 23, 4, 5, coat); R(13, 23, 4, 5, coatD)
+    R(6, 28, 4, 4, boot); R(14, 28, 3, 4, boot)
+    R(5, 31, 5, 2, shade(boot, 0.8)); R(14, 31, 4, 2, shade(boot, 0.8))
+  } else {
+    R(11, 22, 2, 6, coatD)
+    R(8, 28, 3, 4, boot); R(13, 28, 3, 4, boot)
+    R(7, 31, 4, 2, shade(boot, 0.8)); R(13, 31, 4, 2, shade(boot, 0.8))
+  }
+  if (S >= 2 && !walk) { img.rect(9 * S, 20 * S, 1, 6 * S, coatD); img.rect(14 * S, 20 * S, 1, 6 * S, coatD) }
+
+  // torso: shirt + a vest/coat over it
+  R(7, 12, 10, 7, shirt); R(7, 12, 1, 7, shirtD); R(16, 12, 1, 7, shirtD)
+  R(9, 13, 6, 6, coat); P(9, 13, coatD); P(14, 13, coatD)
+  R(8, 12, 2, 3, coat); R(14, 12, 2, 3, coat)
+  if (!back) { P(11, 15, hex('#c8a050')); P(12, 17, hex('#c8a050')) }
+  else { for (let i = 0; i < 6; i++) { P(9 + i, 13 + i, coat); P(14 - i, 13 + i, coatD) } }
+  // arms
+  if (walk) {
+    R(4, 13, 2, 6, shirt); R(18, 14, 2, 6, shirt); R(4, 19, 2, 3, skin); R(18, 20, 2, 3, skin)
+  } else {
+    R(5, 13, 2, 6, shirt); R(17, 13, 2, 6, shirt); R(5, 19, 2, 3, skin); R(17, 19, 2, 3, skin)
+  }
+
+  // head
+  if (back) {
+    R(8, 1, 8, 4, hairC); R(7, 2, 10, 3, hairC); R(7, 5, 10, 5, hairC)
+    if (o.hairStyle === 1 || female) R(7, 10, 10, 3, hairC)
+    if (o.hairStyle === 4) R(10, 11, 4, 5, hairC)
+    if (o.hairStyle === 2) R(10, 0, 4, 2, hairC)
+    R(8, 4, 6, 2, hairL)
+    if (S >= 2) for (let i = 0; i < 6; i++) img.set((8 + i * 1.5) * S, (5 + (i % 3)) * S, hairD)
+  } else {
+    R(9, 5, 6, 6, skin); R(8, 6, 1, 4, skin); R(15, 6, 1, 4, skin)
+    P(10, 7, hex('#2a2a38')); P(13, 7, hex('#2a2a38'))
+    if (S >= 2) {
+      img.set(10 * S, 7 * S, [240, 240, 245, 255]); img.set(13 * S, 7 * S, [240, 240, 245, 255])
+      img.rect(10 * S, 6 * S + 1, 2, 1, hairD); img.rect(13 * S, 6 * S + 1, 2, 1, hairD)
+      img.set(9 * S, 9 * S, shade(skin, 1.08))
+    }
+    P(11, 9, skinD); P(12, 9, skinD)
+    R(10, 10, 4, 1, hex('#a85a4a'))
+    if (o.beard && !female) { R(9, 9, 6, 3, hairD); R(9, 8, 1, 2, hairD); R(14, 8, 1, 2, hairD); R(10, 10, 4, 1, hex('#a85a4a')) }
+    // hair (front) by style
+    R(8, 1, 8, 4, hairC); R(7, 2, 10, 3, hairC)
+    if (o.hairStyle !== 3) { R(7, 5, 2, 3, hairC); R(15, 5, 2, 3, hairC) }
+    if (o.hairStyle === 0) R(8, 4, 8, 1, hairC)
+    if (o.hairStyle === 1 || female) { R(6, 5, 2, 6, hairC); R(16, 5, 2, 6, hairC) }
+    if (o.hairStyle === 2) R(10, 0, 4, 2, hairC)
+    if (o.hairStyle === 4) R(15, 5, 2, 6, hairC)
+    P(9, 1, hairL); P(10, 1, hairL); P(8, 2, hairL)
   }
   img.outline([20, 16, 10, 255])
   return img
 }
+
+/** How many pre-rendered villager variants exist (npc-v0 … npc-v{N-1}). */
+const VILLAGER_VARIANTS = 16
+const villagerLook = (v) => {
+  const rng = mulberry32(1013 + v * 97)
+  const gender = v % 2
+  return {
+    gender,
+    skinIdx: Math.floor(rng() * V_SKINS.length),
+    hairIdx: Math.floor(rng() * V_HAIRS.length),
+    hairStyle: Math.floor(rng() * 5),
+    clothIdx: Math.floor(rng() * V_CLOTHS.length),
+    beard: gender === 0 && rng() < 0.45
+  }
+}
+const DEFAULT_LOOK = villagerLook(0)
+const drawNpc = (S) => drawVillager(S, DEFAULT_LOOK, 'idle')
 
 const drawShard = (S) => {
   const img = new Img(16 * S, 24 * S)
@@ -1194,86 +1230,10 @@ const drawSign = (n) => (S) => {
 
 /** Villager BACK view — head all hair (no face), overall straps crossing the
  *  back, back of legs/boots. Paired with the front for directional 2.5D. */
-const drawNpcBack = (S) => {
-  const img = new Img(24 * S, 36 * S)
-  const hair = hex('#5b3a1e'); const hairL = hex('#7a5128'); const hairD = hex('#3f2814')
-  const shirt = hex('#d8cdb2'); const shirtD = hex('#bcae90')
-  const ovr = hex('#8a5a30'); const ovrD = hex('#6e4523'); const boot = hex('#3a2312')
-  const skin = hex('#eab98c')
-  const R = (x, y, w, h, c) => img.rect(x * S, y * S, w * S, h * S, c)
-  // head: all hair from behind
-  R(8, 1, 8, 4, hair); R(7, 2, 10, 3, hair)
-  R(7, 5, 10, 6, hair)
-  R(8, 4, 6, 2, hairL) // crown highlight
-  if (S >= 2) for (let i = 0; i < 6; i++) img.set((8 + i * 1.5) * S, (5 + (i % 3)) * S, hairD)
-  R(8, 10, 6, 1, hairD) // hairline nape
-  // arms (skin at the cuffs)
-  R(5, 13, 2, 6, shirt); R(17, 13, 2, 6, shirt)
-  R(5, 19, 2, 3, skin); R(17, 19, 2, 3, skin)
-  // torso back
-  R(7, 12, 10, 7, shirt); R(7, 12, 1, 7, shirtD); R(16, 12, 1, 7, shirtD)
-  // overall straps crossing as an X on the back
-  for (let i = 0; i < 7; i++) { img.rect((8 + i) * S, (12 + i) * S, S, S, ovr); img.rect((15 - i) * S, (12 + i) * S, S, S, ovrD) }
-  R(9, 17, 6, 2, ovr) // waistband
-  // legs + boots
-  R(8, 19, 8, 9, ovr); R(8, 19, 8, 1, ovrD); R(11, 22, 2, 6, ovrD)
-  R(8, 28, 3, 4, boot); R(13, 28, 3, 4, boot)
-  R(7, 31, 4, 2, shade(boot, 0.8)); R(13, 31, 4, 2, shade(boot, 0.8))
-  img.outline([20, 16, 10, 255])
-  return img
-}
+const drawNpcBack = (S) => drawVillager(S, DEFAULT_LOOK, "back")
 
-/** Villager walk frame — the NPC sprite with legs mid-stride (scene swaps
- *  between `npc` and this each ~0.16 s while an agent walks). */
-const drawNpcWalk = (S) => {
-  const img = new Img(24 * S, 36 * S)
-  const hair = hex('#5b3a1e')
-  const hairL = hex('#7a5128')
-  const skin = hex('#eab98c')
-  const skinD = hex('#d19a6b')
-  const shirt = hex('#e0d6bd')
-  const shirtD = hex('#c2b79c')
-  const ovr = hex('#8a5a30')
-  const ovrD = hex('#6e4523')
-  const boot = hex('#3a2312')
-  const R = (x, y, w, h, c) => img.rect(x * S, y * S, w * S, h * S, c)
-  const P = (x, y, c) => img.rect(x * S, y * S, S, S, c)
-  // head (same as idle)
-  R(8, 1, 8, 4, hair); R(7, 2, 10, 3, hair)
-  P(9, 1, hairL); P(10, 1, hairL); P(8, 2, hairL)
-  R(7, 5, 2, 3, hair); R(15, 5, 2, 3, hair)
-  R(9, 5, 6, 6, skin); R(8, 6, 1, 4, skin); R(15, 6, 1, 4, skin)
-  P(10, 7, [30, 30, 40, 255]); P(13, 7, [30, 30, 40, 255])
-  P(11, 9, skinD); P(12, 9, skinD)
-  R(10, 10, 4, 1, [150, 90, 70, 255]); R(9, 11, 6, 1, skinD)
-  if (S >= 2) {
-    img.set(9 * S, 9 * S, shade(skin, 1.08))
-    img.rect(10 * S, 6 * S + 1, 2, 1, hex('#4a3018'))
-    img.rect(13 * S, 6 * S + 1, 2, 1, hex('#4a3018'))
-  }
-  // torso: arms swing (left forward, right back)
-  R(7, 12, 10, 7, shirt); R(7, 12, 1, 7, shirtD); R(16, 12, 1, 7, shirtD)
-  R(4, 13, 2, 6, shirt); P(4, 13, shirtD) // left arm forward
-  R(18, 14, 2, 6, shirt); P(19, 14, shirtD) // right arm back
-  R(4, 19, 2, 3, skin); R(18, 20, 2, 3, skin)
-  R(9, 14, 6, 5, ovr); P(9, 14, ovrD); P(14, 14, ovrD)
-  R(8, 12, 2, 3, ovr); R(14, 12, 2, 3, ovr)
-  P(10, 16, hex('#c8a050')); P(13, 16, hex('#c8a050'))
-  // legs mid-stride: left forward, right back
-  R(8, 19, 8, 4, ovr); R(8, 19, 8, 1, ovrD)
-  R(7, 23, 4, 5, ovr) // left leg forward
-  R(13, 23, 4, 5, ovrD) // right leg back (darker)
-  // boots offset
-  R(6, 28, 4, 4, boot) // left boot forward
-  R(14, 28, 3, 4, boot) // right boot back
-  R(5, 31, 5, 2, shade(boot, 0.8))
-  R(14, 31, 4, 2, shade(boot, 0.8))
-  if (S >= 2) {
-    img.rect(9 * S, 20 * S, 1, 3 * S, shade(ovr, 0.85))
-  }
-  img.outline([20, 16, 10, 255])
-  return img
-}
+/** Villager walk frame — legs mid-stride (scene swaps between npc and this). */
+const drawNpcWalk = (S) => drawVillager(S, DEFAULT_LOOK, "walk")
 
 /** Wolf — side-profile grey quadruped (idle + a walk variant). */
 const drawWolf = (walk) => (S) => {
@@ -2117,6 +2077,13 @@ saveLod('plant-fern.png', false, drawFern)
 saveLod('bush.png', false, drawBush)
 saveLod('grass-tuft.png', false, drawGrassTuft)
 saveLod('npc.png', false, drawNpc)
+// the pool of individual villager variants (idle / walk / back each)
+for (let v = 0; v < VILLAGER_VARIANTS; v++) {
+  const look = villagerLook(v)
+  saveLod(`npc-v${v}.png`, false, (S) => drawVillager(S, look, 'idle'))
+  saveLod(`npc-v${v}-walk.png`, false, (S) => drawVillager(S, look, 'walk'))
+  saveLod(`npc-v${v}-back.png`, false, (S) => drawVillager(S, look, 'back'))
+}
 saveLod('shard.png', false, drawShard)
 saveLod('tent-front.png', false, drawTentFront)
 saveLod('mountains.png', true, drawMountains)

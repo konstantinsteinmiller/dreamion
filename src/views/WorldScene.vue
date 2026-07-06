@@ -32,6 +32,7 @@ import { AgentSpriteSet } from '@/game/ai/agentSprites'
 import { registerTarget, getTarget, clearTargets, type TargetState } from '@/game/combat/targets'
 import { emitBark, tickBarks, activeBarks, clearBarks } from '@/game/systems/barks'
 import { useHotbarSlot, hotbarItem, hotbarCount } from '@/game/systems/hotbar'
+import { npcLookVariant, npcLookTextures } from '@/game/systems/npcLooks'
 import { quickSave, quickLoad } from '@/game/systems/persistence'
 import { actionForEvent, bindToken, keybinds } from '@/game/systems/keybinds'
 import { poisForWorld, placePoi, removePoi, type Poi } from '@/game/systems/poi'
@@ -101,11 +102,6 @@ const nightStyle = computed(() => ({ opacity: String(darkness.value * 0.42), bac
 const torchGlowStyle = computed(() => ({ opacity: torchDrawn.value ? String(0.35 + darkness.value * 0.5) : '0' }))
 
 // ─── NPC population ──────────────────────────────────────────────────────────
-const TINT: Record<NpcSpot['kind'], number> = {
-  guard: 0xbcc6e0, citizen: 0xffffff, merchant: 0xe8d8b0,
-  artisan: 0xd8c0a0, noble: 0xf0e0a0, recruit: 0xc0c0c8, prisoner: 0x9a8a7a
-}
-
 const openGate = (id: string, open: boolean): void => {
   if (!world) return
   const pivot = world.props.get(`gate-${id}`)
@@ -148,8 +144,9 @@ const populate = (w: DreamisWorld): void => {
     if (!spot.routine) agent.setState(getAiState(spot.kind === 'prisoner' ? 'ZS_SitAround' : 'ZS_Talk')!)
     agentManager.add(agent)
     npcAgents.push(agent)
-    agentSprites?.add(agent, 'npc', 'npc-walk', 0.95, 1.55, 'npc-back')
-    agentSprites?.setTint(spot.id, TINT[spot.kind])
+    // each NPC wears a persisted random appearance variant (face/hair/clothes)
+    const [idle, walkTex, backTex] = npcLookTextures(npcLookVariant(spot.id))
+    agentSprites?.add(agent, idle, walkTex, 0.95, 1.55, backTex)
 
     registerInteractable({
       id: spot.id, kind: 'npc', x: spot.x, z: spot.z, labelY: 1.8, radius: 2.6,
