@@ -14,7 +14,7 @@ import useSounds from '@/use/useSound'
 import { mobileCheck, prependBaseUrl } from '@/utils/function'
 import { detailLevel, detailAssetSuffix } from '@/use/useDetailLevel'
 import { registerInteractable, unregisterInteractable, clearInteractables, getInteractable, type Interactable } from '@/game/interactables'
-import { playerStats } from '@/game/stats'
+import { playerStats, setSkill } from '@/game/stats'
 import { effectiveStat, equipItem } from '@/game/systems/equipment'
 import { goldCount, addItem } from '@/game/systems/inventory'
 import { itemDef } from '@/game/data/items'
@@ -92,6 +92,8 @@ const weaponIconSrc = computed(() => {
   const icon = combatRef.value?.weaponIcon
   return icon ? prependBaseUrl(`/images/dream/item-${icon}${detailAssetSuffix.value}.png`) : ''
 })
+const weaponMode = computed(() => combatRef.value?.mode ?? 'none')
+const fpArmSrc = computed(() => prependBaseUrl(`/images/dream/fp-arm-sword${detailAssetSuffix.value}.png`))
 const charging = computed(() => combatRef.value?.charging ?? false)
 // weapon feel: a drawn weapon shows in view (1st person) or the avatar's hand
 // (3rd person), and swings on each attack
@@ -196,6 +198,10 @@ const findSpellTarget = (): string | null => {
 
 // ─── monsters ────────────────────────────────────────────────────────────────
 const monsterIds: string[] = []
+const monsterKind = new Map<string, MonsterKind>()
+const BEAST_KINDS = new Set<MonsterKind>(['crawler', 'lurker', 'guardian', 'warg', 'ogre', 'stalker'])
+const BIG_BEASTS = new Set<MonsterKind>(['ogre', 'guardian'])
+const HORNED_KINDS = new Set<MonsterKind>(['ogre', 'guardian'])
 const MONSTER: Record<MonsterKind, { hp: number; dmg: number; species: 'wolf' | 'beast' | 'human'; tactic: keyof typeof TACTICS; nameKey: string }> = {
   // floor 1 — weak cave beasts
   crawler: { hp: 16, dmg: 5, species: 'wolf', tactic: 'wolf', nameKey: 'monCrawler' },
@@ -233,10 +239,24 @@ const applyMonsterVisual = (id: string, state: TargetState): void => {
 }
 const rollCorpseLoot = (id: string): InvEntry[] => {
   const rng = rng32(id.split('').reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261))
-  const out: InvEntry[] = [{ id: 'gold', count: 2 + Math.floor(rng() * 11) }]
-  if (rng() < 0.35) out.push({ id: rng() < 0.5 ? 'apple' : 'bread', count: 1 })
-  if (rng() < 0.25) out.push({ id: rng() < 0.5 ? 'arrow' : 'bolt', count: 2 + Math.floor(rng() * 5) })
-  if (rng() < 0.12) out.push({ id: 'potionHp', count: 1 })
+  const kind = monsterKind.get(id)
+  const out: InvEntry[] = []
+  if (kind && BEAST_KINDS.has(kind)) {
+    // beasts are not humanoid — they carry no gold or provisions, only their
+    // own flesh. Hunting trophies come off them ONLY if the player has learnt
+    // the harvesting talent (skinning → hide/fell, horn-cutting → horns).
+    out.push({ id: 'meat', count: BIG_BEASTS.has(kind) ? 2 : 1 })
+    const skills = playerStats.value.skills
+    if ((skills.skinning ?? 0) > 0) out.push({ id: BIG_BEASTS.has(kind) ? 'fell' : 'leather', count: 1 })
+    if ((skills.hornCutting ?? 0) > 0 && HORNED_KINDS.has(kind)) out.push({ id: 'monsterHorn', count: 1 })
+    // (special monsters could add a quest item here — none on these floors yet)
+  } else {
+    // humanoid raiders (bandits/marauders) carry a purse + gear like any human
+    out.push({ id: 'gold', count: 6 + Math.floor(rng() * 28) })
+    if (rng() < 0.4) out.push({ id: rng() < 0.5 ? 'apple' : 'bread', count: 1 })
+    if (rng() < 0.3) out.push({ id: rng() < 0.5 ? 'arrow' : 'bolt', count: 3 + Math.floor(rng() * 6) })
+    if (rng() < 0.15) out.push({ id: 'dagger', count: 1 })
+  }
   return out
 }
 const onContainerClose = (): void => {
@@ -271,6 +291,7 @@ const spawnMonsters = (w: DungeonWorld): void => {
     fightManager.add({ agent, targetId: m.id, tactic: TACTICS[def.tactic] ?? TACTICS.wolf!, damage: def.dmg, enemy: 'player', side: 'a' })
     registerInteractable({ id: `mob-${m.id}`, kind: 'npc', x: m.x, z: m.z, labelY: cfg.h, radius: 0.1, focusName: () => t(`dream.dungeon.${def.nameKey}`) })
     monsterIds.push(m.id)
+    monsterKind.set(m.id, m.kind)
   }
 }
 
@@ -446,7 +467,9 @@ onMounted(() => {
     playerHp: () => playerStats.value.hp,
     fighters: () => fightManager.all().map((f) => ({ id: f.targetId, active: f.active, x: Math.round(f.agent.x), z: Math.round(f.agent.z) })),
     give: (id: string, n = 1) => addItem(id, n),
-    equip: (id: string) => equipItem(id)
+    equip: (id: string) => equipItem(id),
+    learn: (skill: 'skinning' | 'hornCutting', v = 1) => setSkill(skill, v),
+    previewLoot: (id: string) => rollCorpseLoot(id)
   }
   startGameplay()
   document.addEventListener('pointerlockchange', onPointerLockChange)
@@ -504,8 +527,11 @@ void mobsiState
         img.dg-weapon(:src="weaponIconSrc" alt="")
         div.dg-charge(v-if="charging")
 
-      //- first-person weapon viewmodel (the drawn weapon held in view, swings on attack)
-      div.dg-viewmodel(v-show="armed && weaponIconSrc && !thirdPersonView" :class="{ 'dg-vm-swing': vmSwinging }")
+      //- first-person MELEE: the player's arm + sword, slashing on attack
+      div.dg-fpweapon(v-show="armed && weaponMode === 'melee' && !thirdPersonView" :class="{ 'dg-slash': vmSwinging }")
+        img.dg-fp-img(:src="fpArmSrc" alt="")
+      //- other weapons drawn: a lightweight held-icon viewmodel
+      div.dg-viewmodel(v-show="armed && weaponIconSrc && weaponMode !== 'melee' && !thirdPersonView" :class="{ 'dg-vm-swing': vmSwinging }")
         img.dg-vm-img(:src="weaponIconSrc" alt="")
 
       //- toasts
@@ -637,6 +663,41 @@ void mobsiState
     transform: rotate(58deg) translate(-14%,-6%)
   100%
     transform: rotate(-24deg) translate(0,4%)
+
+// first-person arm + sword — held in the lower-right, diagonal slash on attack
+.dg-fpweapon
+  position: absolute
+  right: -3%
+  bottom: -7%
+  width: 62vmin
+  max-width: 34rem
+  pointer-events: none
+  transform-origin: 82% 94%
+  transform: translate(0,0) rotate(0deg)
+  filter: drop-shadow(-6px 4px 8px rgba(0,0,0,0.55))
+  animation: dg-fp-idle 3.4s ease-in-out infinite
+.dg-fp-img
+  width: 100%
+  height: auto
+  image-rendering: pixelated
+.dg-fpweapon.dg-slash
+  animation: dg-fp-slash 0.34s ease-out
+@keyframes dg-fp-idle
+  0%, 100%
+    transform: translate(0,0) rotate(0deg)
+  50%
+    transform: translate(-1.5%,-2%) rotate(-2deg)
+@keyframes dg-fp-slash
+  0%
+    transform: translate(0,0) rotate(0deg)
+  18%
+    transform: translate(11%,-9%) rotate(26deg)
+  50%
+    transform: translate(-28%,11%) rotate(-42deg)
+  72%
+    transform: translate(-12%,7%) rotate(-24deg)
+  100%
+    transform: translate(0,0) rotate(0deg)
 @keyframes dg-charge
   from
     width: 0.6rem

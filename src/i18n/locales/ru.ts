@@ -55,7 +55,9 @@ export default {
       'sneak': 'Скрытность',
       'acrobatics': 'Акробатика',
       'pickpocket': 'Карманная кража',
-      'lockpicking': 'Взлом замков'
+      'lockpicking': 'Взлом замков',
+      'skinning': 'Свежевание',
+      'hornCutting': 'Срезание рогов'
     },
     'dia': {
       'you': 'Ты',
@@ -328,6 +330,9 @@ export default {
       'ringStr': 'Кольцо силы', 'ringDex': 'Кольцо ловкости', 'amuletMana': 'Амулет могущества',
       'potionHp': 'Эссенция лечения', 'potionMana': 'Эссенция маны', 'elixirStr': 'Эликсир силы',
       'apple': 'Яблоко', 'bread': 'Буханка хлеба', 'meat': 'Жареное мясо',
+ 'leather': 'Кожа',
+ 'fell': 'Шкура',
+ 'monsterHorn': 'Рог чудовища',
       'map': 'Карта мира снов', 'tabletDex': 'Древняя каменная табличка',
       'keyRusty': 'Ржавый ключ', 'lockpick': 'Отмычка', 'torch': 'Факел', 'gold': 'Золотые монеты',
       'rawSteel': 'Необработанная сталь', 'heatedSteel': 'Раскалённая сталь', 'roughBlade': 'Грубый клинок',

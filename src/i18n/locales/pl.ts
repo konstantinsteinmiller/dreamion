@@ -55,7 +55,9 @@ export default {
       'sneak': 'Skradanie',
       'acrobatics': 'Akrobatyka',
       'pickpocket': 'Kradzież kieszonkowa',
-      'lockpicking': 'Otwieranie zamków'
+      'lockpicking': 'Otwieranie zamków',
+      'skinning': 'Oprawianie',
+      'hornCutting': 'Ścinanie rogów'
     },
     'dia': {
       'you': 'Ty',
@@ -328,6 +330,9 @@ export default {
       'ringStr': 'Pierścień siły', 'ringDex': 'Pierścień zręczności', 'amuletMana': 'Amulet mocy',
       'potionHp': 'Esencja lecznicza', 'potionMana': 'Esencja many', 'elixirStr': 'Eliksir siły',
       'apple': 'Jabłko', 'bread': 'Bochenek chleba', 'meat': 'Pieczone mięso',
+ 'leather': 'Skóra',
+ 'fell': 'Futro',
+ 'monsterHorn': 'Róg potwora',
       'map': 'Mapa krainy snów', 'tabletDex': 'Starożytna kamienna tablica',
       'keyRusty': 'Zardzewiały klucz', 'lockpick': 'Wytrych', 'torch': 'Pochodnia', 'gold': 'Złote monety',
       'rawSteel': 'Surowa stal', 'heatedSteel': 'Rozgrzana stal', 'roughBlade': 'Surowe ostrze',

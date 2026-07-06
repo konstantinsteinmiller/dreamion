@@ -55,7 +55,9 @@ export default {
       'sneak': 'ย่องเบา',
       'acrobatics': 'กายกรรม',
       'pickpocket': 'ล้วงกระเป๋า',
-      'lockpicking': 'สะเดาะกุญแจ'
+      'lockpicking': 'สะเดาะกุญแจ',
+      'skinning': 'การถลกหนัง',
+      'hornCutting': 'การตัดเขา'
     },
     'dia': {
       'you': 'คุณ',
@@ -328,6 +330,9 @@ export default {
       'ringStr': 'แหวนพลัง', 'ringDex': 'แหวนความคล่องแคล่ว', 'amuletMana': 'เครื่องรางมานา',
       'potionHp': 'สารสกัดรักษา', 'potionMana': 'สารสกัดมานา', 'elixirStr': 'อิลิกเซอร์พลัง',
       'apple': 'แอปเปิล', 'bread': 'ขนมปัง', 'meat': 'เนื้อย่าง',
+ 'leather': 'หนัง',
+ 'fell': 'หนังขน',
+ 'monsterHorn': 'เขาสัตว์ประหลาด',
       'map': 'แผนที่ดินแดนแห่งฝัน', 'tabletDex': 'แผ่นศิลาโบราณ',
       'keyRusty': 'กุญแจขึ้นสนิม', 'lockpick': 'เหล็กงัดกุญแจ', 'torch': 'คบเพลิง', 'gold': 'เหรียญทอง',
       'rawSteel': 'เหล็กกล้าดิบ', 'heatedSteel': 'เหล็กกล้าเผาร้อน', 'roughBlade': 'ใบมีดหยาบ',

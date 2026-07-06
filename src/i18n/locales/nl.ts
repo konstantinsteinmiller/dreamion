@@ -55,7 +55,9 @@ export default {
       'sneak': 'Sluipen',
       'acrobatics': 'Acrobatiek',
       'pickpocket': 'Zakkenrollen',
-      'lockpicking': 'Sloten kraken'
+      'lockpicking': 'Sloten kraken',
+      'skinning': 'Villen',
+      'hornCutting': 'Hoorns snijden'
     },
     'dia': {
       'you': 'Jij',
@@ -328,6 +330,9 @@ export default {
       'ringStr': 'Ring van kracht', 'ringDex': 'Ring van behendigheid', 'amuletMana': 'Amulet van macht',
       'potionHp': 'Helende essence', 'potionMana': 'Mana-essence', 'elixirStr': 'Elixer van kracht',
       'apple': 'Appel', 'bread': 'Brood', 'meat': 'Gebraden vlees',
+ 'leather': 'Leer',
+ 'fell': 'Vacht',
+ 'monsterHorn': 'Monsterhoorn',
       'map': 'Kaart van de droomwereld', 'tabletDex': 'Oude stenen tablet',
       'keyRusty': 'Roestige sleutel', 'lockpick': 'Loper', 'torch': 'Toorts', 'gold': 'Goudstukken',
       'rawSteel': 'Ruw staal', 'heatedSteel': 'Verhit staal', 'roughBlade': 'Ruw lemmet',

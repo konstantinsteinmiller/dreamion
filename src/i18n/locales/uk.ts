@@ -55,7 +55,9 @@ export default {
       'sneak': 'Скрадання',
       'acrobatics': 'Акробатика',
       'pickpocket': 'Кишенькова крадіжка',
-      'lockpicking': 'Злам замків'
+      'lockpicking': 'Злам замків',
+      'skinning': 'Оббілування',
+      'hornCutting': 'Зрізання рогів'
     },
     'dia': {
       'you': 'Ти',
@@ -328,6 +330,9 @@ export default {
       'ringStr': 'Перстень сили', 'ringDex': 'Перстень спритності', 'amuletMana': 'Амулет могутності',
       'potionHp': 'Есенція зцілення', 'potionMana': 'Есенція мани', 'elixirStr': 'Еліксир сили',
       'apple': 'Яблуко', 'bread': 'Буханець хліба', 'meat': 'Смажене мʼясо',
+ 'leather': 'Шкіра',
+ 'fell': 'Хутро',
+ 'monsterHorn': 'Ріг чудовиська',
       'map': 'Мапа світу снів', 'tabletDex': 'Стародавня камʼяна табличка',
       'keyRusty': 'Іржавий ключ', 'lockpick': 'Відмичка', 'torch': 'Смолоскип', 'gold': 'Золоті монети',
       'rawSteel': 'Необроблена сталь', 'heatedSteel': 'Розпечена сталь', 'roughBlade': 'Грубе лезо',

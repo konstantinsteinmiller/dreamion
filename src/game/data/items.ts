@@ -279,6 +279,10 @@ const defs: ItemDef[] = [
     stackable: true,
     use: { kind: 'restoreHp', amount: 12 } // HP_Meat
   },
+  // ── hunting trophies (harvested from beasts, gated on skinning/horn skills)
+  { id: 'leather', nameKey: 'leather', category: 'misc', value: 14, icon: 'leather', stackable: true },
+  { id: 'fell', nameKey: 'fell', category: 'misc', value: 35, icon: 'fell', stackable: true },
+  { id: 'monsterHorn', nameKey: 'monsterHorn', category: 'misc', value: 45, icon: 'monster-horn', stackable: true },
   // ── written documents (ITEM_KAT_DOCS) ──────────────────────────────────
   {
     id: 'map',

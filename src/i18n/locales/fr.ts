@@ -55,7 +55,9 @@ export default {
       'sneak': 'Discrétion',
       'acrobatics': 'Acrobatie',
       'pickpocket': 'Vol à la tire',
-      'lockpicking': 'Crochetage'
+      'lockpicking': 'Crochetage',
+      'skinning': 'Dépeçage',
+      'hornCutting': 'Découpe de cornes'
     },
     'dia': {
       'you': 'Toi',
@@ -328,6 +330,9 @@ export default {
       'ringStr': 'Anneau de force', 'ringDex': 'Anneau de dextérité', 'amuletMana': 'Amulette de pouvoir',
       'potionHp': 'Essence de soin', 'potionMana': 'Essence de mana', 'elixirStr': 'Élixir de force',
       'apple': 'Pomme', 'bread': 'Miche de pain', 'meat': 'Viande grillée',
+ 'leather': 'Cuir',
+ 'fell': 'Fourrure',
+ 'monsterHorn': 'Corne de monstre',
       'map': 'Carte du monde des rêves', 'tabletDex': 'Ancienne tablette de pierre',
       'keyRusty': 'Clé rouillée', 'lockpick': 'Crochet', 'torch': 'Torche', 'gold': 'Pièces d’or',
       'rawSteel': 'Acier brut', 'heatedSteel': 'Acier chauffé', 'roughBlade': 'Lame brute',

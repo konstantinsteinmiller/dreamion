@@ -59,7 +59,9 @@ export default {
       'sneak': 'Sneak',
       'acrobatics': 'Acrobatics',
       'pickpocket': 'Pickpocket',
-      'lockpicking': 'Lockpicking'
+      'lockpicking': 'Lockpicking',
+      'skinning': 'Skinning',
+      'hornCutting': 'Horn Cutting'
     },
     'dia': {
       'you': 'You',
@@ -332,6 +334,9 @@ export default {
       'ringStr': 'Ring of Strength', 'ringDex': 'Ring of Dexterity', 'amuletMana': 'Amulet of Power',
       'potionHp': 'Essence of Healing', 'potionMana': 'Essence of Mana', 'elixirStr': 'Elixir of Strength',
       'apple': 'Apple', 'bread': 'Loaf of Bread', 'meat': 'Fried Meat',
+ 'leather': 'Leather',
+ 'fell': 'Pelt',
+ 'monsterHorn': 'Monster Horn',
       'map': 'Map of the Dreamland', 'tabletDex': 'Ancient Stone Tablet',
       'keyRusty': 'Rusty Key', 'lockpick': 'Lockpick', 'torch': 'Torch', 'gold': 'Gold Coins',
       'rawSteel': 'Raw Steel', 'heatedSteel': 'Heated Steel', 'roughBlade': 'Rough Blade',

@@ -21,6 +21,7 @@ export type AttributeId =
 export type SkillId =
   | 'oneHand' | 'twoHand' | 'bow' | 'crossbow' // mastery % (0-100)
   | 'sneak' | 'acrobatics' | 'pickpocket' | 'lockpicking' // talents (0/1 or tiers)
+  | 'skinning' | 'hornCutting' // hunting-trophy talents (harvest hides / horns)
 
 export interface PlayerStatsData {
   hp: number
@@ -60,7 +61,9 @@ const DEFAULT_STATS: PlayerStatsData = {
     sneak: 0,
     acrobatics: 0,
     pickpocket: 0,
-    lockpicking: 0
+    lockpicking: 0,
+    skinning: 0,
+    hornCutting: 0
   }
 }
 

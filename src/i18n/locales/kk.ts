@@ -55,7 +55,9 @@ export default {
       'sneak': 'Жасырын жүру',
       'acrobatics': 'Акробатика',
       'pickpocket': 'Қалта ұрлығы',
-      'lockpicking': 'Құлып бұзу'
+      'lockpicking': 'Құлып бұзу',
+      'skinning': 'Тері сыпыру',
+      'hornCutting': 'Мүйіз кесу'
     },
     'dia': {
       'you': 'Сен',
@@ -328,6 +330,9 @@ export default {
       'ringStr': 'Күш сақинасы', 'ringDex': 'Ептілік сақинасы', 'amuletMana': 'Құдірет тұмары',
       'potionHp': 'Емдік эссенция', 'potionMana': 'Мана эссенциясы', 'elixirStr': 'Күш эликсирі',
       'apple': 'Алма', 'bread': 'Нан', 'meat': 'Қуырылған ет',
+ 'leather': 'Тері',
+ 'fell': 'Түбіт',
+ 'monsterHorn': 'Құбыжық мүйізі',
       'map': 'Түс әлемінің картасы', 'tabletDex': 'Көне тас тақта',
       'keyRusty': 'Тот басқан кілт', 'lockpick': 'Құлып ашқыш', 'torch': 'Алау', 'gold': 'Алтын теңгелер',
       'rawSteel': 'Шикі болат', 'heatedSteel': 'Қыздырылған болат', 'roughBlade': 'Дөрекі жүз',

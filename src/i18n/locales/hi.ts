@@ -55,7 +55,9 @@ export default {
       'sneak': 'छिपकर चलना',
       'acrobatics': 'कलाबाज़ी',
       'pickpocket': 'जेब काटना',
-      'lockpicking': 'ताला खोलना'
+      'lockpicking': 'ताला खोलना',
+      'skinning': 'खाल निकालना',
+      'hornCutting': 'सींग काटना'
     },
     'dia': {
       'you': 'तुम',
@@ -328,6 +330,9 @@ export default {
       'ringStr': 'शक्ति की अंगूठी', 'ringDex': 'दक्षता की अंगूठी', 'amuletMana': 'शक्ति का ताबीज़',
       'potionHp': 'उपचार सार', 'potionMana': 'माना सार', 'elixirStr': 'शक्ति का अमृत',
       'apple': 'सेब', 'bread': 'रोटी', 'meat': 'भुना मांस',
+ 'leather': 'चमड़ा',
+ 'fell': 'खाल',
+ 'monsterHorn': 'दैत्य का सींग',
       'map': 'स्वप्नलोक का नक्शा', 'tabletDex': 'प्राचीन पत्थर की पट्टिका',
       'keyRusty': 'जंग लगी चाबी', 'lockpick': 'ताला-तोड़क', 'torch': 'मशाल', 'gold': 'सोने के सिक्के',
       'rawSteel': 'कच्चा इस्पात', 'heatedSteel': 'तपाया इस्पात', 'roughBlade': 'कच्चा फल',

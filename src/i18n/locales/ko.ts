@@ -55,7 +55,9 @@ export default {
       'sneak': '은신',
       'acrobatics': '곡예',
       'pickpocket': '소매치기',
-      'lockpicking': '자물쇠 따기'
+      'lockpicking': '자물쇠 따기',
+      'skinning': '가죽 벗기기',
+      'hornCutting': '뿔 자르기'
     },
     'dia': {
       'you': '당신',
@@ -328,6 +330,9 @@ export default {
       'ringStr': '힘의 반지', 'ringDex': '민첩의 반지', 'amuletMana': '마나의 부적',
       'potionHp': '치유의 정수', 'potionMana': '마나의 정수', 'elixirStr': '힘의 비약',
       'apple': '사과', 'bread': '빵', 'meat': '구운 고기',
+ 'leather': '가죽',
+ 'fell': '모피',
+ 'monsterHorn': '마수의 뿔',
       'map': '꿈나라 지도', 'tabletDex': '고대 석판',
       'keyRusty': '녹슨 열쇠', 'lockpick': '자물쇠 따개', 'torch': '횃불', 'gold': '금화',
       'rawSteel': '거친 강철', 'heatedSteel': '달군 강철', 'roughBlade': '거친 검신',

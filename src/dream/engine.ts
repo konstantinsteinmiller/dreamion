@@ -294,7 +294,7 @@ export class DreamEngine {
     const blade = new THREE.Mesh(wgeo, cutoutMaterial('weapon-sword', { doubleSide: true }))
     blade.position.x = 0.32 // held out to the avatar's side
     w.add(blade)
-    w.renderOrder = 2
+    w.renderOrder = 0 // draw before the body so depth-test lets the torso occlude it
     w.visible = false
     this.scene.add(w)
     this.avatarWeapon = w
@@ -452,11 +452,16 @@ export class DreamEngine {
           av.position.set(p.x, p.bobOffset, p.z)
           av.rotation.y = bill
         }
-        // the drawn sword in the avatar's hand, swinging on attack
+        // the drawn sword in the avatar's hand, swinging on attack — pushed
+        // just BEHIND the body plane so the torso occludes the part crossing it
+        // (otherwise the blade renders through the character's chest)
         if (this.avatarWeapon) {
           this.avatarWeapon.visible = this.armed
           if (this.armed) {
-            this.avatarWeapon.position.set(p.x, p.bobOffset + 0.55, p.z)
+            const dl = Math.hypot(p.x - this.camera.position.x, p.z - this.camera.position.z) || 1
+            const bx = (p.x - this.camera.position.x) / dl
+            const bz = (p.z - this.camera.position.z) / dl
+            this.avatarWeapon.position.set(p.x + bx * 0.3, p.bobOffset + 0.55, p.z + bz * 0.3)
             this.avatarWeapon.rotation.y = bill
             const se = (performance.now() - this.swingStart) / 1000
             const swinging = this.swingStart >= 0 && se < 0.26

@@ -55,7 +55,9 @@ export default {
       'sneak': 'Furtività',
       'acrobatics': 'Acrobazia',
       'pickpocket': 'Borseggio',
-      'lockpicking': 'Scassinare'
+      'lockpicking': 'Scassinare',
+      'skinning': 'Scuoiatura',
+      'hornCutting': 'Taglio corna'
     },
     'dia': {
       'you': 'Tu',
@@ -328,6 +330,9 @@ export default {
       'ringStr': 'Anello della forza', 'ringDex': 'Anello della destrezza', 'amuletMana': 'Amuleto del potere',
       'potionHp': 'Essenza curativa', 'potionMana': 'Essenza di mana', 'elixirStr': 'Elisir di forza',
       'apple': 'Mela', 'bread': 'Pagnotta', 'meat': 'Carne arrostita',
+ 'leather': 'Cuoio',
+ 'fell': 'Pelliccia',
+ 'monsterHorn': 'Corno di mostro',
       'map': 'Mappa del mondo dei sogni', 'tabletDex': 'Antica tavola di pietra',
       'keyRusty': 'Chiave arrugginita', 'lockpick': 'Grimaldello', 'torch': 'Torcia', 'gold': 'Monete d’oro',
       'rawSteel': 'Acciaio grezzo', 'heatedSteel': 'Acciaio rovente', 'roughBlade': 'Lama grezza',

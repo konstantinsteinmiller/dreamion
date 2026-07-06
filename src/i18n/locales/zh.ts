@@ -55,7 +55,9 @@ export default {
       'sneak': '潜行',
       'acrobatics': '杂技',
       'pickpocket': '扒窃',
-      'lockpicking': '撬锁'
+      'lockpicking': '撬锁',
+      'skinning': '剥皮',
+      'hornCutting': '割角'
     },
     'dia': {
       'you': '你',
@@ -328,6 +330,9 @@ export default {
       'ringStr': '力量之戒', 'ringDex': '敏捷之戒', 'amuletMana': '法力护符',
       'potionHp': '治疗精华', 'potionMana': '法力精华', 'elixirStr': '力量药剂',
       'apple': '苹果', 'bread': '面包', 'meat': '烤肉',
+ 'leather': '皮革',
+ 'fell': '毛皮',
+ 'monsterHorn': '怪物之角',
       'map': '梦境地图', 'tabletDex': '远古石板',
       'keyRusty': '生锈的钥匙', 'lockpick': '撬锁器', 'torch': '火把', 'gold': '金币',
       'rawSteel': '生钢', 'heatedSteel': '烧红的钢', 'roughBlade': '粗坯剑刃',

@@ -55,7 +55,9 @@ export default {
       'sneak': '忍び足',
       'acrobatics': 'アクロバット',
       'pickpocket': 'スリ',
-      'lockpicking': '解錠'
+      'lockpicking': '解錠',
+      'skinning': '皮剥ぎ',
+      'hornCutting': '角切り'
     },
     'dia': {
       'you': 'あなた',
@@ -328,6 +330,9 @@ export default {
       'ringStr': '力の指輪', 'ringDex': '器用さの指輪', 'amuletMana': 'マナの護符',
       'potionHp': '治癒のエッセンス', 'potionMana': 'マナのエッセンス', 'elixirStr': '力のエリクサー',
       'apple': 'リンゴ', 'bread': 'パン', 'meat': '焼き肉',
+ 'leather': '革',
+ 'fell': '毛皮',
+ 'monsterHorn': '魔物の角',
       'map': '夢の国の地図', 'tabletDex': '古代の石板',
       'keyRusty': 'さびた鍵', 'lockpick': 'ロックピック', 'torch': 'たいまつ', 'gold': '金貨',
       'rawSteel': '粗鋼', 'heatedSteel': '熱した鋼', 'roughBlade': '荒身',

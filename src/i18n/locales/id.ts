@@ -55,7 +55,9 @@ export default {
       'sneak': 'Mengendap',
       'acrobatics': 'Akrobatik',
       'pickpocket': 'Mencopet',
-      'lockpicking': 'Mencongkel kunci'
+      'lockpicking': 'Mencongkel kunci',
+      'skinning': 'Menguliti',
+      'hornCutting': 'Memotong tanduk'
     },
     'dia': {
       'you': 'Kamu',
@@ -328,6 +330,9 @@ export default {
       'ringStr': 'Cincin kekuatan', 'ringDex': 'Cincin ketangkasan', 'amuletMana': 'Jimat kekuatan',
       'potionHp': 'Esens penyembuh', 'potionMana': 'Esens mana', 'elixirStr': 'Eliksir kekuatan',
       'apple': 'Apel', 'bread': 'Roti', 'meat': 'Daging panggang',
+ 'leather': 'Kulit',
+ 'fell': 'Bulu',
+ 'monsterHorn': 'Tanduk monster',
       'map': 'Peta dunia mimpi', 'tabletDex': 'Lempeng batu kuno',
       'keyRusty': 'Kunci berkarat', 'lockpick': 'Pengait kunci', 'torch': 'Obor', 'gold': 'Koin emas',
       'rawSteel': 'Baja mentah', 'heatedSteel': 'Baja membara', 'roughBlade': 'Bilah kasar',

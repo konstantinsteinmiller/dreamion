@@ -55,7 +55,9 @@ export default {
       'sneak': 'Pisib yurish',
       'acrobatics': 'Akrobatika',
       'pickpocket': 'Choʻntak oʻgʻriligi',
-      'lockpicking': 'Qulf buzish'
+      'lockpicking': 'Qulf buzish',
+      'skinning': 'Teri shilish',
+      'hornCutting': 'Shox kesish'
     },
     'dia': {
       'you': 'Sen',
@@ -328,6 +330,9 @@ export default {
       'ringStr': 'Kuch uzugi', 'ringDex': 'Chaqqonlik uzugi', 'amuletMana': 'Qudrat tumori',
       'potionHp': 'Shifo essensiyasi', 'potionMana': 'Mana essensiyasi', 'elixirStr': 'Kuch eliksiri',
       'apple': 'Olma', 'bread': 'Non', 'meat': 'Qovurilgan goʻsht',
+ 'leather': 'Charm',
+ 'fell': 'Teri',
+ 'monsterHorn': 'Maxluq shoxi',
       'map': 'Tushlar olami xaritasi', 'tabletDex': 'Qadimiy tosh lavha',
       'keyRusty': 'Zanglagan kalit', 'lockpick': 'Qulf ochgich', 'torch': 'Mashʼal', 'gold': 'Oltin tangalar',
       'rawSteel': 'Xom poʻlat', 'heatedSteel': 'Qizdirilgan poʻlat', 'roughBlade': 'Dagʻal tigʻ',

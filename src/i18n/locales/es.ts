@@ -55,7 +55,9 @@ export default {
       'sneak': 'Sigilo',
       'acrobatics': 'Acrobacia',
       'pickpocket': 'Robar bolsillos',
-      'lockpicking': 'Forzar cerraduras'
+      'lockpicking': 'Forzar cerraduras',
+      'skinning': 'Desollado',
+      'hornCutting': 'Corte de cuernos'
     },
     'dia': {
       'you': 'Tú',
@@ -328,6 +330,9 @@ export default {
       'ringStr': 'Anillo de fuerza', 'ringDex': 'Anillo de destreza', 'amuletMana': 'Amuleto de poder',
       'potionHp': 'Esencia curativa', 'potionMana': 'Esencia de maná', 'elixirStr': 'Elixir de fuerza',
       'apple': 'Manzana', 'bread': 'Hogaza de pan', 'meat': 'Carne asada',
+ 'leather': 'Cuero',
+ 'fell': 'Piel',
+ 'monsterHorn': 'Cuerno de monstruo',
       'map': 'Mapa del mundo onírico', 'tabletDex': 'Antigua tabla de piedra',
       'keyRusty': 'Llave oxidada', 'lockpick': 'Ganzúa', 'torch': 'Antorcha', 'gold': 'Monedas de oro',
       'rawSteel': 'Acero en bruto', 'heatedSteel': 'Acero al rojo', 'roughBlade': 'Hoja tosca',

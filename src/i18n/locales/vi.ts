@@ -55,7 +55,9 @@ export default {
       'sneak': 'Ẩn nấp',
       'acrobatics': 'Nhào lộn',
       'pickpocket': 'Móc túi',
-      'lockpicking': 'Cạy khóa'
+      'lockpicking': 'Cạy khóa',
+      'skinning': 'Lột da',
+      'hornCutting': 'Cắt sừng'
     },
     'dia': {
       'you': 'Bạn',
@@ -328,6 +330,9 @@ export default {
       'ringStr': 'Nhẫn sức mạnh', 'ringDex': 'Nhẫn khéo léo', 'amuletMana': 'Bùa mana',
       'potionHp': 'Tinh chất hồi máu', 'potionMana': 'Tinh chất mana', 'elixirStr': 'Tiên dược sức mạnh',
       'apple': 'Táo', 'bread': 'Ổ bánh mì', 'meat': 'Thịt nướng',
+ 'leather': 'Da thuộc',
+ 'fell': 'Da lông',
+ 'monsterHorn': 'Sừng quái vật',
       'map': 'Bản đồ xứ mộng', 'tabletDex': 'Phiến đá cổ',
       'keyRusty': 'Chìa khóa gỉ', 'lockpick': 'Que móc khóa', 'torch': 'Đuốc', 'gold': 'Tiền vàng',
       'rawSteel': 'Thép thô', 'heatedSteel': 'Thép nung', 'roughBlade': 'Lưỡi thô',

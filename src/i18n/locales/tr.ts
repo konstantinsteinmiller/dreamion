@@ -55,7 +55,9 @@ export default {
       'sneak': 'Gizlilik',
       'acrobatics': 'Akrobasi',
       'pickpocket': 'Yankesicilik',
-      'lockpicking': 'Kilit açma'
+      'lockpicking': 'Kilit açma',
+      'skinning': 'Deri yüzme',
+      'hornCutting': 'Boynuz kesme'
     },
     'dia': {
       'you': 'Sen',
@@ -328,6 +330,9 @@ export default {
       'ringStr': 'Güç yüzüğü', 'ringDex': 'Çeviklik yüzüğü', 'amuletMana': 'Kudret tılsımı',
       'potionHp': 'Şifa özü', 'potionMana': 'Mana özü', 'elixirStr': 'Güç iksiri',
       'apple': 'Elma', 'bread': 'Somun ekmek', 'meat': 'Kızarmış et',
+ 'leather': 'Deri',
+ 'fell': 'Post',
+ 'monsterHorn': 'Canavar boynuzu',
       'map': 'Rüya diyarı haritası', 'tabletDex': 'Kadim taş tablet',
       'keyRusty': 'Paslı anahtar', 'lockpick': 'Maymuncuk', 'torch': 'Meşale', 'gold': 'Altın sikkeler',
       'rawSteel': 'Ham çelik', 'heatedSteel': 'Kızgın çelik', 'roughBlade': 'Kaba namlu',

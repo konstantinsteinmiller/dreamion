@@ -55,7 +55,9 @@ export default {
       'sneak': 'التسلل',
       'acrobatics': 'البهلوانية',
       'pickpocket': 'النشل',
-      'lockpicking': 'فتح الأقفال'
+      'lockpicking': 'فتح الأقفال',
+      'skinning': 'السلخ',
+      'hornCutting': 'قطع القرون'
     },
     'dia': {
       'you': 'أنت',
@@ -328,6 +330,9 @@ export default {
       'ringStr': 'خاتم القوة', 'ringDex': 'خاتم الرشاقة', 'amuletMana': 'تميمة القدرة',
       'potionHp': 'جوهر الشفاء', 'potionMana': 'جوهر المانا', 'elixirStr': 'إكسير القوة',
       'apple': 'تفاحة', 'bread': 'رغيف خبز', 'meat': 'لحم مشوي',
+ 'leather': 'جلد',
+ 'fell': 'فرو',
+ 'monsterHorn': 'قرن وحش',
       'map': 'خريطة عالم الأحلام', 'tabletDex': 'لوح حجري قديم',
       'keyRusty': 'مفتاح صدئ', 'lockpick': 'أداة فتح الأقفال', 'torch': 'مشعل', 'gold': 'عملات ذهبية',
       'rawSteel': 'فولاذ خام', 'heatedSteel': 'فولاذ محمّى', 'roughBlade': 'نصل خشن',

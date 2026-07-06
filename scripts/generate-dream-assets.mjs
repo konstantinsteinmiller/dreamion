@@ -1859,6 +1859,37 @@ const drawItemIcons = () => {
     return img
   })
 
+  // ── hunting trophies ──
+  saveLod('item-leather.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    const tan = hex('#a9793f'), tanD = hex('#7e5628'), tanL = hex('#c79a5a')
+    img.rect(2 * S, 3 * S, 12 * S, 10 * S, tan)
+    img.rect(2 * S, 3 * S, 12 * S, 2 * S, tanL)
+    img.rect(2 * S, 11 * S, 12 * S, 2 * S, tanD)
+    for (let i = 0; i < 4; i++) { img.rect((4 + i * 3) * S, 5 * S, S, S, tanD); img.rect((4 + i * 3) * S, 10 * S, S, S, tanD) }
+    img.outline()
+    return img
+  })
+  saveLod('item-fell.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    const fur = hex('#6a5a4a'), furD = hex('#463a30'), furL = hex('#8a7a68')
+    img.ellipse(8 * S, 8 * S, 6 * S, 5 * S, fur)
+    for (let i = 0; i < 6; i++) img.rect((3 + i * 2) * S, (5 + (i % 2) * 4) * S, S, 3 * S, i % 2 ? furL : furD)
+    img.ellipse(6 * S, 6 * S, 1.6 * S, 1.6 * S, furL)
+    img.outline()
+    return img
+  })
+  saveLod('item-monster-horn.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    const bone = hex('#d8cba0'), boneD = hex('#a89768'), boneL = hex('#efe6c4')
+    const path = [[5, 14, 3], [6, 11, 2.7], [7, 9, 2.3], [8.5, 7, 1.9], [10, 5, 1.5], [11.5, 3, 1]]
+    for (const [x, y, r] of path) img.ellipse(x * S, y * S, r * S, r * S, bone)
+    for (const [x, y, r] of path) img.ellipse((x - 0.5) * S, y * S, r * 0.5 * S, r * 0.6 * S, boneL)
+    for (const [x, y, r] of path) img.rect((x - r) * S, y * S, 2 * r * S, S, boneD)
+    img.outline()
+    return img
+  })
+
   saveLod('item-map.png', false, (S) => {
     const img = new Img(16 * S, 16 * S)
     img.rect(2 * S, 3 * S, 12 * S, 10 * S, p.cream)
@@ -2104,6 +2135,39 @@ const drawSword = (S) => {
   return img
 }
 saveLod('weapon-sword.png', false, drawSword)
+// first-person viewmodel: the player's right forearm + fist gripping a sword,
+// blade angled up-left across the view (animated with a slash in the scene)
+const drawFpArmSword = (S) => {
+  const img = new Img(48 * S, 48 * S)
+  const sleeve = hex('#8a2f2f'), sleeveD = hex('#5f2020'), sleeveL = hex('#a84545')
+  const skin = hex('#c88f6a'), skinD = hex('#9c6a4c')
+  const steel = hex('#cfd3dd'), steelL = hex('#f0f2f8'), steelD = hex('#868a96')
+  const gold = hex('#c8a050'), goldD = hex('#8f6a28')
+  const stamp = (x0, y0, x1, y1, r, c) => {
+    const dx = x1 - x0, dy = y1 - y0
+    const n = Math.max(1, Math.round(Math.max(Math.abs(dx), Math.abs(dy))))
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, cx = x0 + dx * t, cy = y0 + dy * t
+      img.rect(Math.round((cx - r) * S), Math.round((cy - r) * S), Math.max(1, Math.round(2 * r * S)), Math.max(1, Math.round(2 * r * S)), c)
+    }
+  }
+  stamp(48, 49, 31, 35, 6, sleeveD) // forearm sleeve (shadow)
+  stamp(47, 48, 31, 34, 4.6, sleeve)
+  stamp(46, 46, 32, 34, 1.8, sleeveL) // sleeve highlight
+  stamp(33, 37, 30, 33, 3.2, sleeveL) // cuff
+  stamp(33, 36, 29, 32, 3.1, skinD) // fist
+  stamp(32, 35, 29, 32, 2.1, skin)
+  stamp(25, 30, 34, 37, 1.5, goldD) // crossguard
+  stamp(25, 29, 33, 36, 1.1, gold)
+  stamp(33, 38, 34, 39, 1.6, gold) // pommel
+  stamp(30, 33, 12, 10, 2.6, steelD) // blade
+  stamp(29, 32, 12, 10, 1.7, steel)
+  stamp(28, 31, 13, 11, 0.7, steelL) // shine
+  stamp(12, 10, 10, 8, 1.2, steelL) // tip
+  img.outline([16, 12, 10, 255])
+  return img
+}
+saveLod('fp-arm-sword.png', false, drawFpArmSword)
 saveLod('shard.png', false, drawShard)
 saveLod('tent-front.png', false, drawTentFront)
 saveLod('mountains.png', true, drawMountains)

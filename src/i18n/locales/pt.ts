@@ -55,7 +55,9 @@ export default {
       'sneak': 'Furtividade',
       'acrobatics': 'Acrobacia',
       'pickpocket': 'Bater carteira',
-      'lockpicking': 'Arrombamento'
+      'lockpicking': 'Arrombamento',
+      'skinning': 'Esfola',
+      'hornCutting': 'Corte de chifres'
     },
     'dia': {
       'you': 'Você',
@@ -328,6 +330,9 @@ export default {
       'ringStr': 'Anel de força', 'ringDex': 'Anel de destreza', 'amuletMana': 'Amuleto de poder',
       'potionHp': 'Essência de cura', 'potionMana': 'Essência de mana', 'elixirStr': 'Elixir de força',
       'apple': 'Maçã', 'bread': 'Pão', 'meat': 'Carne assada',
+ 'leather': 'Couro',
+ 'fell': 'Pele',
+ 'monsterHorn': 'Chifre de monstro',
       'map': 'Mapa do mundo dos sonhos', 'tabletDex': 'Antiga tábua de pedra',
       'keyRusty': 'Chave enferrujada', 'lockpick': 'Gazua', 'torch': 'Tocha', 'gold': 'Moedas de ouro',
       'rawSteel': 'Aço bruto', 'heatedSteel': 'Aço aquecido', 'roughBlade': 'Lâmina bruta',

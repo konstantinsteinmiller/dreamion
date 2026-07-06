@@ -55,7 +55,9 @@ export default {
       'sneak': 'Schleichen',
       'acrobatics': 'Akrobatik',
       'pickpocket': 'Taschendiebstahl',
-      'lockpicking': 'Schlösserknacken'
+      'lockpicking': 'Schlösserknacken',
+      'skinning': 'Häuten',
+      'hornCutting': 'Hörner schneiden'
     },
     'dia': {
       'you': 'Du',
@@ -328,6 +330,9 @@ export default {
       'ringStr': 'Ring der Kraft', 'ringDex': 'Ring der Geschicklichkeit', 'amuletMana': 'Amulett der Macht',
       'potionHp': 'Heilessenz', 'potionMana': 'Manaessenz', 'elixirStr': 'Elixier der Stärke',
       'apple': 'Apfel', 'bread': 'Laib Brot', 'meat': 'Gebratenes Fleisch',
+ 'leather': 'Leder',
+ 'fell': 'Fell',
+ 'monsterHorn': 'Monsterhorn',
       'map': 'Karte des Traumlands', 'tabletDex': 'Uralte Steintafel',
       'keyRusty': 'Rostiger Schlüssel', 'lockpick': 'Dietrich', 'torch': 'Fackel', 'gold': 'Goldmünzen',
       'rawSteel': 'Rohstahl', 'heatedSteel': 'Erhitzter Stahl', 'roughBlade': 'Rohe Klinge',
