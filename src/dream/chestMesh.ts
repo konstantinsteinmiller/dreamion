@@ -73,6 +73,10 @@ export const buildChest3D = (valuable = false): ChestHandle => {
   const dome = new THREE.Mesh(domeGeo, mat(wood))
   dome.position.set(0, 0, hz) // flat bottom rests on the body top (y = BH)
   lidPivot.add(dome)
+  // a half-cylinder has no face across its flat (diametral) side, so the lid's
+  // underside is open — you see straight through it once the lid swings up.
+  // Cap it with a solid board so the open lid reads as a real lid, not a shell.
+  addBox(lidPivot, W, 0.04, 2 * LR, 0, 0, hz, valuable ? 0x7a5228 : 0x6e481f)
   // ridge highlight along the crown
   addBox(lidPivot, W - 0.06, 0.05, 0.16, 0, LR, hz, woodTop)
   // iron straps: thin half-cylinder rings hugging the dome at the ends+centre

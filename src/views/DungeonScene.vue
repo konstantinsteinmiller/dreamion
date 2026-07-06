@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
 import { DreamEngine } from '@/dream/engine'
 import { buildDungeonWorld, type DungeonWorld, type MonsterSpawn, type MonsterKind } from '@/dream/dungeonWorld'
+import { buildChest3D } from '@/dream/chestMesh'
 import { setSkyTime } from '@/dream/worldKit'
 import { deepestFloor, recordFloor, MAX_FLOOR } from '@/game/systems/dungeonProgress'
 import { isGamePaused } from '@/use/useGamePause'
@@ -285,12 +286,9 @@ const rollDungeonLoot = (id: string, valuable: boolean): InvEntry[] => {
 }
 const buildChestMeshAt = (x: number, z: number, valuable: boolean): void => {
   if (!world) return
-  const body = new THREE.Mesh(new THREE.BoxGeometry(1, 0.6, 0.7), new THREE.MeshBasicMaterial({ color: valuable ? 0xcaa23a : 0x6a4a28 }))
-  body.position.set(x, 0.3, z)
-  world.group.add(body)
-  const lid = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.22, 0.72), new THREE.MeshBasicMaterial({ color: valuable ? 0xa8842a : 0x543a1e }))
-  lid.position.set(x, 0.65, z - 0.2); lid.rotation.x = -0.5
-  world.group.add(lid)
+  const { root } = buildChest3D(valuable)
+  root.position.set(x, 0, z)
+  world.group.add(root)
 }
 
 const setupContentEntities = (w: DungeonWorld): void => {
