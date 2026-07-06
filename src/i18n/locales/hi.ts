@@ -11,6 +11,9 @@ export default {
     'mobsi': {
       'chest': 'संदूक',
       'door': 'दरवाज़ा',
+      'crate': 'पेटी',
+      'barrel': 'पीपा',
+      'search': 'खोजें',
       'picking': 'ताला खोला जा रहा है…',
       'take': 'लें',
       'takeAll': 'सब लें',

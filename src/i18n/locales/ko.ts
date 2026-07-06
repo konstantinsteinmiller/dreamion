@@ -11,6 +11,9 @@ export default {
     'mobsi': {
       'chest': '상자',
       'door': '문',
+      'crate': '상자',
+      'barrel': '통',
+      'search': '뒤지기',
       'picking': '자물쇠 따는 중…',
       'take': '갖기',
       'takeAll': '모두 갖기',

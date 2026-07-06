@@ -11,6 +11,9 @@ export default {
     'mobsi': {
       'chest': 'หีบ',
       'door': 'ประตู',
+      'crate': 'ลัง',
+      'barrel': 'ถัง',
+      'search': 'ค้นหา',
       'picking': 'กำลังสะเดาะกุญแจ…',
       'take': 'หยิบ',
       'takeAll': 'หยิบทั้งหมด',

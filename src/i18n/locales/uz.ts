@@ -11,6 +11,9 @@ export default {
     'mobsi': {
       'chest': 'Sandiq',
       'door': 'Eshik',
+      'crate': 'Quti',
+      'barrel': 'Bochka',
+      'search': 'Qidirish',
       'picking': 'Qulf ochilmoqda…',
       'take': 'Olish',
       'takeAll': 'Hammasini olish',

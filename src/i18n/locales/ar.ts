@@ -11,6 +11,9 @@ export default {
     'mobsi': {
       'chest': 'صندوق',
       'door': 'باب',
+      'crate': 'صندوق',
+      'barrel': 'برميل',
+      'search': 'ابحث',
       'picking': 'جارٍ فتح القفل…',
       'take': 'خذ',
       'takeAll': 'خذ الكل',

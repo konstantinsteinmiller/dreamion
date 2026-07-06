@@ -11,6 +11,9 @@ export default {
     'mobsi': {
       'chest': 'Sandık',
       'door': 'Kapı',
+      'crate': 'Sandık',
+      'barrel': 'Fıçı',
+      'search': 'Ara',
       'picking': 'Kilit açılıyor…',
       'take': 'Al',
       'takeAll': 'Hepsini al',

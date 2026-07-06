@@ -11,6 +11,9 @@ export default {
     'mobsi': {
       'chest': '宝箱',
       'door': '扉',
+      'crate': '木箱',
+      'barrel': '樽',
+      'search': '調べる',
       'picking': '解錠中…',
       'take': '取る',
       'takeAll': 'すべて取る',

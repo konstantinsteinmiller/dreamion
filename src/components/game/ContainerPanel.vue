@@ -11,7 +11,7 @@ import useSounds from '@/use/useSound'
  *  half (we have no NPC-facing containers yet): item rows with icons,
  *  Take / Take-all. */
 
-const props = defineProps<{ open: boolean; mobsiId: string | null }>()
+const props = defineProps<{ open: boolean; mobsiId: string | null; titleKey?: string }>()
 const emit = defineEmits<{ close: []; taken: [text: string] }>()
 
 const { t } = useI18n()
@@ -62,7 +62,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
   Transition(name="ct-fade")
     div.fixed.inset-0.flex.items-center.justify-center.p-4(v-if="open" class="z-[104] bg-black/50")
       div.ct-panel.flex.flex-col.gap-2.px-4.py-3(class="w-full max-w-xs")
-        div.ct-title {{ t('dream.mobsi.chest') }}
+        div.ct-title {{ t(titleKey || 'dream.mobsi.chest') }}
         div.ct-text.opacity-60.text-center.py-3(v-if="loot.length === 0") {{ t('dream.mobsi.empty') }}
         div.flex.items-center.gap-2(v-for="entry in loot" :key="entry.id")
           img.ct-icon(:src="iconSrc(entry.id)" :alt="nameOf(entry.id)")

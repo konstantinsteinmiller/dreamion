@@ -11,6 +11,9 @@ export default {
     'mobsi': {
       'chest': 'Kist',
       'door': 'Deur',
+      'crate': 'Krat',
+      'barrel': 'Vat',
+      'search': 'Doorzoeken',
       'picking': 'Slot kraken…',
       'take': 'Pakken',
       'takeAll': 'Alles pakken',

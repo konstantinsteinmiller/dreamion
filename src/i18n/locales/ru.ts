@@ -11,6 +11,9 @@ export default {
     'mobsi': {
       'chest': 'Сундук',
       'door': 'Дверь',
+      'crate': 'Ящик',
+      'barrel': 'Бочка',
+      'search': 'Обыскать',
       'picking': 'Взлом замка…',
       'take': 'Взять',
       'takeAll': 'Взять всё',

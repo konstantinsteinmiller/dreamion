@@ -11,6 +11,9 @@ export default {
     'mobsi': {
       'chest': 'Truhe',
       'door': 'Tür',
+      'crate': 'Kiste',
+      'barrel': 'Fass',
+      'search': 'Durchsuchen',
       'picking': 'Knacke das Schloss…',
       'take': 'Nehmen',
       'takeAll': 'Alles nehmen',

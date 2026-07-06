@@ -11,6 +11,9 @@ export default {
     'mobsi': {
       'chest': '箱子',
       'door': '门',
+      'crate': '木箱',
+      'barrel': '木桶',
+      'search': '搜查',
       'picking': '撬锁中…',
       'take': '拿取',
       'takeAll': '全部拿取',

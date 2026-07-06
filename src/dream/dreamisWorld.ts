@@ -35,8 +35,9 @@ export interface NpcSpot {
 
 export interface BuildingLabel { x: number; z: number; text: string }
 
-/** A hinged house door the player can open/close. */
-export interface BuildingDoor { id: string; x: number; z: number; hinge: THREE.Object3D; dir: number; label: string }
+/** A hinged house door the player can open/close. `aabb` is the doorway
+ *  collider present while the door is CLOSED (removed while open). */
+export interface BuildingDoor { id: string; x: number; z: number; hinge: THREE.Object3D; dir: number; label: string; aabb: Aabb }
 
 export interface DreamisWorld extends DreamWorld {
   props: Map<string, THREE.Object3D>
@@ -48,6 +49,8 @@ export interface DreamisWorld extends DreamWorld {
   waynet: Waynet
   /** Openable house doors (registered as interactables by the scene). */
   doors: BuildingDoor[]
+  /** Lootable crate/barrel containers (the scene defines their mobsi loot). */
+  containers: Array<{ id: string; x: number; z: number; kind: 'crate' | 'barrel' }>
 }
 
 // ── named waypoints: the street network the townsfolk walk between ──
@@ -199,6 +202,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
   const npcSpots: NpcSpot[] = []
   const labels: BuildingLabel[] = []
   const doors: BuildingDoor[] = []
+  const containers: Array<{ id: string; x: number; z: number; kind: 'crate' | 'barrel' }> = []
   const rnd = makeRng(4242)
 
   // sky dome + stars + sun/moon (driven by the clock via setSkyTime)
@@ -411,7 +415,11 @@ export const buildDreamisWorld = (): DreamisWorld => {
     for (const by of [0.5, 1.55]) box(leaf, null, (doorW - 0.1) / 2, by, 0.05, doorW - 0.2, 0.14, 0.05, flat(0x3a2718)) // planks
     hinge.add(leaf)
     group.add(hinge)
-    doors.push({ id: `door-${doors.length}`, x: cx, z: frontZ + dir * 0.5, hinge, dir, label })
+    // closed-door collider across the doorway gap (starts present = shut);
+    // the scene removes it while the door is open
+    const aabb: Aabb = { x0: cx - 0.85, z0: frontZ - 0.22, x1: cx + 0.85, z1: frontZ + 0.22 }
+    colliders.push(aabb)
+    doors.push({ id: `door-${doors.length}`, x: cx, z: frontZ + dir * 0.5, hinge, dir, label, aabb })
     labels.push({ x: cx, z: frontZ + dir * 0.02, text: label })
   }
 
@@ -561,6 +569,33 @@ export const buildDreamisWorld = (): DreamisWorld => {
     }
   }
 
+  // ── lootable crate/barrel containers scattered about the districts ──
+  const barrelBand = flat(0x3a2a1a)
+  const addContainer = (kind: 'crate' | 'barrel', x: number, z: number): void => {
+    const id = `loot-${kind}-${containers.length}`
+    if (kind === 'crate') {
+      box(group, colliders, x, 0.45, z, 0.9, 0.9, 0.9, tiledMaterial(containers.length % 2 ? 'crate-a' : 'crate-b'))
+      box(group, null, x, 0.9, z, 0.94, 0.06, 0.94, flat(0x6a4a28)) // lid rim
+    } else {
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.44, 1.0, 12), tiledMaterial('wall-planks', 1, 1))
+      barrel.position.set(x, 0.5, z)
+      group.add(barrel)
+      for (const by of [0.22, 0.78]) {
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.09, 12), barrelBand)
+        band.position.set(x, by, z)
+        group.add(band)
+      }
+      colliders.push({ x0: x - 0.44, z0: z - 0.44, x1: x + 0.44, z1: z + 0.44 })
+    }
+    containers.push({ id, x, z, kind })
+  }
+  for (const [kind, x, z] of [
+    ['barrel', -20, 12], ['crate', 26, 18], ['barrel', 27, 19], ['crate', -26, 13],
+    ['barrel', -18, 6], ['crate', 18, -6], ['barrel', -20, -12], ['crate', 3, -30],
+    ['barrel', 26, -20], ['crate', -8, -26], ['barrel', 6, 32], ['crate', -6, 30],
+    ['barrel', 20, 22], ['crate', -26, -20]
+  ] as const) addContainer(kind, x, z)
+
   // ── surrounding forest + roads out of the town ──
   // dirt roads: north to the mountains, east to farmland, west to the mines
   const roadMat = tiledMaterial('floor-dirt', 4, 20)
@@ -631,7 +666,8 @@ export const buildDreamisWorld = (): DreamisWorld => {
     labels,
     spawn,
     waynet: buildDreamisWaynet(),
-    doors
+    doors,
+    containers
   }
 }
 

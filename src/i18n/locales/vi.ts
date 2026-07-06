@@ -11,6 +11,9 @@ export default {
     'mobsi': {
       'chest': 'Rương',
       'door': 'Cửa',
+      'crate': 'Thùng gỗ',
+      'barrel': 'Thùng phuy',
+      'search': 'Lục soát',
       'picking': 'Đang cạy khóa…',
       'take': 'Lấy',
       'takeAll': 'Lấy hết',

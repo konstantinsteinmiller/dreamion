@@ -33,6 +33,9 @@ import { registerTarget, getTarget, clearTargets, type TargetState } from '@/gam
 import { emitBark, tickBarks, activeBarks, clearBarks } from '@/game/systems/barks'
 import { useHotbarSlot, hotbarItem, hotbarCount } from '@/game/systems/hotbar'
 import { npcLookVariant, npcLookTextures } from '@/game/systems/npcLooks'
+import { defineMobsi, tryOpenMobsi, mobsiState } from '@/game/systems/mobsi'
+import type { InvEntry } from '@/game/systems/inventory'
+import ContainerPanel from '@/components/game/ContainerPanel.vue'
 import { quickSave, quickLoad } from '@/game/systems/persistence'
 import { actionForEvent, bindToken, keybinds } from '@/game/systems/keybinds'
 import { poisForWorld, placePoi, removePoi, type Poi } from '@/game/systems/poi'
@@ -131,6 +134,51 @@ const applyAgentVisual = (id: string, state: TargetState): void => {
 const npcAgents: NpcAgent[] = []
 let talkingAgent: NpcAgent | null = null
 
+// container UI
+const showContainer = ref(false)
+const containerTarget = ref<string | null>(null)
+
+// deterministic per-container loot: small non-quest misc — food, small
+// potions, a little gold, some arrows/bolts (some crates come up empty)
+const rng32 = (seed: number): (() => number) => () => {
+  seed = (seed + 0x6d2b79f5) | 0
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+}
+const hashId = (s: string): number => {
+  let h = 2166136261
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) }
+  return h >>> 0
+}
+const rollLoot = (id: string): InvEntry[] => {
+  const rng = rng32(hashId(id))
+  if (rng() < 0.15) return [] // some are empty
+  const pool: Array<() => InvEntry> = [
+    () => ({ id: 'gold', count: 5 + Math.floor(rng() * 36) }),
+    () => ({ id: 'apple', count: 1 + Math.floor(rng() * 2) }),
+    () => ({ id: 'bread', count: 1 + Math.floor(rng() * 2) }),
+    () => ({ id: 'meat', count: 1 }),
+    () => ({ id: 'stew', count: 1 }),
+    () => ({ id: 'herb', count: 1 + Math.floor(rng() * 2) }),
+    () => ({ id: 'potionHp', count: 1 }),
+    () => ({ id: 'potionMana', count: 1 }),
+    () => ({ id: 'arrow', count: 3 + Math.floor(rng() * 8) }),
+    () => ({ id: 'bolt', count: 2 + Math.floor(rng() * 7) }),
+    () => ({ id: 'torch', count: 1 })
+  ]
+  const n = 1 + Math.floor(rng() * 3)
+  const used = new Set<number>()
+  const out: InvEntry[] = []
+  for (let i = 0; i < n; i++) {
+    let k = Math.floor(rng() * pool.length)
+    while (used.has(k)) k = (k + 1) % pool.length
+    used.add(k)
+    out.push(pool[k]!())
+  }
+  return out
+}
+
 const populate = (w: DreamisWorld): void => {
   // one shared street net so every NPC pathfinds + claims freepoints on it
   setStatesWaynet(w.waynet)
@@ -195,18 +243,59 @@ const populate = (w: DreamisWorld): void => {
   // openable house doors — the door also shows the building's name on focus
   // (one interactable per doorway; no separate sign to steal focus)
   for (const dr of w.doors) {
-    const st = { open: false }
     const key = LABEL_KEY[dr.label]
+    doorRuntime.set(dr.id, { open: false, auto: false })
     registerInteractable({
       id: dr.id, kind: 'mobsi', x: dr.x, z: dr.z, labelY: 2.4, radius: 2.6,
       focusName: () => (key ? t(`dream.town.labels.${key}`) : dr.label),
-      prompt: () => `[E] ${st.open ? t('dream.town.doorClose') : t('dream.town.doorOpen')}`,
+      prompt: () => `[E] ${doorRuntime.get(dr.id)!.open ? t('dream.town.doorClose') : t('dream.town.doorOpen')}`,
+      onInteract: () => setDoor(dr, !doorRuntime.get(dr.id)!.open, false)
+    })
+  }
+
+  // lootable crate/barrel containers (mobsi loot persists once looted)
+  for (const c of w.containers) {
+    defineMobsi({ id: c.id, kind: 'chest', loot: rollLoot(c.id) })
+    registerInteractable({
+      id: c.id, kind: 'mobsi', x: c.x, z: c.z, labelY: 1, radius: 2.2,
+      focusName: () => t(`dream.mobsi.${c.kind}`),
+      prompt: () => `[E] ${t('dream.mobsi.search')}`,
       onInteract: () => {
-        st.open = !st.open
-        dr.hinge.rotation.y = st.open ? dr.dir * 1.3 : 0
-        playSound('clash-3', 0.02, st.open ? 1.6 : 1.2)
+        tryOpenMobsi(c.id)
+        containerTarget.value = c.id
+        showContainer.value = true
+        if (document.pointerLockElement) document.exitPointerLock()
       }
     })
+  }
+}
+
+// ─── doors: collider follows the open/closed state ───────────────────────────
+const doorRuntime = new Map<string, { open: boolean; auto: boolean }>()
+const setDoor = (dr: DreamisWorld['doors'][number], open: boolean, auto: boolean): void => {
+  const rt = doorRuntime.get(dr.id)
+  if (!rt || !world || rt.open === open) return
+  rt.open = open
+  rt.auto = auto
+  dr.hinge.rotation.y = open ? dr.dir * 1.3 : 0
+  const cols = world.colliders
+  const idx = cols.indexOf(dr.aabb)
+  if (open && idx >= 0) cols.splice(idx, 1) // remove the doorway blocker
+  else if (!open && idx < 0) cols.push(dr.aabb) // block the doorway again
+  playSound('clash-3', 0.02, open ? 1.6 : 1.2)
+}
+/** Auto-open a door as an NPC approaches (so routed NPCs aren't blocked by a
+ *  shut door) and auto-close it once they've passed. The player opens doors
+ *  themselves with E, so a closed door stays a solid barrier for them. */
+const tickDoors = (): void => {
+  if (!world) return
+  for (const dr of world.doors) {
+    const rt = doorRuntime.get(dr.id)
+    if (!rt) continue
+    const near = (a: { x: number; z: number }, r: number): boolean => (a.x - dr.x) ** 2 + (a.z - dr.z) ** 2 < r * r
+    const npcNear = npcAgents.some((a) => near(a, 1.9))
+    if (npcNear && !rt.open) setDoor(dr, true, true)
+    else if (rt.open && rt.auto && !npcAgents.some((a) => near(a, 2.8))) setDoor(dr, false, true)
   }
 }
 
@@ -288,7 +377,7 @@ const projectBarks = (): void => {
 
 const anyPanelOpen = computed(() =>
   showInventory.value || showSheet.value || showJournal.value || showSettings.value ||
-  dialogueActive.value || tradeActive.value || chapterCard.value.visible || !!poiInput.value
+  dialogueActive.value || tradeActive.value || chapterCard.value.visible || !!poiInput.value || showContainer.value
 )
 
 const onCanvasClick = (): void => {
@@ -354,6 +443,7 @@ onMounted(() => {
       }
       agentSprites?.setCamera(engine!.player.x, engine!.player.z)
       agentSprites?.update(dt)
+      tickDoors()
       tickBarks()
       if (world?.waterTexture) { world.waterTexture.offset.x = performance.now() * 0.00002 }
     },
@@ -453,6 +543,7 @@ onUnmounted(() => {
     SettingsMenu(:open="showSettings" @close="showSettings = false" @exit="onExitGame")
     DialogueBox
     TradePanel
+    ContainerPanel(:open="showContainer" :mobsi-id="containerTarget" :title-key="containerTarget && containerTarget.includes('barrel') ? 'dream.mobsi.barrel' : 'dream.mobsi.crate'" @close="showContainer = false" @taken="toast")
 
     //- POI name input modal
     Transition(name="dream-fade")

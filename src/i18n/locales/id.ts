@@ -11,6 +11,9 @@ export default {
     'mobsi': {
       'chest': 'Peti',
       'door': 'Pintu',
+      'crate': 'Peti',
+      'barrel': 'Tong',
+      'search': 'Geledah',
       'picking': 'Mencongkel kunci…',
       'take': 'Ambil',
       'takeAll': 'Ambil semua',
