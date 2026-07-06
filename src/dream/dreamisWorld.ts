@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { tiledMaterial, cutoutMaterial } from './textures'
-import { box, billboard, crossSprite, makeRng, buildNightSky, type DreamWorld, type Aabb } from './worldKit'
+import { box, crossSprite, makeRng, buildNightSky, type DreamWorld, type Aabb } from './worldKit'
 import { Waynet } from '@/game/ai/waynet'
 import type { RoutineEntry } from '@/game/ai/agent'
 
@@ -195,23 +195,22 @@ export const buildDreamisWorld = (): DreamisWorld => {
   group.add(sea)
   const waterTexture = (sea.material as THREE.MeshBasicMaterial).map
 
-  const land = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), tiledMaterial('floor-dirt', 30, 30))
+  // ONE ground plane (a second coplanar dirt plane z-fought with this one);
+  // paving sits clearly above it, cross streets clearly above the main street,
+  // so nothing shares a height and there is no z-fighting.
+  const land = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), tiledMaterial('floor-dirt', 52, 52))
   land.rotation.x = -Math.PI / 2
-  land.position.set(0, 0, ZN - 30)
+  land.position.set(0, 0, -30)
   group.add(land)
-  const townFloor = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0 + 6, ZS - ZN + 6), tiledMaterial('floor-dirt', 22, 22))
-  townFloor.rotation.x = -Math.PI / 2
-  townFloor.position.set(0, 0.001, (ZS + ZN) / 2)
-  group.add(townFloor)
   // main street (paving) up the middle + a cross street per district
   const paveMain = new THREE.Mesh(new THREE.PlaneGeometry(6, ZS - ZN), tiledMaterial('floor-paving', 3, 36))
   paveMain.rotation.x = -Math.PI / 2
-  paveMain.position.set(0, 0.01, (ZS + ZN) / 2)
+  paveMain.position.set(0, 0.04, (ZS + ZN) / 2)
   group.add(paveMain)
   for (const cz of [16, -2, -22]) {
     const cross = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0 - 6, 5), tiledMaterial('floor-paving', 14, 3))
     cross.rotation.x = -Math.PI / 2
-    cross.position.set(0, 0.01, cz)
+    cross.position.set(0, 0.06, cz)
     group.add(cross)
   }
 
@@ -296,9 +295,23 @@ export const buildDreamisWorld = (): DreamisWorld => {
       group.add(slab)
     }
     box(group, null, cx, h + rh, cz, w + 0.7, 0.3, 0.35, flat(0x50221a)) // ridge
-    // door on the side facing the street (opts.door = z offset direction)
-    const doorZ = cz + (opts.door ?? 1) * (d / 2 + 0.02)
-    billboard(group, billboards, 'door', cx, doorZ, 1.2, 2.2)
+    // door on the side facing the street — a STATIC framed doorway flush with
+    // the wall (not a camera-facing billboard), recessed in a wooden frame
+    const dir = opts.door ?? 1
+    const wallZ = cz + dir * (d / 2)
+    const doorGeo = new THREE.PlaneGeometry(1.05, 2.05)
+    doorGeo.translate(0, 1.03, 0)
+    const doorMesh = new THREE.Mesh(doorGeo, cutoutMaterial('door', { doubleSide: true }))
+    doorMesh.position.set(cx, 0, wallZ + dir * 0.06)
+    if (dir < 0) doorMesh.rotation.y = Math.PI
+    group.add(doorMesh)
+    // protruding frame (jambs + lintel + step) for a 3D doorway
+    const frameMat = flat(0x4a3320)
+    const fz = wallZ + dir * 0.09
+    for (const jx of [-0.62, 0.62]) box(group, null, cx + jx, 1.05, fz, 0.16, 2.25, 0.18, frameMat)
+    box(group, null, cx, 2.2, fz, 1.5, 0.2, 0.18, frameMat)
+    box(group, null, cx, 0.06, fz, 1.4, 0.12, 0.3, flat(0x5a5a62)) // stone step
+    const doorZ = cz + dir * (d / 2 + 0.02)
     labels.push({ x: cx, z: doorZ, text: label })
   }
 

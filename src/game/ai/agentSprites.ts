@@ -14,8 +14,8 @@ const FLASH_BLUE = new THREE.Color(0x60a0ff)
  * back — giving real volume. A 2-frame walk cycle swaps the front image.
  */
 
-const DEPTH = 0.26 // slab thickness (metres)
-const CORE_LAYERS = 5
+const DEPTH = 0.2 // slab thickness (metres)
+const CORE_LAYERS = 3
 
 interface AgentSprite {
   agent: NpcAgent
@@ -57,19 +57,14 @@ export class AgentSpriteSet {
     const walk = plane(walkTex, DEPTH / 2)
     walk.visible = false
     const back = plane(backTex ?? idleTex, -DEPTH / 2, { back: true })
-    // dark silhouette cores give the slab visible thickness from an angle
+    // a few interior layers of the SAME image give the slab quiet thickness at
+    // an angle; from the front they line up exactly behind the front image, so
+    // there is no seam or double-edge (the old cross-hatch cores caused that)
     const cores: THREE.Mesh[] = []
     for (let i = 0; i < CORE_LAYERS; i++) {
       const z = DEPTH / 2 - (DEPTH / (CORE_LAYERS + 1)) * (i + 1)
-      cores.push(plane(idleTex, z, { tint: 0x2a2016, core: true }))
-    }
-    // perpendicular silhouette planes (cross-hatch) so the slab still shows a
-    // body when viewed edge-on from the exact side, not a vanishing line
-    for (const cx of [-DEPTH / 4, DEPTH / 4]) {
-      const perp = plane(idleTex, 0, { tint: 0x6a5238, core: true })
-      perp.position.set(cx, 0, 0)
-      perp.rotation.y = Math.PI / 2
-      cores.push(perp)
+      const c = Math.round((0.86 - i * 0.06) * 255) // subtle depth shading
+      cores.push(plane(idleTex, z, { tint: (c << 16) | (c << 8) | c, core: true }))
     }
     group.position.set(agent.x, 0, agent.z)
     this.group.add(group)

@@ -368,7 +368,7 @@ onMounted(() => {
   engine.setCameraKeys(bindToken('camera'), bindToken('lookBack'), [bindToken('sprint')])
   ;(window as unknown as Record<string, unknown>).__dreamEngine = engine
   ;(window as unknown as Record<string, unknown>).__town = {
-    agents: () => npcAgents.map((a) => ({ id: a.id, x: Math.round(a.x), z: Math.round(a.z), anim: a.anim })),
+    agents: () => npcAgents.map((a) => ({ id: a.id, x: a.x, z: a.z, yaw: a.yaw, anim: a.anim })),
     setHour: (h: number) => setClock(h, 5)
   }
   startGameplay()
