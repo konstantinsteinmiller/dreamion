@@ -1192,6 +1192,37 @@ const drawSign = (n) => (S) => {
   return img
 }
 
+/** Villager BACK view — head all hair (no face), overall straps crossing the
+ *  back, back of legs/boots. Paired with the front for directional 2.5D. */
+const drawNpcBack = (S) => {
+  const img = new Img(24 * S, 36 * S)
+  const hair = hex('#5b3a1e'); const hairL = hex('#7a5128'); const hairD = hex('#3f2814')
+  const shirt = hex('#d8cdb2'); const shirtD = hex('#bcae90')
+  const ovr = hex('#8a5a30'); const ovrD = hex('#6e4523'); const boot = hex('#3a2312')
+  const skin = hex('#eab98c')
+  const R = (x, y, w, h, c) => img.rect(x * S, y * S, w * S, h * S, c)
+  // head: all hair from behind
+  R(8, 1, 8, 4, hair); R(7, 2, 10, 3, hair)
+  R(7, 5, 10, 6, hair)
+  R(8, 4, 6, 2, hairL) // crown highlight
+  if (S >= 2) for (let i = 0; i < 6; i++) img.set((8 + i * 1.5) * S, (5 + (i % 3)) * S, hairD)
+  R(8, 10, 6, 1, hairD) // hairline nape
+  // arms (skin at the cuffs)
+  R(5, 13, 2, 6, shirt); R(17, 13, 2, 6, shirt)
+  R(5, 19, 2, 3, skin); R(17, 19, 2, 3, skin)
+  // torso back
+  R(7, 12, 10, 7, shirt); R(7, 12, 1, 7, shirtD); R(16, 12, 1, 7, shirtD)
+  // overall straps crossing as an X on the back
+  for (let i = 0; i < 7; i++) { img.rect((8 + i) * S, (12 + i) * S, S, S, ovr); img.rect((15 - i) * S, (12 + i) * S, S, S, ovrD) }
+  R(9, 17, 6, 2, ovr) // waistband
+  // legs + boots
+  R(8, 19, 8, 9, ovr); R(8, 19, 8, 1, ovrD); R(11, 22, 2, 6, ovrD)
+  R(8, 28, 3, 4, boot); R(13, 28, 3, 4, boot)
+  R(7, 31, 4, 2, shade(boot, 0.8)); R(13, 31, 4, 2, shade(boot, 0.8))
+  img.outline([20, 16, 10, 255])
+  return img
+}
+
 /** Villager walk frame — the NPC sprite with legs mid-stride (scene swaps
  *  between `npc` and this each ~0.16 s while an agent walks). */
 const drawNpcWalk = (S) => {
@@ -1343,6 +1374,72 @@ const drawBeast = (S) => {
     img.set(4 * S, 19 * S, [220, 220, 200, 255])
   }
   img.outline([14, 12, 16, 255])
+  return img
+}
+
+/** Treasure chest — Gothic 2 style: domed wooden lid, plank body, dark iron
+ *  corner/lid bands + rivets, blue-steel lock plate with an arched keyhole.
+ *  `kind` 'gold' swaps the iron for brass banding + a gem (valuable chest). */
+const drawChest = (kind) => (S) => {
+  const gold = kind === 'gold'
+  const img = new Img(44 * S, 34 * S)
+  const wood = hex(gold ? '#9a6838' : '#8a5a2c')
+  const woodL = hex(gold ? '#bd8850' : '#a86e34')
+  const woodD = hex(gold ? '#6e4a24' : '#684220')
+  const plank = hex(gold ? '#5a3a18' : '#553416')
+  const band = hex(gold ? '#c8a03a' : '#2c2824')
+  const bandL = hex(gold ? '#f0d068' : '#4a443c')
+  const bandD = hex(gold ? '#8a6a24' : '#171410')
+  const rivet = hex(gold ? '#fff2a8' : '#7a7268')
+  const steel = hex(gold ? '#b98828' : '#39485a')
+  const steelL = hex(gold ? '#e8c860' : '#5f7688')
+  const R = (x, y, w, h, c) => img.rect(x * S, y * S, w * S, h * S, c)
+  const P = (x, y, c) => img.rect(x * S, y * S, S, S, c)
+
+  // ── body (lower box) ──
+  R(3, 15, 38, 17, wood)
+  for (let px = 6; px < 41; px += 6) R(px, 16, 1, 16, plank) // vertical planks
+  R(3, 15, 38, 1, woodL)
+  R(3, 30, 38, 2, woodD)
+
+  // ── domed lid ──
+  img.ellipse(22 * S, 16 * S, 19 * S, 13 * S, wood)
+  // curved highlight following the dome
+  for (let x = 4; x < 40; x++) {
+    const tx = (x - 22) / 19
+    if (Math.abs(tx) > 1) continue
+    const y = Math.round(16 - 13 * Math.sqrt(1 - tx * tx))
+    if (y >= 2) P(x, y, woodL)
+    if (y >= 1) P(x, y + 1, woodL)
+  }
+  // lid plank seams (two curved-ish horizontal breaks)
+  for (let x = 5; x < 39; x++) { P(x, 8, plank); P(x, 12, plank) }
+
+  // ── iron / brass bands ──
+  R(3, 13, 38, 2, band); R(3, 13, 38, 1, bandL) // lid rim band
+  R(3, 15, 3, 17, band); R(38, 15, 3, 17, band) // corner verticals
+  R(3, 15, 1, 17, bandL); R(38, 15, 1, 17, bandL)
+  R(11, 2, 3, 12, band); R(30, 2, 3, 12, band) // lid straps
+  R(11, 2, 1, 12, bandL); R(30, 2, 1, 12, bandL)
+  for (const [rx, ry] of [[4, 17], [4, 28], [39, 17], [39, 28], [12, 4], [31, 4], [12, 11], [31, 11]]) P(rx, ry, rivet)
+
+  // ── lock plate ──
+  R(18, 16, 8, 10, steel); R(18, 16, 8, 1, steelL); R(18, 16, 1, 10, steelL)
+  R(21, 19, 2, 3, bandD) // keyhole slot
+  P(21, 18, bandD); P(22, 18, bandD)
+  for (const [rx, ry] of [[19, 17], [24, 17], [19, 24], [24, 24]]) P(rx, ry, rivet)
+  if (gold) { // gem on the valuable chest
+    img.ellipse(22 * S, 14 * S, 2 * S, 2 * S, hex('#ff5a6a'))
+    P(21, 13, hex('#ffd6dc'))
+  }
+
+  if (S >= 2) { // wood grain speckle + band sheen
+    const rnd = mulberry32(gold ? 811 : 810)
+    for (let y = 16 * S; y < 30 * S; y++)
+      for (let x = 5 * S; x < 40 * S; x++)
+        if (img.get(x, y)[3] > 0 && rnd() < 0.06) img.set(x, y, woodD)
+  }
+  img.outline([16, 12, 8, 255])
   return img
 }
 
@@ -2026,6 +2123,9 @@ for (let n = 0; n < 14; n++) saveLod(`sign-${n}.png`, false, drawSign(n))
 saveLod('lantern.png', false, drawLantern)
 saveLod('dummy.png', false, drawDummy)
 saveLod('npc-walk.png', false, drawNpcWalk)
+saveLod('npc-back.png', false, drawNpcBack)
+saveLod('chest.png', false, drawChest('wood'))
+saveLod('chest-gold.png', false, drawChest('gold'))
 saveLod('wolf.png', false, drawWolf(false))
 saveLod('wolf-walk.png', false, drawWolf(true))
 saveLod('bird.png', false, drawBird)

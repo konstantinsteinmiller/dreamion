@@ -154,22 +154,22 @@ export const buildGauntletWorld = (): GauntletWorld => {
   }
 
   // ── station 2: three chests + a locked pen with a door (P2) ──
-  // chest = body box + lid group hinged at the back edge (S0/S1 transitions
-  // rotate the lid — the scene layer animates `props.get('lid-<id>')`)
-  const buildChest = (id: string, cx: number, cz: number): void => {
-    const body = tiledMaterial('crate-b')
-    box(group, colliders, cx, 0.28, cz, 1.0, 0.56, 0.7, body)
-    const lidGroup = new THREE.Group()
-    lidGroup.position.set(cx, 0.56, cz - 0.35) // hinge at top-back edge
-    const lid = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.2, 0.7), tiledMaterial('crate-a'))
-    lid.position.set(0, 0.1, 0.35)
-    lidGroup.add(lid)
-    group.add(lidGroup)
-    props.set(`lid-${id}`, lidGroup)
+  // chest = a Gothic-2-style billboard sprite (domed lid, iron bands, lock
+  // plate); the valuable key-chest uses the gold variant. The scene tints it
+  // when opened (`props.get('chest-<id>')`).
+  const buildChest = (id: string, cx: number, cz: number, valuable = false): void => {
+    const geo = new THREE.PlaneGeometry(1.34, 1.04)
+    geo.translate(0, 0.52, 0)
+    const mesh = new THREE.Mesh(geo, cutoutMaterial(valuable ? 'chest-gold' : 'chest', { doubleSide: true }))
+    mesh.position.set(cx, 0, cz)
+    group.add(mesh)
+    billboards.push(mesh)
+    colliders.push({ x0: cx - 0.55, z0: cz - 0.35, x1: cx + 0.55, z1: cz + 0.35 })
+    props.set(`chest-${id}`, mesh)
   }
   buildChest('chest-open', GAUNTLET_PROPS.chestOpen.x, GAUNTLET_PROPS.chestOpen.z)
   buildChest('chest-pick', GAUNTLET_PROPS.chestPick.x, GAUNTLET_PROPS.chestPick.z)
-  buildChest('chest-key', GAUNTLET_PROPS.chestKey.x, GAUNTLET_PROPS.chestKey.z)
+  buildChest('chest-key', GAUNTLET_PROPS.chestKey.x, GAUNTLET_PROPS.chestKey.z, true)
   {
     // pen: three stone walls; the south side holds the hinged door
     const pen = GAUNTLET_PROPS.doorPen
