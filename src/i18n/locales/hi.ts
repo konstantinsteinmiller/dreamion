@@ -183,6 +183,15 @@ export default {
       'loaded': 'क्विक लोड',
       'none': 'कोई क्विक सेव नहीं'
     },
+    'poi': {
+      'placeTitle': 'इस चिह्न को नाम दें',
+      'placeholder': 'चिह्न का नाम',
+      'default': 'चिह्न',
+      'save': 'सहेजें',
+      'placed': 'चिह्न रखा गया',
+      'deleted': 'चिह्न हटाया गया',
+      'delete': 'चिह्न हटाएँ'
+    },
     'town': {
       'talkChoice': 'बात करें',
       'tradeChoice': 'व्यापार',

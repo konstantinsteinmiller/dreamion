@@ -183,6 +183,15 @@ export default {
       'loaded': 'Chargement rapide',
       'none': 'Aucune sauvegarde rapide'
     },
+    'poi': {
+      'placeTitle': 'Nommer ce repère',
+      'placeholder': 'Nom du repère',
+      'default': 'Repère',
+      'save': 'Enregistrer',
+      'placed': 'Repère placé',
+      'deleted': 'Repère supprimé',
+      'delete': 'Supprimer le repère'
+    },
     'town': {
       'talkChoice': 'Parler',
       'tradeChoice': 'Échanger',

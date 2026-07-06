@@ -183,6 +183,15 @@ export default {
       'loaded': 'クイックロード',
       'none': 'クイックセーブがない'
     },
+    'poi': {
+      'placeTitle': '目印に名前を付ける',
+      'placeholder': '目印の名前',
+      'default': '目印',
+      'save': '保存',
+      'placed': '目印を置いた',
+      'deleted': '目印を削除した',
+      'delete': '目印を削除'
+    },
     'town': {
       'talkChoice': '話す',
       'tradeChoice': '取引',

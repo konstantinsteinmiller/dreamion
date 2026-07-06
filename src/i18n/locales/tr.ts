@@ -183,6 +183,15 @@ export default {
       'loaded': 'Hızlı yüklendi',
       'none': 'Hızlı kayıt yok'
     },
+    'poi': {
+      'placeTitle': 'Bu işareti adlandır',
+      'placeholder': 'İşaret adı',
+      'default': 'İşaret',
+      'save': 'Kaydet',
+      'placed': 'İşaret konuldu',
+      'deleted': 'İşaret kaldırıldı',
+      'delete': 'İşareti sil'
+    },
     'town': {
       'talkChoice': 'Konuş',
       'tradeChoice': 'Ticaret',

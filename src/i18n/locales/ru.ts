@@ -183,6 +183,15 @@ export default {
       'loaded': 'Быстрая загрузка',
       'none': 'Нет быстрого сохранения'
     },
+    'poi': {
+      'placeTitle': 'Назовите метку',
+      'placeholder': 'Название метки',
+      'default': 'Метка',
+      'save': 'Сохранить',
+      'placed': 'Метка поставлена',
+      'deleted': 'Метка удалена',
+      'delete': 'Удалить метку'
+    },
     'town': {
       'talkChoice': 'Говорить',
       'tradeChoice': 'Торговать',

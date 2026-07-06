@@ -183,6 +183,15 @@ export default {
       'loaded': '快速读档',
       'none': '没有快速存档'
     },
+    'poi': {
+      'placeTitle': '命名此标记',
+      'placeholder': '标记名称',
+      'default': '标记',
+      'save': '保存',
+      'placed': '已放置标记',
+      'deleted': '已移除标记',
+      'delete': '删除标记'
+    },
     'town': {
       'talkChoice': '交谈',
       'tradeChoice': '交易',

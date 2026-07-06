@@ -183,6 +183,15 @@ export default {
       'loaded': '빠른 불러오기',
       'none': '빠른 저장 없음'
     },
+    'poi': {
+      'placeTitle': '표식 이름 짓기',
+      'placeholder': '표식 이름',
+      'default': '표식',
+      'save': '저장',
+      'placed': '표식을 놓음',
+      'deleted': '표식을 제거함',
+      'delete': '표식 삭제'
+    },
     'town': {
       'talkChoice': '대화',
       'tradeChoice': '거래',

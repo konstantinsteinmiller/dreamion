@@ -35,6 +35,8 @@ import { emitBark, tickBarks, activeBarks, clearBarks } from '@/game/systems/bar
 import { useHotbarSlot, hotbarItem, hotbarCount } from '@/game/systems/hotbar'
 import { quickSave, quickLoad } from '@/game/systems/persistence'
 import { actionForEvent, bindToken, keybinds } from '@/game/systems/keybinds'
+import { poisForWorld, placePoi, removePoi, type Poi } from '@/game/systems/poi'
+import { buildPoiMarker } from '@/dream/poiMarkers'
 // panels
 import FMuteButton from '@/components/atoms/FMuteButton.vue'
 import TouchControls from '@/components/game/TouchControls.vue'
@@ -151,7 +153,7 @@ const populate = (w: DreamisWorld): void => {
       focusName: () => spot.name,
       ...(spot.dialogue
         ? {
-            prompt: () => t('dream.actions.talk'),
+            prompt: () => `[E] ${t('dream.actions.talk')}`,
             onInteract: () => {
               if (document.pointerLockElement) document.exitPointerLock()
               startDialogue({
@@ -179,7 +181,7 @@ const populate = (w: DreamisWorld): void => {
     registerInteractable({
       id: `gate-${g.id}`, kind: 'mobsi', x: g.x, z: g.z, labelY: 3, radius: 3.2,
       focusName: () => t('dream.mobsi.door'),
-      prompt: () => (gateState.get(g.id) ? t('dream.town.gateClose') : t('dream.town.gateOpen')),
+      prompt: () => `[E] ${gateState.get(g.id) ? t('dream.town.gateClose') : t('dream.town.gateOpen')}`,
       onInteract: () => { const open = !gateState.get(g.id); gateState.set(g.id, open); openGate(g.id, open) }
     })
   }
@@ -201,10 +203,61 @@ const LABEL_KEY: Record<string, string> = {
   'Mayor Manor': 'mayorManor', 'Fine Goods': 'fineGoods', Estate: 'estate'
 }
 
+// ─── points of interest (player-placed markers) ──────────────────────────────
+const WORLD_ID = 'dreamis'
+const poiMeshes = new Map<string, THREE.Group>()
+const poiInput = ref<{ x: number; y: number; z: number; name: string } | null>(null)
+const poiInputEl = ref<HTMLInputElement | null>(null)
+let currentFocusId = ''
+
+const addPoiMarker = (poi: Poi): void => {
+  if (!world) return
+  const g = buildPoiMarker(poi)
+  world.group.add(g)
+  poiMeshes.set(poi.id, g)
+  registerInteractable({
+    id: `poi-${poi.id}`, kind: 'sign', x: poi.x, z: poi.z, labelY: 3.1, radius: 3,
+    focusName: () => poi.name,
+    prompt: () => `[X] ${t('dream.poi.delete')}`
+  })
+}
+const dropPoiMarker = (id: string): void => {
+  const g = poiMeshes.get(id)
+  if (g && world) world.group.remove(g)
+  poiMeshes.delete(id)
+}
+const beginPlacePoi = (): void => {
+  if (!engine) return
+  // drop the marker ~3m ahead of the player on the ground
+  const p = engine.player
+  const x = p.x - Math.sin(p.yaw) * 3
+  const z = p.z - Math.cos(p.yaw) * 3
+  poiInput.value = { x, y: 0, z, name: `${t('dream.poi.default')} ${poisForWorld(WORLD_ID).length + 1}` }
+  if (document.pointerLockElement) document.exitPointerLock()
+  requestAnimationFrame(() => poiInputEl.value?.focus())
+}
+const confirmPlacePoi = (): void => {
+  const inp = poiInput.value
+  if (!inp) return
+  const name = inp.name.trim() || t('dream.poi.default')
+  const poi = placePoi(WORLD_ID, inp.x, inp.y, inp.z, name)
+  addPoiMarker(poi)
+  poiInput.value = null
+  toast(t('dream.poi.placed'))
+}
+const deleteFocusedPoi = (): void => {
+  if (!currentFocusId.startsWith('poi-')) return
+  const id = currentFocusId.slice(4)
+  removePoi(id)
+  dropPoiMarker(id)
+  toast(t('dream.poi.deleted'))
+}
+
 // ─── engine callbacks ────────────────────────────────────────────────────────
 const onFocusChange = (focus: Interactable | null): void => {
   focusName.value = focus?.focusName() ?? ''
   focusPrompt.value = focus?.prompt?.() ?? ''
+  currentFocusId = focus?.id ?? ''
 }
 const onFocusScreen = (x: number, y: number, visible: boolean): void => {
   focusScreen.value = { x, y, visible: visible && !!focusName.value }
@@ -221,7 +274,7 @@ const projectBarks = (): void => {
 
 const anyPanelOpen = computed(() =>
   showInventory.value || showSheet.value || showJournal.value || showSettings.value ||
-  dialogueActive.value || tradeActive.value || chapterCard.value.visible
+  dialogueActive.value || tradeActive.value || chapterCard.value.visible || !!poiInput.value
 )
 
 const onCanvasClick = (): void => {
@@ -235,12 +288,15 @@ const onExitGame = (): void => { showSettings.value = false; window.location.rel
 const onGameKey = (e: KeyboardEvent): void => {
   const tgt = e.target
   if (tgt instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tgt.tagName)) return
+  // delete the focused POI marker with X (not a rebindable action)
+  if (e.code === 'KeyX' && currentFocusId.startsWith('poi-')) { e.preventDefault(); deleteFocusedPoi(); return }
   const action = actionForEvent(e)
   if (!action) return
   if (action === 'camera' || action === 'sprint' || action === 'lookBack') return // engine handles these
   const exitLock = (v: boolean): void => { if (v && document.pointerLockElement) document.exitPointerLock() }
   e.preventDefault()
   switch (action) {
+    case 'placePoi': beginPlacePoi(); break
     case 'inventory': showInventory.value = !showInventory.value; exitLock(showInventory.value); break
     case 'character': showSheet.value = !showSheet.value; exitLock(showSheet.value); break
     case 'journal': showJournal.value = !showJournal.value; exitLock(showJournal.value); break
@@ -283,6 +339,7 @@ onMounted(() => {
   world = engine.getWorld() as DreamisWorld
   agentSprites = new AgentSpriteSet(world.group, world.billboards)
   populate(world)
+  for (const poi of poisForWorld(WORLD_ID)) addPoiMarker(poi) // restore saved markers
   // spawn the player at the harbour dock
   engine.player.x = world.spawn.x
   engine.player.z = world.spawn.z
@@ -335,7 +392,7 @@ onUnmounted(() => {
       //- focus label
       div.absolute.text-center(v-if="focusScreen.visible" class="-translate-x-1/2 -translate-y-full" :style="{ left: focusScreen.x + '%', top: focusScreen.y + '%' }")
         div.world-focus-name {{ focusName }}
-        div.world-focus-prompt(v-if="focusPrompt") [E] {{ focusPrompt }}
+        div.world-focus-prompt(v-if="focusPrompt") {{ focusPrompt }}
 
       //- vitals
       div.absolute.flex.flex-col.gap-1(style="top:calc(1rem + env(safe-area-inset-top,0px));right:calc(1rem + env(safe-area-inset-right,0px))")
@@ -366,6 +423,16 @@ onUnmounted(() => {
     SettingsMenu(:open="showSettings" @close="showSettings = false" @exit="onExitGame")
     DialogueBox
     TradePanel
+
+    //- POI name input modal
+    Transition(name="dream-fade")
+      div.fixed.inset-0.flex.items-center.justify-center.p-4.pointer-events-auto(v-if="poiInput" class="z-[120] bg-black/70" @click.self="poiInput = null")
+        div.poi-modal.flex.flex-col.gap-3.px-5.py-4
+          div.poi-title {{ t('dream.poi.placeTitle') }}
+          input.poi-field(ref="poiInputEl" v-model="poiInput.name" :placeholder="t('dream.poi.placeholder')" maxlength="28" @keydown.enter="confirmPlacePoi" @keydown.esc="poiInput = null")
+          div.flex.gap-2
+            button.poi-btn.flex-1(@click="confirmPlacePoi") {{ t('dream.poi.save') }}
+            button.poi-btn.flex-1(@click="poiInput = null") {{ t('dream.settings.back') }}
 
     Transition(name="dream-fade")
       div.fixed.inset-0.flex.items-center.justify-center.pointer-events-auto(v-if="chapterCard.visible" class="z-[110] bg-black/80" @click="dismissChapterCard")
@@ -508,4 +575,44 @@ onUnmounted(() => {
   transition: opacity 0.3s ease
 .dream-fade-enter-from, .dream-fade-leave-to
   opacity: 0
+
+.poi-modal
+  width: 100%
+  max-width: 22rem
+  background: linear-gradient(180deg, rgba(18, 15, 24, 0.98), rgba(8, 8, 14, 0.99))
+  border: 2px solid rgba(232, 178, 58, 0.45)
+  border-radius: 0.7rem
+  box-shadow: 0 14px 50px rgba(0, 0, 0, 0.8)
+.poi-title
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  color: #e8b23a
+  font-size: 1rem
+  text-align: center
+  text-shadow: 1px 1px 0 #000
+.poi-field
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.9rem
+  color: #f2f2ee
+  background: rgba(40, 34, 26, 0.9)
+  border: 1px solid rgba(232, 178, 58, 0.5)
+  border-radius: 0.35rem
+  padding: 0.5rem 0.7rem
+  outline: none
+  &:focus
+    border-color: #e8b23a
+.poi-btn
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.85rem
+  color: #e8e2d0
+  background: rgba(50, 40, 24, 0.85)
+  border: 1px solid rgba(232, 178, 58, 0.4)
+  border-radius: 0.35rem
+  padding: 0.5rem 0.7rem
+  cursor: pointer
+  &:hover
+    background: rgba(80, 64, 36, 0.9)
+    border-color: #e8b23a
 </style>

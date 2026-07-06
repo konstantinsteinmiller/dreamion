@@ -183,6 +183,15 @@ export default {
       'loaded': 'Muat cepat',
       'none': 'Tak ada simpanan cepat'
     },
+    'poi': {
+      'placeTitle': 'Beri nama penanda',
+      'placeholder': 'Nama penanda',
+      'default': 'Penanda',
+      'save': 'Simpan',
+      'placed': 'Penanda ditempatkan',
+      'deleted': 'Penanda dihapus',
+      'delete': 'Hapus penanda'
+    },
     'town': {
       'talkChoice': 'Bicara',
       'tradeChoice': 'Dagang',

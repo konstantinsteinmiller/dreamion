@@ -183,6 +183,15 @@ export default {
       'loaded': 'Cargado rápido',
       'none': 'Sin guardado rápido'
     },
+    'poi': {
+      'placeTitle': 'Nombra esta marca',
+      'placeholder': 'Nombre de la marca',
+      'default': 'Marca',
+      'save': 'Guardar',
+      'placed': 'Marca colocada',
+      'deleted': 'Marca eliminada',
+      'delete': 'Eliminar marca'
+    },
     'town': {
       'talkChoice': 'Hablar',
       'tradeChoice': 'Comerciar',

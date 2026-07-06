@@ -183,6 +183,15 @@ export default {
       'loaded': 'Szybkie wczytanie',
       'none': 'Brak szybkiego zapisu'
     },
+    'poi': {
+      'placeTitle': 'Nazwij znacznik',
+      'placeholder': 'Nazwa znacznika',
+      'default': 'Znacznik',
+      'save': 'Zapisz',
+      'placed': 'Znacznik postawiony',
+      'deleted': 'Znacznik usunięty',
+      'delete': 'Usuń znacznik'
+    },
     'town': {
       'talkChoice': 'Rozmowa',
       'tradeChoice': 'Handel',

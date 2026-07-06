@@ -183,6 +183,15 @@ export default {
       'loaded': 'โหลดด่วน',
       'none': 'ไม่มีบันทึกด่วน'
     },
+    'poi': {
+      'placeTitle': 'ตั้งชื่อหมุดนี้',
+      'placeholder': 'ชื่อหมุด',
+      'default': 'หมุด',
+      'save': 'บันทึก',
+      'placed': 'วางหมุดแล้ว',
+      'deleted': 'ลบหมุดแล้ว',
+      'delete': 'ลบหมุด'
+    },
     'town': {
       'talkChoice': 'พูดคุย',
       'tradeChoice': 'ค้าขาย',

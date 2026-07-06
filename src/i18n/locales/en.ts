@@ -187,6 +187,15 @@ export default {
       'loaded': 'Quick-loaded',
       'none': 'No quick save'
     },
+    'poi': {
+      'placeTitle': 'Name this marker',
+      'placeholder': 'Marker name',
+      'default': 'Marker',
+      'save': 'Save',
+      'placed': 'Marker placed',
+      'deleted': 'Marker removed',
+      'delete': 'Delete marker'
+    },
     'town': {
       'talkChoice': 'Talk',
       'tradeChoice': 'Trade',

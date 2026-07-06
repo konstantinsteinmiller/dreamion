@@ -183,6 +183,15 @@ export default {
       'loaded': 'Жылдам жүктеу',
       'none': 'Жылдам сақтау жоқ'
     },
+    'poi': {
+      'placeTitle': 'Белгіні атаңыз',
+      'placeholder': 'Белгі атауы',
+      'default': 'Белгі',
+      'save': 'Сақтау',
+      'placed': 'Белгі қойылды',
+      'deleted': 'Белгі жойылды',
+      'delete': 'Белгіні жою'
+    },
     'town': {
       'talkChoice': 'Сөйлесу',
       'tradeChoice': 'Сауда',

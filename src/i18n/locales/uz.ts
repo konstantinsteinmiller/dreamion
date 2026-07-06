@@ -183,6 +183,15 @@ export default {
       'loaded': 'Tez yuklash',
       'none': 'Tez saqlash yoʻq'
     },
+    'poi': {
+      'placeTitle': 'Belgiga nom bering',
+      'placeholder': 'Belgi nomi',
+      'default': 'Belgi',
+      'save': 'Saqlash',
+      'placed': 'Belgi qoʻyildi',
+      'deleted': 'Belgi oʻchirildi',
+      'delete': 'Belgini oʻchirish'
+    },
     'town': {
       'talkChoice': 'Suhbat',
       'tradeChoice': 'Savdo',

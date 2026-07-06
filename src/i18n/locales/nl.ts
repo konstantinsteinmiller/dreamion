@@ -183,6 +183,15 @@ export default {
       'loaded': 'Snel geladen',
       'none': 'Geen snelle save'
     },
+    'poi': {
+      'placeTitle': 'Markering benoemen',
+      'placeholder': 'Naam markering',
+      'default': 'Markering',
+      'save': 'Opslaan',
+      'placed': 'Markering geplaatst',
+      'deleted': 'Markering verwijderd',
+      'delete': 'Markering verwijderen'
+    },
     'town': {
       'talkChoice': 'Praten',
       'tradeChoice': 'Handelen',

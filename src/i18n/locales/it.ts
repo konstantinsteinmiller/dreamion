@@ -183,6 +183,15 @@ export default {
       'loaded': 'Caricamento rapido',
       'none': 'Nessun salvataggio rapido'
     },
+    'poi': {
+      'placeTitle': 'Dai un nome al segnale',
+      'placeholder': 'Nome del segnale',
+      'default': 'Segnale',
+      'save': 'Salva',
+      'placed': 'Segnale posizionato',
+      'deleted': 'Segnale rimosso',
+      'delete': 'Elimina segnale'
+    },
     'town': {
       'talkChoice': 'Parla',
       'tradeChoice': 'Commercia',

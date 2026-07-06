@@ -183,6 +183,15 @@ export default {
       'loaded': 'Tải nhanh',
       'none': 'Không có bản lưu nhanh'
     },
+    'poi': {
+      'placeTitle': 'Đặt tên mốc này',
+      'placeholder': 'Tên mốc',
+      'default': 'Mốc',
+      'save': 'Lưu',
+      'placed': 'Đã đặt mốc',
+      'deleted': 'Đã xóa mốc',
+      'delete': 'Xóa mốc'
+    },
     'town': {
       'talkChoice': 'Nói chuyện',
       'tradeChoice': 'Giao dịch',

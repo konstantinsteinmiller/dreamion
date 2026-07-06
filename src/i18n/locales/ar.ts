@@ -183,6 +183,15 @@ export default {
       'loaded': 'تحميل سريع',
       'none': 'لا يوجد حفظ سريع'
     },
+    'poi': {
+      'placeTitle': 'سمِّ هذه العلامة',
+      'placeholder': 'اسم العلامة',
+      'default': 'علامة',
+      'save': 'حفظ',
+      'placed': 'تم وضع العلامة',
+      'deleted': 'تمت إزالة العلامة',
+      'delete': 'حذف العلامة'
+    },
     'town': {
       'talkChoice': 'تحدث',
       'tradeChoice': 'تجارة',

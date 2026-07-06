@@ -183,6 +183,15 @@ export default {
       'loaded': 'Schnellgeladen',
       'none': 'Kein Schnellspeicher'
     },
+    'poi': {
+      'placeTitle': 'Marke benennen',
+      'placeholder': 'Markenname',
+      'default': 'Marke',
+      'save': 'Speichern',
+      'placed': 'Marke gesetzt',
+      'deleted': 'Marke entfernt',
+      'delete': 'Marke löschen'
+    },
     'town': {
       'talkChoice': 'Reden',
       'tradeChoice': 'Handeln',
