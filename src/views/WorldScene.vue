@@ -105,25 +105,28 @@ const nightStyle = computed(() => ({ opacity: String(darkness.value * 0.42), bac
 const torchGlowStyle = computed(() => ({ opacity: torchDrawn.value ? String(0.35 + darkness.value * 0.5) : '0' }))
 
 // ─── NPC population ──────────────────────────────────────────────────────────
-const openGate = (id: string, open: boolean): void => {
+const openGate = (id: string, open: boolean, silent = false): void => {
   if (!world) return
-  const pivot = world.props.get(`gate-${id}`)
-  if (!pivot) return
-  pivot.rotation.y = open ? -1.6 : 0
-  emitBark(`gate-${id}`, 'greet', pivot.position.x, 3, pivot.position.z)
-  // toggle the CENTRE gate collider (the towers keep theirs)
-  const gz = world.gates.find((g) => g.id === id)?.z ?? 0
-  if (open) {
-    const idx = world.colliders.findIndex((c) => Math.abs((c.x0 + c.x1) / 2) < 1 && Math.abs((c.z0 + c.z1) / 2 - gz) < 0.6)
-    if (idx >= 0) world.colliders.splice(idx, 1)
-  } else if (!closedColliders.has(id)) {
-    world.colliders.push({ x0: -3.1, z0: gz - 0.4, x1: 3.1, z1: gz + 0.4 })
-    closedColliders.add(id)
+  const gate = world.gates.find((g) => g.id === id)
+  if (!gate) return
+  const cols = world.colliders
+  const add = (a: (typeof gate.leaves)[number]['openAabb']): void => { if (cols.indexOf(a) < 0) cols.push(a) }
+  const remove = (a: (typeof gate.leaves)[number]['openAabb']): void => { const i = cols.indexOf(a); if (i >= 0) cols.splice(i, 1) }
+  for (const leaf of gate.leaves) {
+    leaf.pivot.rotation.y = open ? leaf.openRot : 0
+    // the leaf is solid where it stands: block its OPEN spot while open, and
+    // rely on the centre collider (the shut gate) while closed
+    if (open) add(leaf.openAabb)
+    else remove(leaf.openAabb)
   }
-  toast(open ? t('dream.town.gateNowOpen') : t('dream.town.gateNowClosed'))
+  if (open) remove(gate.centerAabb)
+  else add(gate.centerAabb)
+  if (!silent) {
+    emitBark(`gate-${id}`, 'greet', 0, 3, gate.z)
+    toast(open ? t('dream.town.gateNowOpen') : t('dream.town.gateNowClosed'))
+  }
 }
 const gateState = new Map<string, boolean>()
-const closedColliders = new Set<string>()
 
 const applyAgentVisual = (id: string, state: TargetState): void => {
   const a = agentManager.get(id)
@@ -225,13 +228,11 @@ const populate = (w: DreamisWorld): void => {
     }
   }
 
-  // gate interactables — gates start OPEN so the town is enterable
+  // gate interactables — gates start OPEN so the town is enterable (the open
+  // leaves get their own colliders so you can't walk through them)
   for (const g of w.gates) {
     gateState.set(g.id, true)
-    const pivot = w.props.get(`gate-${g.id}`)
-    if (pivot) pivot.rotation.y = -1.6
-    const idx = w.colliders.findIndex((c) => Math.abs((c.x0 + c.x1) / 2) < 1 && Math.abs((c.z0 + c.z1) / 2 - g.z) < 0.6)
-    if (idx >= 0) w.colliders.splice(idx, 1)
+    openGate(g.id, true, true)
     registerInteractable({
       id: `gate-${g.id}`, kind: 'mobsi', x: g.x, z: g.z, labelY: 3, radius: 3.2,
       focusName: () => t('dream.mobsi.door'),

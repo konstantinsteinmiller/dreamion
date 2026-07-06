@@ -42,7 +42,15 @@ export interface BuildingDoor { id: string; x: number; z: number; hinge: THREE.O
 export interface DreamisWorld extends DreamWorld {
   props: Map<string, THREE.Object3D>
   npcSpots: NpcSpot[]
-  gates: Array<{ id: string; x: number; z: number }>
+  gates: Array<{
+    id: string; x: number; z: number
+    /** The two door leaves — pivot to rotate, open angle, and the collider
+     *  that blocks where the leaf sits while OPEN (swung against the tower). */
+    leaves: Array<{ pivot: THREE.Object3D; openRot: number; openAabb: Aabb }>
+    /** The collider across the gateway while the gate is SHUT. */
+    centerAabb: Aabb
+  }>
+
   labels: BuildingLabel[]
   spawn: { x: number; z: number; yaw: number }
   /** Shared navigation net (streets + activity freepoints) for the NPC AI. */
@@ -203,6 +211,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
   const labels: BuildingLabel[] = []
   const doors: BuildingDoor[] = []
   const containers: Array<{ id: string; x: number; z: number; kind: 'crate' | 'barrel' }> = []
+  const gates: DreamisWorld['gates'] = []
   const rnd = makeRng(4242)
 
   // sky dome + stars + sun/moon (driven by the clock via setSkyTime)
@@ -267,33 +276,44 @@ export const buildDreamisWorld = (): DreamisWorld => {
   wallRun(X0, ZS, X0, ZN)
   wallRun(X1, ZS, X1, ZN)
 
-  // ── gate towers + closable fortress gates ──
+  // ── gate towers + a closable DOUBLE fortress gate ──
   const buildGate = (id: string, gz: number, facing: number): void => {
-    // two flanking towers
     for (const sx of [-1, 1]) {
       const tx = sx * (GATE_W / 2 + 1.8)
       box(group, colliders, tx, 3.4, gz, 3.4, 6.8, 3.4, wallMat)
       box(group, null, tx, 7, gz, 3.8, 0.6, 3.8, merlon)
       for (let a = 0; a < 4; a++) box(group, null, tx + (a % 2 ? 1.4 : -1.4), 7.6, gz + (a < 2 ? 1.4 : -1.4), 0.8, 0.9, 0.8, merlon)
     }
-    // lintel over the gateway
-    box(group, null, 0, 6.2, gz, GATE_W + 1.2, 1.4, 1.6, wallMat)
-    // the hinged fortress gate (two wooden leaves on a pivot)
-    const pivot = new THREE.Group()
-    pivot.position.set(0, 0, gz)
+    box(group, null, 0, 6.2, gz, GATE_W + 1.2, 1.4, 1.6, wallMat) // lintel
     const gateMat = flat(0x5a3e20)
     const bandMat = flat(0x2c2824)
-    const leaf = new THREE.Group()
-    const plank = box(leaf, null, 0, 2.6, 0, GATE_W + 0.4, 5.2, 0.4, gateMat)
-    void plank
-    for (const by of [1, 2.6, 4.2]) box(leaf, null, 0, by, 0.05, GATE_W + 0.5, 0.35, 0.45, bandMat)
-    for (const bx of [-1.6, 0, 1.6]) box(leaf, null, bx, 2.6, 0.05, 0.35, 5.0, 0.45, bandMat)
-    pivot.add(leaf)
-    group.add(pivot)
-    props.set(`gate-${id}`, pivot)
-    // gate collider (removed by the scene while open)
-    colliders.push({ x0: -GATE_W / 2 - 0.3, z0: gz - 0.4, x1: GATE_W / 2 + 0.3, z1: gz + 0.4 })
-    void facing
+    const halfW = GATE_W / 2
+    // fold the leaves toward the town side so an open gate stands against the
+    // towers (foldZ = the town-ward z direction from the gateway)
+    const foldZ = facing > 0 ? -1 : 1
+    const leaves: Array<{ pivot: THREE.Object3D; openRot: number; openAabb: Aabb }> = []
+    for (const s of [-1, 1]) { // s = -1 left leaf, +1 right leaf
+      const hingeX = s * halfW
+      const pivot = new THREE.Group()
+      pivot.position.set(hingeX, 0, gz)
+      const cx = -s * (halfW / 2) // plank reaches from the hinge to the centre
+      box(pivot, null, cx, 2.6, 0, halfW, 5.2, 0.32, gateMat)
+      for (const by of [1, 2.6, 4.2]) box(pivot, null, cx, by, 0.05, halfW + 0.1, 0.3, 0.42, bandMat)
+      box(pivot, null, cx, 2.6, 0.05, 0.32, 5, 0.42, bandMat)
+      group.add(pivot)
+      // swing ~103° so each leaf folds back against its own tower
+      const openRot = -s * foldZ * 1.8
+      // where the swung-open leaf stands: thin slab along z beside the tower
+      const openAabb: Aabb = {
+        x0: hingeX - 0.7, x1: hingeX + 0.7,
+        z0: gz + (foldZ < 0 ? -2.7 : -0.3),
+        z1: gz + (foldZ < 0 ? 0.3 : 2.7)
+      }
+      leaves.push({ pivot, openRot, openAabb })
+    }
+    const centerAabb: Aabb = { x0: -GATE_W / 2 - 0.3, z0: gz - 0.4, x1: GATE_W / 2 + 0.3, z1: gz + 0.4 }
+    colliders.push(centerAabb) // starts shut; the scene opens it
+    gates.push({ id, x: 0, z: gz, leaves, centerAabb })
   }
   buildGate('harbour', ZS, 1)
   buildGate('upper', ZN, -1)
@@ -666,7 +686,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
     bounds: { x0: -92, z0: -104, x1: 92, z1: 72 },
     props,
     npcSpots,
-    gates: [{ id: 'harbour', x: 0, z: ZS }, { id: 'upper', x: 0, z: ZN }],
+    gates,
     labels,
     spawn,
     waynet: buildDreamisWaynet(),
