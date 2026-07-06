@@ -22,6 +22,7 @@ import { spellDef } from '@/game/data/spells'
 import { rangedDamage, spellDamage } from '@/game/systems/combat'
 import { grantXp } from '@/game/systems/progression'
 import { tiledMaterial } from '@/dream/textures'
+import { buildChest3D } from '@/dream/chestMesh'
 import { registerDialogue, startDialogue, dialogueActive, clearDialogues } from '@/game/systems/dialogue'
 import { GAUNTLET_DIALOGUES } from '@/game/data/dialogues'
 import { emitBark, tickBarks, activeBarks, clearBarks } from '@/game/systems/barks'
@@ -263,11 +264,12 @@ const wiggle = (obj: { rotation: Record<'x' | 'y' | 'z', number> } | undefined, 
   window.setTimeout(() => animateRot(obj, axis, 0, 3), 180)
 }
 
-const CHEST_MESHES: Record<string, string> = {
-  'chest-open': 'chest-chest-open',
-  'chest-pick': 'chest-chest-pick',
-  'chest-key': 'chest-chest-key'
+const CHEST_LIDS: Record<string, string> = {
+  'chest-open': 'lid-chest-open',
+  'chest-pick': 'lid-chest-pick',
+  'chest-key': 'lid-chest-key'
 }
+const LID_OPEN_ROT = -1.85
 const DOOR_OPEN_ROT = -1.9
 
 const setDoorCollider = (world: GauntletWorld, closed: boolean): void => {
@@ -277,12 +279,10 @@ const setDoorCollider = (world: GauntletWorld, closed: boolean): void => {
 }
 
 const openChestVisual = (world: GauntletWorld, id: string, instant = false): void => {
-  const mesh = world.props.get(CHEST_MESHES[id] ?? '')
-  if (!mesh) return
-  // an opened chest reads as "looted": brighten it and pop a sparkle
-  const mat = (mesh as THREE.Mesh).material as THREE.MeshBasicMaterial
-  mat.color?.set(0xfff0c0)
-  if (!instant) playSound('level-up', 0.04, 1.2)
+  const lid = world.props.get(`lid-${id}`)
+  if (!lid) return
+  if (instant) lid.rotation.x = LID_OPEN_ROT
+  else { animateRot(lid, 'x', LID_OPEN_ROT); playSound('level-up', 0.04, 1.2) }
 }
 
 const setupStation2 = (world: GauntletWorld): void => {
@@ -292,7 +292,7 @@ const setupStation2 = (world: GauntletWorld): void => {
   defineMobsi({ id: 'door-pen', kind: 'door', lock: { keyId: 'keyRusty' } })
 
   // restore persisted visual states
-  for (const id of Object.keys(CHEST_MESHES)) {
+  for (const id of Object.keys(CHEST_LIDS)) {
     if (mobsiState(id)?.open) openChestVisual(world, id, true)
   }
   const door = world.props.get('door-pen')
@@ -321,11 +321,11 @@ const setupStation2 = (world: GauntletWorld): void => {
         showLockpick.value = true
       } else {
         toast(t('dream.mobsi.noLockpicks'))
-        wiggle(world.props.get(CHEST_MESHES[id] ?? ''), 'x')
+        wiggle(world.props.get(CHEST_LIDS[id] ?? ''), 'x')
       }
     } else if (res.kind === 'lockedNeedsKey') {
       toast(t('dream.mobsi.needKey'))
-      wiggle(world.props.get(CHEST_MESHES[id] ?? ''), 'x')
+      wiggle(world.props.get(CHEST_LIDS[id] ?? ''), 'x')
     }
   }
 
@@ -1464,18 +1464,17 @@ const setupStation10 = (world: GauntletWorld): void => {
   // owned chest inside the house — looting it while seen = theft. Valuable
   // contents → the gold chest.
   defineMobsi({ id: 'chest-owned', kind: 'chest', loot: [{ id: 'gold', count: 80 }, { id: 'ringStr', count: 1 }] })
-  const chestGeo = new THREE.PlaneGeometry(1.34, 1.04)
-  chestGeo.translate(0, 0.52, 0)
-  const chestMesh = new THREE.Mesh(chestGeo, cutoutMaterial('chest-gold', { doubleSide: true }))
-  chestMesh.position.set(hx - 1.4, 0, hz - 1.4)
-  world.group.add(chestMesh)
-  world.billboards.push(chestMesh)
+  const ownedChest = buildChest3D(true)
+  ownedChest.root.position.set(hx - 1.4, 0, hz - 1.4)
+  world.group.add(ownedChest.root)
+  world.props.set('lid-chest-owned', ownedChest.lidPivot)
   registerInteractable({
     id: 'mobsi-chest-owned', kind: 'mobsi', x: hx - 1.4, z: hz - 1.4, labelY: 1.1, radius: 2.0,
     focusName: () => t('dream.mobsi.chest'), prompt: () => t('dream.actions.open'),
     onInteract: () => {
       const seenBefore = crimeWitnessed(engine?.player.x ?? 0, engine?.player.z ?? 0)
       tryOpenMobsi('chest-owned')
+      openChestVisual(world, 'chest-owned')
       containerTarget.value = 'chest-owned'
       showContainer.value = true
       if (seenBefore) {
@@ -1484,6 +1483,7 @@ const setupStation10 = (world: GauntletWorld): void => {
       }
     }
   })
+  if (mobsiState('chest-owned')?.open) openChestVisual(world, 'chest-owned', true)
 
   // patrolling guard outside (patrols between two points until hostile)
   const guard = new NpcAgent({

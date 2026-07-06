@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { tiledMaterial, cutoutMaterial } from './textures'
+import { buildChest3D } from './chestMesh'
 
 import {
   type Aabb,
@@ -154,18 +155,14 @@ export const buildGauntletWorld = (): GauntletWorld => {
   }
 
   // ── station 2: three chests + a locked pen with a door (P2) ──
-  // chest = a Gothic-2-style billboard sprite (domed lid, iron bands, lock
-  // plate); the valuable key-chest uses the gold variant. The scene tints it
-  // when opened (`props.get('chest-<id>')`).
+  // chest = a real 3D box+domed-lid object; the valuable key-chest is the
+  // gold variant. The scene rotates `props.get('lid-<id>')` to open it.
   const buildChest = (id: string, cx: number, cz: number, valuable = false): void => {
-    const geo = new THREE.PlaneGeometry(1.34, 1.04)
-    geo.translate(0, 0.52, 0)
-    const mesh = new THREE.Mesh(geo, cutoutMaterial(valuable ? 'chest-gold' : 'chest', { doubleSide: true }))
-    mesh.position.set(cx, 0, cz)
-    group.add(mesh)
-    billboards.push(mesh)
-    colliders.push({ x0: cx - 0.55, z0: cz - 0.35, x1: cx + 0.55, z1: cz + 0.35 })
-    props.set(`chest-${id}`, mesh)
+    const { root, lidPivot, half } = buildChest3D(valuable)
+    root.position.set(cx, 0, cz)
+    group.add(root)
+    colliders.push({ x0: cx - half.x, z0: cz - half.z, x1: cx + half.x, z1: cz + half.z })
+    props.set(`lid-${id}`, lidPivot)
   }
   buildChest('chest-open', GAUNTLET_PROPS.chestOpen.x, GAUNTLET_PROPS.chestOpen.z)
   buildChest('chest-pick', GAUNTLET_PROPS.chestPick.x, GAUNTLET_PROPS.chestPick.z)
