@@ -86,9 +86,10 @@ describe('train()', () => {
 
   it('trains weapon skills with the same tiers', () => {
     setAttribute('lp', 10)
+    // weapon skills start at 10; +5 at tier 1 (10-29) costs 5 LP → 15
     const res = train('oneHand', 5, 100)
-    expect(res).toMatchObject({ ok: true, cost: 5, newValue: 5 })
-    expect(playerStats.value.skills.oneHand).toBe(5)
+    expect(res).toMatchObject({ ok: true, cost: 5, newValue: 15 })
+    expect(playerStats.value.skills.oneHand).toBe(15)
   })
 })
 
