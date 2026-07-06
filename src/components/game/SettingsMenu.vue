@@ -54,6 +54,10 @@ onUnmounted(() => window.removeEventListener('keydown', onRebindKey, { capture: 
 const BIND_LABEL_KEY: Record<BindAction, string> = {
   interact: 'dream.actions.interact',
   jump: 'dream.settings.jump',
+  sprint: 'dream.settings.sprint',
+  camera: 'dream.settings.camera',
+  lookBack: 'dream.settings.lookBack',
+  placePoi: 'dream.settings.placePoi',
   inventory: 'dream.inv.title',
   character: 'dream.progress.sheet',
   journal: 'dream.journal.title',

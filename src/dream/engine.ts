@@ -90,6 +90,14 @@ export class DreamEngine {
   private focusProject = new THREE.Vector3()
   private projectVec = new THREE.Vector3()
 
+  // ── camera modes (rebindable keys set by the scene) ──
+  private thirdPerson = false
+  private cameraKey = 'KeyG'
+  private lookBackKey = 'KeyF'
+  private sprintKeys: string[] = ['ShiftLeft', 'ShiftRight']
+  private avatarFront: THREE.Mesh | null = null
+  private avatarBack: THREE.Mesh | null = null
+
   constructor(
     canvas: HTMLCanvasElement,
     collectedShardIds: string[],
@@ -207,6 +215,7 @@ export class DreamEngine {
     if (tgt instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tgt.tagName)) return
     this.keys.add(e.code)
     if (e.code === 'KeyE' && !e.repeat) this.interact()
+    if (e.code === this.cameraKey && !e.repeat) this.toggleCamera()
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault()
   }
 
@@ -245,6 +254,38 @@ export class DreamEngine {
     triggerInteract(this.focus)
   }
 
+  /** Configure the rebindable camera/sprint keys (from the settings menu). */
+  setCameraKeys(camera: string, lookBack: string, sprint: string[]): void {
+    this.cameraKey = camera
+    this.lookBackKey = lookBack
+    this.sprintKeys = sprint.length ? sprint : ['ShiftLeft', 'ShiftRight']
+  }
+
+  /** Toggle first/third-person view. Lazily builds the player avatar. */
+  toggleCamera(): boolean {
+    this.thirdPerson = !this.thirdPerson
+    if (this.thirdPerson && !this.avatarFront) this.buildAvatar()
+    const vis = this.thirdPerson
+    if (this.avatarFront) this.avatarFront.visible = vis
+    if (this.avatarBack) this.avatarBack.visible = vis
+    return this.thirdPerson
+  }
+
+  isThirdPerson(): boolean { return this.thirdPerson }
+
+  private buildAvatar(): void {
+    const mk = (tex: string): THREE.Mesh => {
+      const geo = new THREE.PlaneGeometry(0.95, 1.55)
+      geo.translate(0, 0.78, 0)
+      const m = new THREE.Mesh(geo, cutoutMaterial(tex, { doubleSide: true }))
+      m.renderOrder = 1
+      this.scene.add(m)
+      return m
+    }
+    this.avatarFront = mk('npc')
+    this.avatarBack = mk('npc-back')
+  }
+
   /** The world this engine is running (gauntlet scenes read extra fields). */
   getWorld(): DreamWorld {
     return this.world
@@ -264,7 +305,7 @@ export class DreamEngine {
     const k = this.keys
     let forward = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0)
     let strafe = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0)
-    let run = k.has('ShiftLeft') || k.has('ShiftRight')
+    let run = this.sprintKeys.some((c) => k.has(c))
     const tm = Math.hypot(this.touchMove.x, this.touchMove.y)
     if (tm > 0.08) {
       forward = this.touchMove.y
@@ -365,10 +406,40 @@ export class DreamEngine {
 
   private render(): void {
     const p = this.player
-    this.camera.position.set(p.x, p.y + EYE_HEIGHT + p.bobOffset, p.z)
+    const eyeY = p.y + EYE_HEIGHT + p.bobOffset
+    // hold the look-back key to spin the view 180° (movement stays forward)
+    const lookBack = this.keys.has(this.lookBackKey)
+    const viewYaw = p.yaw + (lookBack ? Math.PI : 0)
     this.camera.rotation.order = 'YXZ'
-    this.camera.rotation.y = p.yaw
-    this.camera.rotation.x = p.pitch
+    if (this.thirdPerson) {
+      const dist = 4.2
+      const fx = -Math.sin(viewYaw)
+      const fz = -Math.cos(viewYaw)
+      // camera trails behind the view direction, raised over the shoulder
+      this.camera.position.set(p.x - fx * dist, eyeY + 1.1, p.z - fz * dist)
+      this.camera.rotation.y = viewYaw
+      this.camera.rotation.x = p.pitch - 0.14
+      // position + orient the player avatar (facing the true movement yaw)
+      if (this.avatarFront && this.avatarBack) {
+        // show the BACK to the camera when it trails behind the player facing
+        const cfx = -Math.sin(p.yaw)
+        const cfz = -Math.cos(p.yaw)
+        const toCam = (this.camera.position.x - p.x) * cfx + (this.camera.position.z - p.z) * cfz
+        const showBack = toCam < 0
+        this.avatarFront.visible = !showBack
+        this.avatarBack.visible = showBack
+        for (const av of [this.avatarFront, this.avatarBack]) {
+          av.position.set(p.x, p.bobOffset, p.z)
+          av.rotation.y = Math.atan2(this.camera.position.x - p.x, this.camera.position.z - p.z)
+        }
+      }
+    } else {
+      this.camera.position.set(p.x, eyeY, p.z)
+      this.camera.rotation.y = viewYaw
+      this.camera.rotation.x = p.pitch
+      if (this.avatarFront) this.avatarFront.visible = false
+      if (this.avatarBack) this.avatarBack.visible = false
+    }
 
     // Y-billboard every sprite toward the camera
     for (const b of this.world.billboards) {

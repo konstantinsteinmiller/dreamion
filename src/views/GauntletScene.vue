@@ -44,7 +44,7 @@ import {
 import { sleepUntil } from '@/game/systems/crafting'
 import { useHotbarSlot, hotbarItem, hotbarCount } from '@/game/systems/hotbar'
 import { quickSave, quickLoad } from '@/game/systems/persistence'
-import { actionForEvent } from '@/game/systems/keybinds'
+import { actionForEvent, bindToken, keybinds } from '@/game/systems/keybinds'
 import SettingsMenu from '@/components/game/SettingsMenu.vue'
 import type { StationKind } from '@/game/data/recipes'
 import {
@@ -1686,12 +1686,20 @@ const openPanelExitLock = (setter: (v: boolean) => void, cur: boolean): void => 
   if (!cur && document.pointerLockElement) document.exitPointerLock()
 }
 
+// feed the rebindable camera/sprint/look-back keys to the engine
+const applyCameraKeys = (): void => {
+  engine?.setCameraKeys(bindToken('camera'), bindToken('lookBack'), [bindToken('sprint')])
+}
+watch(keybinds, applyCameraKeys, { deep: true })
+
 const onInventoryKey = (e: KeyboardEvent): void => {
   const tgt = e.target
   if (tgt instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tgt.tagName)) return
   // route through the rebindable key map
   const action = actionForEvent(e)
   if (!action) return
+  // camera/sprint/look-back are handled inside the engine — don't swallow
+  if (action === 'camera' || action === 'sprint' || action === 'lookBack') return
   e.preventDefault()
   switch (action) {
     case 'inventory': toggleInventory(); break
@@ -1833,6 +1841,7 @@ onMounted(() => {
   combatRef.value = combat
   engine.setPaused(isSimPaused.value)
   engine.start()
+  applyCameraKeys()
   document.addEventListener('pointerlockchange', onPointerLockChange)
   window.addEventListener('keydown', onInventoryKey)
 

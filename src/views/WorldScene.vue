@@ -34,7 +34,7 @@ import { registerTarget, getTarget, clearTargets, type TargetState } from '@/gam
 import { emitBark, tickBarks, activeBarks, clearBarks } from '@/game/systems/barks'
 import { useHotbarSlot, hotbarItem, hotbarCount } from '@/game/systems/hotbar'
 import { quickSave, quickLoad } from '@/game/systems/persistence'
-import { actionForEvent } from '@/game/systems/keybinds'
+import { actionForEvent, bindToken, keybinds } from '@/game/systems/keybinds'
 // panels
 import FMuteButton from '@/components/atoms/FMuteButton.vue'
 import TouchControls from '@/components/game/TouchControls.vue'
@@ -227,6 +227,7 @@ const onGameKey = (e: KeyboardEvent): void => {
   if (tgt instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tgt.tagName)) return
   const action = actionForEvent(e)
   if (!action) return
+  if (action === 'camera' || action === 'sprint' || action === 'lookBack') return // engine handles these
   const exitLock = (v: boolean): void => { if (v && document.pointerLockElement) document.exitPointerLock() }
   e.preventDefault()
   switch (action) {
@@ -248,6 +249,7 @@ const onGameKey = (e: KeyboardEvent): void => {
 const isLive = computed(() => !isGamePaused.value && !anyPanelOpen.value)
 watch(isLive, (live) => { engine?.setPaused(!live); if (live) startGameplay(); else stopGameplay() })
 watch(detailLevel, () => engine?.resize())
+watch(keybinds, () => engine?.setCameraKeys(bindToken('camera'), bindToken('lookBack'), [bindToken('sprint')]), { deep: true })
 
 onMounted(() => {
   const canvas = canvasRef.value
@@ -277,6 +279,7 @@ onMounted(() => {
   engine.player.yaw = world.spawn.yaw
   engine.setPaused(!isLive.value)
   engine.start()
+  engine.setCameraKeys(bindToken('camera'), bindToken('lookBack'), [bindToken('sprint')])
   ;(window as unknown as Record<string, unknown>).__dreamEngine = engine
   startGameplay()
   document.addEventListener('pointerlockchange', onPointerLockChange)
