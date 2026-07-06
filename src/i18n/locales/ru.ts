@@ -22,6 +22,10 @@ export default {
       'noLockpicks': 'Отмычек не осталось.',
       'lockpicksLeft': 'Отмычки'
     },
+    'combat': {
+      'parried': 'Парировано!',
+      'defeated': 'В глазах темнеет… сон затягивает тебя обратно.'
+    },
     'inv': {
       'title': 'Инвентарь',
       'empty': 'Пока пусто',

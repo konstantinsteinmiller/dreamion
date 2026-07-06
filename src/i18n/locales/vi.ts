@@ -22,6 +22,10 @@ export default {
       'noLockpicks': 'Hết que móc khóa.',
       'lockpicksLeft': 'Que móc khóa'
     },
+    'combat': {
+      'parried': 'Đã đỡ được!',
+      'defeated': 'Mắt tối sầm lại… giấc mơ kéo bạn trở về.'
+    },
     'inv': {
       'title': 'Túi đồ',
       'empty': 'Chưa có gì ở đây',

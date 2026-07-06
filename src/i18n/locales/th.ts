@@ -22,6 +22,10 @@ export default {
       'noLockpicks': 'ไม่มีเหล็กงัดเหลือ',
       'lockpicksLeft': 'เหล็กงัด'
     },
+    'combat': {
+      'parried': 'ถูกปัดป้อง!',
+      'defeated': 'ทุกอย่างมืดลง… ความฝันดึงคุณกลับไป'
+    },
     'inv': {
       'title': 'คลังไอเทม',
       'empty': 'ยังไม่มีอะไรที่นี่',

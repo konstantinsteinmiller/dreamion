@@ -1192,6 +1192,43 @@ const drawSign = (n) => (S) => {
   return img
 }
 
+/** Training dummy — wooden post + crossbar + straw torso with target rings. */
+const drawDummy = (S) => {
+  const rnd = mulberry32(171)
+  const img = new Img(24 * S, 36 * S)
+  const post = hex('#6e4523')
+  const postD = hex('#4a2e16')
+  const straw = hex('#c8a858')
+  const strawD = hex('#a08038')
+  // post
+  for (let y = 8 * S; y < 36 * S; y++) {
+    img.rect(11 * S, y, S, 1, post)
+    img.rect(12 * S, y, S, 1, postD)
+    if (S >= 2 && y % (4 * S) === 0) img.set(11 * S, y, shade(post, 0.8))
+  }
+  // crossbar (arms)
+  img.rect(4 * S, 12 * S, 16 * S, S, post)
+  img.rect(4 * S, 13 * S, 16 * S, Math.max(1, S - 1), postD)
+  // straw torso
+  img.ellipse(12 * S, 16 * S, 5 * S, 6 * S, straw)
+  for (let y = 10 * S; y <= 22 * S; y++)
+    for (let x = 7 * S; x <= 17 * S; x++) {
+      if (img.get(x, y)[3] > 0 && rnd() < 0.25) img.set(x, y, strawD)
+    }
+  // straw head
+  img.ellipse(12 * S, 7 * S, 2.6 * S, 2.6 * S, straw)
+  if (S >= 2) img.ellipse(12 * S, 6.4 * S, 1.4 * S, 1 * S, shade(straw, 1.15))
+  // target rings on the torso
+  img.ellipse(12 * S, 16 * S, 2.6 * S, 2.6 * S, hex('#c03030'))
+  img.ellipse(12 * S, 16 * S, 1.6 * S, 1.6 * S, hex('#e8e2d0'))
+  img.ellipse(12 * S, 16 * S, 0.7 * S, 0.7 * S, hex('#c03030'))
+  // rope wraps
+  img.rect(8 * S, 20 * S, 8 * S, S >= 2 ? 1 : 1, hex('#8a6a42'))
+  if (S >= 2) img.rect(8 * S, 11 * S, 8 * S, 1, hex('#8a6a42'))
+  img.outline([20, 16, 10, 255])
+  return img
+}
+
 const drawLantern = (S) => {
   const img = new Img(14 * S, 20 * S)
   const metal = hex('#3a3d46')
@@ -1756,5 +1793,6 @@ saveLod('tent-front.png', false, drawTentFront)
 saveLod('mountains.png', true, drawMountains)
 for (let n = 0; n < 14; n++) saveLod(`sign-${n}.png`, false, drawSign(n))
 saveLod('lantern.png', false, drawLantern)
+saveLod('dummy.png', false, drawDummy)
 drawItemIcons()
 console.log('Done.')

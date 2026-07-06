@@ -22,6 +22,10 @@ export default {
       'noLockpicks': '자물쇠 따개가 없다.',
       'lockpicksLeft': '따개'
     },
+    'combat': {
+      'parried': '막아냈다!',
+      'defeated': '눈앞이 캄캄해진다… 꿈이 너를 다시 끌어당긴다.'
+    },
     'inv': {
       'title': '소지품',
       'empty': '아직 아무것도 없음',

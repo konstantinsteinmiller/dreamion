@@ -22,6 +22,10 @@ export default {
       'noLockpicks': 'Maymuncuk kalmadı.',
       'lockpicksLeft': 'Maymuncuklar'
     },
+    'combat': {
+      'parried': 'Savuşturuldu!',
+      'defeated': 'Gözlerin kararıyor… rüya seni geri çekiyor.'
+    },
     'inv': {
       'title': 'Envanter',
       'empty': 'Burada henüz bir şey yok',

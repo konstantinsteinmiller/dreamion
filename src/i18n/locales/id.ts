@@ -22,6 +22,10 @@ export default {
       'noLockpicks': 'Pengait kunci habis.',
       'lockpicksLeft': 'Pengait kunci'
     },
+    'combat': {
+      'parried': 'Ditangkis!',
+      'defeated': 'Semua menjadi gelap… mimpi menarikmu kembali.'
+    },
     'inv': {
       'title': 'Inventaris',
       'empty': 'Belum ada apa-apa di sini',

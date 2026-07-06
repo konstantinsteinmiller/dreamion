@@ -22,6 +22,10 @@ export default {
       'noLockpicks': 'Құлып ашқыш қалмады.',
       'lockpicksLeft': 'Құлып ашқыштар'
     },
+    'combat': {
+      'parried': 'Тойтарылды!',
+      'defeated': 'Көз алды қарауытады… түс сені кері тартады.'
+    },
     'inv': {
       'title': 'Инвентарь',
       'empty': 'Әзірге бос',

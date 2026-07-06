@@ -277,6 +277,10 @@ export class DreamEngine {
     this.paused = paused
   }
 
+  isPaused(): boolean {
+    return this.paused
+  }
+
   start(): void {
     this.lastT = 0
     this.rafId = requestAnimationFrame(this.loop)

@@ -22,6 +22,10 @@ export default {
       'noLockpicks': 'Sem gazuas.',
       'lockpicksLeft': 'Gazuas'
     },
+    'combat': {
+      'parried': 'Aparado!',
+      'defeated': 'Tudo escurece… o sonho puxa você de volta.'
+    },
     'inv': {
       'title': 'Inventário',
       'empty': 'Nada aqui ainda',

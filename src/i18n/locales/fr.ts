@@ -22,6 +22,10 @@ export default {
       'noLockpicks': 'Plus de crochets.',
       'lockpicksLeft': 'Crochets'
     },
+    'combat': {
+      'parried': 'Paré !',
+      'defeated': 'Tout devient noir… le rêve te ramène.'
+    },
     'inv': {
       'title': 'Inventaire',
       'empty': 'Rien ici pour l’instant',

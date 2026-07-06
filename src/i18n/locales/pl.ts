@@ -22,6 +22,10 @@ export default {
       'noLockpicks': 'Brak wytrychów.',
       'lockpicksLeft': 'Wytrychy'
     },
+    'combat': {
+      'parried': 'Sparowane!',
+      'defeated': 'Wszystko ciemnieje… sen ściąga cię z powrotem.'
+    },
     'inv': {
       'title': 'Ekwipunek',
       'empty': 'Jeszcze nic tu nie ma',

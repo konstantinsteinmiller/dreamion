@@ -22,6 +22,10 @@ export default {
       'noLockpicks': 'Geen lopers meer.',
       'lockpicksLeft': 'Lopers'
     },
+    'combat': {
+      'parried': 'Gepareerd!',
+      'defeated': 'Alles wordt zwart… de droom trekt je terug.'
+    },
     'inv': {
       'title': 'Inventaris',
       'empty': 'Nog niets hier',

@@ -22,6 +22,10 @@ export default {
       'noLockpicks': 'Keine Dietriche mehr.',
       'lockpicksLeft': 'Dietriche'
     },
+    'combat': {
+      'parried': 'Pariert!',
+      'defeated': 'Dir wird schwarz vor Augen… der Traum zieht dich zurück.'
+    },
     'inv': {
       'title': 'Inventar',
       'empty': 'Noch nichts hier',

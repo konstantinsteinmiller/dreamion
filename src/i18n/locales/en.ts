@@ -26,6 +26,10 @@ export default {
       'noLockpicks': 'No lockpicks left.',
       'lockpicksLeft': 'Lockpicks'
     },
+    'combat': {
+      'parried': 'Parried!',
+      'defeated': 'You black out… the dream pulls you back.'
+    },
     'inv': {
       'title': 'Inventory',
       'empty': 'Nothing here yet',

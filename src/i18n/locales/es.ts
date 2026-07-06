@@ -22,6 +22,10 @@ export default {
       'noLockpicks': 'No quedan ganzúas.',
       'lockpicksLeft': 'Ganzúas'
     },
+    'combat': {
+      'parried': '¡Parado!',
+      'defeated': 'Todo se vuelve negro… el sueño te trae de vuelta.'
+    },
     'inv': {
       'title': 'Inventario',
       'empty': 'Nada por aquí todavía',

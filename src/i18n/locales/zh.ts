@@ -22,6 +22,10 @@ export default {
       'noLockpicks': '没有撬锁器了。',
       'lockpicksLeft': '撬锁器'
     },
+    'combat': {
+      'parried': '被格挡了!',
+      'defeated': '眼前一黑……梦境把你拉了回去。'
+    },
     'inv': {
       'title': '物品栏',
       'empty': '这里还没有东西',

@@ -22,6 +22,10 @@ export default {
       'noLockpicks': 'Niente più grimaldelli.',
       'lockpicksLeft': 'Grimaldelli'
     },
+    'combat': {
+      'parried': 'Parato!',
+      'defeated': 'Tutto si fa nero… il sogno ti riporta indietro.'
+    },
     'inv': {
       'title': 'Inventario',
       'empty': 'Ancora niente qui',

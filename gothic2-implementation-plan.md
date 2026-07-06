@@ -102,7 +102,7 @@ everything needed to exercise that phase's features exhaustively:
 - [x] **P0 — Gauntlet scene + interaction foundation** ✅ 2026-07-05
 - [x] **P1 — Items, inventory (categorized tabs), equipment** ✅ 2026-07-05
 - [x] **P2 — Containers, lockpicking, doors & keys** ✅ 2026-07-05
-- [ ] **P3 — Melee combat & damage formulas**
+- [x] **P3 — Melee combat & damage formulas** ✅ 2026-07-06
 - [ ] **P4 — Ranged combat & magic**
 - [ ] **P5 — Character progression (XP/LP/trainers)**
 - [ ] **P6 — Dialogue system & SVM barks**
@@ -172,6 +172,23 @@ everything needed to exercise that phase's features exhaustively:
   `dream.mobsi.*` + `pickLock` i18n ×21. `scripts/p2-smoke.mjs` 10/10 green
   (incl. walk-through-open-door and looted-chest-stays-empty after reload).
   Next session: **P3**.
+- 2026-07-06 — **P3 done.** `systems/combat.ts` — verbatim NotR formulas
+  (crit=skill%, normal=int÷10, fist no-divisor, ranged DEX-full, spells
+  0-able, physical floor 5 when <1) + classic ruleset toggle
+  (`combatRuleset`, debug panel "Rules"); 8 formula unit tests.
+  `combat/targets.ts` (registry, arc queries, G2 human KO→killing-blow) +
+  `usePlayerCombat.ts` (Digit1 draw/sheathe → FMODE, LMB combo chain with
+  3rd-hit speed bonus, RMB block negates, reach = item range cm + body,
+  EFFECTIVE stats, engine control-lock on swing). HUD: G2-style player
+  (bottom-left) + focused-enemy (top-center) HP bars, retro held-weapon
+  overlay (item icon, swing/block/idle animations), mobile weapon/attack/
+  block buttons. Station 3: `dummy.png` sprite (target rings, 3 LODs),
+  dummies with 0/20/40 armor, sparring partner (parry 50%, fights back
+  every 2.4 s, KO tint + lying pose, killing blow → dead), player death →
+  respawn toast, `resetStation3`. `dream.combat.*` i18n ×21.
+  `scripts/p3-smoke.mjs` 9/9 — damage numbers verified END-TO-END in the
+  live engine (7 = (50+20)/10, crit 70, armor −40 → 3, classic 30), KO/kill,
+  block negation. Next: **P4**.
 
 ---
 

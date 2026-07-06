@@ -22,6 +22,10 @@ export default {
       'noLockpicks': 'لا أدوات فتح متبقية.',
       'lockpicksLeft': 'أدوات الفتح'
     },
+    'combat': {
+      'parried': 'صُدّت الضربة!',
+      'defeated': 'يسودّ كل شيء… الحلم يسحبك عائدًا.'
+    },
     'inv': {
       'title': 'المخزون',
       'empty': 'لا شيء هنا بعد',

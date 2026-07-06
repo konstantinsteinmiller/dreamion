@@ -22,6 +22,10 @@ export default {
       'noLockpicks': 'Qulf ochgich qolmadi.',
       'lockpicksLeft': 'Qulf ochgichlar'
     },
+    'combat': {
+      'parried': 'Qaytarildi!',
+      'defeated': 'Koʻz oldi qorongʻilashadi… tush seni ortga tortadi.'
+    },
     'inv': {
       'title': 'Inventar',
       'empty': 'Hozircha boʻsh',

@@ -14,6 +14,15 @@ import {
 import { defineMobsi, tryOpenMobsi, unlockMobsi, mobsiState } from '@/game/systems/mobsi'
 import LockpickPanel from '@/components/game/LockpickPanel.vue'
 import ContainerPanel from '@/components/game/ContainerPanel.vue'
+import * as THREE from 'three'
+import { cutoutMaterial } from '@/dream/textures'
+import { createPlayerCombat, type PlayerCombat } from '@/game/usePlayerCombat'
+import { registerTarget, getTarget, reviveTarget, combatVersion, clearTargets, type CombatTarget, type TargetState } from '@/game/combat/targets'
+import { combatRuleset } from '@/game/systems/combat'
+import { fistDamage } from '@/game/systems/combat'
+import { effectiveStat } from '@/game/systems/equipment'
+import { prependBaseUrl } from '@/utils/function'
+import { detailAssetSuffix } from '@/use/useDetailLevel'
 import {
   registerInteractable,
   clearInteractables,
@@ -342,6 +351,125 @@ const onLockpickUnlocked = (): void => {
   showContainer.value = true
 }
 
+// ─── Station 3: melee combat (P3) ────────────────────────────────────────────
+// NOTE: `ref()` deep-unwraps the combat instance's nested refs, so the
+// accesses below read plain values, not Refs.
+const combatRef = ref<PlayerCombat | null>(null)
+let combat: PlayerCombat | null = null // non-reactive alias for tick handlers
+const weaponDrawn = computed(() => combatRef.value?.weaponDrawn ?? false)
+const blocking = computed(() => combatRef.value?.blocking ?? false)
+const swingTick = computed(() => combatRef.value?.swingTick ?? 0)
+const weaponOverlaySrc = computed(() => {
+  const icon = combatRef.value?.weaponIcon
+  return icon ? prependBaseUrl(`/images/dream/item-${icon}${detailAssetSuffix.value}.png`) : null
+})
+
+const focusedTargetId = ref<string | null>(null)
+const enemyBar = computed(() => {
+  void combatVersion.value // reactivity hook: re-read on combat mutations
+  const id = focusedTargetId.value
+  const target = id ? getTarget(id) : undefined
+  if (!target || target.state === 'dead') return null
+  return { hp: target.hp, hpMax: target.hpMax, ko: target.state === 'ko' }
+})
+const playerHpPct = computed(() => {
+  const max = playerStats.value.hpMax
+  return max > 0 ? Math.round((playerStats.value.hp / max) * 100) : 0
+})
+
+interface SparringState { timer: number }
+const sparring: SparringState = { timer: 0 }
+const targetMeshes = new Map<string, THREE.Mesh>()
+
+const spawnCombatSprite = (world: GauntletWorld, id: string, texture: string, x: number, z: number, w: number, h: number): THREE.Mesh => {
+  const geo = new THREE.PlaneGeometry(w, h)
+  geo.translate(0, h / 2, 0)
+  const mesh = new THREE.Mesh(geo, cutoutMaterial(texture, { doubleSide: true }))
+  mesh.position.set(x, 0, z)
+  world.group.add(mesh)
+  world.billboards.push(mesh)
+  targetMeshes.set(id, mesh)
+  return mesh
+}
+
+const applyTargetVisual = (id: string, state: TargetState): void => {
+  const mesh = targetMeshes.get(id)
+  if (!mesh) return
+  const mat = mesh.material as { color?: { set: (c: number) => void } }
+  if (state === 'ko') mat.color?.set(0x9a9a9a)
+  else if (state === 'dead') {
+    mat.color?.set(0x555555)
+    mesh.rotation.z = 1.35 // lying flat
+  } else {
+    mat.color?.set(0xffffff)
+    mesh.rotation.z = 0
+  }
+}
+
+const setupStation3 = (world: GauntletWorld): void => {
+  const x3 = stationX(3)
+  const dummies: Array<[string, number, number]> = [
+    ['dummy-0', x3 - 2.2, 0], ['dummy-20', x3, 20], ['dummy-40', x3 + 2.2, 40]
+  ]
+  for (const [id, dx, armor] of dummies) {
+    spawnCombatSprite(world, id, 'dummy', dx, -4.6, 1.0, 1.55)
+    registerTarget({
+      id, x: dx, z: -4.6, hpMax: 80, hp: 80, armor, state: 'alive',
+      onStateChange: (state) => applyTargetVisual(id, state)
+    })
+    registerInteractable({
+      id, kind: 'npc', x: dx, z: -4.6, labelY: 1.75, radius: 3.2,
+      focusName: () => `Training Dummy (${armor} armor)`,
+      enabled: () => getTarget(id)?.state !== 'dead'
+    })
+  }
+  // sparring partner: parries half the hits, fights back, KOs before dying
+  spawnCombatSprite(world, 'sparring', 'npc', x3, -8.2, 0.95, 1.55)
+  registerTarget({
+    id: 'sparring', x: x3, z: -8.2, hpMax: 60, hp: 60, armor: 5,
+    isHuman: true, parryChance: 0.5, state: 'alive',
+    onStateChange: (state) => applyTargetVisual('sparring', state)
+  })
+  registerInteractable({
+    id: 'sparring', kind: 'npc', x: x3, z: -8.2, labelY: 1.75, radius: 3.2,
+    focusName: () => 'Sparring Partner',
+    enabled: () => getTarget('sparring')?.state !== 'dead'
+  })
+}
+
+/** Sparring partner minimal AI (P9 replaces this with real fight tactics):
+ *  within reach + alive → fist attack every 2.4 s. */
+const station3Tick = (dt: number): void => {
+  const engine0 = engine
+  const partner = getTarget('sparring')
+  if (!engine0 || !partner || partner.state !== 'alive' || !combat) return
+  const dist = Math.hypot(partner.x - engine0.player.x, partner.z - engine0.player.z)
+  if (dist > 2.2) {
+    sparring.timer = 0
+    return
+  }
+  sparring.timer += dt
+  if (sparring.timer >= 2.4) {
+    sparring.timer = 0
+    const raw = fistDamage(25, 0).damage // partner STR 25; player armor applied inside
+    combat.damagePlayer(raw)
+  }
+}
+
+const onPlayerDeath = (): void => {
+  toast(t('dream.combat.defeated'))
+  setAttribute('hp', playerStats.value.hpMax)
+  teleport(3)
+}
+
+const resetStation3 = (): void => {
+  for (const id of ['dummy-0', 'dummy-20', 'dummy-40', 'sparring']) {
+    reviveTarget(id)
+    applyTargetVisual(id, 'alive')
+  }
+  toast('Station 3 reset')
+}
+
 // ─── Inventory panel ─────────────────────────────────────────────────────────
 const showInventory = ref(false)
 
@@ -390,7 +518,11 @@ const onPointerLockChange = (): void => {
 const isSimPaused = computed(() =>
   isGamePaused.value || showInventory.value || showLockpick.value || showContainer.value
 )
-watch(isSimPaused, (paused) => engine?.setPaused(paused))
+watch(isSimPaused, (paused) => {
+  engine?.setPaused(paused)
+  // a panel over a pointer-locked view would swallow clicks into swings
+  if (paused && document.pointerLockElement) document.exitPointerLock()
+})
 
 // detail level also changes the internal render resolution
 watch(detailLevel, () => engine?.resize())
@@ -410,9 +542,13 @@ onMounted(() => {
     {
       onShardCollected: () => {},
       onNpcNear: () => {},
-      onTick: (dt) => tickClock(dt),
+      onTick: (dt) => {
+        tickClock(dt)
+        station3Tick(dt)
+      },
       onFocusChange: (f: Interactable | null) => {
         focus.value = f ? { name: f.focusName(), prompt: f.prompt ? f.prompt() : null } : null
+        focusedTargetId.value = f && getTarget(f.id) ? f.id : null
       },
       onFocusScreen: (xPct, yPct, visible) => {
         const el = focusLabelEl.value
@@ -431,6 +567,19 @@ onMounted(() => {
   registerStationInteractables(world)
   spawnStation1Items()
   setupStation2(world)
+  setupStation3(world)
+  combat = createPlayerCombat({
+    engine: () => engine,
+    playSound: (n, r, p) => playSound(n, r, p),
+    onOutcome: (outcome, damage, crit) => {
+      if (outcome === 'parried') toast(t('dream.combat.parried'))
+      else if (outcome === 'dead' || outcome === 'ko' || outcome === 'hit') {
+        toast(`${crit ? '✦ ' : ''}-${damage}${outcome === 'ko' ? ' · KO' : outcome === 'dead' ? ' ✝' : ''}`)
+      }
+    },
+    onPlayerDeath
+  })
+  combatRef.value = combat
   engine.setPaused(isSimPaused.value)
   engine.start()
   document.addEventListener('pointerlockchange', onPointerLockChange)
@@ -449,6 +598,10 @@ onMounted(() => {
     },
     toggleInventory,
     setDetail: setDetailLevel,
+    setCombatMode: (m: 'notr' | 'classic') => { combatRuleset.value = m },
+    resetStation3,
+    getTarget,
+    combat: () => combatRef.value,
     stats: playerStats,
     stations: GAUNTLET_STATIONS,
     events: gameEvents
@@ -459,6 +612,10 @@ onUnmounted(() => {
   window.removeEventListener('keydown', onInventoryKey)
   document.removeEventListener('pointerlockchange', onPointerLockChange)
   if (document.pointerLockElement) document.exitPointerLock()
+  combat?.dispose()
+  combat = null
+  combatRef.value = null
+  clearTargets()
   clearInteractables()
   delete (window as unknown as { __gauntlet?: unknown }).__gauntlet
   engine?.dispose()
@@ -509,6 +666,34 @@ onUnmounted(() => {
         TransitionGroup(name="dream-fade")
           div.dream-bubble(v-for="tst in toasts" :key="tst.id" class="!text-xs") {{ tst.text }}
 
+      //- enemy HP bar (G2: focused enemy, top-center under the clock)
+      div.absolute.flex.justify-center.left-0.right-0(
+        v-if="enemyBar"
+        :style="{ top: 'calc(2.6rem + env(safe-area-inset-top, 0px))' }"
+      )
+        div.hp-frame(class="w-[40vw] max-w-[16rem]")
+          div.hp-fill.hp-fill-enemy(:style="{ width: (enemyBar.hpMax ? (enemyBar.hp / enemyBar.hpMax) * 100 : 0) + '%' }")
+          div.dream-text.hp-ko(v-if="enemyBar.ko" class="!text-[0.6rem]") KO
+
+      //- player HP bar (G2: bottom-left)
+      div.absolute(
+        :style="{\
+          bottom: 'calc(4.6rem + env(safe-area-inset-bottom, 0px))',\
+          left: 'calc(0.75rem + env(safe-area-inset-left, 0px))'\
+        }"
+      )
+        div.hp-frame(class="w-[30vw] max-w-[12rem]")
+          div.hp-fill(:style="{ width: playerHpPct + '%' }")
+
+      //- held-weapon overlay (retro-FPS style, swings on attack)
+      div.weapon-overlay(
+        v-if="weaponDrawn"
+        :key="swingTick"
+        :class="{ 'wo-swing': swingTick > 0, 'wo-block': blocking }"
+      )
+        img.wo-img(v-if="weaponOverlaySrc" :src="weaponOverlaySrc" alt="")
+        div.wo-fist(v-else) ✊
+
     //- ── stats debug panel (top-right) ──────────────────────────────────
     div.absolute.pointer-events-auto(
       :style="{\
@@ -535,6 +720,15 @@ onUnmounted(() => {
             :class="{ 'ring-1 ring-white': detailLevel === lvl }"
             @click="setDetailLevel(lvl)"
           ) {{ lvl === 'low' ? 'L' : lvl === 'medium' ? 'M' : 'H' }}
+        div.mt-1.flex.flex-wrap.items-center.gap-1
+          span.opacity-70.mr-1 Rules
+          button.gauntlet-btn(
+            v-for="m in ['notr', 'classic']"
+            :key="m"
+            :class="{ 'ring-1 ring-white': combatRuleset === m }"
+            @click="combatRuleset = m"
+          ) {{ m === 'notr' ? 'NotR' : 'Classic' }}
+          button.gauntlet-btn(@click="resetStation3") Reset S3
 
     //- ── teleport bar (desktop: bottom-center; touch: top, clear of the
     //- joystick/jump zones) ───────────────────────────────────────────────
@@ -550,6 +744,39 @@ onUnmounted(() => {
           :title="st.title"
           @click="teleport(st.n)"
         ) {{ st.n }}
+
+    //- mobile combat buttons: weapon toggle / attack / block
+    template(v-if="isTouch")
+      button.absolute.pointer-events-auto.touch-none.rounded-full.border-2.flex.items-center.justify-center.dream-text(
+        class="w-12 h-12 border-white/30 bg-white/10 active:bg-white/25 !text-lg"
+        :style="{\
+          bottom: 'calc(17rem + env(safe-area-inset-bottom, 0px))',\
+          right: 'calc(1.5rem + env(safe-area-inset-right, 0px))'\
+        }"
+        aria-label="weapon"
+        @pointerdown.prevent="combatRef && combatRef.toggleWeapon()"
+      ) ⚔
+      template(v-if="weaponDrawn")
+        button.absolute.pointer-events-auto.touch-none.rounded-full.border-2.flex.items-center.justify-center.dream-text(
+          class="w-16 h-16 border-red-300/50 bg-red-400/15 active:bg-red-400/30 !text-xl"
+          :style="{\
+            bottom: 'calc(21.5rem + env(safe-area-inset-bottom, 0px))',\
+            right: 'calc(1.5rem + env(safe-area-inset-right, 0px))'\
+          }"
+          aria-label="attack"
+          @pointerdown.prevent="combatRef && combatRef.attack()"
+        ) ⚡
+        button.absolute.pointer-events-auto.touch-none.rounded-full.border-2.flex.items-center.justify-center.dream-text(
+          class="w-12 h-12 border-blue-300/50 bg-blue-400/15 active:bg-blue-400/30 !text-lg"
+          :style="{\
+            bottom: 'calc(21.5rem + env(safe-area-inset-bottom, 0px))',\
+            right: 'calc(6.5rem + env(safe-area-inset-right, 0px))'\
+          }"
+          aria-label="block"
+          @pointerdown.prevent="combatRef && combatRef.setBlocking(true)"
+          @pointerup.prevent="combatRef && combatRef.setBlocking(false)"
+          @pointercancel="combatRef && combatRef.setBlocking(false)"
+        ) 🛡
 
     //- interact button (mobile, only while something is focused)
     button.absolute.pointer-events-auto.touch-none.rounded-full.border-2.flex.items-center.justify-center.dream-text(
@@ -684,4 +911,66 @@ onUnmounted(() => {
   transition: opacity 0.3s ease
 .dream-fade-enter-from, .dream-fade-leave-to
   opacity: 0
+
+// ─── P3 combat HUD ───────────────────────────────────────────────────────
+.hp-frame
+  position: relative
+  height: 0.85rem
+  background: rgba(10, 10, 16, 0.75)
+  border: 2px solid #1a1a22
+  box-shadow: 0 0 0 1px rgba(232, 178, 58, 0.35), 2px 2px 0 rgba(0, 0, 0, 0.5)
+
+.hp-fill
+  height: 100%
+  background: linear-gradient(180deg, #4fae3f, #2c6e22)
+  transition: width 0.15s ease
+
+.hp-fill-enemy
+  background: linear-gradient(180deg, #c33f34, #7d1f18)
+
+.hp-ko
+  position: absolute
+  right: 0.25rem
+  top: -0.1rem
+  color: #ffd23c
+
+.weapon-overlay
+  position: absolute
+  right: 6%
+  bottom: -2%
+  width: clamp(9rem, 26vmin, 15rem)
+  height: clamp(9rem, 26vmin, 15rem)
+  pointer-events: none
+  transform: rotate(12deg)
+  animation: wo-idle 2.6s ease-in-out infinite
+
+.wo-img
+  width: 100%
+  height: 100%
+  image-rendering: pixelated
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.55))
+
+.wo-fist
+  font-size: clamp(5rem, 14vmin, 8rem)
+  text-align: center
+  line-height: 1.6
+
+.wo-swing
+  animation: wo-swing-anim 0.42s ease-out
+
+.wo-block
+  transform: rotate(78deg) translate(6%, -14%)
+  animation: none
+
+@keyframes wo-idle
+  50%
+    transform: rotate(12deg) translateY(1.5%)
+
+@keyframes wo-swing-anim
+  0%
+    transform: rotate(12deg)
+  35%
+    transform: rotate(-55deg) translate(-30%, 6%)
+  100%
+    transform: rotate(12deg)
 </style>

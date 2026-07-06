@@ -22,6 +22,10 @@ export default {
       'noLockpicks': 'ロックピックがなくなった。',
       'lockpicksLeft': 'ロックピック'
     },
+    'combat': {
+      'parried': '受け流した!',
+      'defeated': '目の前が暗くなる…夢が引き戻していく。'
+    },
     'inv': {
       'title': '所持品',
       'empty': 'まだ何もない',
