@@ -423,6 +423,14 @@ const playerManaPct = computed(() => {
 })
 const combatMode = computed(() => combatRef.value?.mode ?? 'none')
 const charging = computed(() => combatRef.value?.charging ?? false)
+/** CSS colour of the currently-selected spell (drives the charge/cast VFX). */
+const chargeColor = computed(() => {
+  const id = combatRef.value?.selectedSpellId
+  const spell = id ? spellDef(id) : null
+  return spell ? '#' + spell.color.toString(16).padStart(6, '0') : '#88bbff'
+})
+/** Bumped each time a spell is actually released, to retrigger the cast flash. */
+const castFlashTick = ref(0)
 const modeIndicator = computed(() => {
   const c = combatRef.value
   if (!c) return null
@@ -661,6 +669,7 @@ const buildProjectileMesh = (s: ProjectileSpawn): THREE.Object3D => {
 
 const spawnProjectile = (s: ProjectileSpawn): void => {
   if (!engine) return
+  if (s.kind === 'spell') castFlashTick.value++ // retrigger the cast-flash VFX
   const world = engine.getWorld() as GauntletWorld
   const mesh = buildProjectileMesh(s) as unknown as THREE.Mesh
   const p = engine.player
@@ -1113,12 +1122,19 @@ const setupStation8 = (world: GauntletWorld): void => {
     { fromH: 6, toH: 22, stateId: 'ZS_Wander', wp: 'WP_BED' }
   ]
   for (let i = 0; i < 2; i++) {
+    const wid = `wolf-${i}`
     const wolf = new NpcAgent({
-      id: `wolf-${i}`, x: x8 - 6 - i, z: -9.5, waynet, species: 'wolf',
+      id: wid, x: x8 - 6 - i, z: -9.5, waynet, species: 'wolf',
       routine: wolfRoutine.map((r) => ({ ...r })), sightRadius: 9
     })
     agentManager.add(wolf)
     agentSprites.add(wolf, 'wolf', 'wolf-walk', 1.3, 0.85)
+    // huntable: register a combat target so the player can kill it (position
+    // syncs to the agent each tick in tickAgents)
+    registerTarget({
+      id: wid, x: wolf.x, z: wolf.z, hpMax: 45, hp: 45, armor: 2, isHuman: false,
+      state: 'alive', onStateChange: (s) => applyAgentTargetVisual(wid, s)
+    })
   }
 
   // ── territorial beast: warns for 3-4 s, attacks only if you keep coming ──
@@ -1126,6 +1142,10 @@ const setupStation8 = (world: GauntletWorld): void => {
     id: 'beast', x: x8 + 6, z: -10, waynet, species: 'beast', sightRadius: 7
   })
   beast.setState(getAiState('ZS_Wander')!)
+  registerTarget({
+    id: 'beast', x: beast.x, z: beast.z, hpMax: 160, hp: 160, armor: 12, isHuman: false,
+    state: 'alive', onStateChange: (s) => { applyAgentTargetVisual('beast', s); if (s === 'dead') beastState.value = 'idle' }
+  })
   beast.perceptions.push({
     id: 'territory',
     kind: 'sight',
@@ -1140,6 +1160,24 @@ const setupStation8 = (world: GauntletWorld): void => {
   })
   agentManager.add(beast)
   agentSprites.add(beast, 'beast', 'beast', 2.0, 1.3)
+}
+
+/** Death/KO visual for agent-sprite enemies (wolves, beast) — freeze them,
+ *  lie them flat via the monster-sleep pose, and grey them out. */
+const applyAgentTargetVisual = (id: string, state: TargetState): void => {
+  const agent = agentManager.get(id)
+  if (!agent) return
+  if (state === 'dead') {
+    agent.routine = []
+    agent.clearQueue()
+    agent.setState(getAiState('ZS_MonsterSleep')!) // enter() sets the lie-flat pose
+    agentSprites?.setTint(id, 0x555555)
+    if (id === 'beast') beastState.value = 'idle'
+  } else if (state === 'ko') {
+    agentSprites?.setTint(id, 0x9a9a9a)
+  } else {
+    agentSprites?.setTint(id, 0xffffff)
+  }
 }
 
 /** Beast escalation: warn → attack if the player stays close past ~3.5 s,
@@ -1160,9 +1198,30 @@ const tickBeast = (dt: number): void => {
       emitBark('beast', 'murder', beast.x, 1.9, beast.z)
     }
   } else if (beastState.value === 'attack') {
-    // charge the player
+    // charge, but hold a fair standoff so the huge sprite never clips the
+    // camera; lunge-attack on a cadence when in range
+    const STANDOFF = 2.3
     beast.clearQueue()
-    beast.gotoPoint(engine.player.x, engine.player.z)
+    if (dist > STANDOFF) {
+      const dx = engine.player.x - beast.x
+      const dz = engine.player.z - beast.z
+      const d = Math.hypot(dx, dz) || 1
+      beast.gotoPoint(engine.player.x - (dx / d) * STANDOFF, engine.player.z - (dz / d) * STANDOFF)
+    } else {
+      // in range: face the player and lunge-attack every ~1.4 s
+      beast.yaw = Math.atan2(-(engine.player.x - beast.x), -(engine.player.z - beast.z))
+      beast.vars.atkTimer = ((beast.vars.atkTimer as number) ?? 0) + dt
+      if ((beast.vars.atkTimer as number) >= 1.4) {
+        beast.vars.atkTimer = 0
+        agentSprites?.react('beast', 'attack')
+        window.setTimeout(() => {
+          if (beastState.value === 'attack' && engine) {
+            const d2 = Math.hypot(beast.x - engine.player.x, beast.z - engine.player.z)
+            if (d2 < STANDOFF + 0.8) combat?.damagePlayer(18)
+          }
+        }, 260)
+      }
+    }
     if (dist > 14) {
       beastState.value = 'idle'
       agentSprites?.setTint('beast', 0xffffff)
@@ -1207,7 +1266,7 @@ const setupStation12 = (world: GauntletWorld): void => {
     agentSprites?.add(agent, 'wolf', 'wolf-walk', 1.3, 0.85)
     registerTarget({
       id: wid, x: wx, z: wz, hpMax: 40, hp: 40, armor: 3, isHuman: false, state: 'alive',
-      onStateChange: (s) => { applyTargetVisual(wid, s); if (s === 'dead') onWolfKilled() }
+      onStateChange: (s) => { applyAgentTargetVisual(wid, s); if (s === 'dead') onWolfKilled() }
     })
     wolfHuntTargets.push(wid)
   }
@@ -1326,7 +1385,7 @@ const makeGuardHostile = (): void => {
   // register a combat target + fighter for the guard
   registerTarget({
     id: 'guard10', x: guard.x, z: guard.z, hpMax: 80, hp: 80, armor: 10,
-    isHuman: true, state: 'alive', onStateChange: (s) => applyTargetVisual('guard10', s)
+    isHuman: true, state: 'alive', onStateChange: (s) => applyAgentTargetVisual('guard10', s)
   })
   fightManager.add({
     agent: guard, targetId: 'guard10', tactic: TACTICS.fighter!, damage: 14, enemy: 'player', side: 'a'
@@ -1481,6 +1540,7 @@ const setupStation9 = (world: GauntletWorld): void => {
     playerPos: () => ({ x: engine?.player.x ?? 0, z: engine?.player.z ?? 0 }),
     damagePlayer: (raw) => combat?.damagePlayer(raw),
     playerAttacking: () => (combatRef.value?.swingTick ?? 0) > 0 && (combatRef.value?.mode === 'melee'),
+    onFighterAttack: (id) => agentSprites?.react(id, 'attack'),
     playSound: (n, r, p) => playSound(n, r, p)
   })
 }
@@ -1510,7 +1570,7 @@ const spawnArenaFighter = (
   registerTarget({
     id, x, z, hpMax: species === 'human' ? 60 : 45, hp: species === 'human' ? 60 : 45,
     armor: 5, isHuman: species === 'human', state: 'alive',
-    onStateChange: (state) => applyTargetVisual(id, state)
+    onStateChange: (state) => applyAgentTargetVisual(id, state)
   })
   fightManager.add({
     agent, targetId: id, tactic: TACTICS[tacticId] ?? TACTICS.fighter!, damage: species === 'beast' ? 18 : 12, enemy, side
@@ -1564,6 +1624,12 @@ const tickAgents = (dt: number): void => {
   if (!engine) return
   const p = engine.player
   agentManager.tick(dt, { x: p.x, z: p.z, sneaking: sneaking.value, loud: p.speed > 6 })
+  // keep any agent-driven combat target (hunt wolves, guards…) tracking its
+  // moving agent so the player's melee arc can connect
+  for (const a of agentManager.all()) {
+    const tgt = getTarget(a.id)
+    if (tgt && tgt.state !== 'dead') { tgt.x = a.x; tgt.z = a.z }
+  }
   fightManager.tick(dt)
   agentSprites?.update(dt)
   tickBeast(dt)
@@ -1813,6 +1879,24 @@ onUnmounted(() => {
     //- ── HUD ────────────────────────────────────────────────────────────
     div.absolute.inset-0.pointer-events-none
       div.dream-crosshair.absolute(class="left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2")
+
+      //- spell CHARGE VFX: a growing, pulsing ring at screen centre in the
+      //- spell's colour while the player charges a cast
+      div.cast-charge.absolute(
+        v-if="charging && weaponMode === 'magic'"
+        class="left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+        :style="{ '--spell': chargeColor }"
+      )
+        div.cast-ring
+        div.cast-ring.cast-ring-2
+        div.cast-core
+      //- CAST BURST: a quick flash on release
+      div.cast-burst.absolute(
+        v-if="castFlashTick > 0"
+        :key="castFlashTick"
+        class="left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+        :style="{ '--spell': chargeColor }"
+      )
 
       //- SVM barks — floating pixel lines above NPC heads (no world freeze)
       div.absolute(
@@ -2248,6 +2332,67 @@ onUnmounted(() => {
   right: 0.25rem
   top: -0.1rem
   color: #ffd23c
+
+// ── spell charge / cast VFX ──
+.cast-charge
+  width: 0
+  height: 0
+
+.cast-ring
+  position: absolute
+  left: 50%
+  top: 50%
+  width: 2.2rem
+  height: 2.2rem
+  margin: -1.1rem 0 0 -1.1rem
+  border-radius: 9999px
+  border: 3px solid var(--spell)
+  opacity: 0.9
+  box-shadow: 0 0 14px var(--spell), inset 0 0 10px var(--spell)
+  animation: cast-ring-anim 0.9s ease-out infinite
+
+.cast-ring-2
+  animation-delay: 0.45s
+
+.cast-core
+  position: absolute
+  left: 50%
+  top: 50%
+  width: 0.9rem
+  height: 0.9rem
+  margin: -0.45rem 0 0 -0.45rem
+  border-radius: 9999px
+  background: var(--spell)
+  box-shadow: 0 0 22px 6px var(--spell)
+  animation: cast-core-anim 0.7s ease-in-out infinite
+
+.cast-burst
+  width: 3rem
+  height: 3rem
+  margin: -1.5rem 0 0 -1.5rem
+  border-radius: 9999px
+  background: radial-gradient(circle, var(--spell) 0%, transparent 70%)
+  animation: cast-burst-anim 0.35s ease-out forwards
+
+@keyframes cast-ring-anim
+  0%
+    transform: scale(0.4)
+    opacity: 0.9
+  100%
+    transform: scale(2.4)
+    opacity: 0
+
+@keyframes cast-core-anim
+  50%
+    transform: scale(1.4)
+
+@keyframes cast-burst-anim
+  0%
+    transform: scale(0.5)
+    opacity: 0.95
+  100%
+    transform: scale(3)
+    opacity: 0
 
 .weapon-overlay
   position: absolute

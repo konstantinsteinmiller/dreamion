@@ -22,6 +22,8 @@ interface AgentSprite {
   flash: number
   block: number
   jolt: number
+  /** Forward attack lunge (+recoil back): rises then settles. */
+  lunge: number
   tint: number
 }
 
@@ -42,15 +44,16 @@ export class AgentSpriteSet {
     const idle = mk(idleTex)
     const walk = mk(walkTex)
     walk.visible = false
-    this.sprites.push({ agent, idle, walk, baseY: 0, h, flash: 0, block: 0, jolt: 0, tint: 0xffffff })
+    this.sprites.push({ agent, idle, walk, baseY: 0, h, flash: 0, block: 0, jolt: 0, lunge: 0, tint: 0xffffff })
   }
 
-  /** Trigger a combat reaction on an agent: 'hit' (red flash + recoil) or
-   *  'block' (blue flash + brief lean). */
-  react(agentId: string, kind: 'hit' | 'block'): void {
+  /** Trigger a combat reaction on an agent: 'hit' (red flash + recoil),
+   *  'block' (blue flash + brief lean), or 'attack' (forward lunge tell). */
+  react(agentId: string, kind: 'hit' | 'block' | 'attack'): void {
     for (const s of this.sprites) {
       if (s.agent.id !== agentId) continue
       if (kind === 'block') s.block = 1
+      else if (kind === 'attack') s.lunge = 1
       else { s.flash = 1; s.jolt = 0.22 }
     }
   }
@@ -68,11 +71,15 @@ export class AgentSpriteSet {
       s.flash = Math.max(0, s.flash - dt * 5)
       s.block = Math.max(0, s.block - dt * 4)
       s.jolt = Math.max(0, s.jolt - dt * 1.6)
+      s.lunge = Math.max(0, s.lunge - dt * 3.5)
       // lie/sit lower the sprite anchor
       const drop = s.agent.anim === 'sleep' ? 0.55 : s.agent.anim === 'sit' ? 0.28 : 0
-      // recoil: shove the sprite along its facing (away from the attacker)
-      const rx = Math.sin(s.agent.yaw) * s.jolt
-      const rz = Math.cos(s.agent.yaw) * s.jolt
+      // recoil (hit) shoves the sprite back along facing; lunge (attack)
+      // drives it FORWARD along facing — a quick sin() surge then settle
+      const lungeF = Math.sin(s.lunge * Math.PI) * 0.5
+      const fwd = s.jolt - lungeF // forward = -facing, so subtract lunge
+      const rx = Math.sin(s.agent.yaw) * fwd
+      const rz = Math.cos(s.agent.yaw) * fwd
       for (const m of [s.idle, s.walk]) {
         m.position.set(s.agent.x + rx, -drop - s.flash * 0.04, s.agent.z + rz)
         m.rotation.z = s.agent.anim === 'sleep' ? 1.15 : s.block * -0.22

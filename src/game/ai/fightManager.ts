@@ -50,6 +50,9 @@ export interface FightManagerHooks {
   damagePlayer: (raw: number) => void
   /** True while the player is mid-swing (fighter counter window). */
   playerAttacking: () => boolean
+  /** A fighter committed an attack — the scene plays a lunge tell on its
+   *  sprite so the incoming strike is readable. */
+  onFighterAttack?: (targetId: string, move: FightMove) => void
   playSound?: (name: string, ratio?: number, pitch?: number) => void
 }
 
@@ -100,6 +103,10 @@ class FightManager {
     for (const f of this.fighters) {
       const self = getTarget(f.targetId)
       if (!self || self.state !== 'alive') { f.active = false; this.releaseToken(f); continue }
+      // keep the combat target's position in sync with the moving agent so
+      // the player's melee arc (findTargetsInArc) can actually connect
+      self.x = f.agent.x
+      self.z = f.agent.z
       if (!this.enemyAlive(f)) { this.releaseToken(f); continue }
       this.tickFighter(f, dt)
     }
@@ -150,6 +157,7 @@ class FightManager {
           this.token[f.side] = f.targetId
           f.attacking = true
           f.agent.setAnim('work')
+          this.hooks?.onFighterAttack?.(f.targetId, move)
           window.setTimeout(() => this.landHit(f, move), ATTACK_WINDUP * 1000)
         } else {
           f.vars.currentMove = 'strafe'
@@ -176,7 +184,17 @@ class FightManager {
   private executeContinuous(f: Fighter, ep: { x: number; z: number }, dist: number, dt: number): void {
     const move = f.vars.currentMove
     if (move === 'close') {
-      this.stepToward(f, ep.x, ep.z, dt, f.agent.runSpeed)
+      // stop at a fair standoff so the sprite never clips into the player /
+      // camera — approach a point `standoff` short of the enemy
+      const standoff = fighterReach(f.agent) * 0.9
+      if (dist > standoff + 0.05) {
+        const dx = ep.x - f.agent.x
+        const dz = ep.z - f.agent.z
+        const d = Math.hypot(dx, dz) || 1
+        this.stepToward(f, ep.x - (dx / d) * standoff, ep.z - (dz / d) * standoff, dt, f.agent.runSpeed)
+      } else {
+        f.agent.yaw = Math.atan2(-(ep.x - f.agent.x), -(ep.z - f.agent.z))
+      }
     } else if (move === 'strafe') {
       // sidestep perpendicular to the enemy while keeping distance
       const ang = Math.atan2(ep.z - f.agent.z, ep.x - f.agent.x) + Math.PI / 2

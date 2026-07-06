@@ -45,15 +45,17 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
       //- top letterbox bar
       div.dlg-bar(class="h-[16vh]")
 
-      //- subtitle line (while speaking)
-      div.flex-1.flex.items-end.justify-center.px-6.pb-4(
+      //- subtitle line (while speaking) — the PLAYER's lines sit in the top
+      //- half + gold, the NPC's lower + amber, so it's clear who is talking
+      div.flex-1.flex.justify-center.px-6(
         v-if="dialogueSpeaking && currentLine"
+        :class="currentLine.speaker === 'hero' ? 'items-start pt-6' : 'items-end pb-4'"
         @click="advanceDialogue"
       )
-        div.text-center.max-w-2xl
+        div.dlg-bubble.text-center(:class="currentLine.speaker === 'hero' ? 'dlg-bubble-hero' : 'dlg-bubble-npc'")
           div.dlg-speaker(:class="currentLine.speaker === 'hero' ? 'dlg-speaker-hero' : 'dlg-speaker-npc'")
             | {{ currentLine.speaker === 'hero' ? t('dream.dia.you') : dialogueNpcName }}
-          div.dlg-line {{ t(`dream.dia.${currentLine.textKey}`, currentLine.params || {}) }}
+          div.dlg-line(:class="currentLine.speaker === 'hero' ? 'dlg-line-hero' : ''") {{ t(`dream.dia.${currentLine.textKey}`, currentLine.params || {}) }}
           div.dlg-hint {{ t('dream.dia.advance') }}
 
       //- choice list (once the NPC stops talking)
@@ -76,6 +78,24 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
   background: #000
   box-shadow: 0 0 40px rgba(0, 0, 0, 0.9)
 
+// readable panel behind the subtitle text
+.dlg-bubble
+  max-width: 42rem
+  padding: 0.7rem 1.2rem
+  border-radius: 0.5rem
+  background: rgba(10, 9, 14, 0.82)
+  backdrop-filter: blur(2px)
+  border: 1px solid rgba(255, 255, 255, 0.12)
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55)
+
+.dlg-bubble-npc
+  border-color: rgba(232, 178, 58, 0.4)
+
+.dlg-bubble-hero
+  border-color: rgba(232, 178, 58, 0.75)
+  background: rgba(24, 18, 8, 0.85)
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6), 0 0 18px rgba(232, 178, 58, 0.25)
+
 .dlg-speaker
   font-family: 'Courier New', ui-monospace, monospace
   font-weight: 700
@@ -88,7 +108,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
   color: #e8b23a
 
 .dlg-speaker-hero
-  color: #7fd6ff
+  color: #f0c040
 
 .dlg-line
   font-family: 'Courier New', ui-monospace, monospace
@@ -97,6 +117,11 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
   color: #f2f2ee
   text-shadow: 2px 2px 0 #000
   line-height: 1.35
+
+// the player's own lines read in gold
+.dlg-line-hero
+  color: #f0c040
+  text-shadow: 2px 2px 0 #000, 0 0 10px rgba(240, 192, 64, 0.35)
 
 .dlg-hint
   font-family: 'Courier New', ui-monospace, monospace
