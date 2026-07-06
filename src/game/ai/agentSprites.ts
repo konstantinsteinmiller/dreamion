@@ -16,6 +16,7 @@ const FLASH_BLUE = new THREE.Color(0x60a0ff)
 
 const DEPTH = 0.2 // slab thickness (metres)
 const CORE_LAYERS = 3
+const BASE_Y = 0.06 // lift feet just above the paving so ground doesn't clip them
 
 interface AgentSprite {
   agent: NpcAgent
@@ -95,16 +96,21 @@ export class AgentSpriteSet {
       s.block = Math.max(0, s.block - dt * 4)
       s.jolt = Math.max(0, s.jolt - dt * 1.6)
       s.lunge = Math.max(0, s.lunge - dt * 3.5)
-      const drop = s.agent.anim === 'sleep' ? 0.55 : s.agent.anim === 'sit' ? 0.28 : 0
+      // feet stay planted on the ground: sit/sleep only dip slightly (they used
+      // to sink the sprite half a body into the floor — the "falling through
+      // the ground" bug). BASE_Y lifts the feet just above the paving so the
+      // ground plane never clips the ankles.
+      const drop = s.agent.anim === 'sleep' || s.agent.anim === 'sit' ? 0.06 : 0
       // recoil (hit) back along facing; lunge (attack) forward along facing
       const lungeF = Math.sin(s.lunge * Math.PI) * 0.5
       const fwd = s.jolt - lungeF
       const rx = Math.sin(s.agent.yaw) * fwd
       const rz = Math.cos(s.agent.yaw) * fwd
       // orient the slab to the agent's facing (front faces forward)
-      s.group.position.set(s.agent.x + rx, -drop - s.flash * 0.04, s.agent.z + rz)
+      s.group.position.set(s.agent.x + rx, BASE_Y - drop - s.flash * 0.04, s.agent.z + rz)
       s.group.rotation.y = s.agent.yaw + Math.PI
-      s.group.rotation.z = s.agent.anim === 'sleep' ? 1.15 : s.block * -0.22
+      // sleepers slump back against the wall rather than sinking into the floor
+      s.group.rotation.z = s.agent.anim === 'sleep' ? 0.85 : s.block * -0.22
       const punch = 1 + s.flash * 0.1
       s.group.scale.set(punch, 1 + s.flash * 0.05, punch)
       // colour: base tint, flashed red on hit / blue on block (front + back)

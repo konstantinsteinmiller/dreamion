@@ -80,8 +80,8 @@ const FREEPOINTS: Fp[] = [
   ['GUARD', -3.7, 22.4, 0, 'GATE_S'], ['GUARD', 3.7, 22.4, 0, 'GATE_S'],
   ['GUARD', -3.7, -40.4, Math.PI, 'GATE_N'], ['GUARD', 3.7, -40.4, Math.PI, 'GATE_N'],
   // shopkeepers stand in their doorway facing the street
-  ['STAND', -24, 20.4, Math.PI, 'TRADER'], ['STAND', 22, 4.9, Math.PI, 'ARMOURY'],
-  ['STAND', -22, -9.7, Math.PI, 'ALCHEMY'], ['STAND', 24, -17.1, Math.PI, 'FINEGOODS'],
+  ['STAND', -27, 20, Math.PI, 'TRADER'], ['STAND', 25, 4.5, Math.PI, 'ARMOURY'],
+  ['STAND', -25, -10, Math.PI, 'ALCHEMY'], ['STAND', 27, -17.5, Math.PI, 'FINEGOODS'],
   ['STAND', -8, 16, Math.PI, 'STALL_W'], ['STAND', 8, 16, Math.PI, 'STALL_E'],
   ['SMITH', -14.5, 3, 0, 'SMITHY'], // beside the anvil, clear of its collider
   ['STAND', 17, 21, Math.PI, 'YARD'], ['STAND', 19, 21, Math.PI, 'YARD'],
@@ -222,15 +222,17 @@ export const buildDreamisWorld = (): DreamisWorld => {
   land.rotation.x = -Math.PI / 2
   land.position.set(0, 0, -30)
   group.add(land)
-  // main street (paving) up the middle + a cross street per district
+  // main street (paving) up the middle + a cross street per district. Every
+  // ground plane gets its OWN height so no two are coplanar (coplanar planes
+  // z-fight into flickering streaks); all stay near 0 so NPC feet aren't clipped
   const paveMain = new THREE.Mesh(new THREE.PlaneGeometry(6, ZS - ZN), tiledMaterial('floor-paving', 3, 36))
   paveMain.rotation.x = -Math.PI / 2
-  paveMain.position.set(0, 0.04, (ZS + ZN) / 2)
+  paveMain.position.set(0, 0.03, (ZS + ZN) / 2)
   group.add(paveMain)
   for (const cz of [16, -2, -22]) {
     const cross = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0 - 6, 5), tiledMaterial('floor-paving', 14, 3))
     cross.rotation.x = -Math.PI / 2
-    cross.position.set(0, 0.06, cz)
+    cross.position.set(0, 0.04, cz)
     group.add(cross)
   }
 
@@ -448,10 +450,12 @@ export const buildDreamisWorld = (): DreamisWorld => {
     box(group, null, cx, 0.55, cz, 2.4, 1.1, 0.8, tiledMaterial('wall-planks'))
     box(group, null, cx, 1.12, cz, 2.6, 0.12, 1.0, flat(0x8a6a3c)) // worn top
   }
-  counter(-24, 20.9) // Trader
-  counter(22, 5.4) // Armoury
-  counter(-22, -9.1) // Alchemist
-  counter(24, -17.4) // Fine Goods
+  // stalls sit to ONE SIDE of the shop door (not blocking the entrance) with
+  // the keeper behind them facing the street
+  counter(-27, 20.4) // Trader (door at x-24 stays clear)
+  counter(25, 4.9) // Armoury (door at x22)
+  counter(-25, -9.6) // Alchemist (door at x-22)
+  counter(27, -17.1) // Fine Goods (door at x24)
   // The Anchor — tavern/inn; tables + beds are non-colliders so diners/sleepers
   // settle at them instead of being shoved away
   building(12, 13, 9, 8, 4.2, 'Tavern')
@@ -522,7 +526,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
   const dockMat = tiledMaterial('floor-wood', 3, 3)
   const dock = new THREE.Mesh(new THREE.PlaneGeometry(8, 18), dockMat)
   dock.rotation.x = -Math.PI / 2
-  dock.position.set(0, 0.05, 38)
+  dock.position.set(0, 0.07, 38)
   group.add(dock)
   // causeway bridging the dock to the Harbour Gate so the town is enterable
   const causeway = new THREE.Mesh(new THREE.PlaneGeometry(6, 9), tiledMaterial('floor-paving', 3, 4))
@@ -532,7 +536,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
   for (const dx of [-10, 10]) {
     const pier = new THREE.Mesh(new THREE.PlaneGeometry(3, 14), dockMat)
     pier.rotation.x = -Math.PI / 2
-    pier.position.set(dx, 0.05, 40)
+    pier.position.set(dx, 0.06, 40)
     group.add(pier)
   }
   // a couple of moored ships (hull + mast + sail)
@@ -558,10 +562,10 @@ export const buildDreamisWorld = (): DreamisWorld => {
     else if (r < 0.7) box(group, colliders, px, 0.35, pz, 1.0, 0.7, 0.7, tiledMaterial('crate-a'))
     else crossSprite(group, 'pine', px, pz, 2.2, 3.2, rnd() * Math.PI)
   }
-  // lantern posts along the main street
+  // lantern posts along the main street (solid — you bump into them)
   for (let z = ZS - 4; z > ZN; z -= 8) {
     for (const sx of [-3.4, 3.4]) {
-      box(group, null, sx, 1.4, z, 0.16, 2.8, 0.16, woodMat)
+      box(group, colliders, sx, 1.4, z, 0.24, 2.8, 0.24, woodMat)
       const lamp = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.6), flat(0xffd27a))
       lamp.position.set(sx, 2.9, z)
       group.add(lamp)
@@ -622,7 +626,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
   for (let i = 0; i < 4; i++) {
     const fp = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), tiledMaterial('floor-dirt', 4, 2))
     fp.rotation.x = -Math.PI / 2
-    fp.position.set(X1 + 30 + (i % 2) * 10, 0.02, -20 + Math.floor(i / 2) * 8)
+    fp.position.set(X1 + 30 + (i % 2) * 10, 0.015, -20 + Math.floor(i / 2) * 8)
     group.add(fp)
   }
   // barn (east farmland)
