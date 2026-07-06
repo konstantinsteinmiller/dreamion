@@ -1122,7 +1122,7 @@ const setupStation8 = (world: GauntletWorld): void => {
       routine: villagerRoutine.map((r) => ({ ...r }))
     })
     agentManager.add(agent)
-    agentSprites.add(agent, 'npc', 'npc-walk', 0.95, 1.55)
+    agentSprites.add(agent, 'npc', 'npc-walk', 0.95, 1.55, 'npc-back')
     const interactableId = `villager-npc-${i}`
     registerInteractable({
       id: interactableId,
@@ -1454,7 +1454,7 @@ const setupStation10 = (world: GauntletWorld): void => {
   resident.yaw = Math.PI // face the doorway (south)
   agentManager.add(resident)
   crimeWitnesses.push({ id: 'resident10', agent: resident })
-  agentSprites?.add(resident, 'npc', 'npc-walk', 0.95, 1.55)
+  agentSprites?.add(resident, 'npc', 'npc-walk', 0.95, 1.55, 'npc-back')
   registerInteractable({
     id: 'resident10', kind: 'npc', x: resident.x, z: resident.z, labelY: 1.8, radius: 2.2,
     focusName: () => t('dream.crime.resident'), prompt: () => t('dream.actions.talk'),
@@ -1492,7 +1492,7 @@ const setupStation10 = (world: GauntletWorld): void => {
   })
   guard.setState(getAiState('ZS_Wander')!)
   agentManager.add(guard)
-  agentSprites?.add(guard, 'npc', 'npc-walk', 0.95, 1.55)
+  agentSprites?.add(guard, 'npc', 'npc-walk', 0.95, 1.55, 'npc-back')
   registerInteractable({
     id: 'guard10-npc', kind: 'npc', x: guard.x, z: guard.z, labelY: 1.8, radius: 2.4,
     focusName: () => t('dream.crime.guard'), prompt: () => t('dream.actions.talk'),
@@ -1503,7 +1503,7 @@ const setupStation10 = (world: GauntletWorld): void => {
   // authority (Warden) who takes fines — override the payfine dialogue body
   const warden = new NpcAgent({ id: 'warden', x: x10 - 4, z: -5, waynet: new Waynet(), species: 'human' })
   warden.yaw = 0
-  agentSprites?.add(warden, 'npc', 'npc-walk', 0.95, 1.55)
+  agentSprites?.add(warden, 'npc', 'npc-walk', 0.95, 1.55, 'npc-back')
   registerInteractable({
     id: 'warden-npc', kind: 'npc', x: warden.x, z: warden.z, labelY: 1.8, radius: 2.6,
     focusName: () => t('dream.crime.warden'), prompt: () => t('dream.actions.talk'),
@@ -1597,7 +1597,7 @@ const spawnArenaFighter = (
   const walkTex = species === 'wolf' ? 'wolf-walk' : species === 'beast' ? 'beast' : 'npc-walk'
   const w = species === 'wolf' ? 1.3 : species === 'beast' ? 2.0 : 0.95
   const h = species === 'wolf' ? 0.85 : species === 'beast' ? 1.3 : 1.55
-  agentSprites.add(agent, tex, walkTex, w, h)
+  agentSprites.add(agent, tex, walkTex, w, h, species === 'human' ? 'npc-back' : undefined)
   registerTarget({
     id, x, z, hpMax: species === 'human' ? 60 : 45, hp: species === 'human' ? 60 : 45,
     armor: 5, isHuman: species === 'human', state: 'alive',
@@ -1662,6 +1662,7 @@ const tickAgents = (dt: number): void => {
     if (tgt && tgt.state !== 'dead') { tgt.x = a.x; tgt.z = a.z }
   }
   fightManager.tick(dt)
+  agentSprites?.setCamera(p.x, p.z)
   agentSprites?.update(dt)
   tickBeast(dt)
   // keep villager interactables anchored to their moving agents

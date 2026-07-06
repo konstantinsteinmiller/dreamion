@@ -10,12 +10,20 @@ const FLASH_BLUE = new THREE.Color(0x60a0ff)
  * Each agent gets an idle mesh and a walk mesh at the same anchor; we toggle
  * visibility by anim state + `animPhase` parity so walking villagers/wolves
  * visibly step. Sleeping/sitting lower the sprite slightly.
+ *
+ * DIRECTIONAL sprites (humans) also get a BACK image: when the camera is
+ * behind the character's facing we show the back, so a villager looks solid —
+ * you see their back as you walk around them, not a flat front from every
+ * angle.
  */
 
 interface AgentSprite {
   agent: NpcAgent
   idle: THREE.Mesh
   walk: THREE.Mesh
+  /** Optional back-view mesh (directional characters). */
+  back: THREE.Mesh | null
+  meshes: THREE.Mesh[]
   baseY: number
   h: number
   /** Transient combat flash: red on hit, blue on block; decays to 0. */
@@ -29,9 +37,12 @@ interface AgentSprite {
 
 export class AgentSpriteSet {
   private sprites: AgentSprite[] = []
+  /** Camera/player world position, fed each frame for the front/back swap. */
+  private camX = 0
+  private camZ = 0
   constructor(private group: THREE.Group, private billboards: THREE.Mesh[]) {}
 
-  add(agent: NpcAgent, idleTex: string, walkTex: string, w: number, h: number): void {
+  add(agent: NpcAgent, idleTex: string, walkTex: string, w: number, h: number, backTex?: string): void {
     const mk = (tex: string): THREE.Mesh => {
       const geo = new THREE.PlaneGeometry(w, h)
       geo.translate(0, h / 2, 0)
@@ -44,8 +55,13 @@ export class AgentSpriteSet {
     const idle = mk(idleTex)
     const walk = mk(walkTex)
     walk.visible = false
-    this.sprites.push({ agent, idle, walk, baseY: 0, h, flash: 0, block: 0, jolt: 0, lunge: 0, tint: 0xffffff })
+    const back = backTex ? mk(backTex) : null
+    if (back) back.visible = false
+    const meshes = back ? [idle, walk, back] : [idle, walk]
+    this.sprites.push({ agent, idle, walk, back, meshes, baseY: 0, h, flash: 0, block: 0, jolt: 0, lunge: 0, tint: 0xffffff })
   }
+
+  setCamera(x: number, z: number): void { this.camX = x; this.camZ = z }
 
   /** Trigger a combat reaction on an agent: 'hit' (red flash + recoil),
    *  'block' (blue flash + brief lean), or 'attack' (forward lunge tell). */
@@ -63,10 +79,21 @@ export class AgentSpriteSet {
   /** Sync sprite transforms to agent state — call each frame. */
   update(dt = 0.016): void {
     for (const s of this.sprites) {
+      // directional: show the BACK when the camera is behind the agent's
+      // facing (forward · camDir < 0). Only when a back mesh exists.
+      let showBack = false
+      if (s.back) {
+        const fx = -Math.sin(s.agent.yaw)
+        const fz = -Math.cos(s.agent.yaw)
+        const cx = this.camX - s.agent.x
+        const cz = this.camZ - s.agent.z
+        showBack = (fx * cx + fz * cz) < 0
+      }
       const walking = s.agent.anim === 'walk'
       const stepUp = walking && Math.floor(s.agent.animPhase) % 2 === 1
-      s.idle.visible = !(walking && stepUp)
-      s.walk.visible = walking && stepUp
+      s.idle.visible = !showBack && !(walking && stepUp)
+      s.walk.visible = !showBack && walking && stepUp
+      if (s.back) s.back.visible = showBack
       // decay transient combat reactions
       s.flash = Math.max(0, s.flash - dt * 5)
       s.block = Math.max(0, s.block - dt * 4)
@@ -80,15 +107,14 @@ export class AgentSpriteSet {
       const fwd = s.jolt - lungeF // forward = -facing, so subtract lunge
       const rx = Math.sin(s.agent.yaw) * fwd
       const rz = Math.cos(s.agent.yaw) * fwd
-      for (const m of [s.idle, s.walk]) {
+      this._c.set(s.tint)
+      if (s.flash > 0) this._c.lerp(FLASH_RED, s.flash * 0.8)
+      else if (s.block > 0) this._c.lerp(FLASH_BLUE, s.block * 0.7)
+      const punch = 1 + s.flash * 0.1
+      for (const m of s.meshes) {
         m.position.set(s.agent.x + rx, -drop - s.flash * 0.04, s.agent.z + rz)
         m.rotation.z = s.agent.anim === 'sleep' ? 1.15 : s.block * -0.22
-        // colour: base tint, flashed red on hit / blue on block
-        this._c.set(s.tint)
-        if (s.flash > 0) this._c.lerp(FLASH_RED, s.flash * 0.8)
-        else if (s.block > 0) this._c.lerp(FLASH_BLUE, s.block * 0.7)
         ;(m.material as THREE.MeshBasicMaterial).color.copy(this._c)
-        const punch = 1 + s.flash * 0.1
         m.scale.set(punch, 1 + s.flash * 0.05, punch)
       }
     }
@@ -99,7 +125,7 @@ export class AgentSpriteSet {
     for (const s of this.sprites) {
       if (s.agent.id !== agentId) continue
       s.tint = color
-      for (const m of [s.idle, s.walk]) {
+      for (const m of s.meshes) {
         (m.material as THREE.MeshBasicMaterial).color.set(color)
       }
     }
@@ -111,7 +137,7 @@ export class AgentSpriteSet {
 
   dispose(): void {
     for (const s of this.sprites) {
-      for (const m of [s.idle, s.walk]) {
+      for (const m of s.meshes) {
         this.group.remove(m)
         const i = this.billboards.indexOf(m)
         if (i >= 0) this.billboards.splice(i, 1)
