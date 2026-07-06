@@ -39,10 +39,14 @@ import {
   factionFine,
   isFactionHostile
 } from '@/game/systems/crime'
+import { sleepUntil } from '@/game/systems/crafting'
+import type { StationKind } from '@/game/data/recipes'
 import TrainerPanel, { type TrainerInfo } from '@/components/game/TrainerPanel.vue'
 import CharacterSheet from '@/components/game/CharacterSheet.vue'
 import DialogueBox from '@/components/game/DialogueBox.vue'
 import TradePanel from '@/components/game/TradePanel.vue'
+import CraftPanel from '@/components/game/CraftPanel.vue'
+import SleepOverlay from '@/components/game/SleepOverlay.vue'
 import { combatRuleset } from '@/game/systems/combat'
 import { fistDamage } from '@/game/systems/combat'
 import { effectiveStat } from '@/game/systems/equipment'
@@ -1024,6 +1028,65 @@ const tickBeast = (dt: number): void => {
   }
 }
 
+// ─── Station 11: interactables & crafting (P11) ──────────────────────────────
+const showCraft = ref(false)
+const craftStation = ref<StationKind | null>(null)
+const craftStationName = ref('')
+const showSleep = ref(false)
+
+const setupStation11 = (world: GauntletWorld): void => {
+  const x11 = stationX(11)
+  const openCraft = (kind: StationKind, nameKey: string): void => {
+    craftStation.value = kind
+    craftStationName.value = t(nameKey)
+    showCraft.value = true
+    if (document.pointerLockElement) document.exitPointerLock()
+  }
+  // the five craft stations along the workshop bench
+  const stations: Array<[StationKind, string, number, number, number]> = [
+    ['forge', 'dream.craft.forge', -4, 0xc85a2a, 0.7],
+    ['anvil', 'dream.craft.anvil', -2, 0x3a3d46, 0.6],
+    ['grindstone', 'dream.craft.grindstone', 0, 0x8a8e98, 0.6],
+    ['alchemy', 'dream.craft.alchemy', 2, 0x4a7fd4, 0.7],
+    ['cauldron', 'dream.craft.cauldron', 4, 0x2a2a30, 0.7]
+  ]
+  for (const [kind, nameKey, dx, color, h] of stations) {
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(1.0, h, 0.8),
+      new THREE.MeshBasicMaterial({ color })
+    )
+    mesh.position.set(x11 + dx, h / 2, -5.5)
+    world.group.add(mesh)
+    world.colliders.push({ x0: x11 + dx - 0.5, z0: -5.9, x1: x11 + dx + 0.5, z1: -5.1 })
+    registerInteractable({
+      id: `craft-${kind}`, kind: 'mobsi', x: x11 + dx, z: -4.9, labelY: h + 0.3, radius: 2.2,
+      focusName: () => t(nameKey), prompt: () => t('dream.actions.interact'),
+      onInteract: () => openCraft(kind, nameKey)
+    })
+  }
+  // a bed for sleeping
+  const bed = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.35, 1.0), tiledMaterial('floor-wood', 1, 1))
+  bed.position.set(x11 - 4, 0.18, -8)
+  world.group.add(bed)
+  world.colliders.push({ x0: x11 - 4.85, z0: -8.5, x1: x11 - 3.15, z1: -7.5 })
+  registerInteractable({
+    id: 'bed11', kind: 'mobsi', x: x11 - 4, z: -7.3, labelY: 0.8, radius: 2.2,
+    focusName: () => t('dream.craft.bed'), prompt: () => t('dream.craft.sleep'),
+    onInteract: () => { showSleep.value = true; if (document.pointerLockElement) document.exitPointerLock() }
+  })
+  // starter crafting materials so the tester can run the chains
+  spawnStationItem('rawSteel', x11 - 2, -7.6, { count: 2 })
+  spawnStationItem('herb', x11, -7.6, { count: 4 })
+  spawnStationItem('flask', x11 + 1, -7.6, { count: 2 })
+  spawnStationItem('meat', x11 + 2.5, -7.6, { count: 4 })
+}
+
+const onSleep = (hour: number): void => {
+  const hours = sleepUntil(hour)
+  showSleep.value = false
+  toast(t('dream.craft.slept', { n: hours }))
+}
+
 // ─── Station 10: crime, ownership & factions (P10) ───────────────────────────
 const CRIME_FACTION = 'townsfolk'
 interface WitnessNpc { id: string; agent: NpcAgent }
@@ -1357,7 +1420,8 @@ const onPointerLockChange = (): void => {
 // ─── Pause bridge (platform pause OR any panel open) ────────────────────────
 const isSimPaused = computed(() =>
   isGamePaused.value || showInventory.value || showLockpick.value || showContainer.value ||
-  showTrainer.value || showSheet.value || dialogueActive.value || tradeActive.value
+  showTrainer.value || showSheet.value || dialogueActive.value || tradeActive.value ||
+  showCraft.value || showSleep.value
 )
 watch(isSimPaused, (paused) => {
   engine?.setPaused(paused)
@@ -1421,6 +1485,7 @@ onMounted(() => {
   setupStation8(world)
   setupStation9(world)
   setupStation10(world)
+  setupStation11(world)
   combat = createPlayerCombat({
     engine: () => engine,
     playSound: (n, r, p) => playSound(n, r, p),
@@ -1804,6 +1869,20 @@ onUnmounted(() => {
     DialogueBox
 
     TradePanel
+
+    CraftPanel(
+      :open="showCraft"
+      :station="craftStation"
+      :station-name="craftStationName"
+      @close="showCraft = false"
+      @crafted="toast"
+    )
+
+    SleepOverlay(
+      :open="showSleep"
+      @close="showSleep = false"
+      @sleep="onSleep"
+    )
 </template>
 
 <style scoped lang="sass">

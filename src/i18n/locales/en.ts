@@ -162,7 +162,18 @@ export default {
       'potionHp': 'Essence of Healing', 'potionMana': 'Essence of Mana', 'elixirStr': 'Elixir of Strength',
       'apple': 'Apple', 'bread': 'Loaf of Bread', 'meat': 'Fried Meat',
       'map': 'Map of the Dreamland', 'tabletDex': 'Ancient Stone Tablet',
-      'keyRusty': 'Rusty Key', 'lockpick': 'Lockpick', 'torch': 'Torch', 'gold': 'Gold Coins'
+      'keyRusty': 'Rusty Key', 'lockpick': 'Lockpick', 'torch': 'Torch', 'gold': 'Gold Coins',
+      'rawSteel': 'Raw Steel', 'heatedSteel': 'Heated Steel', 'roughBlade': 'Rough Blade',
+      'herb': 'Healing Herb', 'flask': 'Empty Flask', 'stew': 'Hearty Stew'
+    },
+    'craft': {
+      'forge': 'Forge', 'anvil': 'Anvil', 'grindstone': 'Grindstone',
+      'alchemy': 'Alchemy Bench', 'cauldron': 'Cauldron', 'bed': 'Bed',
+      'sleep': 'Sleep', 'sleepTitle': 'Sleep until…', 'slept': 'You slept {n} hours.',
+      'nothing': 'You have nothing to make here.',
+      'heatSteel': 'Heat the steel', 'forgeBlade': 'Hammer a blade',
+      'grindBlade': 'Grind the sword', 'brewHealing': 'Brew a healing potion',
+      'cookStew': 'Cook a stew'
     },
     'hints': {
       'move': '(WASD) Move',

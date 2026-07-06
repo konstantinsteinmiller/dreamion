@@ -158,7 +158,18 @@ export default {
       'potionHp': '치유의 정수', 'potionMana': '마나의 정수', 'elixirStr': '힘의 비약',
       'apple': '사과', 'bread': '빵', 'meat': '구운 고기',
       'map': '꿈나라 지도', 'tabletDex': '고대 석판',
-      'keyRusty': '녹슨 열쇠', 'lockpick': '자물쇠 따개', 'torch': '횃불', 'gold': '금화'
+      'keyRusty': '녹슨 열쇠', 'lockpick': '자물쇠 따개', 'torch': '횃불', 'gold': '금화',
+      'rawSteel': '거친 강철', 'heatedSteel': '달군 강철', 'roughBlade': '거친 검신',
+      'herb': '치유 약초', 'flask': '빈 병', 'stew': '든든한 스튜'
+    },
+    'craft': {
+      'forge': '화로', 'anvil': '모루', 'grindstone': '숫돌',
+      'alchemy': '연금술 탁자', 'cauldron': '가마솥', 'bed': '침대',
+      'sleep': '잠자기', 'sleepTitle': '언제까지 잘까…', 'slept': '{n}시간 잤다.',
+      'nothing': '여기서 만들 것이 없다.',
+      'heatSteel': '강철 달구기', 'forgeBlade': '검신 두드리기',
+      'grindBlade': '검 갈기', 'brewHealing': '치유 물약 조제',
+      'cookStew': '스튜 끓이기'
     },
     'hints': {
       'move': '(WASD) 이동',

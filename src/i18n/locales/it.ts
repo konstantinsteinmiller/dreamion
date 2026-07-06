@@ -158,7 +158,18 @@ export default {
       'potionHp': 'Essenza curativa', 'potionMana': 'Essenza di mana', 'elixirStr': 'Elisir di forza',
       'apple': 'Mela', 'bread': 'Pagnotta', 'meat': 'Carne arrostita',
       'map': 'Mappa del mondo dei sogni', 'tabletDex': 'Antica tavola di pietra',
-      'keyRusty': 'Chiave arrugginita', 'lockpick': 'Grimaldello', 'torch': 'Torcia', 'gold': 'Monete d’oro'
+      'keyRusty': 'Chiave arrugginita', 'lockpick': 'Grimaldello', 'torch': 'Torcia', 'gold': 'Monete d’oro',
+      'rawSteel': 'Acciaio grezzo', 'heatedSteel': 'Acciaio rovente', 'roughBlade': 'Lama grezza',
+      'herb': 'Erba curativa', 'flask': 'Fiala vuota', 'stew': 'Stufato sostanzioso'
+    },
+    'craft': {
+      'forge': 'Forgia', 'anvil': 'Incudine', 'grindstone': 'Mola',
+      'alchemy': 'Banco alchemico', 'cauldron': 'Calderone', 'bed': 'Letto',
+      'sleep': 'Dormi', 'sleepTitle': 'Dormi fino a…', 'slept': 'Hai dormito {n} ore.',
+      'nothing': 'Non hai nulla da creare qui.',
+      'heatSteel': 'Scalda l’acciaio', 'forgeBlade': 'Forgia una lama',
+      'grindBlade': 'Affila la spada', 'brewHealing': 'Prepara una pozione curativa',
+      'cookStew': 'Cuoci uno stufato'
     },
     'hints': {
       'move': '(WASD) Muoviti',

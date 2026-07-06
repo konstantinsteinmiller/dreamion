@@ -158,7 +158,18 @@ export default {
       'potionHp': 'Емдік эссенция', 'potionMana': 'Мана эссенциясы', 'elixirStr': 'Күш эликсирі',
       'apple': 'Алма', 'bread': 'Нан', 'meat': 'Қуырылған ет',
       'map': 'Түс әлемінің картасы', 'tabletDex': 'Көне тас тақта',
-      'keyRusty': 'Тот басқан кілт', 'lockpick': 'Құлып ашқыш', 'torch': 'Алау', 'gold': 'Алтын теңгелер'
+      'keyRusty': 'Тот басқан кілт', 'lockpick': 'Құлып ашқыш', 'torch': 'Алау', 'gold': 'Алтын теңгелер',
+      'rawSteel': 'Шикі болат', 'heatedSteel': 'Қыздырылған болат', 'roughBlade': 'Дөрекі жүз',
+      'herb': 'Шипалы шөп', 'flask': 'Бос колба', 'stew': 'Тойымды сорпа'
+    },
+    'craft': {
+      'forge': 'Ұста ошағы', 'anvil': 'Төс', 'grindstone': 'Қайрақ тас',
+      'alchemy': 'Алхимия үстелі', 'cauldron': 'Қазан', 'bed': 'Төсек',
+      'sleep': 'Ұйықтау', 'sleepTitle': 'Қашанға дейін ұйықтау…', 'slept': '{n} сағат ұйықтадың.',
+      'nothing': 'Мұнда жасайтын ештеңе жоқ.',
+      'heatSteel': 'Болатты қыздыр', 'forgeBlade': 'Жүз соқ',
+      'grindBlade': 'Семсерді қайра', 'brewHealing': 'Емдік дәрі қайнат',
+      'cookStew': 'Сорпа пісір'
     },
     'hints': {
       'move': '(WASD) Қозғалу',

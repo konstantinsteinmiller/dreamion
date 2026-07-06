@@ -1,0 +1,54 @@
+import { recipeDef, recipesForStation, type RecipeDef, type StationKind } from '../data/recipes'
+import { countOf, removeItem, addItem } from './inventory'
+import { playerStats, setAttribute } from '../stats'
+import { effectiveStat } from './equipment'
+import { setClock, clockHour } from '../clock'
+
+/**
+ * Crafting + sleep — the interaction half of Gothic's MOBSI stations
+ * (forge/anvil/grindstone/alchemy/cauldron) plus beds. A craft consumes the
+ * recipe's inputs and yields its output only when the player is at a station
+ * of the matching kind, holds the inputs, and meets any talent gate. Sleeping
+ * in a bed advances the clock to a chosen wake hour and fully heals.
+ */
+
+export type CraftResult =
+  | { ok: true; recipeId: string; output: string }
+  | { ok: false; reason: 'missingInputs' | 'wrongStation' | 'talent' | 'unknown' }
+
+export const canCraft = (recipe: RecipeDef, station: StationKind): CraftResult => {
+  if (recipe.station !== station) return { ok: false, reason: 'wrongStation' }
+  if (recipe.talent && playerStats.value.skills[recipe.talent.id] < recipe.talent.min) {
+    return { ok: false, reason: 'talent' }
+  }
+  for (const inp of recipe.inputs) {
+    if (countOf(inp.id) < inp.count) return { ok: false, reason: 'missingInputs' }
+  }
+  return { ok: true, recipeId: recipe.id, output: recipe.output.id }
+}
+
+/** List recipes the player could attempt at a station (has inputs for). */
+export const availableRecipes = (station: StationKind): RecipeDef[] =>
+  recipesForStation(station).filter((r) => r.inputs.every((i) => countOf(i.id) >= i.count))
+
+export const craft = (recipeId: string, station: StationKind): CraftResult => {
+  const recipe = recipeDef(recipeId)
+  if (!recipe) return { ok: false, reason: 'unknown' }
+  const check = canCraft(recipe, station)
+  if (!check.ok) return check
+  for (const inp of recipe.inputs) removeItem(inp.id, inp.count)
+  addItem(recipe.output.id, recipe.output.count)
+  return { ok: true, recipeId, output: recipe.output.id }
+}
+
+/**
+ * Sleep in a bed: advance the clock to `wakeHour` (next occurrence) and fully
+ * restore HP (design doc / G2 rest behaviour). Returns hours slept.
+ */
+export const sleepUntil = (wakeHour: number): number => {
+  const now = clockHour.value
+  const hours = ((wakeHour - now) % 24 + 24) % 24 || 24
+  setClock(wakeHour, 0)
+  setAttribute('hp', effectiveStat('hpMax'))
+  return hours
+}

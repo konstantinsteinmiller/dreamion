@@ -158,7 +158,18 @@ export default {
       'potionHp': 'Esens penyembuh', 'potionMana': 'Esens mana', 'elixirStr': 'Eliksir kekuatan',
       'apple': 'Apel', 'bread': 'Roti', 'meat': 'Daging panggang',
       'map': 'Peta dunia mimpi', 'tabletDex': 'Lempeng batu kuno',
-      'keyRusty': 'Kunci berkarat', 'lockpick': 'Pengait kunci', 'torch': 'Obor', 'gold': 'Koin emas'
+      'keyRusty': 'Kunci berkarat', 'lockpick': 'Pengait kunci', 'torch': 'Obor', 'gold': 'Koin emas',
+      'rawSteel': 'Baja mentah', 'heatedSteel': 'Baja membara', 'roughBlade': 'Bilah kasar',
+      'herb': 'Herba penyembuh', 'flask': 'Botol kosong', 'stew': 'Semur mengenyangkan'
+    },
+    'craft': {
+      'forge': 'Tempa', 'anvil': 'Landasan', 'grindstone': 'Batu asah',
+      'alchemy': 'Meja alkimia', 'cauldron': 'Kuali', 'bed': 'Ranjang',
+      'sleep': 'Tidur', 'sleepTitle': 'Tidur sampai…', 'slept': 'Kamu tidur {n} jam.',
+      'nothing': 'Tak ada yang bisa kaubuat di sini.',
+      'heatSteel': 'Panaskan baja', 'forgeBlade': 'Tempa bilah',
+      'grindBlade': 'Asah pedang', 'brewHealing': 'Racik ramuan penyembuh',
+      'cookStew': 'Masak semur'
     },
     'hints': {
       'move': '(WASD) Bergerak',

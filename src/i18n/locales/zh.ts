@@ -158,7 +158,18 @@ export default {
       'potionHp': '治疗精华', 'potionMana': '法力精华', 'elixirStr': '力量药剂',
       'apple': '苹果', 'bread': '面包', 'meat': '烤肉',
       'map': '梦境地图', 'tabletDex': '远古石板',
-      'keyRusty': '生锈的钥匙', 'lockpick': '撬锁器', 'torch': '火把', 'gold': '金币'
+      'keyRusty': '生锈的钥匙', 'lockpick': '撬锁器', 'torch': '火把', 'gold': '金币',
+      'rawSteel': '生钢', 'heatedSteel': '烧红的钢', 'roughBlade': '粗坯剑刃',
+      'herb': '疗伤草', 'flask': '空瓶', 'stew': '浓香炖菜'
+    },
+    'craft': {
+      'forge': '锻炉', 'anvil': '铁砧', 'grindstone': '磨石',
+      'alchemy': '炼金台', 'cauldron': '大锅', 'bed': '床',
+      'sleep': '睡觉', 'sleepTitle': '睡到…', 'slept': '你睡了 {n} 小时。',
+      'nothing': '这里没有可制作的东西。',
+      'heatSteel': '加热钢材', 'forgeBlade': '锻打剑刃',
+      'grindBlade': '磨制长剑', 'brewHealing': '调配治疗药水',
+      'cookStew': '烹煮炖菜'
     },
     'hints': {
       'move': '(WASD) 移动',

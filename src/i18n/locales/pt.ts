@@ -158,7 +158,18 @@ export default {
       'potionHp': 'Essência de cura', 'potionMana': 'Essência de mana', 'elixirStr': 'Elixir de força',
       'apple': 'Maçã', 'bread': 'Pão', 'meat': 'Carne assada',
       'map': 'Mapa do mundo dos sonhos', 'tabletDex': 'Antiga tábua de pedra',
-      'keyRusty': 'Chave enferrujada', 'lockpick': 'Gazua', 'torch': 'Tocha', 'gold': 'Moedas de ouro'
+      'keyRusty': 'Chave enferrujada', 'lockpick': 'Gazua', 'torch': 'Tocha', 'gold': 'Moedas de ouro',
+      'rawSteel': 'Aço bruto', 'heatedSteel': 'Aço aquecido', 'roughBlade': 'Lâmina bruta',
+      'herb': 'Erva curativa', 'flask': 'Frasco vazio', 'stew': 'Ensopado reforçado'
+    },
+    'craft': {
+      'forge': 'Forja', 'anvil': 'Bigorna', 'grindstone': 'Rebolo',
+      'alchemy': 'Bancada de alquimia', 'cauldron': 'Caldeirão', 'bed': 'Cama',
+      'sleep': 'Dormir', 'sleepTitle': 'Dormir até…', 'slept': 'Você dormiu {n} horas.',
+      'nothing': 'Você não tem nada para fabricar aqui.',
+      'heatSteel': 'Aquecer o aço', 'forgeBlade': 'Forjar uma lâmina',
+      'grindBlade': 'Afiar a espada', 'brewHealing': 'Preparar uma poção de cura',
+      'cookStew': 'Cozinhar um ensopado'
     },
     'hints': {
       'move': '(WASD) Mover',

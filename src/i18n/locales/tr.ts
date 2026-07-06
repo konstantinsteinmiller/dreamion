@@ -158,7 +158,18 @@ export default {
       'potionHp': 'Şifa özü', 'potionMana': 'Mana özü', 'elixirStr': 'Güç iksiri',
       'apple': 'Elma', 'bread': 'Somun ekmek', 'meat': 'Kızarmış et',
       'map': 'Rüya diyarı haritası', 'tabletDex': 'Kadim taş tablet',
-      'keyRusty': 'Paslı anahtar', 'lockpick': 'Maymuncuk', 'torch': 'Meşale', 'gold': 'Altın sikkeler'
+      'keyRusty': 'Paslı anahtar', 'lockpick': 'Maymuncuk', 'torch': 'Meşale', 'gold': 'Altın sikkeler',
+      'rawSteel': 'Ham çelik', 'heatedSteel': 'Kızgın çelik', 'roughBlade': 'Kaba namlu',
+      'herb': 'Şifalı ot', 'flask': 'Boş şişe', 'stew': 'Doyurucu güveç'
+    },
+    'craft': {
+      'forge': 'Ocak', 'anvil': 'Örs', 'grindstone': 'Bileği taşı',
+      'alchemy': 'Simya tezgâhı', 'cauldron': 'Kazan', 'bed': 'Yatak',
+      'sleep': 'Uyu', 'sleepTitle': 'Şuna kadar uyu…', 'slept': '{n} saat uyudun.',
+      'nothing': 'Burada yapacak bir şeyin yok.',
+      'heatSteel': 'Çeliği ısıt', 'forgeBlade': 'Namlu döv',
+      'grindBlade': 'Kılıcı bile', 'brewHealing': 'Şifa iksiri hazırla',
+      'cookStew': 'Güveç pişir'
     },
     'hints': {
       'move': '(WASD) Hareket',

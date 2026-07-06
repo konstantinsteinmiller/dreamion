@@ -291,6 +291,56 @@ const defs: ItemDef[] = [
     value: 1,
     icon: 'gold',
     stackable: true
+  },
+  // ── crafting materials + intermediates (P11) ──
+  {
+    id: 'rawSteel',
+    nameKey: 'rawSteel',
+    category: 'misc',
+    value: 20,
+    icon: 'raw-steel',
+    stackable: true
+  },
+  {
+    id: 'heatedSteel',
+    nameKey: 'heatedSteel',
+    category: 'misc',
+    value: 22,
+    icon: 'heated-steel',
+    stackable: true
+  },
+  {
+    id: 'roughBlade',
+    nameKey: 'roughBlade',
+    category: 'misc',
+    value: 60,
+    icon: 'rough-blade',
+    stackable: true
+  },
+  {
+    id: 'herb',
+    nameKey: 'herb',
+    category: 'food',
+    value: 8,
+    icon: 'herb',
+    stackable: true
+  },
+  {
+    id: 'flask',
+    nameKey: 'flask',
+    category: 'misc',
+    value: 10,
+    icon: 'flask',
+    stackable: true
+  },
+  {
+    id: 'stew',
+    nameKey: 'stew',
+    category: 'food',
+    value: 30,
+    icon: 'stew',
+    stackable: true,
+    use: { kind: 'restoreHp', amount: 40 }
   }
 ]
 

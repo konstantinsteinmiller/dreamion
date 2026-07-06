@@ -110,7 +110,7 @@ everything needed to exercise that phase's features exhaustively:
 - [x] **P8 — NPC AI: waynet, routines, perceptions, monster instincts** ✅ 2026-07-06
 - [x] **P9 — Combat AI (fight tactics, decision matrix)** ✅ 2026-07-06
 - [x] **P10 — Crime, ownership & factions** ✅ 2026-07-06
-- [ ] **P11 — World interactables (MOBSI suite) & crafting**
+- [x] **P11 — World interactables (MOBSI suite) & crafting** ✅ 2026-07-06
 - [ ] **P12 — Quest log, journal, chapters, sleep/time skip**
 - [ ] **P13 — Full-game integration pass in the real scene + save/load audit**
 
@@ -301,6 +301,20 @@ everything needed to exercise that phase's features exhaustively:
   i18n ×21. `p10-smoke.mjs` 6/6 — assault+murder priced separately, crime →
   hostile, pay fine clears + calms, UNSEEN theft = no crime, SEEN theft →
   hostile. Next: **P11**.
+- 2026-07-06 — **P11 done.** `data/recipes.ts` (data-driven: inputs, station
+  kind, talent gate, output) + `systems/crafting.ts` (`craft` consumes
+  inputs → output at the matching station; `sleepUntil` advances the clock +
+  full heal). Smithing chain modelled as ordered one-step recipes (raw steel
+  →forge→ heated →anvil→ rough blade →grindstone→ short sword); alchemy
+  (herb×2 + flask → potion); cooking (meat×2 → stew). 6 new craft item defs
+  + icons (raw/heated steel, rough blade, herb, flask, stew, 3 LODs).
+  `CraftPanel.vue` (recipe list, dimmed missing inputs, input→output rows) +
+  `SleepOverlay.vue` (wake-hour picker). Station 11 workshop: 5 craft
+  stations + a bed + starter materials. i18n `dream.craft.*` + 6 items ×21.
+  8 unit tests (station/input/talent gating, ordered smithing chain, exact
+  alchemy consumption, sleep heal + clock wrap). `p11-smoke.mjs` 7/7 — forge
+  opens, full smithing chain end-to-end, alchemy brews, sleep heals +
+  advances to 08:00. Next: **P12**.
 
 ---
 

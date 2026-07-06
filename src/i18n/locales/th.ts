@@ -158,7 +158,18 @@ export default {
       'potionHp': 'สารสกัดรักษา', 'potionMana': 'สารสกัดมานา', 'elixirStr': 'อิลิกเซอร์พลัง',
       'apple': 'แอปเปิล', 'bread': 'ขนมปัง', 'meat': 'เนื้อย่าง',
       'map': 'แผนที่ดินแดนแห่งฝัน', 'tabletDex': 'แผ่นศิลาโบราณ',
-      'keyRusty': 'กุญแจขึ้นสนิม', 'lockpick': 'เหล็กงัดกุญแจ', 'torch': 'คบเพลิง', 'gold': 'เหรียญทอง'
+      'keyRusty': 'กุญแจขึ้นสนิม', 'lockpick': 'เหล็กงัดกุญแจ', 'torch': 'คบเพลิง', 'gold': 'เหรียญทอง',
+      'rawSteel': 'เหล็กกล้าดิบ', 'heatedSteel': 'เหล็กกล้าเผาร้อน', 'roughBlade': 'ใบมีดหยาบ',
+      'herb': 'สมุนไพรรักษา', 'flask': 'ขวดเปล่า', 'stew': 'สตูว์แน่นท้อง'
+    },
+    'craft': {
+      'forge': 'เตาหลอม', 'anvil': 'ทั่ง', 'grindstone': 'หินลับ',
+      'alchemy': 'โต๊ะเล่นแร่แปรธาตุ', 'cauldron': 'หม้อใหญ่', 'bed': 'เตียง',
+      'sleep': 'นอน', 'sleepTitle': 'นอนจนถึง…', 'slept': 'คุณนอนไป {n} ชั่วโมง',
+      'nothing': 'ที่นี่ไม่มีอะไรให้ทำ',
+      'heatSteel': 'เผาเหล็กกล้า', 'forgeBlade': 'ตีใบมีด',
+      'grindBlade': 'ลับดาบ', 'brewHealing': 'ปรุงยารักษา',
+      'cookStew': 'ทำสตูว์'
     },
     'hints': {
       'move': '(WASD) เดิน',

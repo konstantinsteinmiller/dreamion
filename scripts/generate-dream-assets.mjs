@@ -1903,6 +1903,79 @@ const drawItemIcons = () => {
     return img
   })
 
+  // ── crafting materials (P11) ──
+  saveLod('item-raw-steel.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    const ore = hex('#6a6e78'); const oreD = hex('#454a54'); const oreL = hex('#868c98')
+    img.ellipse(8 * S, 9 * S, 5 * S, 4 * S, ore)
+    for (let y = 5 * S; y <= 13 * S; y++) for (let x = 3 * S; x <= 13 * S; x++) {
+      if (img.get(x, y)[3] > 0 && ((x + y) % 3 === 0)) img.set(x, y, oreD)
+    }
+    img.set(6 * S, 7 * S, oreL); img.set(9 * S, 8 * S, oreL)
+    if (S >= 2) { img.set(5 * S, 6 * S, hex('#a0a6b0')); img.rect(6 * S, 11 * S, 4 * S, 1, oreD) }
+    img.outline()
+    return img
+  })
+  saveLod('item-heated-steel.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    const hot = hex('#c85a2a'); const hotL = hex('#ffb060'); const hotD = hex('#8a3818')
+    img.ellipse(8 * S, 9 * S, 5 * S, 4 * S, hot)
+    img.ellipse(8 * S, 9 * S, 3 * S, 2.4 * S, hotL)
+    img.ellipse(8 * S, 9 * S, 1.4 * S, 1 * S, hex('#fff0c0'))
+    for (let y = 6 * S; y <= 12 * S; y++) for (let x = 4 * S; x <= 12 * S; x++) {
+      if (img.get(x, y)[3] > 0 && (x + y) % 4 === 0) img.set(x, y, hotD)
+    }
+    if (S >= 2) { img.set(6 * S, 6 * S, [255, 240, 200, 255]); img.set(10 * S, 12 * S, hotD) }
+    img.outline()
+    return img
+  })
+  saveLod('item-rough-blade.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    const dull = hex('#8a8e98'); const dullD = hex('#5a5e68')
+    for (let i = 0; i < 10 * S; i++) { img.set(4 * S + i, 12 * S - i, dull); img.set(4 * S + i + 1, 12 * S - i, dullD) }
+    img.rect(3 * S, 12 * S, 3 * S, 2 * S, hex('#5a3a1c')) // stub tang
+    if (S >= 2) for (let i = 2 * S; i < 9 * S; i += 2) img.set(5 * S + i, 11 * S - i, dullD) // uneven edge
+    img.outline()
+    return img
+  })
+  saveLod('item-herb.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    const stem = hex('#3f7a2a'); const leaf = hex('#57ad42'); const leafD = hex('#2f7a28')
+    for (let y = 6 * S; y <= 14 * S; y++) img.set(8 * S, y, stem)
+    for (const [lx, ly, up] of [[6, 8, -1], [10, 9, -1], [7, 11, 1], [9, 6, -1]]) {
+      img.ellipse(lx * S, ly * S, 2 * S, 1.2 * S, leaf)
+      img.set(lx * S, ly * S, leafD)
+    }
+    if (S >= 2) img.set(8 * S, 6 * S, hex('#c8c86a')) // tiny flower
+    img.outline()
+    return img
+  })
+  saveLod('item-flask.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    const glass = hex('#aab4c4'); const glassL = hex('#e8f0ff')
+    img.rect(7 * S, 2 * S, 2 * S, 3 * S, glass) // neck
+    img.ellipse(8 * S, 10 * S, 4.4 * S, 4.2 * S, glass)
+    img.ellipse(8 * S, 10.5 * S, 3 * S, 3 * S, hex('#c8d4e4')) // empty interior
+    img.set(6 * S, 8 * S, glassL)
+    if (S >= 2) { img.set(6 * S + 1, 8 * S, glassL); img.rect(7 * S, 2 * S, 2 * S, 1, hex('#8a94a4')) }
+    img.outline()
+    return img
+  })
+  saveLod('item-stew.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    const bowl = hex('#8a5a30'); const bowlD = hex('#5a3a1c'); const stew = hex('#a86838')
+    img.ellipse(8 * S, 11 * S, 6 * S, 3 * S, bowl)
+    img.ellipse(8 * S, 10 * S, 5 * S, 2.4 * S, stew)
+    img.ellipse(8 * S, 9.6 * S, 4 * S, 1.6 * S, hex('#c88848'))
+    for (const [cx, cy] of [[6, 9], [9, 10], [10, 9]]) img.set(cx * S, cy * S, hex('#6a4a28')) // chunks
+    img.ellipse(8 * S, 12.5 * S, 6 * S, 1 * S, bowlD)
+    if (S >= 2) { // steam wisps
+      img.set(6 * S, 6 * S, [220, 220, 220, 255]); img.set(10 * S, 5 * S, [220, 220, 220, 255])
+    }
+    img.outline()
+    return img
+  })
+
   saveLod('item-gold.png', false, (S) => {
     const img = new Img(16 * S, 16 * S)
     for (const [cx, cy] of [[5, 11], [10, 11], [7.5, 12.5]]) {

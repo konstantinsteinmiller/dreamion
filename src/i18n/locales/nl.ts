@@ -158,7 +158,18 @@ export default {
       'potionHp': 'Helende essence', 'potionMana': 'Mana-essence', 'elixirStr': 'Elixer van kracht',
       'apple': 'Appel', 'bread': 'Brood', 'meat': 'Gebraden vlees',
       'map': 'Kaart van de droomwereld', 'tabletDex': 'Oude stenen tablet',
-      'keyRusty': 'Roestige sleutel', 'lockpick': 'Loper', 'torch': 'Toorts', 'gold': 'Goudstukken'
+      'keyRusty': 'Roestige sleutel', 'lockpick': 'Loper', 'torch': 'Toorts', 'gold': 'Goudstukken',
+      'rawSteel': 'Ruw staal', 'heatedSteel': 'Verhit staal', 'roughBlade': 'Ruw lemmet',
+      'herb': 'Geneeskruid', 'flask': 'Lege flacon', 'stew': 'Stevige stoofpot'
+    },
+    'craft': {
+      'forge': 'Smidsvuur', 'anvil': 'Aambeeld', 'grindstone': 'Slijpsteen',
+      'alchemy': 'Alchemietafel', 'cauldron': 'Ketel', 'bed': 'Bed',
+      'sleep': 'Slapen', 'sleepTitle': 'Slapen tot…', 'slept': 'Je hebt {n} uur geslapen.',
+      'nothing': 'Je hebt hier niets te maken.',
+      'heatSteel': 'Verhit het staal', 'forgeBlade': 'Smeed een lemmet',
+      'grindBlade': 'Slijp het zwaard', 'brewHealing': 'Brouw een helend drankje',
+      'cookStew': 'Kook een stoofpot'
     },
     'hints': {
       'move': '(WASD) Bewegen',

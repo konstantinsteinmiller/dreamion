@@ -158,7 +158,18 @@ export default {
       'potionHp': 'Heilessenz', 'potionMana': 'Manaessenz', 'elixirStr': 'Elixier der Stärke',
       'apple': 'Apfel', 'bread': 'Laib Brot', 'meat': 'Gebratenes Fleisch',
       'map': 'Karte des Traumlands', 'tabletDex': 'Uralte Steintafel',
-      'keyRusty': 'Rostiger Schlüssel', 'lockpick': 'Dietrich', 'torch': 'Fackel', 'gold': 'Goldmünzen'
+      'keyRusty': 'Rostiger Schlüssel', 'lockpick': 'Dietrich', 'torch': 'Fackel', 'gold': 'Goldmünzen',
+      'rawSteel': 'Rohstahl', 'heatedSteel': 'Erhitzter Stahl', 'roughBlade': 'Rohe Klinge',
+      'herb': 'Heilkraut', 'flask': 'Leere Phiole', 'stew': 'Deftiger Eintopf'
+    },
+    'craft': {
+      'forge': 'Schmiedeesse', 'anvil': 'Amboss', 'grindstone': 'Schleifstein',
+      'alchemy': 'Alchemietisch', 'cauldron': 'Kessel', 'bed': 'Bett',
+      'sleep': 'Schlafen', 'sleepTitle': 'Schlafen bis…', 'slept': 'Du hast {n} Stunden geschlafen.',
+      'nothing': 'Hier gibt es nichts zu fertigen.',
+      'heatSteel': 'Stahl erhitzen', 'forgeBlade': 'Klinge schmieden',
+      'grindBlade': 'Schwert schleifen', 'brewHealing': 'Heiltrank brauen',
+      'cookStew': 'Eintopf kochen'
     },
     'hints': {
       'move': '(WASD) Bewegen',

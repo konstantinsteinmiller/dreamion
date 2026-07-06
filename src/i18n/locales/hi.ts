@@ -158,7 +158,18 @@ export default {
       'potionHp': 'उपचार सार', 'potionMana': 'माना सार', 'elixirStr': 'शक्ति का अमृत',
       'apple': 'सेब', 'bread': 'रोटी', 'meat': 'भुना मांस',
       'map': 'स्वप्नलोक का नक्शा', 'tabletDex': 'प्राचीन पत्थर की पट्टिका',
-      'keyRusty': 'जंग लगी चाबी', 'lockpick': 'ताला-तोड़क', 'torch': 'मशाल', 'gold': 'सोने के सिक्के'
+      'keyRusty': 'जंग लगी चाबी', 'lockpick': 'ताला-तोड़क', 'torch': 'मशाल', 'gold': 'सोने के सिक्के',
+      'rawSteel': 'कच्चा इस्पात', 'heatedSteel': 'तपाया इस्पात', 'roughBlade': 'कच्चा फल',
+      'herb': 'रोगहर बूटी', 'flask': 'खाली शीशी', 'stew': 'भरपूर शोरबा'
+    },
+    'craft': {
+      'forge': 'भट्ठी', 'anvil': 'निहाई', 'grindstone': 'सान',
+      'alchemy': 'कीमिया मेज़', 'cauldron': 'कड़ाही', 'bed': 'बिस्तर',
+      'sleep': 'सोएँ', 'sleepTitle': 'तब तक सोएँ…', 'slept': 'तुम {n} घंटे सोए।',
+      'nothing': 'यहाँ बनाने को कुछ नहीं है।',
+      'heatSteel': 'इस्पात तपाएँ', 'forgeBlade': 'फल गढ़ें',
+      'grindBlade': 'तलवार धार लगाएँ', 'brewHealing': 'उपचार औषधि बनाएँ',
+      'cookStew': 'शोरबा पकाएँ'
     },
     'hints': {
       'move': '(WASD) चलें',

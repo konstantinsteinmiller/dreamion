@@ -158,7 +158,18 @@ export default {
       'potionHp': 'Esencia curativa', 'potionMana': 'Esencia de maná', 'elixirStr': 'Elixir de fuerza',
       'apple': 'Manzana', 'bread': 'Hogaza de pan', 'meat': 'Carne asada',
       'map': 'Mapa del mundo onírico', 'tabletDex': 'Antigua tabla de piedra',
-      'keyRusty': 'Llave oxidada', 'lockpick': 'Ganzúa', 'torch': 'Antorcha', 'gold': 'Monedas de oro'
+      'keyRusty': 'Llave oxidada', 'lockpick': 'Ganzúa', 'torch': 'Antorcha', 'gold': 'Monedas de oro',
+      'rawSteel': 'Acero en bruto', 'heatedSteel': 'Acero al rojo', 'roughBlade': 'Hoja tosca',
+      'herb': 'Hierba curativa', 'flask': 'Frasco vacío', 'stew': 'Guiso sustancioso'
+    },
+    'craft': {
+      'forge': 'Fragua', 'anvil': 'Yunque', 'grindstone': 'Muela',
+      'alchemy': 'Mesa de alquimia', 'cauldron': 'Caldero', 'bed': 'Cama',
+      'sleep': 'Dormir', 'sleepTitle': 'Dormir hasta…', 'slept': 'Dormiste {n} horas.',
+      'nothing': 'No tienes nada que fabricar aquí.',
+      'heatSteel': 'Calentar el acero', 'forgeBlade': 'Forjar una hoja',
+      'grindBlade': 'Afilar la espada', 'brewHealing': 'Preparar una poción curativa',
+      'cookStew': 'Cocinar un guiso'
     },
     'hints': {
       'move': '(WASD) Moverse',

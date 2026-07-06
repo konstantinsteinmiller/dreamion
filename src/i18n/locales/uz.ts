@@ -158,7 +158,18 @@ export default {
       'potionHp': 'Shifo essensiyasi', 'potionMana': 'Mana essensiyasi', 'elixirStr': 'Kuch eliksiri',
       'apple': 'Olma', 'bread': 'Non', 'meat': 'Qovurilgan goʻsht',
       'map': 'Tushlar olami xaritasi', 'tabletDex': 'Qadimiy tosh lavha',
-      'keyRusty': 'Zanglagan kalit', 'lockpick': 'Qulf ochgich', 'torch': 'Mashʼal', 'gold': 'Oltin tangalar'
+      'keyRusty': 'Zanglagan kalit', 'lockpick': 'Qulf ochgich', 'torch': 'Mashʼal', 'gold': 'Oltin tangalar',
+      'rawSteel': 'Xom poʻlat', 'heatedSteel': 'Qizdirilgan poʻlat', 'roughBlade': 'Dagʻal tigʻ',
+      'herb': 'Shifobaxsh oʻt', 'flask': 'Boʻsh kolba', 'stew': 'Toʻyimli shoʻorva'
+    },
+    'craft': {
+      'forge': 'Bosxona', 'anvil': 'Sandon', 'grindstone': 'Charxtosh',
+      'alchemy': 'Alkimyo stoli', 'cauldron': 'Qozon', 'bed': 'Karavot',
+      'sleep': 'Uxlash', 'sleepTitle': 'Qachongacha uxlash…', 'slept': '{n} soat uxlading.',
+      'nothing': 'Bu yerda yasaydigan narsang yoʻq.',
+      'heatSteel': 'Poʻlatni qizdir', 'forgeBlade': 'Tigʻ boldirla',
+      'grindBlade': 'Qilichni charxla', 'brewHealing': 'Shifo iksirini tayyorla',
+      'cookStew': 'Shoʻrva pishir'
     },
     'hints': {
       'move': '(WASD) Harakat',

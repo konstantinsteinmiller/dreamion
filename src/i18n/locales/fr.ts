@@ -158,7 +158,18 @@ export default {
       'potionHp': 'Essence de soin', 'potionMana': 'Essence de mana', 'elixirStr': 'Élixir de force',
       'apple': 'Pomme', 'bread': 'Miche de pain', 'meat': 'Viande grillée',
       'map': 'Carte du monde des rêves', 'tabletDex': 'Ancienne tablette de pierre',
-      'keyRusty': 'Clé rouillée', 'lockpick': 'Crochet', 'torch': 'Torche', 'gold': 'Pièces d’or'
+      'keyRusty': 'Clé rouillée', 'lockpick': 'Crochet', 'torch': 'Torche', 'gold': 'Pièces d’or',
+      'rawSteel': 'Acier brut', 'heatedSteel': 'Acier chauffé', 'roughBlade': 'Lame brute',
+      'herb': 'Herbe curative', 'flask': 'Fiole vide', 'stew': 'Ragoût nourrissant'
+    },
+    'craft': {
+      'forge': 'Forge', 'anvil': 'Enclume', 'grindstone': 'Meule',
+      'alchemy': 'Table d’alchimie', 'cauldron': 'Chaudron', 'bed': 'Lit',
+      'sleep': 'Dormir', 'sleepTitle': 'Dormir jusqu’à…', 'slept': 'Tu as dormi {n} heures.',
+      'nothing': 'Tu n’as rien à fabriquer ici.',
+      'heatSteel': 'Chauffer l’acier', 'forgeBlade': 'Forger une lame',
+      'grindBlade': 'Affûter l’épée', 'brewHealing': 'Préparer une potion de soin',
+      'cookStew': 'Cuire un ragoût'
     },
     'hints': {
       'move': '(WASD) Se déplacer',

@@ -158,7 +158,18 @@ export default {
       'potionHp': '治癒のエッセンス', 'potionMana': 'マナのエッセンス', 'elixirStr': '力のエリクサー',
       'apple': 'リンゴ', 'bread': 'パン', 'meat': '焼き肉',
       'map': '夢の国の地図', 'tabletDex': '古代の石板',
-      'keyRusty': 'さびた鍵', 'lockpick': 'ロックピック', 'torch': 'たいまつ', 'gold': '金貨'
+      'keyRusty': 'さびた鍵', 'lockpick': 'ロックピック', 'torch': 'たいまつ', 'gold': '金貨',
+      'rawSteel': '粗鋼', 'heatedSteel': '熱した鋼', 'roughBlade': '荒身',
+      'herb': '薬草', 'flask': '空の瓶', 'stew': '具だくさんのシチュー'
+    },
+    'craft': {
+      'forge': '炉', 'anvil': '金床', 'grindstone': '砥石',
+      'alchemy': '錬金台', 'cauldron': '大鍋', 'bed': 'ベッド',
+      'sleep': '眠る', 'sleepTitle': '眠る時刻…', 'slept': '{n}時間眠った。',
+      'nothing': 'ここで作れるものはない。',
+      'heatSteel': '鋼を熱する', 'forgeBlade': '刃を鍛える',
+      'grindBlade': '剣を研ぐ', 'brewHealing': '治癒ポーションを調合',
+      'cookStew': 'シチューを煮る'
     },
     'hints': {
       'move': '(WASD) 移動',

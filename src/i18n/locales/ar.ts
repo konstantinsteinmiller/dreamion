@@ -158,7 +158,18 @@ export default {
       'potionHp': 'جوهر الشفاء', 'potionMana': 'جوهر المانا', 'elixirStr': 'إكسير القوة',
       'apple': 'تفاحة', 'bread': 'رغيف خبز', 'meat': 'لحم مشوي',
       'map': 'خريطة عالم الأحلام', 'tabletDex': 'لوح حجري قديم',
-      'keyRusty': 'مفتاح صدئ', 'lockpick': 'أداة فتح الأقفال', 'torch': 'مشعل', 'gold': 'عملات ذهبية'
+      'keyRusty': 'مفتاح صدئ', 'lockpick': 'أداة فتح الأقفال', 'torch': 'مشعل', 'gold': 'عملات ذهبية',
+      'rawSteel': 'فولاذ خام', 'heatedSteel': 'فولاذ محمّى', 'roughBlade': 'نصل خشن',
+      'herb': 'عشبة شافية', 'flask': 'قارورة فارغة', 'stew': 'يخنة دسمة'
+    },
+    'craft': {
+      'forge': 'الكور', 'anvil': 'السندان', 'grindstone': 'حجر السن',
+      'alchemy': 'طاولة الخيمياء', 'cauldron': 'المرجل', 'bed': 'السرير',
+      'sleep': 'نم', 'sleepTitle': 'نم حتى…', 'slept': 'نمت {n} ساعات.',
+      'nothing': 'ليس لديك ما تصنعه هنا.',
+      'heatSteel': 'سخّن الفولاذ', 'forgeBlade': 'اطرق نصلًا',
+      'grindBlade': 'اشحذ السيف', 'brewHealing': 'حضّر جرعة شفاء',
+      'cookStew': 'اطبخ يخنة'
     },
     'hints': {
       'move': '(WASD) التحرك',

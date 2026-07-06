@@ -158,7 +158,18 @@ export default {
       'potionHp': 'Esencja lecznicza', 'potionMana': 'Esencja many', 'elixirStr': 'Eliksir siły',
       'apple': 'Jabłko', 'bread': 'Bochenek chleba', 'meat': 'Pieczone mięso',
       'map': 'Mapa krainy snów', 'tabletDex': 'Starożytna kamienna tablica',
-      'keyRusty': 'Zardzewiały klucz', 'lockpick': 'Wytrych', 'torch': 'Pochodnia', 'gold': 'Złote monety'
+      'keyRusty': 'Zardzewiały klucz', 'lockpick': 'Wytrych', 'torch': 'Pochodnia', 'gold': 'Złote monety',
+      'rawSteel': 'Surowa stal', 'heatedSteel': 'Rozgrzana stal', 'roughBlade': 'Surowe ostrze',
+      'herb': 'Zioło lecznicze', 'flask': 'Pusta fiolka', 'stew': 'Sycący gulasz'
+    },
+    'craft': {
+      'forge': 'Palenisko', 'anvil': 'Kowadło', 'grindstone': 'Kamień szlifierski',
+      'alchemy': 'Stół alchemiczny', 'cauldron': 'Kocioł', 'bed': 'Łóżko',
+      'sleep': 'Śpij', 'sleepTitle': 'Śpij do…', 'slept': 'Spałeś {n} godzin.',
+      'nothing': 'Nie masz tu nic do wykonania.',
+      'heatSteel': 'Rozgrzej stal', 'forgeBlade': 'Wykuj ostrze',
+      'grindBlade': 'Naostrz miecz', 'brewHealing': 'Uwarz miksturę leczniczą',
+      'cookStew': 'Ugotuj gulasz'
     },
     'hints': {
       'move': '(WASD) Ruch',

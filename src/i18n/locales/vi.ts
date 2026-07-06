@@ -158,7 +158,18 @@ export default {
       'potionHp': 'Tinh chất hồi máu', 'potionMana': 'Tinh chất mana', 'elixirStr': 'Tiên dược sức mạnh',
       'apple': 'Táo', 'bread': 'Ổ bánh mì', 'meat': 'Thịt nướng',
       'map': 'Bản đồ xứ mộng', 'tabletDex': 'Phiến đá cổ',
-      'keyRusty': 'Chìa khóa gỉ', 'lockpick': 'Que móc khóa', 'torch': 'Đuốc', 'gold': 'Tiền vàng'
+      'keyRusty': 'Chìa khóa gỉ', 'lockpick': 'Que móc khóa', 'torch': 'Đuốc', 'gold': 'Tiền vàng',
+      'rawSteel': 'Thép thô', 'heatedSteel': 'Thép nung', 'roughBlade': 'Lưỡi thô',
+      'herb': 'Thảo dược trị thương', 'flask': 'Lọ rỗng', 'stew': 'Món hầm no bụng'
+    },
+    'craft': {
+      'forge': 'Lò rèn', 'anvil': 'Đe', 'grindstone': 'Đá mài',
+      'alchemy': 'Bàn giả kim', 'cauldron': 'Vạc', 'bed': 'Giường',
+      'sleep': 'Ngủ', 'sleepTitle': 'Ngủ đến…', 'slept': 'Bạn đã ngủ {n} giờ.',
+      'nothing': 'Ở đây không có gì để chế tạo.',
+      'heatSteel': 'Nung thép', 'forgeBlade': 'Rèn lưỡi kiếm',
+      'grindBlade': 'Mài kiếm', 'brewHealing': 'Pha thuốc hồi máu',
+      'cookStew': 'Nấu món hầm'
     },
     'hints': {
       'move': '(WASD) Di chuyển',
