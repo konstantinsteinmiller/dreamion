@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { tiledMaterial, cutoutMaterial } from './textures'
+import { tiledMaterial } from './textures'
 import { box, crossSprite, makeRng, buildNightSky, type DreamWorld, type Aabb } from './worldKit'
 import { Waynet } from '@/game/ai/waynet'
 import type { RoutineEntry } from '@/game/ai/agent'
@@ -56,8 +56,8 @@ const WP: Record<string, [number, number]> = {
   // artisan spurs
   SMITHY: [-16, 4], ARMOURY: [20, 4], ALCHEMY: [-19, -10],
   // high district spurs
-  COURT: [-22, -18], FINEGOODS: [22, -18], FOUNTAIN: [2, -22], MAYOR: [0, -33],
-  ESTATE_W: [-22, -33], ESTATE_E: [22, -33],
+  COURT: [-22, -18], FINEGOODS: [22, -18], FOUNTAIN: [2, -22], MAYOR: [-15, -33],
+  ESTATE_W: [-30, -28], ESTATE_E: [22, -33],
   // outskirts
   FIELD: [46, -6], MINE: [-46, -6]
 }
@@ -82,12 +82,12 @@ const FREEPOINTS: Array<[string, number, number, number, string]> = [
   ['SLEEP', -22, 15, 0, 'TRADER'], ['SLEEP', -16, 0, 0, 'SMITHY'],
   ['SLEEP', 22, 1, 0, 'ARMOURY'], ['SLEEP', -22, -14, 0, 'ALCHEMY'],
   ['SLEEP', 20, 16, 0, 'BARRACKS'], ['SLEEP', 22, 15, 0, 'BARRACKS'], ['SLEEP', 18, 16, 0, 'BARRACKS'],
-  ['SLEEP', -22, -33, 0, 'ESTATE_W'], ['SLEEP', 22, -33, 0, 'ESTATE_E'], ['SLEEP', 0, -38, 0, 'MAYOR'],
+  ['SLEEP', -30, -32, 0, 'ESTATE_W'], ['SLEEP', 22, -33, 0, 'ESTATE_E'], ['SLEEP', -15, -39, 0, 'MAYOR'],
   // recruit yard, prison cell, plaza/fountain benches, seats of office
   ['STAND', 17, 20, Math.PI, 'YARD'], ['STAND', 19, 20, Math.PI, 'YARD'],
   ['SIT', 22, 22.5, 0, 'PRISON'],
   ['SIT', 3, -22, 0, 'FOUNTAIN'], ['SIT', -2, -22, Math.PI, 'FOUNTAIN'],
-  ['SIT', -24, -20, 0, 'COURT'], ['SIT', 0, -36, 0, 'MAYOR'],
+  ['SIT', -24, -20, 0, 'COURT'], ['SIT', -15, -36, 0, 'MAYOR'],
   ['STAND', 2, 15, 0, 'MARKET'], ['STAND', -2, 15, 0, 'MARKET'],
   // field + mine work
   ['RAKE', 46, -6, 0, 'FIELD'], ['PICK', -46, -4, 0, 'MINE']
@@ -280,12 +280,37 @@ export const buildDreamisWorld = (): DreamisWorld => {
   const roofMat = flat(0x6e2f24) // clay tile
   const woodMat = tiledMaterial('wall-planks', 2, 2)
   const stoneMat = tiledMaterial('wall-stone', 2, 2)
+  // A HOLLOW, enterable building: four walls (the street-facing one split
+  // around a doorway gap so the player can walk in), an interior floor, an
+  // ajar door, and a pitched roof. The doorway has no collider, so you pass
+  // through it into the room.
   const building = (
     cx: number, cz: number, w: number, d: number, h: number,
     label: string, opts: { stone?: boolean; door?: number } = {}
   ): void => {
     const mat = opts.stone ? stoneMat : woodMat
-    box(group, colliders, cx, h / 2, cz, w, h, d, mat)
+    const t = 0.3 // wall thickness
+    const dir = opts.door ?? 1
+    const doorW = 1.6
+    const backZ = cz - dir * (d / 2)
+    const frontZ = cz + dir * (d / 2)
+    // back + two side walls (solid)
+    box(group, colliders, cx, h / 2, backZ, w, h, t, mat)
+    box(group, colliders, cx - w / 2, h / 2, cz, t, h, d, mat)
+    box(group, colliders, cx + w / 2, h / 2, cz, t, h, d, mat)
+    // front wall split around the doorway gap (two piers) + a visual lintel
+    const segW = (w - doorW) / 2
+    box(group, colliders, cx - (doorW / 2 + segW / 2), h / 2, frontZ, segW, h, t, mat)
+    box(group, colliders, cx + (doorW / 2 + segW / 2), h / 2, frontZ, segW, h, t, mat)
+    box(group, null, cx, h - 0.5, frontZ, doorW, 1, t, mat) // lintel (no collider)
+    // interior floor
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(w - 2 * t, d - 2 * t),
+      tiledMaterial(opts.stone ? 'floor-paving' : 'floor-wood', Math.round(w / 2), Math.round(d / 2))
+    )
+    floor.rotation.x = -Math.PI / 2
+    floor.position.set(cx, 0.05, cz)
+    group.add(floor)
     // pitched roof (two angled slabs)
     const rh = 1.2
     for (const s of [-1, 1]) {
@@ -295,24 +320,21 @@ export const buildDreamisWorld = (): DreamisWorld => {
       group.add(slab)
     }
     box(group, null, cx, h + rh, cz, w + 0.7, 0.3, 0.35, flat(0x50221a)) // ridge
-    // door on the side facing the street — a STATIC framed doorway flush with
-    // the wall (not a camera-facing billboard), recessed in a wooden frame
-    const dir = opts.door ?? 1
-    const wallZ = cz + dir * (d / 2)
-    const doorGeo = new THREE.PlaneGeometry(1.05, 2.05)
-    doorGeo.translate(0, 1.03, 0)
-    const doorMesh = new THREE.Mesh(doorGeo, cutoutMaterial('door', { doubleSide: true }))
-    doorMesh.position.set(cx, 0, wallZ + dir * 0.06)
-    if (dir < 0) doorMesh.rotation.y = Math.PI
-    group.add(doorMesh)
-    // protruding frame (jambs + lintel + step) for a 3D doorway
+    // doorway: wooden frame (jambs + lintel + step) + an AJAR door leaf that
+    // swings open, none of it collidable so the opening stays passable
     const frameMat = flat(0x4a3320)
-    const fz = wallZ + dir * 0.09
-    for (const jx of [-0.62, 0.62]) box(group, null, cx + jx, 1.05, fz, 0.16, 2.25, 0.18, frameMat)
-    box(group, null, cx, 2.2, fz, 1.5, 0.2, 0.18, frameMat)
-    box(group, null, cx, 0.06, fz, 1.4, 0.12, 0.3, flat(0x5a5a62)) // stone step
-    const doorZ = cz + dir * (d / 2 + 0.02)
-    labels.push({ x: cx, z: doorZ, text: label })
+    const fz = frontZ + dir * 0.06
+    for (const jx of [-(doorW / 2 + 0.12), doorW / 2 + 0.12]) box(group, null, cx + jx, 1.1, fz, 0.16, 2.3, 0.2, frameMat)
+    box(group, null, cx, 2.3, fz, doorW + 0.5, 0.2, 0.2, frameMat)
+    box(group, null, cx, 0.06, fz, doorW + 0.2, 0.12, 0.34, flat(0x5a5a62)) // stone step
+    const hinge = new THREE.Group()
+    hinge.position.set(cx - (doorW / 2 - 0.05), 0, fz)
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(doorW - 0.1, 2.05, 0.08), flat(0x5a3e20))
+    leaf.position.set((doorW - 0.1) / 2, 1.03, 0)
+    hinge.add(leaf)
+    hinge.rotation.y = dir * 1.25 // swung open ~72°
+    group.add(hinge)
+    labels.push({ x: cx, z: frontZ + dir * 0.02, text: label })
   }
 
   // ══ TRADING DISTRICT (near the Harbour Gate, z ~ 10..24) ══
@@ -384,9 +406,10 @@ export const buildDreamisWorld = (): DreamisWorld => {
 
   // ══ HIGH DISTRICT (upper town, z ~ -40..-12) ══
   building(-24, -22, 12, 9, 5, 'Courthouse', { stone: true })
-  building(0, -38, 16, 11, 6, 'Mayor Manor', { stone: true })
+  // manor moved off the central corridor so the upper gate is not walled off
+  building(-15, -39, 13, 9, 6, 'Mayor Manor', { stone: true })
   building(24, -22, 11, 8, 4.6, 'Fine Goods', { stone: true })
-  building(-22, -34, 9, 7, 4.2, 'Estate', { stone: true })
+  building(-30, -32, 9, 7, 4.2, 'Estate', { stone: true })
   building(22, -34, 9, 7, 4.2, 'Estate', { stone: true })
   // a small fountain in the high plaza
   const basin = box(group, colliders, 0, 0.4, -24, 3.2, 0.8, 3.2, stoneMat)
@@ -399,7 +422,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
     { id: 'guard-upper-1', kind: 'guard', x: -3.7, z: -40.4, name: 'Gate Guard', routine: guardRoutine('GATE_N', 13) },
     { id: 'guard-upper-2', kind: 'guard', x: 3.7, z: -40.4, name: 'Gate Guard', routine: guardRoutine('GATE_N', 20) },
     { id: 'judge', kind: 'noble', x: -24, z: -20, name: 'Judge Halvard', dialogue: 'town-noble', routine: nobleRoutine('COURT', 'SIT', 'ESTATE_W') },
-    { id: 'mayor', kind: 'noble', x: 0, z: -36, name: 'Mayor Aldric', dialogue: 'town-mayor', routine: nobleRoutine('MAYOR', 'SIT', 'MAYOR') },
+    { id: 'mayor', kind: 'noble', x: -15, z: -35, name: 'Mayor Aldric', dialogue: 'town-mayor', routine: nobleRoutine('MAYOR', 'SIT', 'MAYOR') },
     { id: 'fine-trader', kind: 'merchant', x: 24, z: -18, name: 'Isolde', merchant: 'edgar', dialogue: 'town-merchant', routine: shopRoutine('FINEGOODS', STAND, 'STAND') },
     { id: 'noble-1', kind: 'noble', x: 3, z: -22, name: 'Noblewoman', dialogue: 'town-noble', routine: nobleRoutine('FOUNTAIN', 'SIT', 'ESTATE_E') },
     { id: 'guard-patrol', kind: 'guard', x: 0, z: -20, name: 'Town Guard', routine: [r(0, 12, STAND, 'MARKET', 'STAND'), r(12, 13, SIT, 'TAVERN', 'EAT'), r(13, 24, STAND, 'PLAZA', 'SIT')] },
@@ -519,7 +542,9 @@ export const buildDreamisWorld = (): DreamisWorld => {
     shardSpots: [],
     npcPos: new THREE.Vector3(0, 0, 0),
     waterTexture: waterTexture ?? null,
-    bounds: { x0: X0 + 0.9, z0: ZN + 0.9, x1: X1 - 0.9, z1: 60 },
+    // roam the whole map (town + forest + roads + farm + mine + mountains),
+    // not just the walled town — the gates lead somewhere now
+    bounds: { x0: -92, z0: -104, x1: 92, z1: 72 },
     props,
     npcSpots,
     gates: [{ id: 'harbour', x: 0, z: ZS }, { id: 'upper', x: 0, z: ZN }],
@@ -528,3 +553,6 @@ export const buildDreamisWorld = (): DreamisWorld => {
     waynet: buildDreamisWaynet()
   }
 }
+
+// (bounds are set generously below so the player can walk OUT of both gates and
+//  roam the forest, roads, farmland and mine — not be fenced into the town)
