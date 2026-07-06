@@ -20,6 +20,10 @@ import { createPlayerCombat, type PlayerCombat, type ProjectileSpawn } from '@/g
 import { registerTarget, getTarget, allTargets, applyHit, reviveTarget, combatVersion, clearTargets, type TargetState } from '@/game/combat/targets'
 import { spellDef } from '@/game/data/spells'
 import { rangedDamage, spellDamage } from '@/game/systems/combat'
+import { grantXp } from '@/game/systems/progression'
+import { tiledMaterial } from '@/dream/textures'
+import TrainerPanel, { type TrainerInfo } from '@/components/game/TrainerPanel.vue'
+import CharacterSheet from '@/components/game/CharacterSheet.vue'
 import { combatRuleset } from '@/game/systems/combat'
 import { fistDamage } from '@/game/systems/combat'
 import { effectiveStat } from '@/game/systems/equipment'
@@ -664,6 +668,88 @@ const resetStation3 = (): void => {
   toast('Station 3 reset')
 }
 
+// ─── Station 5: progression (P5) ─────────────────────────────────────────────
+const showTrainer = ref(false)
+const activeTrainer = ref<TrainerInfo | null>(null)
+const showSheet = ref(false)
+
+const TRAINERS: TrainerInfo[] = [
+  {
+    id: 'brutus',
+    name: 'Brutus (Weapon Master)',
+    offers: [
+      { kind: 'attribute', what: 'strength', cap: 90 },
+      { kind: 'skill', what: 'oneHand', cap: 60 },
+      { kind: 'skill', what: 'twoHand', cap: 60 },
+      { kind: 'talent', what: 'acrobatics', cost: 5, maxTier: 1 }
+    ]
+  },
+  {
+    id: 'sylvia',
+    name: 'Sylvia (Arcanist)',
+    offers: [
+      { kind: 'attribute', what: 'dexterity', cap: 90 },
+      { kind: 'attribute', what: 'manaMax', cap: 90 },
+      { kind: 'skill', what: 'bow', cap: 60 },
+      { kind: 'circle', cost: 10, maxCircle: 3 },
+      { kind: 'talent', what: 'sneak', cost: 5, maxTier: 1 },
+      { kind: 'talent', what: 'lockpicking', cost: 5, maxTier: 1 }
+    ]
+  }
+]
+
+const setupStation5 = (world: GauntletWorld): void => {
+  const x5 = stationX(5)
+  // XP shrine: stone plinth with a floating shard
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.0, 0.8), tiledMaterial('wall-stone', 1, 1))
+  plinth.position.set(x5 - 2.2, 0.5, -4.6)
+  world.group.add(plinth)
+  world.colliders.push({ x0: x5 - 2.6, z0: -5.0, x1: x5 - 1.8, z1: -4.2 })
+  const shardGeo = new THREE.PlaneGeometry(0.4, 0.6)
+  shardGeo.translate(0, 0.3, 0)
+  const shardMesh = new THREE.Mesh(shardGeo, cutoutMaterial('shard', { doubleSide: true }))
+  shardMesh.position.set(x5 - 2.2, 1.05, -4.6)
+  world.group.add(shardMesh)
+  world.billboards.push(shardMesh)
+  registerInteractable({
+    id: 'xp-shrine',
+    kind: 'mobsi',
+    x: x5 - 2.2,
+    z: -4.6,
+    labelY: 1.9,
+    radius: 2.4,
+    focusName: () => 'XP Shrine (+250)',
+    prompt: () => t('dream.actions.interact'),
+    onInteract: () => {
+      const levels = grantXp(250)
+      playSound('level-up', 0.05)
+      toast(levels > 0 ? t('dream.progress.levelUp') : '+250 XP')
+    }
+  })
+  // trainers
+  const spots: Array<[TrainerInfo, number]> = [[TRAINERS[0]!, 0.6], [TRAINERS[1]!, 2.6]]
+  for (const [trainer, dx] of spots) {
+    spawnCombatSprite(world, `trainer-${trainer.id}`, 'npc', x5 + dx, -4.8, 0.95, 1.55)
+    registerInteractable({
+      id: `trainer-${trainer.id}`,
+      kind: 'npc',
+      x: x5 + dx,
+      z: -4.8,
+      labelY: 1.8,
+      radius: 2.4,
+      focusName: () => trainer.name,
+      prompt: () => t('dream.actions.talk'),
+      onInteract: () => {
+        activeTrainer.value = trainer
+        showTrainer.value = true
+      }
+    })
+  }
+  // permanent-bonus pile (hoard-until-capped optimization playground)
+  spawnStationItem('tabletDex', x5 - 0.8, -7.8, { count: 2 })
+  spawnStationItem('elixirStr', x5 - 0.2, -7.8, { count: 2 })
+}
+
 // ─── Inventory panel ─────────────────────────────────────────────────────────
 const showInventory = ref(false)
 
@@ -673,11 +759,17 @@ const toggleInventory = (): void => {
 }
 
 const onInventoryKey = (e: KeyboardEvent): void => {
-  if (e.code !== 'Tab' && e.code !== 'KeyI') return
   const tgt = e.target
   if (tgt instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tgt.tagName)) return
-  e.preventDefault()
-  toggleInventory()
+  if (e.code === 'Tab' || e.code === 'KeyI') {
+    e.preventDefault()
+    toggleInventory()
+  } else if (e.code === 'KeyB') {
+    // G2's character screen key
+    e.preventDefault()
+    showSheet.value = !showSheet.value
+    if (showSheet.value && document.pointerLockElement) document.exitPointerLock()
+  }
 }
 
 const onDropItem = (id: string): void => {
@@ -710,7 +802,8 @@ const onPointerLockChange = (): void => {
 
 // ─── Pause bridge (platform pause OR any panel open) ────────────────────────
 const isSimPaused = computed(() =>
-  isGamePaused.value || showInventory.value || showLockpick.value || showContainer.value
+  isGamePaused.value || showInventory.value || showLockpick.value || showContainer.value ||
+  showTrainer.value || showSheet.value
 )
 watch(isSimPaused, (paused) => {
   engine?.setPaused(paused)
@@ -764,6 +857,7 @@ onMounted(() => {
   setupStation2(world)
   setupStation3(world)
   setupStation4(world)
+  setupStation5(world)
   combat = createPlayerCombat({
     engine: () => engine,
     playSound: (n, r, p) => playSound(n, r, p),
@@ -801,6 +895,7 @@ onMounted(() => {
     resetStation3,
     resetStation4,
     projectileHits,
+    grantXp,
     projectileProbe: () => projectiles.map((pr) => ({
       x: pr.mesh.position.x, y: pr.mesh.position.y, z: pr.mesh.position.z, life: pr.life
     })),
@@ -1077,6 +1172,18 @@ onUnmounted(() => {
       :mobsi-id="containerTarget"
       @close="showContainer = false"
       @taken="toast"
+    )
+
+    TrainerPanel(
+      :open="showTrainer"
+      :trainer="activeTrainer"
+      @close="showTrainer = false"
+      @feedback="toast"
+    )
+
+    CharacterSheet(
+      :open="showSheet"
+      @close="showSheet = false"
     )
 </template>
 

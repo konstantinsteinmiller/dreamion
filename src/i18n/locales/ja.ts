@@ -36,6 +36,23 @@ export default {
       'iceBolt': 'アイスボルト',
       'fireball': 'ファイアボール'
     },
+    'progress': {
+      'lp': '学習ポイント',
+      'xp': '経験値',
+      'level': 'レベル',
+      'learn': '習得',
+      'sheet': 'キャラクター',
+      'levelUp': 'レベルアップ! +10 LP',
+      'noLp': '学習ポイントが足りない。',
+      'capReached': '師匠から学べることはもうない。'
+    },
+    'talents': {
+      'circle': '魔法円',
+      'sneak': '忍び足',
+      'acrobatics': 'アクロバット',
+      'pickpocket': 'スリ',
+      'lockpicking': '解錠'
+    },
     'inv': {
       'title': '所持品',
       'empty': 'まだ何もない',

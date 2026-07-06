@@ -36,6 +36,23 @@ export default {
       'iceBolt': 'Muz oʻqi',
       'fireball': 'Olov shari'
     },
+    'progress': {
+      'lp': 'Oʻrganish ballari',
+      'xp': 'Tajriba',
+      'level': 'Daraja',
+      'learn': 'Oʻrganish',
+      'sheet': 'Qahramon',
+      'levelUp': 'Daraja oshdi! +10 ball',
+      'noLp': 'Oʻrganish ballari yetarli emas.',
+      'capReached': 'Ustoz senga boshqa hech narsa oʻrgata olmaydi.'
+    },
+    'talents': {
+      'circle': 'Sehr doirasi',
+      'sneak': 'Pisib yurish',
+      'acrobatics': 'Akrobatika',
+      'pickpocket': 'Choʻntak oʻgʻriligi',
+      'lockpicking': 'Qulf buzish'
+    },
     'inv': {
       'title': 'Inventar',
       'empty': 'Hozircha boʻsh',

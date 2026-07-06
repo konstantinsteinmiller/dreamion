@@ -36,6 +36,23 @@ export default {
       'iceBolt': 'Lodowy pocisk',
       'fireball': 'Kula ognia'
     },
+    'progress': {
+      'lp': 'Punkty nauki',
+      'xp': 'Doświadczenie',
+      'level': 'Poziom',
+      'learn': 'Naucz się',
+      'sheet': 'Postać',
+      'levelUp': 'Nowy poziom! +10 PN',
+      'noLp': 'Za mało punktów nauki.',
+      'capReached': 'Twój nauczyciel nie może cię już nic nauczyć.'
+    },
+    'talents': {
+      'circle': 'Krąg magii',
+      'sneak': 'Skradanie',
+      'acrobatics': 'Akrobatyka',
+      'pickpocket': 'Kradzież kieszonkowa',
+      'lockpicking': 'Otwieranie zamków'
+    },
     'inv': {
       'title': 'Ekwipunek',
       'empty': 'Jeszcze nic tu nie ma',

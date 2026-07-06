@@ -36,6 +36,23 @@ export default {
       'iceBolt': '얼음 볼트',
       'fireball': '화염구'
     },
+    'progress': {
+      'lp': '학습 포인트',
+      'xp': '경험치',
+      'level': '레벨',
+      'learn': '배우기',
+      'sheet': '캐릭터',
+      'levelUp': '레벨 업! +10 LP',
+      'noLp': '학습 포인트가 부족하다.',
+      'capReached': '스승에게 더 배울 것이 없다.'
+    },
+    'talents': {
+      'circle': '마법 서클',
+      'sneak': '은신',
+      'acrobatics': '곡예',
+      'pickpocket': '소매치기',
+      'lockpicking': '자물쇠 따기'
+    },
     'inv': {
       'title': '소지품',
       'empty': '아직 아무것도 없음',

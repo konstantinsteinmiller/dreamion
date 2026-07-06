@@ -36,6 +36,23 @@ export default {
       'iceBolt': 'Flecha de hielo',
       'fireball': 'Bola de fuego'
     },
+    'progress': {
+      'lp': 'Puntos de aprendizaje',
+      'xp': 'Experiencia',
+      'level': 'Nivel',
+      'learn': 'Aprender',
+      'sheet': 'Personaje',
+      'levelUp': '¡Subes de nivel! +10 PA',
+      'noLp': 'No tienes suficientes puntos de aprendizaje.',
+      'capReached': 'Tu maestro ya no puede enseñarte más.'
+    },
+    'talents': {
+      'circle': 'Círculo de magia',
+      'sneak': 'Sigilo',
+      'acrobatics': 'Acrobacia',
+      'pickpocket': 'Robar bolsillos',
+      'lockpicking': 'Forzar cerraduras'
+    },
     'inv': {
       'title': 'Inventario',
       'empty': 'Nada por aquí todavía',

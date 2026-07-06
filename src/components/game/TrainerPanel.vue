@@ -1,0 +1,149 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { playerStats, type SkillId } from '@/game/stats'
+import {
+  train,
+  learnCircle,
+  learnTalent,
+  trainingCost,
+  type TrainableAttribute
+} from '@/game/systems/progression'
+
+/**
+ * Trainer menu — the P5 stand-in for G2's trainer dialogues (P6 reroutes
+ * these offers through the real dialogue system). Shows live LP costs from
+ * the tier table; +5 bundles display the transaction-START price, so the
+ * documented threshold-leap is visible to the player.
+ */
+
+export interface TrainerOffer {
+  kind: 'attribute' | 'skill' | 'talent' | 'circle'
+  what?: TrainableAttribute | SkillId
+  cap?: number
+  cost?: number
+  maxTier?: number
+  maxCircle?: number
+}
+
+export interface TrainerInfo {
+  id: string
+  name: string
+  offers: TrainerOffer[]
+}
+
+const props = defineProps<{ open: boolean; trainer: TrainerInfo | null }>()
+const emit = defineEmits<{ close: []; feedback: [text: string] }>()
+const { t } = useI18n()
+
+const lp = computed(() => playerStats.value.lp)
+
+const valueOf = (offer: TrainerOffer): number => {
+  const s = playerStats.value
+  if (offer.kind === 'circle') return s.magicCircle
+  const what = offer.what
+  if (what === 'strength') return s.strength
+  if (what === 'dexterity') return s.dexterity
+  if (what === 'manaMax') return s.manaMax
+  return what ? s.skills[what as SkillId] : 0
+}
+
+const labelOf = (offer: TrainerOffer): string => {
+  if (offer.kind === 'circle') return t('dream.talents.circle')
+  const what = offer.what as string
+  if (what === 'strength') return t('dream.inv.str')
+  if (what === 'dexterity') return t('dream.inv.dex')
+  if (what === 'manaMax') return t('dream.inv.maxMana')
+  if (what === 'oneHand') return '1H %'
+  if (what === 'twoHand') return '2H %'
+  if (what === 'bow') return t('dream.inv.categories.ranged') + ' %'
+  if (what === 'crossbow') return 'Xbow %'
+  return t(`dream.talents.${what}`)
+}
+
+const buy = (offer: TrainerOffer, amount: 1 | 5): void => {
+  let res
+  if (offer.kind === 'circle') {
+    res = learnCircle(offer.cost ?? 10, offer.maxCircle ?? 3)
+  } else if (offer.kind === 'talent') {
+    res = learnTalent(offer.what as SkillId, offer.cost ?? 5, offer.maxTier ?? 1)
+  } else {
+    res = train(offer.what as TrainableAttribute | SkillId, amount, offer.cap ?? 100)
+  }
+  if (!res.ok) {
+    emit('feedback', t(res.reason === 'noLp' ? 'dream.progress.noLp' : 'dream.progress.capReached'))
+  }
+}
+</script>
+
+<template lang="pug">
+  Transition(name="tp-fade")
+    div.fixed.inset-0.flex.items-center.justify-center.p-4(v-if="open && trainer" class="z-[104] bg-black/50")
+      div.tp-panel.flex.flex-col.gap-2.px-4.py-3(class="w-full max-w-sm")
+        div.flex.items-center.justify-between
+          div.tp-title {{ trainer.name }}
+          div.tp-text {{ t('dream.progress.lp') }}: {{ lp }}
+        div.flex.items-center.gap-2(v-for="(offer, i) in trainer.offers" :key="i")
+          span.tp-text.flex-1 {{ labelOf(offer) }}
+            span.opacity-70  · {{ valueOf(offer) }}
+          template(v-if="offer.kind === 'attribute' || offer.kind === 'skill'")
+            button.tp-btn(
+              :disabled="valueOf(offer) >= (offer.cap ?? 100) || lp < trainingCost(valueOf(offer), 1)"
+              @click="buy(offer, 1)"
+            ) +1 ({{ trainingCost(valueOf(offer), 1) }})
+            button.tp-btn(
+              :disabled="valueOf(offer) >= (offer.cap ?? 100) || lp < trainingCost(valueOf(offer), 5)"
+              @click="buy(offer, 5)"
+            ) +5 ({{ trainingCost(valueOf(offer), 5) }})
+          template(v-else)
+            button.tp-btn(
+              :disabled="offer.kind === 'circle' ? valueOf(offer) >= (offer.maxCircle ?? 3) : valueOf(offer) >= (offer.maxTier ?? 1)"
+              @click="buy(offer, 1)"
+            ) {{ t('dream.progress.learn') }} ({{ offer.cost ?? 5 }})
+        button.tp-btn.mt-1(@click="emit('close')") {{ t('close') }}
+</template>
+
+<style scoped lang="sass">
+.tp-panel
+  background: linear-gradient(180deg, rgba(20, 17, 26, 0.97), rgba(9, 8, 14, 0.98))
+  border: 2px solid rgba(232, 178, 58, 0.4)
+  border-radius: 0.6rem
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7)
+
+.tp-title
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  color: #e8b23a
+  font-size: 0.95rem
+  text-shadow: 1px 1px 0 #000
+
+.tp-text
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.8rem
+  color: #e8e2d0
+  text-shadow: 1px 1px 0 #000
+
+.tp-btn
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.7rem
+  color: #e8e2d0
+  background: rgba(60, 48, 28, 0.85)
+  border: 1px solid rgba(232, 178, 58, 0.45)
+  border-radius: 0.3rem
+  padding: 0.25rem 0.55rem
+  cursor: pointer
+  &:hover
+    background: rgba(90, 72, 40, 0.9)
+  &:active
+    transform: scale(0.95)
+  &:disabled
+    opacity: 0.4
+    cursor: not-allowed
+
+.tp-fade-enter-active, .tp-fade-leave-active
+  transition: opacity 0.2s ease
+.tp-fade-enter-from, .tp-fade-leave-to
+  opacity: 0
+</style>

@@ -36,6 +36,23 @@ export default {
       'iceBolt': 'Eispfeil',
       'fireball': 'Feuerball'
     },
+    'progress': {
+      'lp': 'Lernpunkte',
+      'xp': 'Erfahrung',
+      'level': 'Stufe',
+      'learn': 'Lernen',
+      'sheet': 'Charakter',
+      'levelUp': 'Stufenaufstieg! +10 LP',
+      'noLp': 'Nicht genug Lernpunkte.',
+      'capReached': 'Dein Lehrer kann dir nichts mehr beibringen.'
+    },
+    'talents': {
+      'circle': 'Magierkreis',
+      'sneak': 'Schleichen',
+      'acrobatics': 'Akrobatik',
+      'pickpocket': 'Taschendiebstahl',
+      'lockpicking': 'Schlösserknacken'
+    },
     'inv': {
       'title': 'Inventar',
       'empty': 'Noch nichts hier',

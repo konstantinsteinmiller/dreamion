@@ -36,6 +36,23 @@ export default {
       'iceBolt': 'हिम बाण',
       'fireball': 'अग्नि गोला'
     },
+    'progress': {
+      'lp': 'सीखने के अंक',
+      'xp': 'अनुभव',
+      'level': 'स्तर',
+      'learn': 'सीखें',
+      'sheet': 'पात्र',
+      'levelUp': 'स्तर बढ़ा! +10 अंक',
+      'noLp': 'पर्याप्त सीखने के अंक नहीं।',
+      'capReached': 'गुरु अब और नहीं सिखा सकते।'
+    },
+    'talents': {
+      'circle': 'जादू-चक्र',
+      'sneak': 'छिपकर चलना',
+      'acrobatics': 'कलाबाज़ी',
+      'pickpocket': 'जेब काटना',
+      'lockpicking': 'ताला खोलना'
+    },
     'inv': {
       'title': 'वस्तु-सूची',
       'empty': 'अभी यहाँ कुछ नहीं',

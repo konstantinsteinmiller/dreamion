@@ -36,6 +36,23 @@ export default {
       'iceBolt': 'Dardo di ghiaccio',
       'fireball': 'Palla di fuoco'
     },
+    'progress': {
+      'lp': 'Punti apprendimento',
+      'xp': 'Esperienza',
+      'level': 'Livello',
+      'learn': 'Impara',
+      'sheet': 'Personaggio',
+      'levelUp': 'Livello superiore! +10 PA',
+      'noLp': 'Punti apprendimento insufficienti.',
+      'capReached': 'Il tuo maestro non può insegnarti altro.'
+    },
+    'talents': {
+      'circle': 'Cerchio magico',
+      'sneak': 'Furtività',
+      'acrobatics': 'Acrobazia',
+      'pickpocket': 'Borseggio',
+      'lockpicking': 'Scassinare'
+    },
     'inv': {
       'title': 'Inventario',
       'empty': 'Ancora niente qui',

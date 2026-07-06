@@ -40,6 +40,23 @@ export default {
       'iceBolt': 'Ice Bolt',
       'fireball': 'Fireball'
     },
+    'progress': {
+      'lp': 'Learning Points',
+      'xp': 'Experience',
+      'level': 'Level',
+      'learn': 'Learn',
+      'sheet': 'Character',
+      'levelUp': 'Level up! +10 LP',
+      'noLp': 'Not enough learning points.',
+      'capReached': 'Your teacher cannot teach you more.'
+    },
+    'talents': {
+      'circle': 'Magic Circle',
+      'sneak': 'Sneak',
+      'acrobatics': 'Acrobatics',
+      'pickpocket': 'Pickpocket',
+      'lockpicking': 'Lockpicking'
+    },
     'inv': {
       'title': 'Inventory',
       'empty': 'Nothing here yet',

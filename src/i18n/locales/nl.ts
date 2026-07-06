@@ -36,6 +36,23 @@ export default {
       'iceBolt': 'IJspijl',
       'fireball': 'Vuurbal'
     },
+    'progress': {
+      'lp': 'Leerpunten',
+      'xp': 'Ervaring',
+      'level': 'Niveau',
+      'learn': 'Leren',
+      'sheet': 'Personage',
+      'levelUp': 'Level omhoog! +10 LP',
+      'noLp': 'Niet genoeg leerpunten.',
+      'capReached': 'Je leermeester kan je niets meer leren.'
+    },
+    'talents': {
+      'circle': 'Magische cirkel',
+      'sneak': 'Sluipen',
+      'acrobatics': 'Acrobatiek',
+      'pickpocket': 'Zakkenrollen',
+      'lockpicking': 'Sloten kraken'
+    },
     'inv': {
       'title': 'Inventaris',
       'empty': 'Nog niets hier',

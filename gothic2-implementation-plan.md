@@ -104,7 +104,7 @@ everything needed to exercise that phase's features exhaustively:
 - [x] **P2 — Containers, lockpicking, doors & keys** ✅ 2026-07-05
 - [x] **P3 — Melee combat & damage formulas** ✅ 2026-07-06
 - [x] **P4 — Ranged combat & magic** ✅ 2026-07-06
-- [ ] **P5 — Character progression (XP/LP/trainers)**
+- [x] **P5 — Character progression (XP/LP/trainers)** ✅ 2026-07-06
 - [ ] **P6 — Dialogue system & SVM barks**
 - [ ] **P7 — Trading**
 - [ ] **P8 — NPC AI: waynet, routines, perceptions, monster instincts**
@@ -204,6 +204,20 @@ everything needed to exercise that phase's features exhaustively:
   2 items ×21. `scripts/p4-smoke.mjs` 15/15 — incl. EXACT arrow damage
   (4×25), skill-0 spread vs skill-100 baseline at 12 m, warded dummy takes
   EXACTLY 0 from matching fire, scroll consumed / rune kept. Next: **P5**.
+- 2026-07-06 — **P5 done.** `systems/progression.ts` — exact LP economy from
+  the doc: 10 LP/level, tier table (10-29→1, 30-59→2, 60-89→3, 90-119→4,
+  ≥120→5), bundle pricing at the transaction-START tier so the documented
+  THRESHOLD LEAP works (STR 29 + bundle → 34 for 5 LP), permanent items
+  raise base (and future tiers), circle/talent flat-cost learning; XP curve
+  500×(L+1). New `magicCircle` player stat. 9 unit tests
+  (`tests/game/progression.test.ts`). `TrainerPanel.vue` (live tier prices,
+  +1/+5 buttons, caps) + `CharacterSheet.vue` (B key; base+equip-bonus
+  attributes, masteries, circle, talents, protection). Station 5: XP shrine
+  (plinth+floating shard, +250 XP), 2 trainers (Brutus=STR/1H/2H/acro,
+  Sylvia=DEX/mana/bow/circle/sneak/lockpick), permanent-item pile.
+  `dream.progress.*` + `dream.talents.*` i18n ×21. `scripts/p5-smoke.mjs`
+  8/8 — level-up +10 LP, threshold leap, circle learn, sheet reflects ring
+  bonus (39 +5), tablet raises base. Next: **P6**.
 
 ---
 

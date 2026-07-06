@@ -36,6 +36,23 @@ export default {
       'iceBolt': 'Trait de glace',
       'fireball': 'Boule de feu'
     },
+    'progress': {
+      'lp': 'Points d’apprentissage',
+      'xp': 'Expérience',
+      'level': 'Niveau',
+      'learn': 'Apprendre',
+      'sheet': 'Personnage',
+      'levelUp': 'Niveau supérieur ! +10 PA',
+      'noLp': 'Pas assez de points d’apprentissage.',
+      'capReached': 'Ton maître ne peut plus rien t’apprendre.'
+    },
+    'talents': {
+      'circle': 'Cercle de magie',
+      'sneak': 'Discrétion',
+      'acrobatics': 'Acrobatie',
+      'pickpocket': 'Vol à la tire',
+      'lockpicking': 'Crochetage'
+    },
     'inv': {
       'title': 'Inventaire',
       'empty': 'Rien ici pour l’instant',

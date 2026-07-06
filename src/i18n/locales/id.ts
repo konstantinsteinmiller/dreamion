@@ -36,6 +36,23 @@ export default {
       'iceBolt': 'Panah es',
       'fireball': 'Bola api'
     },
+    'progress': {
+      'lp': 'Poin belajar',
+      'xp': 'Pengalaman',
+      'level': 'Level',
+      'learn': 'Pelajari',
+      'sheet': 'Karakter',
+      'levelUp': 'Naik level! +10 PB',
+      'noLp': 'Poin belajar tidak cukup.',
+      'capReached': 'Gurumu tidak bisa mengajarimu lagi.'
+    },
+    'talents': {
+      'circle': 'Lingkaran sihir',
+      'sneak': 'Mengendap',
+      'acrobatics': 'Akrobatik',
+      'pickpocket': 'Mencopet',
+      'lockpicking': 'Mencongkel kunci'
+    },
     'inv': {
       'title': 'Inventaris',
       'empty': 'Belum ada apa-apa di sini',

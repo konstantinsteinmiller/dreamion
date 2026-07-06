@@ -36,6 +36,23 @@ export default {
       'iceBolt': 'Buz oku',
       'fireball': 'Ateş topu'
     },
+    'progress': {
+      'lp': 'Öğrenme puanı',
+      'xp': 'Tecrübe',
+      'level': 'Seviye',
+      'learn': 'Öğren',
+      'sheet': 'Karakter',
+      'levelUp': 'Seviye atladın! +10 ÖP',
+      'noLp': 'Yeterli öğrenme puanı yok.',
+      'capReached': 'Ustan sana daha fazlasını öğretemez.'
+    },
+    'talents': {
+      'circle': 'Büyü çemberi',
+      'sneak': 'Gizlilik',
+      'acrobatics': 'Akrobasi',
+      'pickpocket': 'Yankesicilik',
+      'lockpicking': 'Kilit açma'
+    },
     'inv': {
       'title': 'Envanter',
       'empty': 'Burada henüz bir şey yok',

@@ -36,6 +36,23 @@ export default {
       'iceBolt': 'Tia băng',
       'fireball': 'Cầu lửa'
     },
+    'progress': {
+      'lp': 'Điểm học tập',
+      'xp': 'Kinh nghiệm',
+      'level': 'Cấp độ',
+      'learn': 'Học',
+      'sheet': 'Nhân vật',
+      'levelUp': 'Lên cấp! +10 ĐH',
+      'noLp': 'Không đủ điểm học tập.',
+      'capReached': 'Thầy không thể dạy bạn thêm.'
+    },
+    'talents': {
+      'circle': 'Vòng phép',
+      'sneak': 'Ẩn nấp',
+      'acrobatics': 'Nhào lộn',
+      'pickpocket': 'Móc túi',
+      'lockpicking': 'Cạy khóa'
+    },
     'inv': {
       'title': 'Túi đồ',
       'empty': 'Chưa có gì ở đây',

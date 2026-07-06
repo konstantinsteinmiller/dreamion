@@ -36,6 +36,23 @@ export default {
       'iceBolt': '寒冰箭',
       'fireball': '火球'
     },
+    'progress': {
+      'lp': '学习点数',
+      'xp': '经验',
+      'level': '等级',
+      'learn': '学习',
+      'sheet': '角色',
+      'levelUp': '升级了！+10 学习点',
+      'noLp': '学习点数不足。',
+      'capReached': '导师已无可传授。'
+    },
+    'talents': {
+      'circle': '魔法环',
+      'sneak': '潜行',
+      'acrobatics': '杂技',
+      'pickpocket': '扒窃',
+      'lockpicking': '撬锁'
+    },
     'inv': {
       'title': '物品栏',
       'empty': '这里还没有东西',
