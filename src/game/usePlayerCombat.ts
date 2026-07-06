@@ -7,6 +7,7 @@ import { playerStats, setAttribute } from './stats'
 import { meleeDamage, fistDamage } from './systems/combat'
 import { countOf, removeItem } from './systems/inventory'
 import { applyHit, findTargetsInArc, type HitOutcome } from './combat/targets'
+import { activeSpellId, registerSpellSelectHandler } from './systems/spellbook'
 
 /**
  * First-person combat controller — Gothic's weapon-mode state machine:
@@ -46,6 +47,9 @@ export interface PlayerCombatOpts {
   /** Nearest lockable target for spell tracking (id) or null. */
   findSpellTarget?: () => string | null
   onOutcome?: (outcome: HitOutcome, damage: number, crit: boolean) => void
+  /** Per-target reaction so the scene can animate the specific enemy that
+   *  was hit / blocked / downed (hit flash + knockback, block pose). */
+  onTargetReact?: (targetId: string, outcome: HitOutcome) => void
   onPlayerDamaged?: (amount: number) => void
   onPlayerDeath?: () => void
   onFeedback?: (key: 'noAmmo' | 'noMana' | 'circleTooLow' | 'spellUnknown') => void
@@ -69,7 +73,8 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
   const swingTick = ref(0)
   const comboStep = ref(0)
   const charging = ref(false)
-  const selectedSpellId = ref<string | null>(null)
+  // published to the shared spellbook so the inventory can display/select it
+  const selectedSpellId = activeSpellId
   let swinging = false
   let lastSwingAt = 0
   let lastShotAt = 0
@@ -99,10 +104,16 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     return null
   })
 
-  /** A spell is usable when an item grants it AND the circle is learned. */
+  /**
+   * A spell is usable when an item grants it. SCROLLS bypass the magic-circle
+   * requirement entirely (that is the whole point of a scroll — a non-mage can
+   * read one); only RUNE casting is gated behind the learned circle.
+   */
   const spellAvailability = (spell: SpellDef): 'ok' | 'unknown' | 'circle' => {
-    const owned = (spell.runeItem && countOf(spell.runeItem) > 0) || (spell.scrollItem && countOf(spell.scrollItem) > 0)
-    if (!owned) return 'unknown'
+    const hasRune = !!spell.runeItem && countOf(spell.runeItem) > 0
+    const hasScroll = !!spell.scrollItem && countOf(spell.scrollItem) > 0
+    if (!hasRune && !hasScroll) return 'unknown'
+    if (hasScroll) return 'ok' // scroll path: no circle needed
     if (playerStats.value.magicCircle < spell.circle) return 'circle'
     return 'ok'
   }
@@ -117,20 +128,21 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     if (armed !== wasArmed) opts.onWeaponModeChange?.(armed)
   }
 
-  const selectSpell = (id: string): void => {
+  const selectSpell = (id: string): boolean => {
     const spell = spellDef(id)
-    if (!spell) return
+    if (!spell) return false
     const avail = spellAvailability(spell)
     if (avail === 'unknown') {
       opts.onFeedback?.('spellUnknown')
-      return
+      return false
     }
     if (avail === 'circle') {
       opts.onFeedback?.('circleTooLow')
-      return
+      return false
     }
     selectedSpellId.value = id
     if (mode.value !== 'magic') setMode('magic')
+    return true
   }
 
   // ─── melee (P3) ────────────────────────────────────────────────────────
@@ -162,6 +174,7 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
         const outcome = applyHit(target, result.damage, result.crit)
         if (outcome === 'parried') opts.playSound?.('clash-5', 0.04, 1.1)
         else if (outcome !== 'ignored') opts.playSound?.(`clash-${1 + (swingTick.value % 3)}`, 0.035, result.crit ? 0.8 : 1)
+        opts.onTargetReact?.(target.id, outcome)
         opts.onOutcome?.(outcome, result.damage, result.crit)
       }
     }, SWING_HIT_MS)
@@ -306,11 +319,15 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
   window.addEventListener('mousedown', onMouseDown)
   window.addEventListener('mouseup', onMouseUp)
   window.addEventListener('keydown', onKeyDown)
+  // let the shared inventory "equip" a rune/scroll by readying its spell
+  registerSpellSelectHandler((spellId) => selectSpell(spellId))
 
   const dispose = (): void => {
     window.removeEventListener('mousedown', onMouseDown)
     window.removeEventListener('mouseup', onMouseUp)
     window.removeEventListener('keydown', onKeyDown)
+    registerSpellSelectHandler(null)
+    activeSpellId.value = null
   }
 
   return {

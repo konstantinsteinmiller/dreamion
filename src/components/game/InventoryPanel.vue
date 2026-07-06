@@ -12,6 +12,7 @@ import {
   ensureUnequippedIfGone
 } from '@/game/systems/equipment'
 import { useItem } from '@/game/systems/useItem'
+import { isSpellItem, isItemActiveSpell, requestSpellSelect, activeSpellId } from '@/game/systems/spellbook'
 import { prependBaseUrl } from '@/utils/function'
 import { detailAssetSuffix } from '@/use/useDetailLevel'
 
@@ -102,9 +103,14 @@ const selectCategory = (cat: ItemCategory): void => {
 }
 
 // ── actions ────────────────────────────────────────────────────────────────
-const primaryAction = computed<'use' | 'equip' | 'unequip' | null>(() => {
+/** A rune/scroll is "equipped" by readying its spell (magic mode). */
+const selectedIsSpell = computed(() => (selectedId.value ? isSpellItem(selectedId.value) : false))
+const selectedSpellActive = computed(() => (selectedId.value ? isItemActiveSpell(selectedId.value) : false))
+
+const primaryAction = computed<'use' | 'equip' | 'unequip' | 'ready' | null>(() => {
   const def = selectedDef.value
   if (!def) return null
+  if (selectedIsSpell.value) return selectedSpellActive.value ? 'unequip' : 'ready'
   if (def.use) return 'use'
   if (def.equipKind) return selectedEquippedSlot.value ? 'unequip' : 'equip'
   return null
@@ -114,6 +120,16 @@ const doPrimary = (): void => {
   const id = selectedId.value
   const def = selectedDef.value
   if (!id || !def) return
+  if (selectedIsSpell.value) {
+    if (selectedSpellActive.value) {
+      activeSpellId.value = null // "sheathe" the readied spell
+      return
+    }
+    const name = t(`dream.items.${def.nameKey}`)
+    if (requestSpellSelect(id)) emit('feedback', `${t('dream.inv.readied')}: ${name}`)
+    else emit('feedback', t('dream.combat.spellUnknown'))
+    return
+  }
   if (def.use) {
     const res = useItem(id)
     if (res.ok) {
@@ -134,6 +150,9 @@ const doPrimary = (): void => {
     }
   }
 }
+
+/** Any item that is currently "active" (equipped in a slot OR readied spell). */
+const isActive = (itemId: string): boolean => !!equippedSlotOf(itemId) || isItemActiveSpell(itemId)
 
 const doDrop = (): void => {
   const id = selectedId.value
@@ -217,18 +236,23 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
             button.inv-cell(
               v-for="entry in entriesInCategory"
               :key="entry.id"
-              :class="{ 'inv-cell-selected': entry.id === selectedId }"
+              :class="{ 'inv-cell-selected': entry.id === selectedId, 'inv-cell-equipped': isActive(entry.id) }"
               @click="selectedId = entry.id"
               @dblclick="doPrimary()"
             )
               img.inv-icon(:src="iconSrc(itemDef(entry.id).icon)" :alt="t(`dream.items.${itemDef(entry.id).nameKey}`)")
               span.inv-count(v-if="entry.count > 1") {{ entry.count }}
-              span.inv-equipped(v-if="equippedSlotOf(entry.id)") ●
+              //- clear "in use" ribbon (equipped weapon/armor OR readied spell)
+              span.inv-equipped-tag(
+                v-if="isActive(entry.id)"
+                :class="{ 'inv-ready-tag': isItemActiveSpell(entry.id) }"
+              ) {{ isItemActiveSpell(entry.id) ? '✦' : '✓' }}
 
         //- properties box (G2's bottom info panel)
         div.inv-props.mx-3.mb-2.px-3.py-2(v-if="selectedDef")
           div.inv-title(class="!text-sm") {{ t(`dream.items.${selectedDef.nameKey}`) }}
-            span.inv-text.opacity-70.ml-2(v-if="selectedEquippedSlot") ({{ t('dream.inv.equipped') }})
+            span.inv-equipped-badge.ml-2(v-if="selectedEquippedSlot") {{ t('dream.inv.equipped') }}
+            span.inv-equipped-badge.inv-ready-badge.ml-2(v-else-if="selectedSpellActive") {{ t('dream.inv.readied') }}
           div.inv-text(v-if="selectedDef.damage != null") {{ t('dream.inv.damage') }}: {{ selectedDef.damage }}
           div.inv-text(v-if="selectedDef.twoHanded") {{ t('dream.inv.twoHanded') }}
           div.inv-text(v-if="selectedDef.protection != null") {{ t('dream.inv.protection') }}: {{ selectedDef.protection }}
@@ -342,6 +366,48 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
 .inv-cell-selected
   border: 2px solid #e8b23a
   background: rgba(232, 178, 58, 0.12)
+
+// equipped / readied item: glowing green frame + top ribbon so it reads at a
+// glance without hunting for a tiny dot
+.inv-cell-equipped
+  border: 2px solid #7fd67f
+  box-shadow: inset 0 0 10px rgba(127, 214, 127, 0.35), 0 0 6px rgba(127, 214, 127, 0.3)
+  &.inv-cell-selected
+    border-color: #e8b23a
+    box-shadow: inset 0 0 10px rgba(127, 214, 127, 0.4)
+
+.inv-equipped-tag
+  position: absolute
+  top: 0
+  left: 0
+  right: 0
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.5rem
+  letter-spacing: 0.03em
+  text-align: center
+  color: #0a1a0a
+  background: rgba(127, 214, 127, 0.92)
+  border-radius: 0.25rem 0.25rem 0 0
+  padding: 0.02rem 0
+  pointer-events: none
+
+.inv-equipped-badge
+  display: inline-block
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.6rem
+  color: #0a1a0a
+  background: #7fd67f
+  border-radius: 0.2rem
+  padding: 0.05rem 0.35rem
+  vertical-align: middle
+
+.inv-ready-tag
+  background: rgba(106, 200, 255, 0.92)
+
+.inv-ready-badge
+  background: #6ac8ff
 
 .inv-icon
   width: 70%

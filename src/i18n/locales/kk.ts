@@ -174,6 +174,8 @@ export default {
       'use': 'Пайдалану',
       'drop': 'Тастау',
       'equipped': 'Жабдықталған',
+      'ready': 'Дайында',
+      'readied': 'Дайын',
       'damage': 'Зақым',
       'protection': 'Қорғаныс',
       'value': 'Құны',

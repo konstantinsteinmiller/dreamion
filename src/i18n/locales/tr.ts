@@ -174,6 +174,8 @@ export default {
       'use': 'Kullan',
       'drop': 'At',
       'equipped': 'Kuşanıldı',
+      'ready': 'Hazırla',
+      'readied': 'Hazır',
       'damage': 'Hasar',
       'protection': 'Koruma',
       'value': 'Değer',

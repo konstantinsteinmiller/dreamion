@@ -174,6 +174,8 @@ export default {
       'use': 'استخدام',
       'drop': 'رمي',
       'equipped': 'مُجهَّز',
+      'ready': 'جهّز',
+      'readied': 'جاهز',
       'damage': 'الضرر',
       'protection': 'الحماية',
       'value': 'القيمة',

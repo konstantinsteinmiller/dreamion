@@ -174,6 +174,8 @@ export default {
       'use': 'Ishlatish',
       'drop': 'Tashlash',
       'equipped': 'Jihozlangan',
+      'ready': 'Tayyorla',
+      'readied': 'Tayyor',
       'damage': 'Zarar',
       'protection': 'Himoya',
       'value': 'Qiymat',

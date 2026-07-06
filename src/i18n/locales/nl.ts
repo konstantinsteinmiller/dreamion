@@ -174,6 +174,8 @@ export default {
       'use': 'Gebruiken',
       'drop': 'Weggooien',
       'equipped': 'Uitgerust',
+      'ready': 'Gereedmaken',
+      'readied': 'Gereed',
       'damage': 'Schade',
       'protection': 'Bescherming',
       'value': 'Waarde',

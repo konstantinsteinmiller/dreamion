@@ -174,6 +174,8 @@ export default {
       'use': 'Dùng',
       'drop': 'Vứt',
       'equipped': 'Đang trang bị',
+      'ready': 'Chuẩn bị',
+      'readied': 'Sẵn sàng',
       'damage': 'Sát thương',
       'protection': 'Phòng thủ',
       'value': 'Giá trị',

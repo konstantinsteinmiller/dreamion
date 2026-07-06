@@ -174,6 +174,8 @@ export default {
       'use': '사용',
       'drop': '버리기',
       'equipped': '장착됨',
+      'ready': '준비',
+      'readied': '준비됨',
       'damage': '공격력',
       'protection': '방어력',
       'value': '가치',

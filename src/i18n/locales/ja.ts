@@ -174,6 +174,8 @@ export default {
       'use': '使う',
       'drop': '捨てる',
       'equipped': '装備中',
+      'ready': '構える',
+      'readied': '装備中',
       'damage': '攻撃力',
       'protection': '防御力',
       'value': '価値',

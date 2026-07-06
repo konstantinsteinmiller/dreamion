@@ -174,6 +174,8 @@ export default {
       'use': 'Usar',
       'drop': 'Largar',
       'equipped': 'Equipado',
+      'ready': 'Preparar',
+      'readied': 'Pronta',
       'damage': 'Dano',
       'protection': 'Proteção',
       'value': 'Valor',

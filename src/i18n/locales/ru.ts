@@ -174,6 +174,8 @@ export default {
       'use': 'Использовать',
       'drop': 'Выбросить',
       'equipped': 'Надето',
+      'ready': 'Подготовить',
+      'readied': 'Готово',
       'damage': 'Урон',
       'protection': 'Защита',
       'value': 'Ценность',

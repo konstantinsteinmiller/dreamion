@@ -174,6 +174,8 @@ export default {
       'use': 'Використати',
       'drop': 'Викинути',
       'equipped': 'Одягнено',
+      'ready': 'Підготувати',
+      'readied': 'Готово',
       'damage': 'Шкода',
       'protection': 'Захист',
       'value': 'Цінність',

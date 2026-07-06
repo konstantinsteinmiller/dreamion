@@ -174,6 +174,8 @@ export default {
       'use': 'उपयोग करें',
       'drop': 'फेंकें',
       'equipped': 'धारण किया',
+      'ready': 'तैयार करें',
+      'readied': 'तैयार',
       'damage': 'क्षति',
       'protection': 'सुरक्षा',
       'value': 'मूल्य',

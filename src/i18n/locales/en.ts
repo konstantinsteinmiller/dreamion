@@ -178,6 +178,8 @@ export default {
       'use': 'Use',
       'drop': 'Drop',
       'equipped': 'Equipped',
+      'ready': 'Ready',
+      'readied': 'Readied',
       'damage': 'Damage',
       'protection': 'Protection',
       'value': 'Value',

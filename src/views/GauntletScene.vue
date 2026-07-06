@@ -17,7 +17,7 @@ import ContainerPanel from '@/components/game/ContainerPanel.vue'
 import * as THREE from 'three'
 import { cutoutMaterial } from '@/dream/textures'
 import { createPlayerCombat, type PlayerCombat, type ProjectileSpawn } from '@/game/usePlayerCombat'
-import { registerTarget, getTarget, allTargets, applyHit, reviveTarget, combatVersion, clearTargets, type TargetState } from '@/game/combat/targets'
+import { registerTarget, getTarget, allTargets, applyHit, reviveTarget, combatVersion, clearTargets, type TargetState, type HitOutcome } from '@/game/combat/targets'
 import { spellDef } from '@/game/data/spells'
 import { rangedDamage, spellDamage } from '@/game/systems/combat'
 import { grantXp } from '@/game/systems/progression'
@@ -397,6 +397,7 @@ const onLockpickUnlocked = (): void => {
 const combatRef = ref<PlayerCombat | null>(null)
 let combat: PlayerCombat | null = null // non-reactive alias for tick handlers
 const weaponDrawn = computed(() => combatRef.value?.weaponDrawn ?? false)
+const weaponMode = computed(() => combatRef.value?.mode ?? 'none')
 const blocking = computed(() => combatRef.value?.blocking ?? false)
 const swingTick = computed(() => combatRef.value?.swingTick ?? 0)
 const weaponOverlaySrc = computed(() => {
@@ -445,20 +446,101 @@ const spawnCombatSprite = (world: GauntletWorld, id: string, texture: string, x:
   world.group.add(mesh)
   world.billboards.push(mesh)
   targetMeshes.set(id, mesh)
+  trackTargetAnim(id, x, z)
   return mesh
 }
+
+// per-target transient combat animation (hit flash + knockback jolt, block
+// pose, idle bob) keyed by target id; the base pose comes from the state.
+interface TargetAnim {
+  baseX: number
+  baseZ: number
+  bob: number // idle phase
+  flash: number // 0..1 red hit-flash, decays
+  block: number // 0..1 blue block-flash, decays
+  jolt: number // knockback offset magnitude, decays
+  joltDx: number
+  joltDz: number
+  state: TargetState
+}
+const targetAnims = new Map<string, TargetAnim>()
+
+const baseColorFor = (state: TargetState): number =>
+  state === 'ko' ? 0x9a9a9a : state === 'dead' ? 0x555555 : 0xffffff
 
 const applyTargetVisual = (id: string, state: TargetState): void => {
   const mesh = targetMeshes.get(id)
   if (!mesh) return
   const mat = mesh.material as { color?: { set: (c: number) => void } }
-  if (state === 'ko') mat.color?.set(0x9a9a9a)
-  else if (state === 'dead') {
-    mat.color?.set(0x555555)
-    mesh.rotation.z = 1.35 // lying flat
-  } else {
-    mat.color?.set(0xffffff)
-    mesh.rotation.z = 0
+  mat.color?.set(baseColorFor(state))
+  mesh.rotation.z = state === 'dead' ? 1.35 : 0
+  const anim = targetAnims.get(id)
+  if (anim) anim.state = state
+}
+
+/** Register a target's mesh for combat reactions (idle bob + flashes). */
+const trackTargetAnim = (id: string, x: number, z: number): void => {
+  targetAnims.set(id, {
+    baseX: x, baseZ: z, bob: Math.random() * 6, flash: 0, block: 0, jolt: 0, joltDx: 0, joltDz: 0, state: 'alive'
+  })
+}
+
+/** React to a resolved hit on a specific target (melee or projectile). */
+const reactTarget = (id: string, outcome: HitOutcome): void => {
+  // arena fighters / monsters use the agent-sprite system, not targetMeshes
+  if (agentSprites?.has(id)) {
+    if (outcome === 'parried') agentSprites.react(id, 'block')
+    else if (outcome !== 'ignored') agentSprites.react(id, 'hit')
+    return
+  }
+  const anim = targetAnims.get(id)
+  if (!anim || !engine) return
+  if (outcome === 'parried') {
+    anim.block = 1
+    return
+  }
+  if (outcome === 'ignored') return
+  anim.flash = 1
+  // knock back away from the player
+  const dx = anim.baseX - engine.player.x
+  const dz = anim.baseZ - engine.player.z
+  const d = Math.hypot(dx, dz) || 1
+  anim.joltDx = dx / d
+  anim.joltDz = dz / d
+  anim.jolt = outcome === 'dead' || outcome === 'ko' ? 0.35 : 0.2
+}
+
+const _tmpCol = new THREE.Color()
+const tickTargetSprites = (dt: number): void => {
+  for (const [id, anim] of targetAnims) {
+    const mesh = targetMeshes.get(id)
+    if (!mesh) continue
+    anim.bob += dt
+    // decays
+    anim.flash = Math.max(0, anim.flash - dt * 5)
+    anim.block = Math.max(0, anim.block - dt * 4)
+    anim.jolt = Math.max(0, anim.jolt - dt * 1.6)
+    // position: base + knockback jolt + subtle idle sway (alive only)
+    const sway = anim.state === 'alive' ? Math.sin(anim.bob * 1.8) * 0.02 : 0
+    mesh.position.x = anim.baseX + anim.joltDx * anim.jolt + sway
+    mesh.position.z = anim.baseZ + anim.joltDz * anim.jolt
+    // vertical hop on idle (alive) + a downward dip on hit
+    const idleHop = anim.state === 'alive' ? Math.abs(Math.sin(anim.bob * 1.8)) * 0.03 : 0
+    mesh.position.y = idleHop - anim.flash * 0.05
+    // colour: base, tinted red on hit-flash / blue on block
+    const mat = mesh.material as THREE.MeshBasicMaterial
+    if (mat.color) {
+      _tmpCol.set(baseColorFor(anim.state))
+      if (anim.flash > 0) _tmpCol.lerp(new THREE.Color(0xff4030), anim.flash * 0.8)
+      else if (anim.block > 0) _tmpCol.lerp(new THREE.Color(0x60a0ff), anim.block * 0.7)
+      mat.color.copy(_tmpCol)
+    }
+    // block pose: brief lean back; hit: recoil scale punch
+    if (anim.state !== 'dead') {
+      mesh.rotation.z = anim.block * -0.25
+      const punch = 1 + anim.flash * 0.12
+      mesh.scale.set(punch, 1 + anim.flash * 0.06, punch)
+    }
   }
 }
 
@@ -531,13 +613,56 @@ interface Projectile {
 }
 const projectiles: Projectile[] = []
 
+const buildProjectileMesh = (s: ProjectileSpawn): THREE.Object3D => {
+  if (s.kind === 'arrow') {
+    // an actual arrow: wooden shaft + steel head + fletching, laid along +Z
+    // (local forward) so we can orient the whole group to the velocity
+    const g = new THREE.Group()
+    const shaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.014, 0.014, 0.72, 5),
+      new THREE.MeshBasicMaterial({ color: 0x6b4a24, fog: false })
+    )
+    shaft.rotation.x = Math.PI / 2
+    g.add(shaft)
+    // head points along local -Z so Object3D.lookAt(travelTarget) aims it
+    // forward along the flight path
+    const head = new THREE.Mesh(
+      new THREE.ConeGeometry(0.03, 0.1, 5),
+      new THREE.MeshBasicMaterial({ color: 0xcfd4dc, fog: false })
+    )
+    head.rotation.x = -Math.PI / 2
+    head.position.z = -0.4
+    g.add(head)
+    const fletch = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.11, 0.09),
+      new THREE.MeshBasicMaterial({ color: 0xdadfe6, fog: false, side: THREE.DoubleSide })
+    )
+    fletch.position.z = 0.32
+    g.add(fletch)
+    const fletch2 = fletch.clone()
+    fletch2.rotation.z = Math.PI / 2
+    g.add(fletch2)
+    return g
+  }
+  // spell bolt: bright core + a larger soft glow shell
+  const g = new THREE.Group()
+  const core = new THREE.Mesh(
+    new THREE.SphereGeometry(0.13, 8, 8),
+    new THREE.MeshBasicMaterial({ color: s.color, fog: false })
+  )
+  g.add(core)
+  const glow = new THREE.Mesh(
+    new THREE.SphereGeometry(0.26, 8, 8),
+    new THREE.MeshBasicMaterial({ color: s.color, fog: false, transparent: true, opacity: 0.28, depthWrite: false })
+  )
+  g.add(glow)
+  return g
+}
+
 const spawnProjectile = (s: ProjectileSpawn): void => {
   if (!engine) return
   const world = engine.getWorld() as GauntletWorld
-  const mesh = new THREE.Mesh(
-    new THREE.SphereGeometry(s.kind === 'arrow' ? 0.06 : 0.13, 6, 6),
-    new THREE.MeshBasicMaterial({ color: s.color, fog: false })
-  )
+  const mesh = buildProjectileMesh(s) as unknown as THREE.Mesh
   const p = engine.player
   mesh.position.set(p.x + s.dir.x * 0.5, p.y + 1.5, p.z + s.dir.z * 0.5)
   world.group.add(mesh)
@@ -561,7 +686,8 @@ const removeProjectile = (idx: number): void => {
   const pr = projectiles[idx]
   if (!pr || !engine) return
   ;(engine.getWorld() as GauntletWorld).group.remove(pr.mesh)
-  pr.mesh.geometry.dispose()
+  // the mesh is a Group (arrow parts / spell core+glow) — dispose each child
+  pr.mesh.traverse((o) => { if ((o as THREE.Mesh).geometry) (o as THREE.Mesh).geometry.dispose() })
   projectiles.splice(idx, 1)
 }
 
@@ -593,6 +719,12 @@ const updateProjectiles = (dt: number): void => {
     pr.mesh.position.x += pr.vx * dt
     pr.mesh.position.y += pr.vy * dt
     pr.mesh.position.z += pr.vz * dt
+    // arrows orient to their flight path; spell bolts just spin their glow
+    if (pr.payload.type === 'arrow') {
+      pr.mesh.lookAt(pr.mesh.position.x + pr.vx, pr.mesh.position.y + pr.vy, pr.mesh.position.z + pr.vz)
+    } else {
+      pr.mesh.rotation.y += dt * 8
+    }
     if (pr.mesh.position.y <= 0.03) {
       removeProjectile(i)
       continue
@@ -612,6 +744,7 @@ const updateProjectiles = (dt: number): void => {
         if (spell) dmg = spellDamage(spell.damage, target.elementalArmor?.[spell.element] ?? 0).damage
       }
       const outcome = applyHit(target, dmg, false)
+      reactTarget(target.id, outcome)
       projectileHits.value++
       toast(`-${dmg}${outcome === 'ko' ? ' · KO' : outcome === 'dead' ? ' ✝' : ''}`)
       playSound('clash-1', 0.03, pr.payload.type === 'spell' ? 1.5 : 1.1)
@@ -1432,7 +1565,7 @@ const tickAgents = (dt: number): void => {
   const p = engine.player
   agentManager.tick(dt, { x: p.x, z: p.z, sneaking: sneaking.value, loud: p.speed > 6 })
   fightManager.tick(dt)
-  agentSprites?.update()
+  agentSprites?.update(dt)
   tickBeast(dt)
   // keep villager interactables anchored to their moving agents
   for (const { interactableId, agent } of villagerAnchors) {
@@ -1535,6 +1668,7 @@ onMounted(() => {
         tickClock(dt)
         station3Tick(dt)
         updateProjectiles(dt)
+        tickTargetSprites(dt)
         tickBarks()
         tickAgents(dt)
         tickCrime(dt)
@@ -1576,6 +1710,7 @@ onMounted(() => {
     playSound: (n, r, p) => playSound(n, r, p),
     spawnProjectile,
     findSpellTarget,
+    onTargetReact: reactTarget,
     onWeaponModeChange,
     onFeedback: (key) => toast(t(`dream.combat.${key}`)),
     onOutcome: (outcome, damage, crit) => {
@@ -1647,6 +1782,7 @@ onUnmounted(() => {
   combat = null
   combatRef.value = null
   clearTargets()
+  targetAnims.clear()
   clearBarks()
   clearDialogues()
   closeTrade()
@@ -1766,6 +1902,8 @@ onUnmounted(() => {
         :key="swingTick"
         :class="{ 'wo-swing': swingTick > 0, 'wo-block': blocking, 'wo-charge': charging }"
       )
+        //- slash arc that sweeps across the screen on a melee swing
+        div.wo-slash(v-if="swingTick > 0 && !blocking && (weaponMode === 'melee')")
         img.wo-img(v-if="weaponOverlaySrc" :src="weaponOverlaySrc" alt="")
         div.wo-fist(v-else) ✊
 
@@ -2133,7 +2271,24 @@ onUnmounted(() => {
   line-height: 1.6
 
 .wo-swing
-  animation: wo-swing-anim 0.42s ease-out
+  animation: wo-swing-anim 0.34s cubic-bezier(0.3, 0.9, 0.3, 1)
+
+// a bright arc that sweeps across the view on a melee swing
+.wo-slash
+  position: absolute
+  left: -60%
+  top: 8%
+  width: 150%
+  height: 90%
+  pointer-events: none
+  border-radius: 50%
+  border-top: 0.5rem solid rgba(255, 255, 255, 0.0)
+  border-right: 0.5rem solid rgba(255, 255, 255, 0.85)
+  border-bottom: 0.5rem solid rgba(200, 225, 255, 0.55)
+  border-left: 0.5rem solid rgba(255, 255, 255, 0.0)
+  filter: drop-shadow(0 0 6px rgba(180, 215, 255, 0.8))
+  transform-origin: 60% 50%
+  animation: wo-slash-anim 0.28s ease-out forwards
 
 .wo-block
   transform: rotate(78deg) translate(6%, -14%)
@@ -2153,9 +2308,21 @@ onUnmounted(() => {
 
 @keyframes wo-swing-anim
   0%
-    transform: rotate(12deg)
-  35%
-    transform: rotate(-55deg) translate(-30%, 6%)
+    transform: rotate(34deg) translate(28%, 8%)
+  30%
+    transform: rotate(-62deg) translate(-34%, 4%)
+  55%
+    transform: rotate(-40deg) translate(-18%, 10%)
   100%
     transform: rotate(12deg)
+
+@keyframes wo-slash-anim
+  0%
+    opacity: 0
+    transform: rotate(60deg) scale(0.7)
+  25%
+    opacity: 1
+  100%
+    opacity: 0
+    transform: rotate(-45deg) scale(1.1)
 </style>

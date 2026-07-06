@@ -174,6 +174,8 @@ export default {
       'use': 'ใช้',
       'drop': 'ทิ้ง',
       'equipped': 'สวมใส่อยู่',
+      'ready': 'เตรียม',
+      'readied': 'พร้อม',
       'damage': 'ความเสียหาย',
       'protection': 'การป้องกัน',
       'value': 'มูลค่า',

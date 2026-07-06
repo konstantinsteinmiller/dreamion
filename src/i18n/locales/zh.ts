@@ -174,6 +174,8 @@ export default {
       'use': '使用',
       'drop': '丢弃',
       'equipped': '已装备',
+      'ready': '备咒',
+      'readied': '已备',
       'damage': '伤害',
       'protection': '防护',
       'value': '价值',

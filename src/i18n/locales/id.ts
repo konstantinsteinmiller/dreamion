@@ -174,6 +174,8 @@ export default {
       'use': 'Gunakan',
       'drop': 'Buang',
       'equipped': 'Terpasang',
+      'ready': 'Siapkan',
+      'readied': 'Siap',
       'damage': 'Kerusakan',
       'protection': 'Perlindungan',
       'value': 'Nilai',
