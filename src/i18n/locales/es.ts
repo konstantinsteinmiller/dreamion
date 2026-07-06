@@ -98,6 +98,11 @@ export default {
       'evenTrade': 'Trato justo',
       'confirm': 'Comerciar'
     },
+    'ai': {
+      'sneaking': 'Sigilo',
+      'sneakOn': 'Empiezas a moverte con sigilo.',
+      'sneakOff': 'Te pones de pie.'
+    },
     'svm': {
       'weaponsDown': '¡Guarda esa arma!',
       'trespass': 'No eres bienvenido aquí, ¡vete!',

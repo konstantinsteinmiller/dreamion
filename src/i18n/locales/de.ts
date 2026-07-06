@@ -98,6 +98,11 @@ export default {
       'evenTrade': 'Ausgeglichen',
       'confirm': 'Handeln'
     },
+    'ai': {
+      'sneaking': 'Schleichen',
+      'sneakOn': 'Du beginnst zu schleichen.',
+      'sneakOff': 'Du richtest dich auf.'
+    },
     'svm': {
       'weaponsDown': 'Steck die Waffe weg!',
       'trespass': 'Du bist hier nicht willkommen — verschwinde!',

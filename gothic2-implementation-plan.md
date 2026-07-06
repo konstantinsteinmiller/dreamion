@@ -107,7 +107,7 @@ everything needed to exercise that phase's features exhaustively:
 - [x] **P5 — Character progression (XP/LP/trainers)** ✅ 2026-07-06
 - [x] **P6 — Dialogue system & SVM barks** ✅ 2026-07-06
 - [x] **P7 — Trading** ✅ 2026-07-06
-- [ ] **P8 — NPC AI: waynet, routines, perceptions, monster instincts**
+- [x] **P8 — NPC AI: waynet, routines, perceptions, monster instincts** ✅ 2026-07-06
 - [ ] **P9 — Combat AI (fight tactics, decision matrix)**
 - [ ] **P10 — Crime, ownership & factions**
 - [ ] **P11 — World interactables (MOBSI suite) & crafting**
@@ -251,6 +251,25 @@ everything needed to exercise that phase's features exhaustively:
   buy/sell balance flip, exact gold settle (+200 selling a 250 ring for 50
   of potions), unaffordable disables confirm, stock deplete + restock.
   Next: **P8**.
+- 2026-07-06 — **P8 done.** `ai/waynet.ts` (WP graph + A* + freepoints with
+  exclusive occupancy), `ai/agent.ts` (NpcAgent: FIFO AI_* command queue,
+  path-walking executor, three-phase ZS state machine, routine table with
+  midnight wrap, perception interrupt + continueRoutine — fixed a bug where
+  `setState` wiped `vars.routineWp` before the state read it, moved to
+  dedicated agent fields), `ai/states.ts` (ZS_Sleep/Cook/SitAround/
+  Smalltalk/Wander/MonsterSleep/Warn/Talk), `ai/manager.ts` (tick-all,
+  hour-edge routine re-eval, 0.4 s perception scan with night ×0.5 + sneak
+  ×0.5 + monster-sleep ×0.25 sight modifiers), `ai/agentSprites.ts`
+  (billboard + 2-frame walk cycle). Sprites: `npc-walk`, `wolf`,
+  `wolf-walk`, `bird`, `beast` (3 LODs). Station 8 village: 2 villagers on a
+  bed→cauldron→bench day schedule claiming distinct freepoints, a 2-wolf
+  pack (wander by day, sleep at night), a territorial beast (warn 3.5 s →
+  attack if the player keeps closing, calm when they leave). Sneak toggle
+  (C key), debug hour-jump buttons. `dream.ai.*` i18n ×21. 8 unit tests
+  (A*, freepoint exclusivity, queue walking, routine scheduling+wrap,
+  perception interrupt). `p8-smoke.mjs` 8/8 — villagers migrate + distinct
+  spots, cook/sit by hour, beast warns/calms/attacks, sneak avoids
+  detection. Next: **P9**.
 
 ---
 

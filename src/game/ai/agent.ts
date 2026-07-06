@@ -1,0 +1,255 @@
+import type { Waynet, Waypoint } from './waynet'
+
+/**
+ * NPC AI agent — the TS port of Gothic's per-NPC finite state machine +
+ * asynchronous AI command queue (design doc "The Asynchronous AI Command
+ * Queue and Finite State Machine").
+ *
+ * • A three-phase ZS state (enter/loop/exit) drives behaviour; the loop
+ *   returns LOOP_CONTINUE / LOOP_END to hold or re-evaluate the routine.
+ * • AI_* actions are QUEUED (FIFO) and executed one at a time — walking a
+ *   path, waiting, playing an anim — while script methods run in one frame.
+ * • Perceptions interrupt: on a match we clear the queue and push the agent
+ *   into a reaction state, restoring the routine via continueRoutine().
+ * • A daily-routine table (TA_) swaps the active state by the in-game hour.
+ */
+
+export type LoopResult = 'continue' | 'end'
+
+export interface AiState {
+  id: string
+  enter(agent: NpcAgent): void
+  loop(agent: NpcAgent, dt: number): LoopResult
+  exit?(agent: NpcAgent): void
+}
+
+export interface RoutineEntry {
+  fromH: number
+  toH: number
+  stateId: string
+  wp: string
+  /** Freepoint prefix to claim at the WP (e.g. "COOK", "SMALLTALK"). */
+  fpPrefix?: string
+}
+
+export type AiCommand =
+  | { kind: 'gotoWp'; wp: string }
+  | { kind: 'gotoPoint'; x: number; z: number; face?: number }
+  | { kind: 'wait'; seconds: number; elapsed?: number }
+  | { kind: 'turnTo'; x: number; z: number }
+  | { kind: 'setAnim'; anim: AgentAnim }
+  | { kind: 'call'; fn: (agent: NpcAgent) => void }
+
+export type AgentAnim = 'idle' | 'walk' | 'sit' | 'sleep' | 'work'
+
+export interface AgentOpts {
+  id: string
+  x: number
+  z: number
+  waynet: Waynet
+  species: 'human' | 'wolf' | 'beast' | 'bird'
+  walkSpeed?: number
+  runSpeed?: number
+  routine?: RoutineEntry[]
+  /** Base sight radius (m) in daylight. */
+  sightRadius?: number
+}
+
+export interface Perception {
+  id: string
+  /** Fires when the player is within range + (for sight) line-of-view. */
+  kind: 'sight' | 'hearing'
+  radius: number
+  handler: (agent: NpcAgent) => void
+}
+
+export class NpcAgent {
+  id: string
+  x: number
+  z: number
+  yaw = 0
+  species: AgentOpts['species']
+  walkSpeed: number
+  runSpeed: number
+  sightRadius: number
+  anim: AgentAnim = 'idle'
+  /** 2-frame walk cycle phase driver (scene reads it for sprite swap). */
+  animPhase = 0
+
+  private waynet: Waynet
+  private queue: AiCommand[] = []
+  private path: Waypoint[] = []
+  private pathIdx = 0
+  routine: RoutineEntry[]
+  private stateId = 'none'
+  private state: AiState | null = null
+  private suspendedRoutineStateId: string | null = null
+  perceptions: Perception[] = []
+  /** State-scoped scratch (a ZS state stashes timers/flags here). Wiped on
+   *  each state transition. */
+  vars: Record<string, unknown> = {}
+  /** Current routine target (survives state transitions — the routine state
+   *  reads these on enter, unlike `vars` which setState clears). */
+  routineWp: string | undefined
+  routineFp: string | undefined
+
+  constructor(opts: AgentOpts) {
+    this.id = opts.id
+    this.x = opts.x
+    this.z = opts.z
+    this.species = opts.species
+    this.walkSpeed = opts.walkSpeed ?? (opts.species === 'human' ? 1.6 : 2.4)
+    this.runSpeed = opts.runSpeed ?? (opts.species === 'human' ? 3.4 : 4.5)
+    this.sightRadius = opts.sightRadius ?? (opts.species === 'human' ? 15 : 12)
+    this.waynet = opts.waynet
+    this.routine = opts.routine ?? []
+  }
+
+  // ─── AI_* queued actions ───────────────────────────────────────────────
+  gotoWp(wp: string): void { this.queue.push({ kind: 'gotoWp', wp }) }
+  gotoPoint(x: number, z: number, face?: number): void { this.queue.push({ kind: 'gotoPoint', x, z, face }) }
+  wait(seconds: number): void { this.queue.push({ kind: 'wait', seconds }) }
+  turnTo(x: number, z: number): void { this.queue.push({ kind: 'turnTo', x, z }) }
+  setAnim(anim: AgentAnim): void { this.queue.push({ kind: 'setAnim', anim }) }
+  call(fn: (agent: NpcAgent) => void): void { this.queue.push({ kind: 'call', fn }) }
+
+  clearQueue(): void {
+    this.queue = []
+    this.path = []
+    this.pathIdx = 0
+  }
+
+  get queueEmpty(): boolean {
+    return this.queue.length === 0 && this.path.length === 0
+  }
+
+  // ─── state transitions ─────────────────────────────────────────────────
+  setState(state: AiState): void {
+    if (this.state?.exit) this.state.exit(this)
+    this.clearQueue()
+    this.vars = {}
+    this.state = state
+    this.stateId = state.id
+    state.enter(this)
+  }
+
+  get currentStateId(): string { return this.stateId }
+
+  /** Interrupt for a reaction (perception): remember the routine state,
+   *  clear the queue, enter the reaction. */
+  interruptWith(state: AiState): void {
+    if (!this.suspendedRoutineStateId) this.suspendedRoutineStateId = this.stateId
+    this.setState(state)
+  }
+
+  /** AI_ContinueRoutine: drop back to the scheduled routine. */
+  continueRoutine(getState: (id: string) => AiState | undefined, hour: number): void {
+    this.suspendedRoutineStateId = null
+    this.applyRoutine(getState, hour, true)
+  }
+
+  /** Evaluate the routine table for `hour` and switch state if it changed. */
+  applyRoutine(getState: (id: string) => AiState | undefined, hour: number, force = false): void {
+    if (this.suspendedRoutineStateId && !force) return // busy reacting
+    const entry = this.routine.find((r) =>
+      r.fromH <= r.toH ? hour >= r.fromH && hour < r.toH : hour >= r.fromH || hour < r.toH
+    )
+    if (!entry) return
+    if (!force && entry.stateId === this.stateId) return
+    this.routineWp = entry.wp
+    this.routineFp = entry.fpPrefix
+    const st = getState(entry.stateId)
+    if (st) this.setState(st)
+  }
+
+  // ─── per-frame tick ────────────────────────────────────────────────────
+  tick(dt: number): void {
+    // advance the current command
+    this.stepQueue(dt)
+    // run the state loop (may push more commands / end the state)
+    if (this.state) {
+      const res = this.state.loop(this, dt)
+      if (res === 'end') this.suspendedRoutineStateId = null
+    }
+    if (this.anim === 'walk') this.animPhase += dt * 6
+  }
+
+  private stepQueue(dt: number): void {
+    // resolve an in-progress path first
+    if (this.path.length > 0) {
+      this.stepPath(dt)
+      return
+    }
+    const cmd = this.queue[0]
+    if (!cmd) return
+    switch (cmd.kind) {
+      case 'gotoWp': {
+        const path = this.waynet.pathTo(this.x, this.z, cmd.wp)
+        this.queue.shift()
+        if (path && path.length > 0) {
+          this.path = path
+          this.pathIdx = 0
+          this.anim = 'walk'
+        }
+        break
+      }
+      case 'gotoPoint': {
+        this.moveToward(cmd.x, cmd.z, dt)
+        if (Math.hypot(cmd.x - this.x, cmd.z - this.z) < 0.12) {
+          if (cmd.face !== undefined) this.yaw = cmd.face
+          this.anim = 'idle'
+          this.queue.shift()
+        } else {
+          this.anim = 'walk'
+        }
+        break
+      }
+      case 'wait': {
+        cmd.elapsed = (cmd.elapsed ?? 0) + dt
+        this.anim = this.anim === 'walk' ? 'idle' : this.anim
+        if (cmd.elapsed >= cmd.seconds) this.queue.shift()
+        break
+      }
+      case 'turnTo': {
+        this.yaw = Math.atan2(-(cmd.x - this.x), -(cmd.z - this.z))
+        this.queue.shift()
+        break
+      }
+      case 'setAnim': {
+        this.anim = cmd.anim
+        this.queue.shift()
+        break
+      }
+      case 'call': {
+        cmd.fn(this)
+        this.queue.shift()
+        break
+      }
+    }
+  }
+
+  private stepPath(dt: number): void {
+    const node = this.path[this.pathIdx]
+    if (!node) { this.path = []; this.anim = 'idle'; return }
+    this.moveToward(node.x, node.z, dt)
+    if (Math.hypot(node.x - this.x, node.z - this.z) < 0.18) {
+      this.pathIdx += 1
+      if (this.pathIdx >= this.path.length) {
+        this.path = []
+        this.pathIdx = 0
+        this.anim = 'idle'
+      }
+    }
+  }
+
+  private moveToward(tx: number, tz: number, dt: number, run = false): void {
+    const dx = tx - this.x
+    const dz = tz - this.z
+    const d = Math.hypot(dx, dz) || 1
+    const speed = run ? this.runSpeed : this.walkSpeed
+    const step = Math.min(d, speed * dt)
+    this.x += (dx / d) * step
+    this.z += (dz / d) * step
+    this.yaw = Math.atan2(-dx, -dz)
+  }
+}

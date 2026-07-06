@@ -26,6 +26,11 @@ import { registerDialogue, startDialogue, dialogueActive, clearDialogues } from 
 import { GAUNTLET_DIALOGUES } from '@/game/data/dialogues'
 import { emitBark, tickBarks, activeBarks, clearBarks } from '@/game/systems/barks'
 import { startTrade, tradeActive, closeTrade, restockMerchant } from '@/game/systems/trade'
+import { Waynet } from '@/game/ai/waynet'
+import { NpcAgent } from '@/game/ai/agent'
+import { getAiState, setStatesWaynet, ZS_Warn } from '@/game/ai/states'
+import { agentManager } from '@/game/ai/manager'
+import { AgentSpriteSet } from '@/game/ai/agentSprites'
 import TrainerPanel, { type TrainerInfo } from '@/components/game/TrainerPanel.vue'
 import CharacterSheet from '@/components/game/CharacterSheet.vue'
 import DialogueBox from '@/components/game/DialogueBox.vue'
@@ -39,6 +44,7 @@ import {
   registerInteractable,
   clearInteractables,
   unregisterInteractable,
+  getInteractable,
   type Interactable
 } from '@/game/interactables'
 import { tickClock, setClock, clockDay, clockHour, clockMinute, clockSpeed } from '@/game/clock'
@@ -873,6 +879,162 @@ const projectBarks = (): void => {
   barkScreen.value = next
 }
 
+// ─── Station 8: NPC AI — routines, perception, monsters (P8) ─────────────────
+let agentSprites: AgentSpriteSet | null = null
+const sneaking = ref(false)
+const beastState = ref<'idle' | 'warn' | 'attack'>('idle')
+/** Interactable id → agent, so the focus anchor tracks the moving NPC. */
+const villagerAnchors: Array<{ interactableId: string; agent: NpcAgent }> = []
+
+const setupStation8 = (world: GauntletWorld): void => {
+  const x8 = stationX(8)
+  const waynet = new Waynet()
+  setStatesWaynet(waynet)
+  agentSprites = new AgentSpriteSet(world.group, world.billboards)
+
+  // ── village waypoints: bed (west), cauldron (center), bench (east) ──
+  waynet.addChain([
+    ['WP_BED', x8 - 3, -5],
+    ['WP_CAULDRON', x8, -6],
+    ['WP_BENCH', x8 + 3, -5]
+  ])
+  // freepoints (two of each so both villagers claim distinct spots)
+  waynet.addFreepoint('BED_1', 'SLEEP', x8 - 3.4, -5, 0, 'WP_BED')
+  waynet.addFreepoint('BED_2', 'SLEEP', x8 - 2.4, -5.4, 0, 'WP_BED')
+  waynet.addFreepoint('COOK_1', 'COOK', x8 - 0.5, -6, Math.PI, 'WP_CAULDRON')
+  waynet.addFreepoint('COOK_2', 'COOK', x8 + 0.5, -6, Math.PI, 'WP_CAULDRON')
+  waynet.addFreepoint('BENCH_1', 'SIT', x8 + 2.6, -5, 0, 'WP_BENCH')
+  waynet.addFreepoint('BENCH_2', 'SIT', x8 + 3.4, -5, 0, 'WP_BENCH')
+
+  // props: bed pallet, cauldron, bench
+  const woodMat = tiledMaterial('floor-wood', 1, 1)
+  const bed = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.3, 1.0), woodMat)
+  bed.position.set(x8 - 3, 0.15, -5.2)
+  world.group.add(bed)
+  const cauldron = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 0.6, 8), new THREE.MeshBasicMaterial({ color: 0x2a2a30 }))
+  cauldron.position.set(x8, 0.3, -6.4)
+  world.group.add(cauldron)
+  const bench = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.25, 0.5), new THREE.MeshBasicMaterial({ color: 0x6e4523 }))
+  bench.position.set(x8 + 3, 0.35, -5.4)
+  world.group.add(bench)
+
+  // ── two villagers on complementary daily routines ──
+  const villagerRoutine = [
+    { fromH: 22, toH: 6, stateId: 'ZS_Sleep', wp: 'WP_BED', fpPrefix: 'SLEEP' },
+    { fromH: 6, toH: 11, stateId: 'ZS_Cook', wp: 'WP_CAULDRON', fpPrefix: 'COOK' },
+    { fromH: 11, toH: 22, stateId: 'ZS_SitAround', wp: 'WP_BENCH', fpPrefix: 'SIT' }
+  ]
+  for (const [i, name] of [[0, 'Mabel'], [1, 'Old Tam']] as const) {
+    const id = `villager-${i}`
+    const agent = new NpcAgent({
+      id, x: x8 - 3 + i * 1.5, z: -5, waynet, species: 'human',
+      routine: villagerRoutine.map((r) => ({ ...r }))
+    })
+    agentManager.add(agent)
+    agentSprites.add(agent, 'npc', 'npc-walk', 0.95, 1.55)
+    const interactableId = `villager-npc-${i}`
+    registerInteractable({
+      id: interactableId,
+      kind: 'npc',
+      x: agent.x,
+      z: agent.z,
+      labelY: 1.8,
+      radius: 2.4,
+      focusName: () => name,
+      prompt: () => t('dream.actions.talk'),
+      onInteract: () => {
+        agent.interruptWith(getAiState('ZS_Talk')!)
+        agent.yaw = Math.atan2(-((engine?.player.x ?? 0) - agent.x), -((engine?.player.z ?? 0) - agent.z))
+        toast(`${name}: ${t('dream.svm.greet')}`)
+        window.setTimeout(() => agent.continueRoutine(getAiState, clockHour.value), 1400)
+      }
+    })
+    villagerAnchors.push({ interactableId, agent })
+  }
+
+  // ── wolf pack: two wolves wandering a den, sleeping at night ──
+  const wolfRoutine = [
+    { fromH: 22, toH: 6, stateId: 'ZS_MonsterSleep', wp: 'WP_BED' },
+    { fromH: 6, toH: 22, stateId: 'ZS_Wander', wp: 'WP_BED' }
+  ]
+  for (let i = 0; i < 2; i++) {
+    const wolf = new NpcAgent({
+      id: `wolf-${i}`, x: x8 - 6 - i, z: -9.5, waynet, species: 'wolf',
+      routine: wolfRoutine.map((r) => ({ ...r })), sightRadius: 9
+    })
+    agentManager.add(wolf)
+    agentSprites.add(wolf, 'wolf', 'wolf-walk', 1.3, 0.85)
+  }
+
+  // ── territorial beast: warns for 3-4 s, attacks only if you keep coming ──
+  const beast = new NpcAgent({
+    id: 'beast', x: x8 + 6, z: -10, waynet, species: 'beast', sightRadius: 7
+  })
+  beast.setState(getAiState('ZS_Wander')!)
+  beast.perceptions.push({
+    id: 'territory',
+    kind: 'sight',
+    radius: 7,
+    handler: (a) => {
+      if (a.currentStateId !== 'ZS_Warn' && beastState.value === 'idle') {
+        a.interruptWith(ZS_Warn)
+        beastState.value = 'warn'
+        emitBark('beast', 'trespass', a.x, 1.9, a.z)
+      }
+    }
+  })
+  agentManager.add(beast)
+  agentSprites.add(beast, 'beast', 'beast', 2.0, 1.3)
+}
+
+/** Beast escalation: warn → attack if the player stays close past ~3.5 s,
+ *  else calm back down when they leave. Called each tick. */
+const tickBeast = (dt: number): void => {
+  const beast = agentManager.get('beast')
+  if (!beast || !engine) return
+  const dist = Math.hypot(beast.x - engine.player.x, beast.z - engine.player.z)
+  if (beastState.value === 'warn') {
+    const warnT = (beast.vars.warnTimer as number) ?? 0
+    if (dist > 9) {
+      beastState.value = 'idle'
+      beast.continueRoutine(getAiState, clockHour.value)
+      beast.setState(getAiState('ZS_Wander')!)
+    } else if (warnT > 3.5 && dist < 6) {
+      beastState.value = 'attack'
+      agentSprites?.setTint('beast', 0xff8866)
+      emitBark('beast', 'murder', beast.x, 1.9, beast.z)
+    }
+  } else if (beastState.value === 'attack') {
+    // charge the player
+    beast.clearQueue()
+    beast.gotoPoint(engine.player.x, engine.player.z)
+    if (dist > 14) {
+      beastState.value = 'idle'
+      agentSprites?.setTint('beast', 0xffffff)
+      beast.setState(getAiState('ZS_Wander')!)
+    }
+  }
+}
+
+/** Debug: jump the clock (routines re-evaluate on the hour edge). */
+const jumpToHour = (h: number): void => {
+  setClock(h, 0)
+  toast(`Clock → ${h}:00`)
+}
+
+const tickAgents = (dt: number): void => {
+  if (!engine) return
+  const p = engine.player
+  agentManager.tick(dt, { x: p.x, z: p.z, sneaking: sneaking.value, loud: p.speed > 6 })
+  agentSprites?.update()
+  tickBeast(dt)
+  // keep villager interactables anchored to their moving agents
+  for (const { interactableId, agent } of villagerAnchors) {
+    const it = getInteractable(interactableId)
+    if (it) { it.x = agent.x; it.z = agent.z }
+  }
+}
+
 // ─── Inventory panel ─────────────────────────────────────────────────────────
 const showInventory = ref(false)
 
@@ -892,6 +1054,11 @@ const onInventoryKey = (e: KeyboardEvent): void => {
     e.preventDefault()
     showSheet.value = !showSheet.value
     if (showSheet.value && document.pointerLockElement) document.exitPointerLock()
+  } else if (e.code === 'KeyC') {
+    // sneak toggle (halves how far NPCs detect the player)
+    e.preventDefault()
+    sneaking.value = !sneaking.value
+    toast(sneaking.value ? t('dream.ai.sneakOn') : t('dream.ai.sneakOff'))
   }
 }
 
@@ -957,6 +1124,7 @@ onMounted(() => {
         station3Tick(dt)
         updateProjectiles(dt)
         tickBarks()
+        tickAgents(dt)
       },
       onAfterRender: projectBarks,
       onFocusChange: (f: Interactable | null) => {
@@ -985,6 +1153,7 @@ onMounted(() => {
   setupStation5(world)
   setupStation6(world)
   setupStation7(world)
+  setupStation8(world)
   combat = createPlayerCombat({
     engine: () => engine,
     playSound: (n, r, p) => playSound(n, r, p),
@@ -1020,6 +1189,10 @@ onMounted(() => {
     toggleInventory,
     setDetail: setDetailLevel,
     setCombatMode: (m: 'notr' | 'classic') => { combatRuleset.value = m },
+    agent: (id: string) => agentManager.get(id),
+    setSneaking: (v: boolean) => { sneaking.value = v },
+    beastState: () => beastState.value,
+    jumpToHour,
     resetStation3,
     resetStation4,
     projectileHits,
@@ -1046,6 +1219,10 @@ onUnmounted(() => {
   clearBarks()
   clearDialogues()
   closeTrade()
+  agentManager.clear()
+  agentSprites?.dispose()
+  agentSprites = null
+  villagerAnchors.length = 0
   clearInteractables()
   delete (window as unknown as { __gauntlet?: unknown }).__gauntlet
   engine?.dispose()
@@ -1127,6 +1304,16 @@ onUnmounted(() => {
         div.hp-frame(class="w-[30vw] max-w-[12rem] !h-[0.55rem]")
           div.hp-fill.hp-fill-mana(:style="{ width: playerManaPct + '%' }")
 
+      //- sneak indicator
+      div.dream-text.absolute(
+        v-if="sneaking"
+        class="!text-xs text-cyan-200"
+        :style="{\
+          bottom: 'calc(7rem + env(safe-area-inset-bottom, 0px))',\
+          left: 'calc(0.75rem + env(safe-area-inset-left, 0px))'\
+        }"
+      ) {{ t('dream.ai.sneaking') }}
+
       //- combat mode indicator (ammo count / selected spell)
       div.dream-text.absolute(
         v-if="modeIndicator"
@@ -1182,6 +1369,10 @@ onUnmounted(() => {
           ) {{ m === 'notr' ? 'NotR' : 'Classic' }}
           button.gauntlet-btn(@click="resetStation3") Reset S3
           button.gauntlet-btn(@click="resetStation4") Reset S4
+        div.mt-1.flex.flex-wrap.items-center.gap-1
+          span.opacity-70.mr-1 Set hour
+          button.gauntlet-btn(v-for="h in [3, 8, 14, 23]" :key="h" @click="jumpToHour(h)") {{ h }}:00
+          button.gauntlet-btn(:class="{ 'ring-1 ring-white': sneaking }" @click="sneaking = !sneaking") Sneak
 
     //- ── teleport bar (desktop: bottom-center; touch: top, clear of the
     //- joystick/jump zones) ───────────────────────────────────────────────

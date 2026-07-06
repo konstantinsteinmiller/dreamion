@@ -98,6 +98,11 @@ export default {
       'evenTrade': 'مقايضة عادلة',
       'confirm': 'تاجر'
     },
+    'ai': {
+      'sneaking': 'تسلل',
+      'sneakOn': 'بدأت تتسلل.',
+      'sneakOff': 'وقفت منتصبًا.'
+    },
     'svm': {
       'weaponsDown': 'أبعد ذلك السلاح!',
       'trespass': 'لست مرحبًا بك هنا — ارحل!',

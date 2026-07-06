@@ -98,6 +98,11 @@ export default {
       'evenTrade': '등가 교환',
       'confirm': '거래'
     },
+    'ai': {
+      'sneaking': '은신',
+      'sneakOn': '몸을 낮춰 숨어 움직인다.',
+      'sneakOff': '몸을 일으킨다.'
+    },
     'svm': {
       'weaponsDown': '그 무기 치워!',
       'trespass': '넌 여기 환영받지 못해 — 떠나!',

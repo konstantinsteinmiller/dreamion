@@ -1192,6 +1192,160 @@ const drawSign = (n) => (S) => {
   return img
 }
 
+/** Villager walk frame — the NPC sprite with legs mid-stride (scene swaps
+ *  between `npc` and this each ~0.16 s while an agent walks). */
+const drawNpcWalk = (S) => {
+  const img = new Img(24 * S, 36 * S)
+  const hair = hex('#5b3a1e')
+  const hairL = hex('#7a5128')
+  const skin = hex('#eab98c')
+  const skinD = hex('#d19a6b')
+  const shirt = hex('#e0d6bd')
+  const shirtD = hex('#c2b79c')
+  const ovr = hex('#8a5a30')
+  const ovrD = hex('#6e4523')
+  const boot = hex('#3a2312')
+  const R = (x, y, w, h, c) => img.rect(x * S, y * S, w * S, h * S, c)
+  const P = (x, y, c) => img.rect(x * S, y * S, S, S, c)
+  // head (same as idle)
+  R(8, 1, 8, 4, hair); R(7, 2, 10, 3, hair)
+  P(9, 1, hairL); P(10, 1, hairL); P(8, 2, hairL)
+  R(7, 5, 2, 3, hair); R(15, 5, 2, 3, hair)
+  R(9, 5, 6, 6, skin); R(8, 6, 1, 4, skin); R(15, 6, 1, 4, skin)
+  P(10, 7, [30, 30, 40, 255]); P(13, 7, [30, 30, 40, 255])
+  P(11, 9, skinD); P(12, 9, skinD)
+  R(10, 10, 4, 1, [150, 90, 70, 255]); R(9, 11, 6, 1, skinD)
+  if (S >= 2) {
+    img.set(9 * S, 9 * S, shade(skin, 1.08))
+    img.rect(10 * S, 6 * S + 1, 2, 1, hex('#4a3018'))
+    img.rect(13 * S, 6 * S + 1, 2, 1, hex('#4a3018'))
+  }
+  // torso: arms swing (left forward, right back)
+  R(7, 12, 10, 7, shirt); R(7, 12, 1, 7, shirtD); R(16, 12, 1, 7, shirtD)
+  R(4, 13, 2, 6, shirt); P(4, 13, shirtD) // left arm forward
+  R(18, 14, 2, 6, shirt); P(19, 14, shirtD) // right arm back
+  R(4, 19, 2, 3, skin); R(18, 20, 2, 3, skin)
+  R(9, 14, 6, 5, ovr); P(9, 14, ovrD); P(14, 14, ovrD)
+  R(8, 12, 2, 3, ovr); R(14, 12, 2, 3, ovr)
+  P(10, 16, hex('#c8a050')); P(13, 16, hex('#c8a050'))
+  // legs mid-stride: left forward, right back
+  R(8, 19, 8, 4, ovr); R(8, 19, 8, 1, ovrD)
+  R(7, 23, 4, 5, ovr) // left leg forward
+  R(13, 23, 4, 5, ovrD) // right leg back (darker)
+  // boots offset
+  R(6, 28, 4, 4, boot) // left boot forward
+  R(14, 28, 3, 4, boot) // right boot back
+  R(5, 31, 5, 2, shade(boot, 0.8))
+  R(14, 31, 4, 2, shade(boot, 0.8))
+  if (S >= 2) {
+    img.rect(9 * S, 20 * S, 1, 3 * S, shade(ovr, 0.85))
+  }
+  img.outline([20, 16, 10, 255])
+  return img
+}
+
+/** Wolf — side-profile grey quadruped (idle + a walk variant). */
+const drawWolf = (walk) => (S) => {
+  const rnd = mulberry32(walk ? 262 : 261)
+  const W = 40 * S
+  const H = 26 * S
+  const img = new Img(W, H)
+  const fur = hex('#6a6e78')
+  const furD = hex('#4a4e58')
+  const furL = hex('#868b96')
+  const belly = hex('#3c4048')
+  // body (elongated ellipse)
+  img.ellipse(20 * S, 13 * S, 12 * S, 5 * S, fur)
+  img.ellipse(20 * S, 15 * S, 10 * S, 3 * S, belly)
+  for (let y = 8 * S; y <= 16 * S; y++)
+    for (let x = 9 * S; x <= 31 * S; x++)
+      if (img.get(x, y)[3] > 0 && rnd() < 0.12) img.set(x, y, furD)
+  img.ellipse(20 * S, 9 * S, 11 * S, 2 * S, furL) // back highlight
+  // head (front-left)
+  img.ellipse(8 * S, 11 * S, 4 * S, 3.5 * S, fur)
+  img.rect(2 * S, 11 * S, 3 * S, 2 * S, fur) // snout
+  img.set(3 * S, 11 * S, furD)
+  img.set(6 * S, 9 * S, [20, 20, 26, 255]) // eye
+  // ears
+  img.rect(7 * S, 6 * S, 2 * S, 2 * S, furD)
+  img.rect(10 * S, 6 * S, 2 * S, 2 * S, furD)
+  // tail
+  for (let i = 0; i < 6 * S; i++) img.set(32 * S + i * 0.6, 10 * S - i * 0.5, i % 2 ? fur : furD)
+  // legs — walk shifts them
+  const legY = 16 * S
+  const front = walk ? 1 : 0
+  img.rect(11 * S, legY, 2 * S, 8 * S, furD) // front-left
+  img.rect((15 + front) * S, legY, 2 * S, 8 * S, fur) // front-right
+  img.rect((25 - front) * S, legY, 2 * S, 8 * S, furD) // back-left
+  img.rect(28 * S, legY, 2 * S, 8 * S, fur) // back-right
+  if (S >= 2) {
+    img.set(5 * S, 10 * S, [220, 220, 200, 255]) // fang glint
+    img.ellipse(20 * S, 9 * S, 6 * S, 1 * S, furL)
+  }
+  img.outline([18, 16, 20, 255])
+  return img
+}
+
+/** Scavenger bird — small dark ground fowl (ambient monster). */
+const drawBird = (S) => {
+  const img = new Img(20 * S, 18 * S)
+  const body = hex('#3a3f4a')
+  const bodyL = hex('#565c68')
+  const beak = hex('#c8a040')
+  img.ellipse(11 * S, 9 * S, 6 * S, 4 * S, body) // body
+  img.ellipse(11 * S, 7 * S, 5 * S, 2 * S, bodyL) // back
+  img.ellipse(5 * S, 6 * S, 2.6 * S, 2.4 * S, body) // head
+  img.rect(1 * S, 6 * S, 3 * S, 1 * S, beak) // beak
+  img.set(4 * S, 5 * S, [20, 20, 26, 255]) // eye
+  // wing marking
+  img.ellipse(13 * S, 9 * S, 3 * S, 2 * S, hex('#2a2e36'))
+  // tail
+  for (let i = 0; i < 5 * S; i++) img.set(16 * S + i, 8 * S + i * 0.4, i % 2 ? body : bodyL)
+  // legs
+  img.rect(8 * S, 13 * S, S, 4 * S, beak)
+  img.rect(12 * S, 13 * S, S, 4 * S, beak)
+  if (S >= 2) img.set(4 * S, 5 * S, [200, 180, 60, 255]) // eye ring
+  img.outline([16, 16, 20, 255])
+  return img
+}
+
+/** Territorial beast — a hulking dark quadruped (shadowbeast-like). */
+const drawBeast = (S) => {
+  const rnd = mulberry32(271)
+  const W = 48 * S
+  const H = 34 * S
+  const img = new Img(W, H)
+  const hide = hex('#2e3540')
+  const hideD = hex('#1e242c')
+  const hideL = hex('#454d5a')
+  img.ellipse(24 * S, 16 * S, 15 * S, 8 * S, hide) // bulk body
+  img.ellipse(24 * S, 11 * S, 13 * S, 3 * S, hideL) // spine highlight
+  for (let y = 8 * S; y <= 22 * S; y++)
+    for (let x = 9 * S; x <= 39 * S; x++)
+      if (img.get(x, y)[3] > 0 && rnd() < 0.14) img.set(x, y, hideD)
+  // spikes along the back
+  for (let i = 0; i < 5; i++) {
+    const sx = (14 + i * 5) * S
+    img.rect(sx, 6 * S, S, 3 * S, hideL)
+  }
+  // head (low, front-left)
+  img.ellipse(9 * S, 18 * S, 6 * S, 4 * S, hide)
+  img.rect(2 * S, 18 * S, 4 * S, 3 * S, hide) // muzzle
+  img.set(6 * S, 16 * S, [200, 60, 40, 255]) // glowing eye
+  img.set(7 * S, 16 * S, [255, 120, 80, 255])
+  // legs — thick
+  img.rect(13 * S, 22 * S, 4 * S, 11 * S, hideD)
+  img.rect(20 * S, 22 * S, 4 * S, 11 * S, hide)
+  img.rect(30 * S, 22 * S, 4 * S, 11 * S, hideD)
+  img.rect(37 * S, 22 * S, 4 * S, 11 * S, hide)
+  if (S >= 2) {
+    img.set(5 * S, 17 * S, [220, 220, 200, 255]) // tusk
+    img.set(4 * S, 19 * S, [220, 220, 200, 255])
+  }
+  img.outline([14, 12, 16, 255])
+  return img
+}
+
 /** Training dummy — wooden post + crossbar + straw torso with target rings. */
 const drawDummy = (S) => {
   const rnd = mulberry32(171)
@@ -1798,5 +1952,10 @@ saveLod('mountains.png', true, drawMountains)
 for (let n = 0; n < 14; n++) saveLod(`sign-${n}.png`, false, drawSign(n))
 saveLod('lantern.png', false, drawLantern)
 saveLod('dummy.png', false, drawDummy)
+saveLod('npc-walk.png', false, drawNpcWalk)
+saveLod('wolf.png', false, drawWolf(false))
+saveLod('wolf-walk.png', false, drawWolf(true))
+saveLod('bird.png', false, drawBird)
+saveLod('beast.png', false, drawBeast)
 drawItemIcons()
 console.log('Done.')

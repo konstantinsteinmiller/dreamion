@@ -98,6 +98,11 @@ export default {
       'evenTrade': 'बराबर सौदा',
       'confirm': 'व्यापार'
     },
+    'ai': {
+      'sneaking': 'छिपकर',
+      'sneakOn': 'तुम छिपकर चलने लगे।',
+      'sneakOff': 'तुम खड़े हो गए।'
+    },
     'svm': {
       'weaponsDown': 'वह हथियार रखो!',
       'trespass': 'यहाँ तुम्हारा स्वागत नहीं — चले जाओ!',

@@ -98,6 +98,11 @@ export default {
       'evenTrade': '等価交換',
       'confirm': '取引'
     },
+    'ai': {
+      'sneaking': '忍び足',
+      'sneakOn': '忍び足を始めた。',
+      'sneakOff': '立ち上がった。'
+    },
     'svm': {
       'weaponsDown': 'その武器をしまえ!',
       'trespass': 'ここは歓迎されない——去れ!',

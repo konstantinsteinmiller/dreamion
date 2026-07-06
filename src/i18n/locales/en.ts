@@ -102,6 +102,11 @@ export default {
       'evenTrade': 'Even trade',
       'confirm': 'Trade'
     },
+    'ai': {
+      'sneaking': 'Sneaking',
+      'sneakOn': 'You start to sneak.',
+      'sneakOff': 'You stand up.'
+    },
     'svm': {
       'weaponsDown': 'Put that weapon away!',
       'trespass': 'You are not welcome here — leave!',

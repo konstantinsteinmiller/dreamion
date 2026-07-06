@@ -98,6 +98,11 @@ export default {
       'evenTrade': 'แลกเท่ากัน',
       'confirm': 'ค้าขาย'
     },
+    'ai': {
+      'sneaking': 'ย่องเบา',
+      'sneakOn': 'คุณเริ่มย่องเบา',
+      'sneakOff': 'คุณลุกขึ้นยืน'
+    },
     'svm': {
       'weaponsDown': 'เก็บอาวุธนั่นซะ!',
       'trespass': 'ที่นี่ไม่ต้อนรับเจ้า — ไปซะ!',

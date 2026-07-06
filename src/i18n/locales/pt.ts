@@ -98,6 +98,11 @@ export default {
       'evenTrade': 'Troca justa',
       'confirm': 'Negociar'
     },
+    'ai': {
+      'sneaking': 'Furtivo',
+      'sneakOn': 'Você começa a se esgueirar.',
+      'sneakOff': 'Você se levanta.'
+    },
     'svm': {
       'weaponsDown': 'Guarde essa arma!',
       'trespass': 'Você não é bem-vindo aqui — saia!',

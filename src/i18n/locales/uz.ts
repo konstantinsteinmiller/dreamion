@@ -98,6 +98,11 @@ export default {
       'evenTrade': 'Teng ayirboshlash',
       'confirm': 'Savdo'
     },
+    'ai': {
+      'sneaking': 'Pisib yurish',
+      'sneakOn': 'Pisib yura boshlading.',
+      'sneakOff': 'Tik turding.'
+    },
     'svm': {
       'weaponsDown': 'Qurolni yashir!',
       'trespass': 'Bu yerda sen kutilmagansan — ket!',

@@ -98,6 +98,11 @@ export default {
       'evenTrade': 'Równa wymiana',
       'confirm': 'Handluj'
     },
+    'ai': {
+      'sneaking': 'Skradanie',
+      'sneakOn': 'Zaczynasz się skradać.',
+      'sneakOff': 'Wstajesz.'
+    },
     'svm': {
       'weaponsDown': 'Schowaj tę broń!',
       'trespass': 'Nie jesteś tu mile widziany — odejdź!',

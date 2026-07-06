@@ -98,6 +98,11 @@ export default {
       'evenTrade': 'Tukar setara',
       'confirm': 'Dagang'
     },
+    'ai': {
+      'sneaking': 'Mengendap',
+      'sneakOn': 'Kamu mulai mengendap.',
+      'sneakOff': 'Kamu berdiri.'
+    },
     'svm': {
       'weaponsDown': 'Simpan senjata itu!',
       'trespass': 'Kau tak diterima di sini — pergi!',

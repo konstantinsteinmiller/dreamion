@@ -98,6 +98,11 @@ export default {
       'evenTrade': 'Trao đổi ngang giá',
       'confirm': 'Giao dịch'
     },
+    'ai': {
+      'sneaking': 'Ẩn nấp',
+      'sneakOn': 'Bạn bắt đầu lén lút.',
+      'sneakOff': 'Bạn đứng dậy.'
+    },
     'svm': {
       'weaponsDown': 'Cất vũ khí đó đi!',
       'trespass': 'Ngươi không được chào đón ở đây — cút!',

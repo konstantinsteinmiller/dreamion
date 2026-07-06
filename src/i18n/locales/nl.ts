@@ -98,6 +98,11 @@ export default {
       'evenTrade': 'Gelijke ruil',
       'confirm': 'Handelen'
     },
+    'ai': {
+      'sneaking': 'Sluipen',
+      'sneakOn': 'Je begint te sluipen.',
+      'sneakOff': 'Je staat op.'
+    },
     'svm': {
       'weaponsDown': 'Berg dat wapen op!',
       'trespass': 'Je bent hier niet welkom — vertrek!',

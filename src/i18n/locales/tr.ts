@@ -98,6 +98,11 @@ export default {
       'evenTrade': 'Denk takas',
       'confirm': 'Ticaret'
     },
+    'ai': {
+      'sneaking': 'Gizlilik',
+      'sneakOn': 'Sinsice hareket etmeye başlıyorsun.',
+      'sneakOff': 'Doğruluyorsun.'
+    },
     'svm': {
       'weaponsDown': 'Şu silahı indir!',
       'trespass': 'Burada istenmiyorsun — git!',

@@ -98,6 +98,11 @@ export default {
       'evenTrade': '等价交易',
       'confirm': '交易'
     },
+    'ai': {
+      'sneaking': '潜行',
+      'sneakOn': '你开始潜行。',
+      'sneakOff': '你站起身。'
+    },
     'svm': {
       'weaponsDown': '把武器收起来！',
       'trespass': '这里不欢迎你——走开！',

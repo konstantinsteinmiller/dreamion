@@ -98,6 +98,11 @@ export default {
       'evenTrade': 'Échange équitable',
       'confirm': 'Échanger'
     },
+    'ai': {
+      'sneaking': 'Furtif',
+      'sneakOn': 'Tu te mets à te faufiler.',
+      'sneakOff': 'Tu te redresses.'
+    },
     'svm': {
       'weaponsDown': 'Range cette arme !',
       'trespass': 'Tu n’es pas le bienvenu ici — pars !',

@@ -98,6 +98,11 @@ export default {
       'evenTrade': 'Тең айырбас',
       'confirm': 'Сауда'
     },
+    'ai': {
+      'sneaking': 'Жасырын',
+      'sneakOn': 'Жасырын жүре бастадың.',
+      'sneakOff': 'Тұрып кеттің.'
+    },
     'svm': {
       'weaponsDown': 'Ол қаруды тығып қой!',
       'trespass': 'Мұнда саған рұқсат жоқ — кет!',
