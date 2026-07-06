@@ -224,7 +224,8 @@ export default {
       'poiRuin': 'Зруйнована арка',
       'poiSpring': 'Чисте джерело',
       'poiCamp': 'Табір мисливців',
-      'poiOak': 'Великий дуб'
+      'poiOak': 'Великий дуб',
+      'plunder': 'Обшукати'
     },
     'poi': {
       'placeTitle': 'Назвіть мітку',

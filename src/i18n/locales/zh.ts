@@ -224,7 +224,8 @@ export default {
       'poiRuin': '残破拱门',
       'poiSpring': '清澈泉水',
       'poiCamp': '猎人营地',
-      'poiOak': '巨橡树'
+      'poiOak': '巨橡树',
+      'plunder': '搜刮'
     },
     'poi': {
       'placeTitle': '命名此标记',

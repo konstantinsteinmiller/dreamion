@@ -224,7 +224,8 @@ export default {
       'poiRuin': 'Zrujnowany łuk',
       'poiSpring': 'Czyste źródło',
       'poiCamp': 'Obóz łowców',
-      'poiOak': 'Wielki Dąb'
+      'poiOak': 'Wielki Dąb',
+      'plunder': 'Złup'
     },
     'poi': {
       'placeTitle': 'Nazwij znacznik',

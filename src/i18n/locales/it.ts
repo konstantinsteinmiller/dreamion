@@ -224,7 +224,8 @@ export default {
       'poiRuin': 'Arco in rovina',
       'poiSpring': 'Sorgente limpida',
       'poiCamp': 'Campo di cacciatori',
-      'poiOak': 'La Grande Quercia'
+      'poiOak': 'La Grande Quercia',
+      'plunder': 'Saccheggia'
     },
     'poi': {
       'placeTitle': 'Dai un nome al segnale',

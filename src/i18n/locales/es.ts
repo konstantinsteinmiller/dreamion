@@ -224,7 +224,8 @@ export default {
       'poiRuin': 'Arco en ruinas',
       'poiSpring': 'Manantial claro',
       'poiCamp': 'Campamento de cazadores',
-      'poiOak': 'El Gran Roble'
+      'poiOak': 'El Gran Roble',
+      'plunder': 'Saquear'
     },
     'poi': {
       'placeTitle': 'Nombra esta marca',

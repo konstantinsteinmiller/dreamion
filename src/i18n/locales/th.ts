@@ -224,7 +224,8 @@ export default {
       'poiRuin': 'ซุ้มปรักหักพัง',
       'poiSpring': 'น้ำพุใส',
       'poiCamp': 'ค่ายนายพราน',
-      'poiOak': 'ต้นโอ๊กใหญ่'
+      'poiOak': 'ต้นโอ๊กใหญ่',
+      'plunder': 'ปล้น'
     },
     'poi': {
       'placeTitle': 'ตั้งชื่อหมุดนี้',

@@ -97,6 +97,9 @@ export class DreamEngine {
   private sprintKeys: string[] = ['ShiftLeft', 'ShiftRight']
   private avatarFront: THREE.Mesh | null = null
   private avatarBack: THREE.Mesh | null = null
+  private avatarWeapon: THREE.Object3D | null = null
+  private armed = false
+  private swingStart = -1 // performance.now() of the last melee swing
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -284,7 +287,23 @@ export class DreamEngine {
     }
     this.avatarFront = mk('npc')
     this.avatarBack = mk('npc-back')
+    // a sword in the avatar's hand (shown while a weapon is drawn)
+    const wgeo = new THREE.PlaneGeometry(0.32, 0.8)
+    wgeo.translate(0, 0.28, 0)
+    const w = new THREE.Group()
+    const blade = new THREE.Mesh(wgeo, cutoutMaterial('weapon-sword', { doubleSide: true }))
+    blade.position.x = 0.32 // held out to the avatar's side
+    w.add(blade)
+    w.renderOrder = 2
+    w.visible = false
+    this.scene.add(w)
+    this.avatarWeapon = w
   }
+
+  /** A weapon is drawn (shows the sword on the third-person avatar). */
+  setArmed(armed: boolean): void { this.armed = armed; if (armed && !this.avatarWeapon) this.buildAvatar() }
+  /** Kick off a melee swing animation on the avatar's sword. */
+  swingWeapon(): void { this.swingStart = performance.now() }
 
   /** The world this engine is running (gauntlet scenes read extra fields). */
   getWorld(): DreamWorld {
@@ -428,9 +447,21 @@ export class DreamEngine {
         const showBack = toCam < 0
         this.avatarFront.visible = !showBack
         this.avatarBack.visible = showBack
+        const bill = Math.atan2(this.camera.position.x - p.x, this.camera.position.z - p.z)
         for (const av of [this.avatarFront, this.avatarBack]) {
           av.position.set(p.x, p.bobOffset, p.z)
-          av.rotation.y = Math.atan2(this.camera.position.x - p.x, this.camera.position.z - p.z)
+          av.rotation.y = bill
+        }
+        // the drawn sword in the avatar's hand, swinging on attack
+        if (this.avatarWeapon) {
+          this.avatarWeapon.visible = this.armed
+          if (this.armed) {
+            this.avatarWeapon.position.set(p.x, p.bobOffset + 0.55, p.z)
+            this.avatarWeapon.rotation.y = bill
+            const se = (performance.now() - this.swingStart) / 1000
+            const swinging = this.swingStart >= 0 && se < 0.26
+            this.avatarWeapon.rotation.z = swinging ? -1.0 + Math.sin((se / 0.26) * Math.PI) * 2.4 : -0.5
+          }
         }
       }
     } else {
@@ -439,6 +470,7 @@ export class DreamEngine {
       this.camera.rotation.x = p.pitch
       if (this.avatarFront) this.avatarFront.visible = false
       if (this.avatarBack) this.avatarBack.visible = false
+      if (this.avatarWeapon) this.avatarWeapon.visible = false
     }
 
     // Y-billboard every sprite toward the camera

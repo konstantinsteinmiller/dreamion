@@ -224,7 +224,8 @@ export default {
       'poiRuin': 'Arche en ruine',
       'poiSpring': 'Source claire',
       'poiCamp': 'Camp de chasseurs',
-      'poiOak': 'Le Grand Chêne'
+      'poiOak': 'Le Grand Chêne',
+      'plunder': 'Piller'
     },
     'poi': {
       'placeTitle': 'Nommer ce repère',

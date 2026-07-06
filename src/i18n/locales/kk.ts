@@ -224,7 +224,8 @@ export default {
       'poiRuin': 'Қираған доға',
       'poiSpring': 'Мөлдір бұлақ',
       'poiCamp': 'Аңшылар лагері',
-      'poiOak': 'Ұлы Емен'
+      'poiOak': 'Ұлы Емен',
+      'plunder': 'Тонау'
     },
     'poi': {
       'placeTitle': 'Белгіні атаңыз',

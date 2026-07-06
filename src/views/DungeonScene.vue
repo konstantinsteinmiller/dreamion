@@ -12,10 +12,10 @@ import { startGameplay, stopGameplay } from '@/use/useCrazyGames'
 import useSounds from '@/use/useSound'
 import { mobileCheck, prependBaseUrl } from '@/utils/function'
 import { detailLevel, detailAssetSuffix } from '@/use/useDetailLevel'
-import { registerInteractable, clearInteractables, getInteractable, type Interactable } from '@/game/interactables'
+import { registerInteractable, unregisterInteractable, clearInteractables, getInteractable, type Interactable } from '@/game/interactables'
 import { playerStats } from '@/game/stats'
-import { effectiveStat } from '@/game/systems/equipment'
-import { goldCount } from '@/game/systems/inventory'
+import { effectiveStat, equipItem } from '@/game/systems/equipment'
+import { goldCount, addItem } from '@/game/systems/inventory'
 import { itemDef } from '@/game/data/items'
 import { createPlayerCombat, type PlayerCombat, type ProjectileSpawn } from '@/game/usePlayerCombat'
 import { registerTarget, getTarget, allTargets, applyHit, clearTargets, type TargetState, type HitOutcome } from '@/game/combat/targets'
@@ -92,6 +92,20 @@ const weaponIconSrc = computed(() => {
   return icon ? prependBaseUrl(`/images/dream/item-${icon}${detailAssetSuffix.value}.png`) : ''
 })
 const charging = computed(() => combatRef.value?.charging ?? false)
+// weapon feel: a drawn weapon shows in view (1st person) or the avatar's hand
+// (3rd person), and swings on each attack
+const armed = computed(() => combatRef.value?.weaponDrawn ?? false)
+const thirdPersonView = ref(false)
+const vmSwinging = ref(false)
+let vmSwingTimer: number | undefined
+watch(armed, (v) => engine?.setArmed(v))
+watch(() => combatRef.value?.swingTick ?? 0, (v, o) => {
+  if (v === o) return
+  engine?.swingWeapon()
+  vmSwinging.value = true
+  if (vmSwingTimer) clearTimeout(vmSwingTimer)
+  vmSwingTimer = window.setTimeout(() => { vmSwinging.value = false }, 260)
+})
 
 // ─── projectiles (arrows + spell bolts) ──────────────────────────────────────
 interface Proj { mesh: THREE.Object3D; vx: number; vy: number; vz: number; gravity: number; life: number; trackId?: string; payload: ProjectileSpawn['payload'] }
@@ -195,9 +209,41 @@ const MONSTER: Record<MonsterKind, { hp: number; dmg: number; species: 'wolf' | 
   marauder: { hp: 110, dmg: 22, species: 'human', tactic: 'master', nameKey: 'monMarauder' }
 }
 const applyMonsterVisual = (id: string, state: TargetState): void => {
-  if (state === 'dead') {
-    agentSprites?.setTint(id, 0x555555)
-    fightManager.get(id)?.agent.setAnim('sleep') // the manager skips dead fighters
+  if (state !== 'dead') return
+  agentSprites?.setDead(id) // fall to the ground (the manager skips dead fighters)
+  agentSprites?.setTint(id, 0x8a8a8a) // corpse pallor
+  const tg = getTarget(id)
+  if (!tg) return
+  // a lootable corpse the player can plunder unarmed; disabled once emptied
+  const cid = `corpse-${id}`
+  defineMobsi({ id: cid, kind: 'chest', loot: rollCorpseLoot(id) })
+  registerInteractable({
+    id: `plunder-${id}`, kind: 'mobsi', x: tg.x, z: tg.z, labelY: 0.5, radius: 2,
+    focusName: () => t('dream.dungeon.plunder'),
+    prompt: () => `[E] ${t('dream.dungeon.plunder')}`,
+    onInteract: () => {
+      if ((mobsiState(cid)?.loot.length ?? 0) === 0) { unregisterInteractable(`plunder-${id}`); return }
+      tryOpenMobsi(cid)
+      containerTarget.value = cid
+      showContainer.value = true
+      if (document.pointerLockElement) document.exitPointerLock()
+    }
+  })
+}
+const rollCorpseLoot = (id: string): InvEntry[] => {
+  const rng = rng32(id.split('').reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261))
+  const out: InvEntry[] = [{ id: 'gold', count: 2 + Math.floor(rng() * 11) }]
+  if (rng() < 0.35) out.push({ id: rng() < 0.5 ? 'apple' : 'bread', count: 1 })
+  if (rng() < 0.25) out.push({ id: rng() < 0.5 ? 'arrow' : 'bolt', count: 2 + Math.floor(rng() * 5) })
+  if (rng() < 0.12) out.push({ id: 'potionHp', count: 1 })
+  return out
+}
+const onContainerClose = (): void => {
+  const tgt = containerTarget.value
+  showContainer.value = false
+  // a plundered corpse with nothing left can't be searched again
+  if (tgt?.startsWith('corpse-') && (mobsiState(tgt)?.loot.length ?? 0) === 0) {
+    unregisterInteractable(`plunder-${tgt.slice('corpse-'.length)}`)
   }
 }
 const reactTarget = (id: string, outcome: HitOutcome): void => {
@@ -361,6 +407,7 @@ onMounted(() => {
       for (const id of monsterIds) { const it = getInteractable(`mob-${id}`); const f = fightManager.get(id); if (it && f) { it.x = f.agent.x; it.z = f.agent.z } }
       agentSprites?.setCamera(engine!.player.x, engine!.player.z)
       agentSprites?.update(dt)
+      thirdPersonView.value = engine!.isThirdPerson()
       if (world?.theme === 'cave') {
         torchPhase += dt * 9
         world.torches.forEach((fl, i) => { (fl.material as THREE.MeshBasicMaterial).opacity = 0.8 + 0.2 * Math.sin(torchPhase + i) })
@@ -399,7 +446,9 @@ onMounted(() => {
     monsters: () => allTargets().map((tg) => ({ id: tg.id, hp: tg.hp, state: tg.state, x: Math.round(tg.x), z: Math.round(tg.z) })),
     combat: () => combatRef.value,
     playerHp: () => playerStats.value.hp,
-    fighters: () => fightManager.all().map((f) => ({ id: f.targetId, active: f.active, x: Math.round(f.agent.x), z: Math.round(f.agent.z) }))
+    fighters: () => fightManager.all().map((f) => ({ id: f.targetId, active: f.active, x: Math.round(f.agent.x), z: Math.round(f.agent.z) })),
+    give: (id: string, n = 1) => addItem(id, n),
+    equip: (id: string) => equipItem(id)
   }
   startGameplay()
   document.addEventListener('pointerlockchange', onPointerLockChange)
@@ -457,6 +506,10 @@ void mobsiState
         img.dg-weapon(:src="weaponIconSrc" alt="")
         div.dg-charge(v-if="charging")
 
+      //- first-person weapon viewmodel (the drawn weapon held in view, swings on attack)
+      div.dg-viewmodel(v-show="armed && weaponIconSrc && !thirdPersonView" :class="{ 'dg-vm-swing': vmSwinging }")
+        img.dg-vm-img(:src="weaponIconSrc" alt="")
+
       //- toasts
       div.absolute.left-0.right-0.flex.flex-col.items-center.gap-1(class="top-[62%]")
         div.dg-bubble(v-for="tst in toasts" :key="tst.id" class="!text-xs") {{ tst.text }}
@@ -474,7 +527,7 @@ void mobsiState
     CharacterSheet(:open="showSheet" @close="showSheet = false")
     JournalPanel(:open="showJournal" @close="showJournal = false")
     SettingsMenu(:open="showSettings" @close="showSettings = false" @exit="onExitGame")
-    ContainerPanel(:open="showContainer" :mobsi-id="containerTarget" title-key="dream.mobsi.chest" @close="showContainer = false" @taken="toast")
+    ContainerPanel(:open="showContainer" :mobsi-id="containerTarget" :title-key="containerTarget && containerTarget.startsWith('corpse-') ? 'dream.dungeon.plunder' : 'dream.mobsi.chest'" @close="onContainerClose" @taken="toast")
 
     Transition(name="dg-fade")
       div.fixed.inset-0.flex.items-center.justify-center.pointer-events-auto(v-if="dead" class="z-[130] bg-black/85")
@@ -559,6 +612,33 @@ void mobsiState
   border-radius: 0.2rem
   background: linear-gradient(90deg,#e8b23a,#fff2c0)
   animation: dg-charge 0.6s ease-in-out infinite alternate
+
+// first-person weapon viewmodel — a big weapon held in the lower-right,
+// tilted like a hand grip; swings on attack
+.dg-viewmodel
+  position: absolute
+  right: 8%
+  bottom: -2%
+  width: 42vmin
+  max-width: 22rem
+  pointer-events: none
+  transform-origin: 80% 90%
+  transform: rotate(-24deg) translateY(4%)
+  transition: transform 0.12s ease-out
+  filter: drop-shadow(-4px 2px 6px rgba(0,0,0,0.6))
+.dg-viewmodel.dg-vm-swing
+  animation: dg-swing 0.26s ease-out
+.dg-vm-img
+  width: 100%
+  height: auto
+  image-rendering: pixelated
+@keyframes dg-swing
+  0%
+    transform: rotate(-24deg) translate(0,4%)
+  35%
+    transform: rotate(58deg) translate(-14%,-6%)
+  100%
+    transform: rotate(-24deg) translate(0,4%)
 @keyframes dg-charge
   from
     width: 0.6rem

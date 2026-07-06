@@ -224,7 +224,8 @@ export default {
       'poiRuin': 'Arco em ruínas',
       'poiSpring': 'Nascente clara',
       'poiCamp': 'Acampamento de caçadores',
-      'poiOak': 'O Grande Carvalho'
+      'poiOak': 'O Grande Carvalho',
+      'plunder': 'Saquear'
     },
     'poi': {
       'placeTitle': 'Nomear esta marca',

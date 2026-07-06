@@ -224,7 +224,8 @@ export default {
       'poiRuin': 'Vervallen boog',
       'poiSpring': 'Heldere bron',
       'poiCamp': 'Jagerskamp',
-      'poiOak': 'De Grote Eik'
+      'poiOak': 'De Grote Eik',
+      'plunder': 'Plunderen'
     },
     'poi': {
       'placeTitle': 'Markering benoemen',

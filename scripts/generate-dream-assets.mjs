@@ -2085,6 +2085,25 @@ for (let v = 0; v < VILLAGER_VARIANTS; v++) {
   saveLod(`npc-v${v}-walk.png`, false, (S) => drawVillager(S, look, 'walk'))
   saveLod(`npc-v${v}-back.png`, false, (S) => drawVillager(S, look, 'back'))
 }
+// a held sword (blade up), used for the weapon viewmodel + the avatar's hand
+const drawSword = (S) => {
+  const img = new Img(16 * S, 40 * S)
+  const steel = hex('#c8ccd6'), steelL = hex('#eef0f6'), steelD = hex('#8a8e9a')
+  const gold = hex('#c8a050'), goldD = hex('#98702a')
+  const grip = hex('#5a3a1e'), gripD = hex('#3a2412')
+  const R = (x, y, w, h, c) => img.rect(x * S, y * S, w * S, h * S, c)
+  R(7, 1, 2, 1, steelL) // tip
+  R(6, 2, 4, 24, steel) // blade
+  R(6, 2, 1, 24, steelL); R(9, 2, 1, 24, steelD) // edges
+  R(7, 2, 1, 23, steelL) // fuller shine
+  R(4, 26, 8, 2, gold); R(4, 27, 8, 1, goldD) // crossguard
+  R(7, 28, 2, 8, grip); R(7, 28, 1, 8, gripD) // grip
+  for (let y = 29; y < 36; y += 2) R(7, y, 2, 1, gripD)
+  R(6, 36, 4, 3, gold); R(7, 38, 2, 1, goldD) // pommel
+  img.outline([20, 18, 14, 255])
+  return img
+}
+saveLod('weapon-sword.png', false, drawSword)
 saveLod('shard.png', false, drawShard)
 saveLod('tent-front.png', false, drawTentFront)
 saveLod('mountains.png', true, drawMountains)

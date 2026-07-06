@@ -224,7 +224,8 @@ export default {
       'poiRuin': 'Lengkungan runtuh',
       'poiSpring': 'Mata air jernih',
       'poiCamp': 'Kemah pemburu',
-      'poiOak': 'Ek Agung'
+      'poiOak': 'Ek Agung',
+      'plunder': 'Jarah'
     },
     'poi': {
       'placeTitle': 'Beri nama penanda',

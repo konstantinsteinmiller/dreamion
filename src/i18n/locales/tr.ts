@@ -224,7 +224,8 @@ export default {
       'poiRuin': 'Yıkık kemer',
       'poiSpring': 'Berrak pınar',
       'poiCamp': 'Avcı kampı',
-      'poiOak': 'Ulu Meşe'
+      'poiOak': 'Ulu Meşe',
+      'plunder': 'Yağmala'
     },
     'poi': {
       'placeTitle': 'Bu işareti adlandır',

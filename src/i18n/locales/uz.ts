@@ -224,7 +224,8 @@ export default {
       'poiRuin': 'Vayrona ravoq',
       'poiSpring': 'Tiniq buloq',
       'poiCamp': 'Ovchilar qoʻrgʻoni',
-      'poiOak': 'Ulkan Eman'
+      'poiOak': 'Ulkan Eman',
+      'plunder': 'Talon-taroj'
     },
     'poi': {
       'placeTitle': 'Belgiga nom bering',

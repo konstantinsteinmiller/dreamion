@@ -228,7 +228,8 @@ export default {
       'poiRuin': 'Ruined Arch',
       'poiSpring': 'Clear Spring',
       'poiCamp': 'Hunters\' Camp',
-      'poiOak': 'The Great Oak'
+      'poiOak': 'The Great Oak',
+      'plunder': 'Plunder'
     },
     'poi': {
       'placeTitle': 'Name this marker',

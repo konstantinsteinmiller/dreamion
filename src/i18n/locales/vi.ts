@@ -224,7 +224,8 @@ export default {
       'poiRuin': 'Vòm đổ nát',
       'poiSpring': 'Suối trong',
       'poiCamp': 'Trại thợ săn',
-      'poiOak': 'Cây Sồi Lớn'
+      'poiOak': 'Cây Sồi Lớn',
+      'plunder': 'Cướp bóc'
     },
     'poi': {
       'placeTitle': 'Đặt tên mốc này',

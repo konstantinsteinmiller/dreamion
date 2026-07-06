@@ -32,6 +32,7 @@ interface AgentSprite {
   jolt: number
   lunge: number
   tint: number
+  dead: boolean
 }
 
 export class AgentSpriteSet {
@@ -70,7 +71,7 @@ export class AgentSpriteSet {
     group.position.set(agent.x, 0, agent.z)
     this.group.add(group)
     const all = [front, walk, back, ...cores]
-    this.sprites.push({ agent, group, front, walk, back, cores, all, h, flash: 0, block: 0, jolt: 0, lunge: 0, tint: 0xffffff })
+    this.sprites.push({ agent, group, front, walk, back, cores, all, h, flash: 0, block: 0, jolt: 0, lunge: 0, tint: 0xffffff, dead: false })
   }
 
   /** camera position no longer needed (geometry is directional) — kept for
@@ -86,8 +87,24 @@ export class AgentSpriteSet {
     }
   }
 
+  /** Drop a slain agent to the ground, lying flat (a corpse, not a sleeper). */
+  setDead(agentId: string): void {
+    for (const s of this.sprites) {
+      if (s.agent.id !== agentId) continue
+      s.dead = true
+      s.front.visible = true; s.walk.visible = false
+    }
+  }
+
   update(dt = 0.016): void {
     for (const s of this.sprites) {
+      if (s.dead) {
+        // collapse flat on the ground, facing where it fell
+        s.group.position.set(s.agent.x, 0.04, s.agent.z)
+        s.group.rotation.y = s.agent.yaw + Math.PI
+        s.group.rotation.z = 1.52
+        continue
+      }
       const walking = s.agent.anim === 'walk'
       const stepUp = walking && Math.floor(s.agent.animPhase) % 2 === 1
       s.front.visible = !(walking && stepUp)

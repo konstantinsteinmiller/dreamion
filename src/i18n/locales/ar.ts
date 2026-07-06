@@ -224,7 +224,8 @@ export default {
       'poiRuin': 'قوس متهدم',
       'poiSpring': 'نبع صافٍ',
       'poiCamp': 'مخيم الصيادين',
-      'poiOak': 'البلوطة العظيمة'
+      'poiOak': 'البلوطة العظيمة',
+      'plunder': 'انهب'
     },
     'poi': {
       'placeTitle': 'سمِّ هذه العلامة',

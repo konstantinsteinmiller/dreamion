@@ -224,7 +224,8 @@ export default {
       'poiRuin': '崩れた門',
       'poiSpring': '澄んだ泉',
       'poiCamp': '狩人の野営地',
-      'poiOak': '大樫の木'
+      'poiOak': '大樫の木',
+      'plunder': '略奪する'
     },
     'poi': {
       'placeTitle': '目印に名前を付ける',

@@ -224,7 +224,8 @@ export default {
       'poiRuin': 'Zerfallener Bogen',
       'poiSpring': 'Klare Quelle',
       'poiCamp': 'Jägerlager',
-      'poiOak': 'Die Große Eiche'
+      'poiOak': 'Die Große Eiche',
+      'plunder': 'Plündern'
     },
     'poi': {
       'placeTitle': 'Marke benennen',

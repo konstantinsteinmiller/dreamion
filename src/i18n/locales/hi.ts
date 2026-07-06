@@ -224,7 +224,8 @@ export default {
       'poiRuin': 'खंडहर मेहराब',
       'poiSpring': 'स्वच्छ झरना',
       'poiCamp': 'शिकारी शिविर',
-      'poiOak': 'महान बलूत'
+      'poiOak': 'महान बलूत',
+      'plunder': 'लूटें'
     },
     'poi': {
       'placeTitle': 'इस चिह्न को नाम दें',

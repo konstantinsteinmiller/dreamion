@@ -224,7 +224,8 @@ export default {
       'poiRuin': '무너진 아치',
       'poiSpring': '맑은 샘',
       'poiCamp': '사냥꾼 야영지',
-      'poiOak': '거대한 참나무'
+      'poiOak': '거대한 참나무',
+      'plunder': '약탈'
     },
     'poi': {
       'placeTitle': '표식 이름 짓기',
