@@ -209,7 +209,7 @@ export default {
         'courthouse': '法院',
         'mayorManor': '市长宅邸',
         'fineGoods': '精品',
-        'estate': '庄园',
+        'estate': '庄园', 'tavern': '酒馆',
         'fineTrader': '精品商人'
       }
     },

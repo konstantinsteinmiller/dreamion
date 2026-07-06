@@ -209,7 +209,7 @@ export default {
         'courthouse': 'محكمة',
         'mayorManor': 'قصر العمدة',
         'fineGoods': 'بضائع فاخرة',
-        'estate': 'ضيعة',
+        'estate': 'ضيعة', 'tavern': 'حانة',
         'fineTrader': 'تاجر فاخر'
       }
     },

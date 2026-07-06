@@ -209,7 +209,7 @@ export default {
         'courthouse': 'Sud',
         'mayorManor': 'Hokim saroyi',
         'fineGoods': 'Nafis mollar',
-        'estate': 'Mulk',
+        'estate': 'Mulk', 'tavern': 'Mayxona',
         'fineTrader': 'Nafis savdogar'
       }
     },

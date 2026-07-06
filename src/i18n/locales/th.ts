@@ -209,7 +209,7 @@ export default {
         'courthouse': 'ศาล',
         'mayorManor': 'คฤหาสน์นายกเทศมนตรี',
         'fineGoods': 'สินค้าชั้นดี',
-        'estate': 'คฤหาสน์',
+        'estate': 'คฤหาสน์', 'tavern': 'โรงเตี๊ยม',
         'fineTrader': 'พ่อค้าชั้นดี'
       }
     },

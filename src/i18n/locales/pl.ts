@@ -209,7 +209,7 @@ export default {
         'courthouse': 'Sąd',
         'mayorManor': 'Dom burmistrza',
         'fineGoods': 'Wykwintne towary',
-        'estate': 'Posiadłość',
+        'estate': 'Posiadłość', 'tavern': 'Karczma',
         'fineTrader': 'Wykwintny kupiec'
       }
     },

@@ -209,7 +209,7 @@ export default {
         'courthouse': 'Сот',
         'mayorManor': 'Әкім сарайы',
         'fineGoods': 'Асыл тауарлар',
-        'estate': 'Иелік',
+        'estate': 'Иелік', 'tavern': 'Таверна',
         'fineTrader': 'Асыл саудагер'
       }
     },

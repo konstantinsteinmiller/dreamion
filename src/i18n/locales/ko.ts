@@ -209,7 +209,7 @@ export default {
         'courthouse': '법원',
         'mayorManor': '시장 저택',
         'fineGoods': '고급품',
-        'estate': '저택',
+        'estate': '저택', 'tavern': '선술집',
         'fineTrader': '고급 상인'
       }
     },

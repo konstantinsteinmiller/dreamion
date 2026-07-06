@@ -209,7 +209,7 @@ export default {
         'courthouse': 'Tòa án',
         'mayorManor': 'Dinh thị trưởng',
         'fineGoods': 'Hàng cao cấp',
-        'estate': 'Điền trang',
+        'estate': 'Điền trang', 'tavern': 'Quán trọ',
         'fineTrader': 'Thương nhân cao cấp'
       }
     },

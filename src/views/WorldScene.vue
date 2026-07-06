@@ -24,12 +24,11 @@ import { GAUNTLET_DIALOGUES } from '@/game/data/dialogues'
 import { TOWN_DIALOGUES } from '@/game/data/townDialogues'
 import { startTrade, tradeActive, closeTrade } from '@/game/systems/trade'
 import { chapterCard, dismissChapterCard } from '@/game/systems/chapter'
-import { tickClock, clockHour, clockMinute } from '@/game/clock'
+import { tickClock, clockHour, clockMinute, setClock } from '@/game/clock'
 import { NpcAgent } from '@/game/ai/agent'
 import { getAiState, setStatesWaynet } from '@/game/ai/states'
 import { agentManager } from '@/game/ai/manager'
 import { AgentSpriteSet } from '@/game/ai/agentSprites'
-import { Waynet } from '@/game/ai/waynet'
 import { registerTarget, getTarget, clearTargets, type TargetState } from '@/game/combat/targets'
 import { emitBark, tickBarks, activeBarks, clearBarks } from '@/game/systems/barks'
 import { useHotbarSlot, hotbarItem, hotbarCount } from '@/game/systems/hotbar'
@@ -133,18 +132,22 @@ const applyAgentVisual = (id: string, state: TargetState): void => {
   if (state === 'dead') { a.routine = []; a.clearQueue(); a.setState(getAiState('ZS_MonsterSleep')!); agentSprites?.setTint(id, 0x555555) }
 }
 
+const npcAgents: NpcAgent[] = []
+let talkingAgent: NpcAgent | null = null
+
 const populate = (w: DreamisWorld): void => {
-  const waynet = new Waynet()
-  setStatesWaynet(waynet)
+  // one shared street net so every NPC pathfinds + claims freepoints on it
+  setStatesWaynet(w.waynet)
   for (const d of [...GAUNTLET_DIALOGUES, ...TOWN_DIALOGUES]) registerDialogue(d)
 
   for (const spot of w.npcSpots) {
-    const agent = new NpcAgent({ id: spot.id, x: spot.x, z: spot.z, waynet: new Waynet(), species: 'human' })
-    // guards/merchants/nobles hold their post; citizens/recruits wander a little
-    if (['citizen', 'recruit', 'artisan'].includes(spot.kind)) agent.setState(getAiState('ZS_Wander')!)
-    else { agent.yaw = spot.z > 0 ? 0 : Math.PI; agent.setState(getAiState('ZS_Talk')!) }
-    if (spot.kind === 'prisoner') agent.setState(getAiState('ZS_SitAround')!)
+    const agent = new NpcAgent({ id: spot.id, x: spot.x, z: spot.z, waynet: w.waynet, species: 'human', routine: spot.routine })
+    agent.yaw = spot.z > 0 ? 0 : Math.PI
+    // the manager seeds the routine for the current hour on add(); NPCs with
+    // no routine just idle in place
+    if (!spot.routine) agent.setState(getAiState(spot.kind === 'prisoner' ? 'ZS_SitAround' : 'ZS_Talk')!)
     agentManager.add(agent)
+    npcAgents.push(agent)
     agentSprites?.add(agent, 'npc', 'npc-walk', 0.95, 1.55, 'npc-back')
     agentSprites?.setTint(spot.id, TINT[spot.kind])
 
@@ -156,6 +159,11 @@ const populate = (w: DreamisWorld): void => {
             prompt: () => `[E] ${t('dream.actions.talk')}`,
             onInteract: () => {
               if (document.pointerLockElement) document.exitPointerLock()
+              // stop + face the player while talking; resume routine on close
+              talkingAgent = agent
+              agent.clearQueue()
+              agent.setState(getAiState('ZS_Talk')!)
+              agent.yaw = Math.atan2(-(engine!.player.x - agent.x), -(engine!.player.z - agent.z))
               startDialogue({
                 npcId: spot.dialogue!,
                 npcName: spot.name,
@@ -200,7 +208,7 @@ const populate = (w: DreamisWorld): void => {
 const LABEL_KEY: Record<string, string> = {
   Barracks: 'barracks', Prison: 'prison', Trader: 'trader', Smithy: 'smithy',
   Armoury: 'armoury', Alchemist: 'alchemist', Courthouse: 'courthouse',
-  'Mayor Manor': 'mayorManor', 'Fine Goods': 'fineGoods', Estate: 'estate'
+  'Mayor Manor': 'mayorManor', 'Fine Goods': 'fineGoods', Estate: 'estate', Tavern: 'tavern'
 }
 
 // ─── points of interest (player-placed markers) ──────────────────────────────
@@ -316,6 +324,10 @@ const isLive = computed(() => !isGamePaused.value && !anyPanelOpen.value)
 watch(isLive, (live) => { engine?.setPaused(!live); if (live) startGameplay(); else stopGameplay() })
 watch(detailLevel, () => engine?.resize())
 watch(keybinds, () => engine?.setCameraKeys(bindToken('camera'), bindToken('lookBack'), [bindToken('sprint')]), { deep: true })
+// resume an NPC's daily routine once the player closes the dialogue
+watch(dialogueActive, (active) => {
+  if (!active && talkingAgent) { talkingAgent.applyRoutine(getAiState, clockHour.value, true); talkingAgent = null }
+})
 
 onMounted(() => {
   const canvas = canvasRef.value
@@ -327,6 +339,13 @@ onMounted(() => {
       tickClock(dt)
       setSkyTime(darkness.value)
       agentManager.tick(dt, { x: engine!.player.x, z: engine!.player.z, sneaking: false, loud: engine!.player.speed > 6 })
+      // NPCs roam their routines — keep their talk/fight anchors on the agent
+      for (const a of npcAgents) {
+        const it = getInteractable(a.id)
+        if (it) { it.x = a.x; it.z = a.z }
+        const tg = getTarget(a.id)
+        if (tg) { tg.x = a.x; tg.z = a.z }
+      }
       agentSprites?.setCamera(engine!.player.x, engine!.player.z)
       agentSprites?.update(dt)
       tickBarks()
@@ -348,6 +367,10 @@ onMounted(() => {
   engine.start()
   engine.setCameraKeys(bindToken('camera'), bindToken('lookBack'), [bindToken('sprint')])
   ;(window as unknown as Record<string, unknown>).__dreamEngine = engine
+  ;(window as unknown as Record<string, unknown>).__town = {
+    agents: () => npcAgents.map((a) => ({ id: a.id, x: Math.round(a.x), z: Math.round(a.z), anim: a.anim })),
+    setHour: (h: number) => setClock(h, 5)
+  }
   startGameplay()
   document.addEventListener('pointerlockchange', onPointerLockChange)
   window.addEventListener('keydown', onGameKey, { capture: true })

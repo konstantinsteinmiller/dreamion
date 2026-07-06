@@ -213,7 +213,7 @@ export default {
         'courthouse': 'Courthouse',
         'mayorManor': 'Mayor\'s Manor',
         'fineGoods': 'Fine Goods',
-        'estate': 'Estate',
+        'estate': 'Estate', 'tavern': 'Tavern',
         'fineTrader': 'Fine Trader'
       }
     },

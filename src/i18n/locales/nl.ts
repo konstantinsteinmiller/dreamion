@@ -209,7 +209,7 @@ export default {
         'courthouse': 'Rechtbank',
         'mayorManor': 'Burgemeestershuis',
         'fineGoods': 'Fijne waren',
-        'estate': 'Landgoed',
+        'estate': 'Landgoed', 'tavern': 'Taveerne',
         'fineTrader': 'Fijne handelaar'
       }
     },

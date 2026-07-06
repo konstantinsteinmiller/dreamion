@@ -209,7 +209,7 @@ export default {
         'courthouse': 'Суд',
         'mayorManor': 'Дом мэра',
         'fineGoods': 'Изысканные товары',
-        'estate': 'Поместье',
+        'estate': 'Поместье', 'tavern': 'Таверна',
         'fineTrader': 'Изысканный торговец'
       }
     },

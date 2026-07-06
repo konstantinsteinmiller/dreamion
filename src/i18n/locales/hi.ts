@@ -209,7 +209,7 @@ export default {
         'courthouse': 'न्यायालय',
         'mayorManor': 'महापौर हवेली',
         'fineGoods': 'उत्तम वस्तुएँ',
-        'estate': 'जागीर',
+        'estate': 'जागीर', 'tavern': 'मधुशाला',
         'fineTrader': 'उत्तम व्यापारी'
       }
     },

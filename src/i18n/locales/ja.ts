@@ -209,7 +209,7 @@ export default {
         'courthouse': '裁判所',
         'mayorManor': '市長の館',
         'fineGoods': '高級品',
-        'estate': '邸宅',
+        'estate': '邸宅', 'tavern': '酒場',
         'fineTrader': '高級商人'
       }
     },

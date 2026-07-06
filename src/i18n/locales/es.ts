@@ -209,7 +209,7 @@ export default {
         'courthouse': 'Tribunal',
         'mayorManor': 'Casa del alcalde',
         'fineGoods': 'Bienes finos',
-        'estate': 'Hacienda',
+        'estate': 'Hacienda', 'tavern': 'Taberna',
         'fineTrader': 'Mercader fino'
       }
     },

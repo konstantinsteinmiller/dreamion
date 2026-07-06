@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import { tiledMaterial, cutoutMaterial } from './textures'
 import { box, billboard, crossSprite, makeRng, buildNightSky, type DreamWorld, type Aabb } from './worldKit'
+import { Waynet } from '@/game/ai/waynet'
+import type { RoutineEntry } from '@/game/ai/agent'
 
 /**
  * DREAMIS — a fortified harbour town in the spirit of Gothic 2's Khorinis.
@@ -27,6 +29,8 @@ export interface NpcSpot {
   merchant?: string
   /** dialogue npcId, if this NPC talks. */
   dialogue?: string
+  /** Gothic-style daily routine (work → meals → social → sleep by hour). */
+  routine?: RoutineEntry[]
 }
 
 export interface BuildingLabel { x: number; z: number; text: string }
@@ -37,7 +41,131 @@ export interface DreamisWorld extends DreamWorld {
   gates: Array<{ id: string; x: number; z: number }>
   labels: BuildingLabel[]
   spawn: { x: number; z: number; yaw: number }
+  /** Shared navigation net (streets + activity freepoints) for the NPC AI. */
+  waynet: Waynet
 }
+
+// ── named waypoints: the street network the townsfolk walk between ──
+const WP: Record<string, [number, number]> = {
+  DOCK: [0, 34], GATE_S: [0, 24], MARKET: [0, 15], CROSS_T: [0, 8],
+  FORGE_JCT: [0, 2], ART: [0, -4], CROSS_A: [0, -10], PLAZA: [0, -20],
+  HIGH: [0, -30], GATE_N: [0, -42],
+  // trading district spurs
+  TRADER: [-22, 19], TAVERN: [12, 13], STALL_W: [-8, 15.5], STALL_E: [8, 15.5],
+  BARRACKS: [20, 16], YARD: [18, 20], PRISON: [22, 22],
+  // artisan spurs
+  SMITHY: [-16, 4], ARMOURY: [20, 4], ALCHEMY: [-19, -10],
+  // high district spurs
+  COURT: [-22, -18], FINEGOODS: [22, -18], FOUNTAIN: [2, -22], MAYOR: [0, -33],
+  ESTATE_W: [-22, -33], ESTATE_E: [22, -33],
+  // outskirts
+  FIELD: [46, -6], MINE: [-46, -6]
+}
+
+/** Freepoints (activity anchors) — [prefix, x, z, yaw, wp]. */
+const FREEPOINTS: Array<[string, number, number, number, string]> = [
+  // gate guard posts (face into the gateway)
+  ['GUARD', -3.7, 22.4, 0, 'GATE_S'], ['GUARD', 3.7, 22.4, 0, 'GATE_S'],
+  ['GUARD', -3.7, -40.4, Math.PI, 'GATE_N'], ['GUARD', 3.7, -40.4, Math.PI, 'GATE_N'],
+  // shop counters (merchant stands behind, facing the street)
+  ['STAND', -22, 19.5, 0, 'TRADER'], ['STAND', 20, 3.6, 0, 'ARMOURY'],
+  ['STAND', -19, -9.6, 0, 'ALCHEMY'], ['STAND', 24, -18, 0, 'FINEGOODS'],
+  ['STAND', -8, 15.4, 0, 'STALL_W'], ['STAND', 8, 15.4, 0, 'STALL_E'],
+  // smith at the forge/anvil
+  ['SMITH', -16, 3.6, Math.PI, 'SMITHY'],
+  // tavern tables + inn beds (lodgers)
+  ['EAT', 10, 11.5, 0, 'TAVERN'], ['EAT', 14, 11.5, Math.PI, 'TAVERN'],
+  ['EAT', 10, 14.5, 0, 'TAVERN'], ['EAT', 14, 14.5, Math.PI, 'TAVERN'],
+  ['SLEEP', 9, 9, 0, 'TAVERN'], ['SLEEP', 12, 9, 0, 'TAVERN'], ['SLEEP', 15, 9, 0, 'TAVERN'],
+  ['SLEEP', 9, 16.5, 0, 'TAVERN'], ['SLEEP', 15, 16.5, 0, 'TAVERN'],
+  // beds at homes/shops
+  ['SLEEP', -22, 15, 0, 'TRADER'], ['SLEEP', -16, 0, 0, 'SMITHY'],
+  ['SLEEP', 22, 1, 0, 'ARMOURY'], ['SLEEP', -22, -14, 0, 'ALCHEMY'],
+  ['SLEEP', 20, 16, 0, 'BARRACKS'], ['SLEEP', 22, 15, 0, 'BARRACKS'], ['SLEEP', 18, 16, 0, 'BARRACKS'],
+  ['SLEEP', -22, -33, 0, 'ESTATE_W'], ['SLEEP', 22, -33, 0, 'ESTATE_E'], ['SLEEP', 0, -38, 0, 'MAYOR'],
+  // recruit yard, prison cell, plaza/fountain benches, seats of office
+  ['STAND', 17, 20, Math.PI, 'YARD'], ['STAND', 19, 20, Math.PI, 'YARD'],
+  ['SIT', 22, 22.5, 0, 'PRISON'],
+  ['SIT', 3, -22, 0, 'FOUNTAIN'], ['SIT', -2, -22, Math.PI, 'FOUNTAIN'],
+  ['SIT', -24, -20, 0, 'COURT'], ['SIT', 0, -36, 0, 'MAYOR'],
+  ['STAND', 2, 15, 0, 'MARKET'], ['STAND', -2, 15, 0, 'MARKET'],
+  // field + mine work
+  ['RAKE', 46, -6, 0, 'FIELD'], ['PICK', -46, -4, 0, 'MINE']
+]
+
+/** Build the shared town waynet: a connected street graph + freepoints. */
+export const buildDreamisWaynet = (): Waynet => {
+  const net = new Waynet()
+  for (const [name, [x, z]] of Object.entries(WP)) net.addWaypoint(name, x, z)
+  // main street spine (harbour → upper gate)
+  const spine = ['DOCK', 'GATE_S', 'MARKET', 'CROSS_T', 'FORGE_JCT', 'ART', 'CROSS_A', 'PLAZA', 'HIGH', 'GATE_N']
+  for (let i = 0; i < spine.length - 1; i++) net.connect(spine[i]!, spine[i + 1]!)
+  // district spurs off the spine
+  const spurs: Array<[string, string]> = [
+    ['MARKET', 'TRADER'], ['MARKET', 'TAVERN'], ['MARKET', 'STALL_W'], ['MARKET', 'STALL_E'],
+    ['MARKET', 'BARRACKS'], ['BARRACKS', 'YARD'], ['BARRACKS', 'PRISON'],
+    ['FORGE_JCT', 'SMITHY'], ['ART', 'ARMOURY'], ['CROSS_A', 'ALCHEMY'],
+    ['PLAZA', 'COURT'], ['PLAZA', 'FINEGOODS'], ['PLAZA', 'FOUNTAIN'],
+    ['HIGH', 'MAYOR'], ['HIGH', 'ESTATE_W'], ['HIGH', 'ESTATE_E'],
+    ['ART', 'FIELD'], ['ART', 'MINE']
+  ]
+  for (const [a, b] of spurs) net.connect(a, b)
+  let fpN = 0
+  for (const [prefix, x, z, yaw, wp] of FREEPOINTS) net.addFreepoint(`FP_${prefix}_${fpN++}`, prefix, x, z, yaw, wp)
+  return net
+}
+
+// ── daily-routine archetypes (Gothic TA_ style: activity blocks by hour) ──
+const r = (fromH: number, toH: number, stateId: string, wp: string, fpPrefix: string): RoutineEntry =>
+  ({ fromH, toH, stateId, wp, fpPrefix })
+const WORK = 'ZS_Cook' // work anim (forge/craft)
+const STAND = 'ZS_Smalltalk' // stand at post/counter (idle anim)
+const SIT = 'ZS_SitAround'
+const SLEEP = 'ZS_Sleep'
+
+/** Shopkeeper/artisan: open the shop, break for meals at the inn, sleep home. */
+const shopRoutine = (shopWp: string, workState: string, workFp: string, homeWp = shopWp): RoutineEntry[] => [
+  r(8, 12, workState, shopWp, workFp),
+  r(12, 13, SIT, 'TAVERN', 'EAT'),
+  r(13, 19, workState, shopWp, workFp),
+  r(19, 22, SIT, 'TAVERN', 'EAT'),
+  r(22, 8, SLEEP, homeWp, 'SLEEP')
+]
+/** Gate guard: hold the post around the clock, one staggered meal break. */
+const guardRoutine = (gateWp: string, mealFrom: number): RoutineEntry[] => [
+  r(0, mealFrom, STAND, gateWp, 'GUARD'),
+  r(mealFrom, mealFrom + 1, SIT, 'TAVERN', 'EAT'),
+  r(mealFrom + 1, 24, STAND, gateWp, 'GUARD')
+]
+/** Recruit: drill in the barracks yard, meals + sleep in the barracks. */
+const recruitRoutine = (): RoutineEntry[] => [
+  r(6, 12, STAND, 'YARD', 'STAND'),
+  r(12, 13, SIT, 'TAVERN', 'EAT'),
+  r(13, 19, STAND, 'YARD', 'STAND'),
+  r(19, 22, SIT, 'TAVERN', 'EAT'),
+  r(22, 6, SLEEP, 'BARRACKS', 'SLEEP')
+]
+/** Commoner: work a day spot, drift to the market, drink, lodge at the inn. */
+const citizenRoutine = (dayWp: string): RoutineEntry[] => [
+  r(7, 13, STAND, dayWp, 'STAND'),
+  r(13, 14, SIT, 'TAVERN', 'EAT'),
+  r(14, 20, STAND, 'MARKET', 'STAND'),
+  r(20, 23, SIT, 'TAVERN', 'EAT'),
+  r(23, 7, SLEEP, 'TAVERN', 'SLEEP')
+]
+/** Noble/official: hold court/office, dine, take the evening air, sleep home. */
+const nobleRoutine = (seatWp: string, seatFp: string, homeWp: string): RoutineEntry[] => [
+  r(8, 13, SIT, seatWp, seatFp),
+  r(13, 14, SIT, 'TAVERN', 'EAT'),
+  r(14, 19, SIT, seatWp, seatFp),
+  r(19, 22, SIT, 'FOUNTAIN', 'SIT'),
+  r(22, 8, SLEEP, homeWp, 'SLEEP')
+]
+/** Field/mine labourer: work the site all day, sleep on-site (fallback idle). */
+const labourRoutine = (siteWp: string, workFp: string): RoutineEntry[] => [
+  r(6, 20, WORK, siteWp, workFp),
+  r(20, 6, SLEEP, siteWp, 'SLEEP')
+]
 
 // town interior extents (wall runs just outside these)
 const X0 = -38
@@ -192,15 +320,34 @@ export const buildDreamisWorld = (): DreamisWorld => {
   // west side: general merchant's shop
   building(-24, 16, 10, 7, 3.6, 'Trader')
 
+  // ── shopfront counters + a tavern (layout polish) ──
+  // a serving counter the shopkeeper stands behind, facing the street
+  const counter = (cx: number, cz: number): void => {
+    box(group, colliders, cx, 0.55, cz, 2.4, 1.1, 0.8, tiledMaterial('wall-planks'))
+    box(group, null, cx, 1.12, cz, 2.6, 0.12, 1.0, flat(0x8a6a3c)) // worn top
+  }
+  counter(-22, 20.6) // Trader (street side, south)
+  counter(20, 5.2) // Armoury
+  counter(-19, -8.8) // Alchemist
+  counter(24, -17) // Fine Goods
+  // The Anchor — tavern/inn with outdoor tables where townsfolk take meals
+  building(12, 13, 9, 8, 4.2, 'Tavern')
+  for (const [tx, tz] of [[10, 11.5], [14, 11.5], [10, 14.5], [14, 14.5]] as const) {
+    box(group, colliders, tx, 0.5, tz, 1.3, 0.9, 1.3, woodMat) // table
+    for (const [bx, bz] of [[0, -1], [0, 1]] as const) box(group, null, tx + bx, 0.28, tz + bz, 1.1, 0.28, 0.4, woodMat) // benches
+  }
+  // hanging tavern sign
+  box(group, null, 8.4, 2.6, 12, 0.1, 0.9, 1.3, flat(0x8a2f24))
+
   npcSpots.push(
-    { id: 'guard-harbour-1', kind: 'guard', x: -GATE_W / 2 - 1.2, z: ZS - 2.5, name: 'Gate Guard' },
-    { id: 'guard-harbour-2', kind: 'guard', x: GATE_W / 2 + 1.2, z: ZS - 2.5, name: 'Gate Guard' },
-    { id: 'merchant-trader', kind: 'merchant', x: -12, z: 12, name: 'Bartok', merchant: 'edgar', dialogue: 'town-merchant' },
-    { id: 'stall-fishwife', kind: 'citizen', x: -8, z: 16, name: 'Fishwife', dialogue: 'town-citizen' },
-    { id: 'recruit-1', kind: 'recruit', x: 20, z: 18, name: 'Recruit' },
-    { id: 'recruit-2', kind: 'recruit', x: 22, z: 19, name: 'Recruit' },
-    { id: 'prisoner-1', kind: 'prisoner', x: 22, z: 22.5, name: 'Prisoner' },
-    { id: 'citizen-t1', kind: 'citizen', x: 6, z: 12, name: 'Dockhand', dialogue: 'town-citizen' }
+    { id: 'guard-harbour-1', kind: 'guard', x: -3.7, z: 22.4, name: 'Gate Guard', routine: guardRoutine('GATE_S', 12) },
+    { id: 'guard-harbour-2', kind: 'guard', x: 3.7, z: 22.4, name: 'Gate Guard', routine: guardRoutine('GATE_S', 19) },
+    { id: 'merchant-trader', kind: 'merchant', x: -22, z: 19.5, name: 'Bartok', merchant: 'edgar', dialogue: 'town-merchant', routine: shopRoutine('TRADER', STAND, 'STAND') },
+    { id: 'stall-fishwife', kind: 'citizen', x: -8, z: 15.4, name: 'Fishwife', dialogue: 'town-citizen', routine: shopRoutine('STALL_W', STAND, 'STAND', 'TAVERN') },
+    { id: 'recruit-1', kind: 'recruit', x: 17, z: 20, name: 'Recruit', routine: recruitRoutine() },
+    { id: 'recruit-2', kind: 'recruit', x: 19, z: 20, name: 'Recruit', routine: recruitRoutine() },
+    { id: 'prisoner-1', kind: 'prisoner', x: 22, z: 22.5, name: 'Prisoner', routine: [r(0, 24, SIT, 'PRISON', 'SIT')] },
+    { id: 'citizen-t1', kind: 'citizen', x: 0, z: 34, name: 'Dockhand', dialogue: 'town-citizen', routine: citizenRoutine('DOCK') }
   )
 
   // ══ ARTISANS DISTRICT (mid-town, z ~ -8..8) ══
@@ -215,11 +362,11 @@ export const buildDreamisWorld = (): DreamisWorld => {
   group.add(forgeGlow)
   box(group, colliders, -16, 0.5, 3.6, 0.9, 1.0, 0.6, flat(0x3a3d46)) // anvil
   npcSpots.push(
-    { id: 'smith', kind: 'artisan', x: -16, z: 4.2, name: 'Smith Gorlan', dialogue: 'town-smith', merchant: 'edgar' },
-    { id: 'armorer', kind: 'artisan', x: 17, z: 3, name: 'Armourer', dialogue: 'town-citizen', merchant: 'edgar' },
-    { id: 'alchemist', kind: 'artisan', x: -16, z: -10.5, name: 'Alchemist Vera', dialogue: 'town-citizen', merchant: 'edgar' },
-    { id: 'citizen-a1', kind: 'citizen', x: 4, z: -4, name: 'Townswoman', dialogue: 'town-citizen' },
-    { id: 'citizen-a2', kind: 'citizen', x: -4, z: -6, name: 'Porter' }
+    { id: 'smith', kind: 'artisan', x: -16, z: 3.6, name: 'Smith Gorlan', dialogue: 'town-smith', merchant: 'edgar', routine: shopRoutine('SMITHY', WORK, 'SMITH') },
+    { id: 'armorer', kind: 'artisan', x: 20, z: 3.6, name: 'Armourer', dialogue: 'town-citizen', merchant: 'edgar', routine: shopRoutine('ARMOURY', STAND, 'STAND') },
+    { id: 'alchemist', kind: 'artisan', x: -19, z: -9.6, name: 'Alchemist Vera', dialogue: 'town-citizen', merchant: 'edgar', routine: shopRoutine('ALCHEMY', STAND, 'STAND') },
+    { id: 'citizen-a1', kind: 'citizen', x: 4, z: -4, name: 'Townswoman', dialogue: 'town-citizen', routine: citizenRoutine('ART') },
+    { id: 'citizen-a2', kind: 'citizen', x: -4, z: -6, name: 'Porter', routine: citizenRoutine('ART') }
   )
 
   // ══ HIGH DISTRICT (upper town, z ~ -40..-12) ══
@@ -236,13 +383,15 @@ export const buildDreamisWorld = (): DreamisWorld => {
   waterTop.position.set(0, 0.82, -24)
   group.add(waterTop)
   npcSpots.push(
-    { id: 'guard-upper-1', kind: 'guard', x: -GATE_W / 2 - 1.2, z: ZN + 2.5, name: 'Gate Guard' },
-    { id: 'guard-upper-2', kind: 'guard', x: GATE_W / 2 + 1.2, z: ZN + 2.5, name: 'Gate Guard' },
-    { id: 'judge', kind: 'noble', x: -24, z: -17, name: 'Judge Halvard', dialogue: 'town-noble' },
-    { id: 'mayor', kind: 'noble', x: 0, z: -32, name: 'Mayor Aldric', dialogue: 'town-mayor' },
-    { id: 'fine-trader', kind: 'merchant', x: 24, z: -17.5, name: 'Isolde', merchant: 'edgar', dialogue: 'town-merchant' },
-    { id: 'noble-1', kind: 'noble', x: 6, z: -20, name: 'Noblewoman', dialogue: 'town-noble' },
-    { id: 'guard-patrol', kind: 'guard', x: 0, z: -12, name: 'Town Guard' }
+    { id: 'guard-upper-1', kind: 'guard', x: -3.7, z: -40.4, name: 'Gate Guard', routine: guardRoutine('GATE_N', 13) },
+    { id: 'guard-upper-2', kind: 'guard', x: 3.7, z: -40.4, name: 'Gate Guard', routine: guardRoutine('GATE_N', 20) },
+    { id: 'judge', kind: 'noble', x: -24, z: -20, name: 'Judge Halvard', dialogue: 'town-noble', routine: nobleRoutine('COURT', 'SIT', 'ESTATE_W') },
+    { id: 'mayor', kind: 'noble', x: 0, z: -36, name: 'Mayor Aldric', dialogue: 'town-mayor', routine: nobleRoutine('MAYOR', 'SIT', 'MAYOR') },
+    { id: 'fine-trader', kind: 'merchant', x: 24, z: -18, name: 'Isolde', merchant: 'edgar', dialogue: 'town-merchant', routine: shopRoutine('FINEGOODS', STAND, 'STAND') },
+    { id: 'noble-1', kind: 'noble', x: 3, z: -22, name: 'Noblewoman', dialogue: 'town-noble', routine: nobleRoutine('FOUNTAIN', 'SIT', 'ESTATE_E') },
+    { id: 'guard-patrol', kind: 'guard', x: 0, z: -20, name: 'Town Guard', routine: [r(0, 12, STAND, 'MARKET', 'STAND'), r(12, 13, SIT, 'TAVERN', 'EAT'), r(13, 24, STAND, 'PLAZA', 'SIT')] },
+    { id: 'farmer', kind: 'citizen', x: 46, z: -6, name: 'Farmhand', routine: labourRoutine('FIELD', 'RAKE') },
+    { id: 'miner', kind: 'citizen', x: -46, z: -4, name: 'Miner', routine: labourRoutine('MINE', 'PICK') }
   )
 
   // ── harbour: docks + ships south of the harbour gate ──
@@ -362,6 +511,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
     npcSpots,
     gates: [{ id: 'harbour', x: 0, z: ZS }, { id: 'upper', x: 0, z: ZN }],
     labels,
-    spawn
+    spawn,
+    waynet: buildDreamisWaynet()
   }
 }

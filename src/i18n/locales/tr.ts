@@ -209,7 +209,7 @@ export default {
         'courthouse': 'Adliye',
         'mayorManor': 'Belediye Konağı',
         'fineGoods': 'Kaliteli Mallar',
-        'estate': 'Malikâne',
+        'estate': 'Malikâne', 'tavern': 'Meyhane',
         'fineTrader': 'Kaliteli Tüccar'
       }
     },

@@ -209,7 +209,7 @@ export default {
         'courthouse': 'Pengadilan',
         'mayorManor': 'Rumah Wali Kota',
         'fineGoods': 'Barang Mewah',
-        'estate': 'Kediaman',
+        'estate': 'Kediaman', 'tavern': 'Kedai',
         'fineTrader': 'Pedagang Mewah'
       }
     },
