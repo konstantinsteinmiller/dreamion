@@ -274,7 +274,7 @@ export default {
     },
     'items': {
       'dagger': 'กริช', 'swordShort': 'ดาบสั้น', 'swordWar': 'ดาบสงคราม', 'axeBattle': 'ขวานรบ',
-      'bowShort': 'ธนูสั้น', 'crossbowLight': 'หน้าไม้เบา', 'arrow': 'ลูกธนู', 'bolt': 'ลูกหน้าไม้',
+      'bowShort': 'ธนูสั้น', 'crossbowLight': 'หน้าไม้เบา', 'arrow': 'ลูกธนู', 'crackedArrow': 'ลูกศรร้าว', 'bolt': 'ลูกหน้าไม้',
       'armorLeather': 'เกราะหนัง', 'armorGuard': 'เกราะทหารยาม',
       'runeFire': 'รูนลูกศรไฟ', 'scrollFire': 'ม้วนคัมภีร์ลูกศรไฟ',
       'runeIce': 'รูนลูกศรน้ำแข็ง', 'scrollFireball': 'ม้วนคัมภีร์ลูกไฟ',
@@ -292,7 +292,7 @@ export default {
       'alchemy': 'โต๊ะเล่นแร่แปรธาตุ', 'cauldron': 'หม้อใหญ่', 'bed': 'เตียง',
       'sleep': 'นอน', 'sleepTitle': 'นอนจนถึง…', 'slept': 'คุณนอนไป {n} ชั่วโมง',
       'nothing': 'ที่นี่ไม่มีอะไรให้ทำ',
-      'heatSteel': 'เผาเหล็กกล้า', 'forgeBlade': 'ตีใบมีด',
+      'reforgeArrows': 'หลอมลูกศรใหม่', 'heatSteel': 'เผาเหล็กกล้า', 'forgeBlade': 'ตีใบมีด',
       'grindBlade': 'ลับดาบ', 'brewHealing': 'ปรุงยารักษา',
       'cookStew': 'ทำสตูว์'
     },

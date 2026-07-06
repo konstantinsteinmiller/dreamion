@@ -274,7 +274,7 @@ export default {
     },
     'items': {
       'dagger': 'Dolch', 'swordShort': 'Kurzschwert', 'swordWar': 'Kriegsschwert', 'axeBattle': 'Streitaxt',
-      'bowShort': 'Kurzbogen', 'crossbowLight': 'Leichte Armbrust', 'arrow': 'Pfeil', 'bolt': 'Bolzen',
+      'bowShort': 'Kurzbogen', 'crossbowLight': 'Leichte Armbrust', 'arrow': 'Pfeil', 'crackedArrow': 'Zerbrochener Pfeil', 'bolt': 'Bolzen',
       'armorLeather': 'Lederrüstung', 'armorGuard': 'Gardistenrüstung',
       'runeFire': 'Feuerpfeil-Rune', 'scrollFire': 'Feuerpfeil-Schriftrolle',
       'runeIce': 'Eispfeil-Rune', 'scrollFireball': 'Feuerball-Schriftrolle',
@@ -292,7 +292,7 @@ export default {
       'alchemy': 'Alchemietisch', 'cauldron': 'Kessel', 'bed': 'Bett',
       'sleep': 'Schlafen', 'sleepTitle': 'Schlafen bis…', 'slept': 'Du hast {n} Stunden geschlafen.',
       'nothing': 'Hier gibt es nichts zu fertigen.',
-      'heatSteel': 'Stahl erhitzen', 'forgeBlade': 'Klinge schmieden',
+      'reforgeArrows': 'Pfeile umschmieden', 'heatSteel': 'Stahl erhitzen', 'forgeBlade': 'Klinge schmieden',
       'grindBlade': 'Schwert schleifen', 'brewHealing': 'Heiltrank brauen',
       'cookStew': 'Eintopf kochen'
     },

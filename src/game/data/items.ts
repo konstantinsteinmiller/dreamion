@@ -99,6 +99,16 @@ const defs: ItemDef[] = [
     damageType: 'point'
   },
   {
+    // recovered from a cracked shaft — worthless to sell, but the arrowhead +
+    // wood can be reforged into fresh arrows at a fletcher
+    id: 'crackedArrow',
+    nameKey: 'crackedArrow',
+    category: 'misc',
+    value: 0,
+    icon: 'arrow',
+    stackable: true
+  },
+  {
     id: 'bolt',
     nameKey: 'bolt',
     category: 'ammo',

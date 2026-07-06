@@ -274,7 +274,7 @@ export default {
     },
     'items': {
       'dagger': 'Xanjar', 'swordShort': 'Kalta qilich', 'swordWar': 'Jang qilichi', 'axeBattle': 'Jang boltasi',
-      'bowShort': 'Kalta kamon', 'crossbowLight': 'Yengil arbalet', 'arrow': 'Oʻq', 'bolt': 'Arbalet oʻqi',
+      'bowShort': 'Kalta kamon', 'crossbowLight': 'Yengil arbalet', 'arrow': 'Oʻq', 'crackedArrow': 'Siniq oʻq', 'bolt': 'Arbalet oʻqi',
       'armorLeather': 'Teri sovut', 'armorGuard': 'Soqchi sovuti',
       'runeFire': 'Olov oʻqi runasi', 'scrollFire': 'Olov oʻqi oʻrami',
       'runeIce': 'Muz oʻqi runasi', 'scrollFireball': 'Olov shari oʻrami',
@@ -292,7 +292,7 @@ export default {
       'alchemy': 'Alkimyo stoli', 'cauldron': 'Qozon', 'bed': 'Karavot',
       'sleep': 'Uxlash', 'sleepTitle': 'Qachongacha uxlash…', 'slept': '{n} soat uxlading.',
       'nothing': 'Bu yerda yasaydigan narsang yoʻq.',
-      'heatSteel': 'Poʻlatni qizdir', 'forgeBlade': 'Tigʻ boldirla',
+      'reforgeArrows': 'Oʻqlarni qayta quyish', 'heatSteel': 'Poʻlatni qizdir', 'forgeBlade': 'Tigʻ boldirla',
       'grindBlade': 'Qilichni charxla', 'brewHealing': 'Shifo iksirini tayyorla',
       'cookStew': 'Shoʻrva pishir'
     },

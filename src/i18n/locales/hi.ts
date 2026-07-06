@@ -274,7 +274,7 @@ export default {
     },
     'items': {
       'dagger': 'कटार', 'swordShort': 'छोटी तलवार', 'swordWar': 'युद्ध तलवार', 'axeBattle': 'युद्ध कुल्हाड़ी',
-      'bowShort': 'छोटा धनुष', 'crossbowLight': 'हल्का क्रॉसबो', 'arrow': 'तीर', 'bolt': 'बोल्ट',
+      'bowShort': 'छोटा धनुष', 'crossbowLight': 'हल्का क्रॉसबो', 'arrow': 'तीर', 'crackedArrow': 'टूटा तीर', 'bolt': 'बोल्ट',
       'armorLeather': 'चमड़े का कवच', 'armorGuard': 'रक्षक कवच',
       'runeFire': 'अग्नि बाण रून', 'scrollFire': 'अग्नि बाण स्क्रॉल',
       'runeIce': 'हिम बाण रून', 'scrollFireball': 'अग्नि गोला स्क्रॉल',
@@ -292,7 +292,7 @@ export default {
       'alchemy': 'कीमिया मेज़', 'cauldron': 'कड़ाही', 'bed': 'बिस्तर',
       'sleep': 'सोएँ', 'sleepTitle': 'तब तक सोएँ…', 'slept': 'तुम {n} घंटे सोए।',
       'nothing': 'यहाँ बनाने को कुछ नहीं है।',
-      'heatSteel': 'इस्पात तपाएँ', 'forgeBlade': 'फल गढ़ें',
+      'reforgeArrows': 'तीर पुनः ढालें', 'heatSteel': 'इस्पात तपाएँ', 'forgeBlade': 'फल गढ़ें',
       'grindBlade': 'तलवार धार लगाएँ', 'brewHealing': 'उपचार औषधि बनाएँ',
       'cookStew': 'शोरबा पकाएँ'
     },

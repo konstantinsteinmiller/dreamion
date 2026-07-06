@@ -274,7 +274,7 @@ export default {
     },
     'items': {
       'dagger': '匕首', 'swordShort': '短剑', 'swordWar': '战剑', 'axeBattle': '战斧',
-      'bowShort': '短弓', 'crossbowLight': '轻弩', 'arrow': '箭', 'bolt': '弩矢',
+      'bowShort': '短弓', 'crossbowLight': '轻弩', 'arrow': '箭', 'crackedArrow': '断裂的箭', 'bolt': '弩矢',
       'armorLeather': '皮甲', 'armorGuard': '卫兵铠甲',
       'runeFire': '火焰箭符文', 'scrollFire': '火焰箭卷轴',
       'runeIce': '寒冰箭符文', 'scrollFireball': '火球卷轴',
@@ -292,7 +292,7 @@ export default {
       'alchemy': '炼金台', 'cauldron': '大锅', 'bed': '床',
       'sleep': '睡觉', 'sleepTitle': '睡到…', 'slept': '你睡了 {n} 小时。',
       'nothing': '这里没有可制作的东西。',
-      'heatSteel': '加热钢材', 'forgeBlade': '锻打剑刃',
+      'reforgeArrows': '重铸箭矢', 'heatSteel': '加热钢材', 'forgeBlade': '锻打剑刃',
       'grindBlade': '磨制长剑', 'brewHealing': '调配治疗药水',
       'cookStew': '烹煮炖菜'
     },

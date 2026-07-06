@@ -274,7 +274,7 @@ export default {
     },
     'items': {
       'dagger': 'Adaga', 'swordShort': 'Espada curta', 'swordWar': 'Espada de guerra', 'axeBattle': 'Machado de batalha',
-      'bowShort': 'Arco curto', 'crossbowLight': 'Besta leve', 'arrow': 'Flecha', 'bolt': 'Virote',
+      'bowShort': 'Arco curto', 'crossbowLight': 'Besta leve', 'arrow': 'Flecha', 'crackedArrow': 'Flecha rachada', 'bolt': 'Virote',
       'armorLeather': 'Armadura de couro', 'armorGuard': 'Armadura de guarda',
       'runeFire': 'Runa da seta de fogo', 'scrollFire': 'Pergaminho da seta de fogo',
       'runeIce': 'Runa da seta de gelo', 'scrollFireball': 'Pergaminho de bola de fogo',
@@ -292,7 +292,7 @@ export default {
       'alchemy': 'Bancada de alquimia', 'cauldron': 'Caldeirão', 'bed': 'Cama',
       'sleep': 'Dormir', 'sleepTitle': 'Dormir até…', 'slept': 'Você dormiu {n} horas.',
       'nothing': 'Você não tem nada para fabricar aqui.',
-      'heatSteel': 'Aquecer o aço', 'forgeBlade': 'Forjar uma lâmina',
+      'reforgeArrows': 'Reforjar flechas', 'heatSteel': 'Aquecer o aço', 'forgeBlade': 'Forjar uma lâmina',
       'grindBlade': 'Afiar a espada', 'brewHealing': 'Preparar uma poção de cura',
       'cookStew': 'Cozinhar um ensopado'
     },

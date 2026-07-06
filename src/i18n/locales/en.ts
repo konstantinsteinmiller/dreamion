@@ -278,7 +278,7 @@ export default {
     },
     'items': {
       'dagger': 'Dagger', 'swordShort': 'Short Sword', 'swordWar': 'War Sword', 'axeBattle': 'Battle Axe',
-      'bowShort': 'Short Bow', 'crossbowLight': 'Light Crossbow', 'arrow': 'Arrow', 'bolt': 'Bolt',
+      'bowShort': 'Short Bow', 'crossbowLight': 'Light Crossbow', 'arrow': 'Arrow', 'crackedArrow': 'Cracked arrow', 'bolt': 'Bolt',
       'armorLeather': 'Leather Armor', 'armorGuard': 'Guard Armor',
       'runeFire': 'Fire Bolt Rune', 'scrollFire': 'Fire Bolt Scroll',
       'runeIce': 'Ice Bolt Rune', 'scrollFireball': 'Fireball Scroll',
@@ -296,7 +296,7 @@ export default {
       'alchemy': 'Alchemy Bench', 'cauldron': 'Cauldron', 'bed': 'Bed',
       'sleep': 'Sleep', 'sleepTitle': 'Sleep until…', 'slept': 'You slept {n} hours.',
       'nothing': 'You have nothing to make here.',
-      'heatSteel': 'Heat the steel', 'forgeBlade': 'Hammer a blade',
+      'reforgeArrows': 'Reforge arrows', 'heatSteel': 'Heat the steel', 'forgeBlade': 'Hammer a blade',
       'grindBlade': 'Grind the sword', 'brewHealing': 'Brew a healing potion',
       'cookStew': 'Cook a stew'
     },

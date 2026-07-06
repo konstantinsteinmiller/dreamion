@@ -274,7 +274,7 @@ export default {
     },
     'items': {
       'dagger': 'Dolk', 'swordShort': 'Kort zwaard', 'swordWar': 'Oorlogszwaard', 'axeBattle': 'Strijdbijl',
-      'bowShort': 'Korte boog', 'crossbowLight': 'Lichte kruisboog', 'arrow': 'Pijl', 'bolt': 'Bout',
+      'bowShort': 'Korte boog', 'crossbowLight': 'Lichte kruisboog', 'arrow': 'Pijl', 'crackedArrow': 'Gebroken pijl', 'bolt': 'Bout',
       'armorLeather': 'Leren harnas', 'armorGuard': 'Wachterharnas',
       'runeFire': 'Vuurpijl-rune', 'scrollFire': 'Vuurpijl-perkament',
       'runeIce': 'IJspijl-rune', 'scrollFireball': 'Vuurbal-perkament',
@@ -292,7 +292,7 @@ export default {
       'alchemy': 'Alchemietafel', 'cauldron': 'Ketel', 'bed': 'Bed',
       'sleep': 'Slapen', 'sleepTitle': 'Slapen tot…', 'slept': 'Je hebt {n} uur geslapen.',
       'nothing': 'Je hebt hier niets te maken.',
-      'heatSteel': 'Verhit het staal', 'forgeBlade': 'Smeed een lemmet',
+      'reforgeArrows': 'Pijlen omsmeden', 'heatSteel': 'Verhit het staal', 'forgeBlade': 'Smeed een lemmet',
       'grindBlade': 'Slijp het zwaard', 'brewHealing': 'Brouw een helend drankje',
       'cookStew': 'Kook een stoofpot'
     },

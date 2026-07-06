@@ -274,7 +274,7 @@ export default {
     },
     'items': {
       'dagger': 'Dague', 'swordShort': 'Épée courte', 'swordWar': 'Épée de guerre', 'axeBattle': 'Hache de bataille',
-      'bowShort': 'Arc court', 'crossbowLight': 'Arbalète légère', 'arrow': 'Flèche', 'bolt': 'Carreau',
+      'bowShort': 'Arc court', 'crossbowLight': 'Arbalète légère', 'arrow': 'Flèche', 'crackedArrow': 'Flèche fêlée', 'bolt': 'Carreau',
       'armorLeather': 'Armure de cuir', 'armorGuard': 'Armure de garde',
       'runeFire': 'Rune de trait de feu', 'scrollFire': 'Parchemin de trait de feu',
       'runeIce': 'Rune de trait de glace', 'scrollFireball': 'Parchemin de boule de feu',
@@ -292,7 +292,7 @@ export default {
       'alchemy': 'Table d’alchimie', 'cauldron': 'Chaudron', 'bed': 'Lit',
       'sleep': 'Dormir', 'sleepTitle': 'Dormir jusqu’à…', 'slept': 'Tu as dormi {n} heures.',
       'nothing': 'Tu n’as rien à fabriquer ici.',
-      'heatSteel': 'Chauffer l’acier', 'forgeBlade': 'Forger une lame',
+      'reforgeArrows': 'Reforger des flèches', 'heatSteel': 'Chauffer l’acier', 'forgeBlade': 'Forger une lame',
       'grindBlade': 'Affûter l’épée', 'brewHealing': 'Préparer une potion de soin',
       'cookStew': 'Cuire un ragoût'
     },

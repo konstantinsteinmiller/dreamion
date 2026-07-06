@@ -274,7 +274,7 @@ export default {
     },
     'items': {
       'dagger': '短剣', 'swordShort': 'ショートソード', 'swordWar': 'ウォーソード', 'axeBattle': 'バトルアックス',
-      'bowShort': 'ショートボウ', 'crossbowLight': '軽クロスボウ', 'arrow': '矢', 'bolt': 'ボルト',
+      'bowShort': 'ショートボウ', 'crossbowLight': '軽クロスボウ', 'arrow': '矢', 'crackedArrow': '折れた矢', 'bolt': 'ボルト',
       'armorLeather': '革の鎧', 'armorGuard': '衛兵の鎧',
       'runeFire': 'ファイアボルトのルーン', 'scrollFire': 'ファイアボルトの巻物',
       'runeIce': 'アイスボルトのルーン', 'scrollFireball': 'ファイアボールの巻物',
@@ -292,7 +292,7 @@ export default {
       'alchemy': '錬金台', 'cauldron': '大鍋', 'bed': 'ベッド',
       'sleep': '眠る', 'sleepTitle': '眠る時刻…', 'slept': '{n}時間眠った。',
       'nothing': 'ここで作れるものはない。',
-      'heatSteel': '鋼を熱する', 'forgeBlade': '刃を鍛える',
+      'reforgeArrows': '矢を打ち直す', 'heatSteel': '鋼を熱する', 'forgeBlade': '刃を鍛える',
       'grindBlade': '剣を研ぐ', 'brewHealing': '治癒ポーションを調合',
       'cookStew': 'シチューを煮る'
     },

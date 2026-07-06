@@ -274,7 +274,7 @@ export default {
     },
     'items': {
       'dagger': 'Dao găm', 'swordShort': 'Kiếm ngắn', 'swordWar': 'Kiếm chiến', 'axeBattle': 'Rìu chiến',
-      'bowShort': 'Cung ngắn', 'crossbowLight': 'Nỏ nhẹ', 'arrow': 'Mũi tên', 'bolt': 'Mũi nỏ',
+      'bowShort': 'Cung ngắn', 'crossbowLight': 'Nỏ nhẹ', 'arrow': 'Mũi tên', 'crackedArrow': 'Mũi tên nứt', 'bolt': 'Mũi nỏ',
       'armorLeather': 'Giáp da', 'armorGuard': 'Giáp vệ binh',
       'runeFire': 'Rune tia lửa', 'scrollFire': 'Cuộn giấy tia lửa',
       'runeIce': 'Rune tia băng', 'scrollFireball': 'Cuộn giấy cầu lửa',
@@ -292,7 +292,7 @@ export default {
       'alchemy': 'Bàn giả kim', 'cauldron': 'Vạc', 'bed': 'Giường',
       'sleep': 'Ngủ', 'sleepTitle': 'Ngủ đến…', 'slept': 'Bạn đã ngủ {n} giờ.',
       'nothing': 'Ở đây không có gì để chế tạo.',
-      'heatSteel': 'Nung thép', 'forgeBlade': 'Rèn lưỡi kiếm',
+      'reforgeArrows': 'Rèn lại mũi tên', 'heatSteel': 'Nung thép', 'forgeBlade': 'Rèn lưỡi kiếm',
       'grindBlade': 'Mài kiếm', 'brewHealing': 'Pha thuốc hồi máu',
       'cookStew': 'Nấu món hầm'
     },

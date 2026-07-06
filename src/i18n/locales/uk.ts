@@ -274,7 +274,7 @@ export default {
     },
     'items': {
       'dagger': 'Кинджал', 'swordShort': 'Короткий меч', 'swordWar': 'Бойовий меч', 'axeBattle': 'Бойова сокира',
-      'bowShort': 'Короткий лук', 'crossbowLight': 'Легкий арбалет', 'arrow': 'Стріла', 'bolt': 'Болт',
+      'bowShort': 'Короткий лук', 'crossbowLight': 'Легкий арбалет', 'arrow': 'Стріла', 'crackedArrow': 'Зламана стріла', 'bolt': 'Болт',
       'armorLeather': 'Шкіряний обладунок', 'armorGuard': 'Обладунок вартового',
       'runeFire': 'Руна вогняної стріли', 'scrollFire': 'Сувій вогняної стріли',
       'runeIce': 'Руна крижаної стріли', 'scrollFireball': 'Сувій вогняної кулі',
@@ -292,7 +292,7 @@ export default {
       'alchemy': 'Алхімічний стіл', 'cauldron': 'Казан', 'bed': 'Ліжко',
       'sleep': 'Спати', 'sleepTitle': 'Спати до…', 'slept': 'Ти проспав {n} год.',
       'nothing': 'Тут тобі нічого виготовляти.',
-      'heatSteel': 'Розпекти сталь', 'forgeBlade': 'Викувати лезо',
+      'reforgeArrows': 'Перекувати стріли', 'heatSteel': 'Розпекти сталь', 'forgeBlade': 'Викувати лезо',
       'grindBlade': 'Нагострити меч', 'brewHealing': 'Зварити цілюще зілля',
       'cookStew': 'Зварити рагу'
     },

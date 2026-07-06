@@ -274,7 +274,7 @@ export default {
     },
     'items': {
       'dagger': 'Hançer', 'swordShort': 'Kısa kılıç', 'swordWar': 'Savaş kılıcı', 'axeBattle': 'Savaş baltası',
-      'bowShort': 'Kısa yay', 'crossbowLight': 'Hafif arbalet', 'arrow': 'Ok', 'bolt': 'Arbalet oku',
+      'bowShort': 'Kısa yay', 'crossbowLight': 'Hafif arbalet', 'arrow': 'Ok', 'crackedArrow': 'Kırık ok', 'bolt': 'Arbalet oku',
       'armorLeather': 'Deri zırh', 'armorGuard': 'Muhafız zırhı',
       'runeFire': 'Ateş oku rünü', 'scrollFire': 'Ateş oku parşömeni',
       'runeIce': 'Buz oku rünü', 'scrollFireball': 'Ateş topu parşömeni',
@@ -292,7 +292,7 @@ export default {
       'alchemy': 'Simya tezgâhı', 'cauldron': 'Kazan', 'bed': 'Yatak',
       'sleep': 'Uyu', 'sleepTitle': 'Şuna kadar uyu…', 'slept': '{n} saat uyudun.',
       'nothing': 'Burada yapacak bir şeyin yok.',
-      'heatSteel': 'Çeliği ısıt', 'forgeBlade': 'Namlu döv',
+      'reforgeArrows': 'Okları yeniden döv', 'heatSteel': 'Çeliği ısıt', 'forgeBlade': 'Namlu döv',
       'grindBlade': 'Kılıcı bile', 'brewHealing': 'Şifa iksiri hazırla',
       'cookStew': 'Güveç pişir'
     },

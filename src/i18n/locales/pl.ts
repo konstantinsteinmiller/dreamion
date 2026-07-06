@@ -274,7 +274,7 @@ export default {
     },
     'items': {
       'dagger': 'Sztylet', 'swordShort': 'Krótki miecz', 'swordWar': 'Miecz bojowy', 'axeBattle': 'Topór bojowy',
-      'bowShort': 'Krótki łuk', 'crossbowLight': 'Lekka kusza', 'arrow': 'Strzała', 'bolt': 'Bełt',
+      'bowShort': 'Krótki łuk', 'crossbowLight': 'Lekka kusza', 'arrow': 'Strzała', 'crackedArrow': 'Pęknięta strzała', 'bolt': 'Bełt',
       'armorLeather': 'Skórzana zbroja', 'armorGuard': 'Zbroja strażnika',
       'runeFire': 'Runa ognistego pocisku', 'scrollFire': 'Zwój ognistego pocisku',
       'runeIce': 'Runa lodowego pocisku', 'scrollFireball': 'Zwój kuli ognia',
@@ -292,7 +292,7 @@ export default {
       'alchemy': 'Stół alchemiczny', 'cauldron': 'Kocioł', 'bed': 'Łóżko',
       'sleep': 'Śpij', 'sleepTitle': 'Śpij do…', 'slept': 'Spałeś {n} godzin.',
       'nothing': 'Nie masz tu nic do wykonania.',
-      'heatSteel': 'Rozgrzej stal', 'forgeBlade': 'Wykuj ostrze',
+      'reforgeArrows': 'Przekuj strzały', 'heatSteel': 'Rozgrzej stal', 'forgeBlade': 'Wykuj ostrze',
       'grindBlade': 'Naostrz miecz', 'brewHealing': 'Uwarz miksturę leczniczą',
       'cookStew': 'Ugotuj gulasz'
     },

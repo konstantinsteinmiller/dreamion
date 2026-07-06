@@ -274,7 +274,7 @@ export default {
     },
     'items': {
       'dagger': 'Кинжал', 'swordShort': 'Короткий меч', 'swordWar': 'Боевой меч', 'axeBattle': 'Боевой топор',
-      'bowShort': 'Короткий лук', 'crossbowLight': 'Лёгкий арбалет', 'arrow': 'Стрела', 'bolt': 'Болт',
+      'bowShort': 'Короткий лук', 'crossbowLight': 'Лёгкий арбалет', 'arrow': 'Стрела', 'crackedArrow': 'Сломанная стрела', 'bolt': 'Болт',
       'armorLeather': 'Кожаный доспех', 'armorGuard': 'Доспех стражника',
       'runeFire': 'Руна огненной стрелы', 'scrollFire': 'Свиток огненной стрелы',
       'runeIce': 'Руна ледяной стрелы', 'scrollFireball': 'Свиток огненного шара',
@@ -292,7 +292,7 @@ export default {
       'alchemy': 'Алхимический стол', 'cauldron': 'Котёл', 'bed': 'Кровать',
       'sleep': 'Спать', 'sleepTitle': 'Спать до…', 'slept': 'Ты проспал {n} ч.',
       'nothing': 'Здесь тебе нечего изготовить.',
-      'heatSteel': 'Раскалить сталь', 'forgeBlade': 'Отковать клинок',
+      'reforgeArrows': 'Перековать стрелы', 'heatSteel': 'Раскалить сталь', 'forgeBlade': 'Отковать клинок',
       'grindBlade': 'Заточить меч', 'brewHealing': 'Сварить лечебное зелье',
       'cookStew': 'Приготовить рагу'
     },

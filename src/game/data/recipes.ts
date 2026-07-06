@@ -23,6 +23,14 @@ export interface RecipeDef {
 }
 
 export const RECIPES: RecipeDef[] = [
+  // ── fletching: salvage cracked arrows back into usable ones ──
+  {
+    id: 'reforgeArrows',
+    nameKey: 'reforgeArrows',
+    station: 'anvil',
+    inputs: [{ id: 'crackedArrow', count: 3 }],
+    output: { id: 'arrow', count: 2 }
+  },
   // ── smithing chain: raw steel → heated → hammered blade → ground sword ──
   {
     id: 'heatSteel',

@@ -274,7 +274,7 @@ export default {
     },
     'items': {
       'dagger': '단검', 'swordShort': '짧은 검', 'swordWar': '전쟁 검', 'axeBattle': '전투 도끼',
-      'bowShort': '짧은 활', 'crossbowLight': '경량 석궁', 'arrow': '화살', 'bolt': '볼트',
+      'bowShort': '짧은 활', 'crossbowLight': '경량 석궁', 'arrow': '화살', 'crackedArrow': '부러진 화살', 'bolt': '볼트',
       'armorLeather': '가죽 갑옷', 'armorGuard': '경비병 갑옷',
       'runeFire': '화염 볼트 룬', 'scrollFire': '화염 볼트 두루마리',
       'runeIce': '얼음 볼트 룬', 'scrollFireball': '화염구 두루마리',
@@ -292,7 +292,7 @@ export default {
       'alchemy': '연금술 탁자', 'cauldron': '가마솥', 'bed': '침대',
       'sleep': '잠자기', 'sleepTitle': '언제까지 잘까…', 'slept': '{n}시간 잤다.',
       'nothing': '여기서 만들 것이 없다.',
-      'heatSteel': '강철 달구기', 'forgeBlade': '검신 두드리기',
+      'reforgeArrows': '화살 재단조', 'heatSteel': '강철 달구기', 'forgeBlade': '검신 두드리기',
       'grindBlade': '검 갈기', 'brewHealing': '치유 물약 조제',
       'cookStew': '스튜 끓이기'
     },

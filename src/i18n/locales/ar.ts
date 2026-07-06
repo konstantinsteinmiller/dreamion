@@ -274,7 +274,7 @@ export default {
     },
     'items': {
       'dagger': 'خنجر', 'swordShort': 'سيف قصير', 'swordWar': 'سيف حرب', 'axeBattle': 'فأس معركة',
-      'bowShort': 'قوس قصير', 'crossbowLight': 'قوس نشاب خفيف', 'arrow': 'سهم', 'bolt': 'نبلة',
+      'bowShort': 'قوس قصير', 'crossbowLight': 'قوس نشاب خفيف', 'arrow': 'سهم', 'crackedArrow': 'سهم متصدع', 'bolt': 'نبلة',
       'armorLeather': 'درع جلدي', 'armorGuard': 'درع الحارس',
       'runeFire': 'رونة السهم الناري', 'scrollFire': 'لفيفة السهم الناري',
       'runeIce': 'رونة السهم الجليدي', 'scrollFireball': 'لفيفة الكرة النارية',
@@ -292,7 +292,7 @@ export default {
       'alchemy': 'طاولة الخيمياء', 'cauldron': 'المرجل', 'bed': 'السرير',
       'sleep': 'نم', 'sleepTitle': 'نم حتى…', 'slept': 'نمت {n} ساعات.',
       'nothing': 'ليس لديك ما تصنعه هنا.',
-      'heatSteel': 'سخّن الفولاذ', 'forgeBlade': 'اطرق نصلًا',
+      'reforgeArrows': 'إعادة صياغة السهام', 'heatSteel': 'سخّن الفولاذ', 'forgeBlade': 'اطرق نصلًا',
       'grindBlade': 'اشحذ السيف', 'brewHealing': 'حضّر جرعة شفاء',
       'cookStew': 'اطبخ يخنة'
     },

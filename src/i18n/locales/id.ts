@@ -274,7 +274,7 @@ export default {
     },
     'items': {
       'dagger': 'Belati', 'swordShort': 'Pedang pendek', 'swordWar': 'Pedang perang', 'axeBattle': 'Kapak perang',
-      'bowShort': 'Busur pendek', 'crossbowLight': 'Panah silang ringan', 'arrow': 'Anak panah', 'bolt': 'Baut panah',
+      'bowShort': 'Busur pendek', 'crossbowLight': 'Panah silang ringan', 'arrow': 'Anak panah', 'crackedArrow': 'Panah retak', 'bolt': 'Baut panah',
       'armorLeather': 'Zirah kulit', 'armorGuard': 'Zirah pengawal',
       'runeFire': 'Rune panah api', 'scrollFire': 'Gulungan panah api',
       'runeIce': 'Rune panah es', 'scrollFireball': 'Gulungan bola api',
@@ -292,7 +292,7 @@ export default {
       'alchemy': 'Meja alkimia', 'cauldron': 'Kuali', 'bed': 'Ranjang',
       'sleep': 'Tidur', 'sleepTitle': 'Tidur sampai…', 'slept': 'Kamu tidur {n} jam.',
       'nothing': 'Tak ada yang bisa kaubuat di sini.',
-      'heatSteel': 'Panaskan baja', 'forgeBlade': 'Tempa bilah',
+      'reforgeArrows': 'Tempa ulang panah', 'heatSteel': 'Panaskan baja', 'forgeBlade': 'Tempa bilah',
       'grindBlade': 'Asah pedang', 'brewHealing': 'Racik ramuan penyembuh',
       'cookStew': 'Masak semur'
     },

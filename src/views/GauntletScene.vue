@@ -728,6 +728,42 @@ const removeProjectile = (idx: number): void => {
   projectiles.splice(idx, 1)
 }
 
+// arrows that have hit and stuck into a surface, recoverable by the player
+let stuckArrowSeq = 0
+const stuckArrows = new Map<string, THREE.Object3D>()
+/** Embed a spent arrow where it landed; 1/3 crack (worthless but the material
+ *  reforges into fresh arrows). Both kinds are pickup-able (focus + E). */
+const stickArrow = (mesh: THREE.Object3D, x: number, y: number, z: number): void => {
+  if (!engine) return
+  const world = engine.getWorld() as GauntletWorld
+  const cracked = Math.random() < 1 / 3
+  const id = `stuck-arrow-${stuckArrowSeq++}`
+  mesh.position.set(x, Math.max(0.08, y), z)
+  if (cracked) {
+    mesh.rotation.z += 0.6 // snapped shaft lies askew
+    mesh.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined
+      if (m?.color) m.color.multiplyScalar(0.55)
+    })
+  }
+  world.group.add(mesh)
+  stuckArrows.set(id, mesh)
+  const itemId = cracked ? 'crackedArrow' : 'arrow'
+  registerInteractable({
+    id, kind: 'item', x, z, labelY: Math.max(0.35, y), radius: 1.7,
+    focusName: () => t(`dream.items.${itemId}`),
+    prompt: () => t('dream.actions.pickUp'),
+    onInteract: () => {
+      addItem(itemId, 1)
+      toast(`+1 ${t(`dream.items.${itemId}`)}`)
+      world.group.remove(mesh)
+      mesh.traverse((o) => { if ((o as THREE.Mesh).geometry) (o as THREE.Mesh).geometry.dispose() })
+      unregisterInteractable(id)
+      stuckArrows.delete(id)
+    }
+  })
+}
+
 const updateProjectiles = (dt: number): void => {
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const pr = projectiles[i]
@@ -763,7 +799,12 @@ const updateProjectiles = (dt: number): void => {
       pr.mesh.rotation.y += dt * 8
     }
     if (pr.mesh.position.y <= 0.03) {
-      removeProjectile(i)
+      if (pr.payload.type === 'arrow') {
+        projectiles.splice(i, 1) // keep the mesh — it sticks in the ground
+        stickArrow(pr.mesh, pr.mesh.position.x, 0.1, pr.mesh.position.z)
+      } else {
+        removeProjectile(i)
+      }
       continue
     }
     // impact check vs combat targets (torso sphere)
@@ -785,7 +826,13 @@ const updateProjectiles = (dt: number): void => {
       projectileHits.value++
       toast(`-${dmg}${outcome === 'ko' ? ' · KO' : outcome === 'dead' ? ' ✝' : ''}`)
       playSound('clash-1', 0.03, pr.payload.type === 'spell' ? 1.5 : 1.1)
-      removeProjectile(i)
+      if (pr.payload.type === 'arrow') {
+        // the arrow sticks where it struck; recover it (1/3 crack) afterwards
+        projectiles.splice(i, 1)
+        stickArrow(pr.mesh, pr.mesh.position.x, Math.max(0.4, pr.mesh.position.y), pr.mesh.position.z)
+      } else {
+        removeProjectile(i)
+      }
       break
     }
   }
@@ -1884,6 +1931,10 @@ onMounted(() => {
     projectileProbe: () => projectiles.map((pr) => ({
       x: pr.mesh.position.x, y: pr.mesh.position.y, z: pr.mesh.position.z, life: pr.life
     })),
+    stuckArrowProbe: () => [...stuckArrows.keys()].map((id) => {
+      const it = getInteractable(id)
+      return { id, x: it?.x ?? 0, z: it?.z ?? 0 }
+    }),
     getTarget,
     combat: () => combatRef.value,
     stats: playerStats,

@@ -274,7 +274,7 @@ export default {
     },
     'items': {
       'dagger': 'Қанжар', 'swordShort': 'Қысқа семсер', 'swordWar': 'Соғыс семсері', 'axeBattle': 'Айбалта',
-      'bowShort': 'Қысқа садақ', 'crossbowLight': 'Жеңіл арбалет', 'arrow': 'Жебе', 'bolt': 'Болт',
+      'bowShort': 'Қысқа садақ', 'crossbowLight': 'Жеңіл арбалет', 'arrow': 'Жебе', 'crackedArrow': 'Сынған жебе', 'bolt': 'Болт',
       'armorLeather': 'Былғары сауыт', 'armorGuard': 'Күзетші сауыты',
       'runeFire': 'От жебесі рунасы', 'scrollFire': 'От жебесі шиыршығы',
       'runeIce': 'Мұз жебесі рунасы', 'scrollFireball': 'От шары шиыршығы',
@@ -292,7 +292,7 @@ export default {
       'alchemy': 'Алхимия үстелі', 'cauldron': 'Қазан', 'bed': 'Төсек',
       'sleep': 'Ұйықтау', 'sleepTitle': 'Қашанға дейін ұйықтау…', 'slept': '{n} сағат ұйықтадың.',
       'nothing': 'Мұнда жасайтын ештеңе жоқ.',
-      'heatSteel': 'Болатты қыздыр', 'forgeBlade': 'Жүз соқ',
+      'reforgeArrows': 'Жебелерді қайта соғу', 'heatSteel': 'Болатты қыздыр', 'forgeBlade': 'Жүз соқ',
       'grindBlade': 'Семсерді қайра', 'brewHealing': 'Емдік дәрі қайнат',
       'cookStew': 'Сорпа пісір'
     },
