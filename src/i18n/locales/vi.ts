@@ -199,6 +199,8 @@ export default {
       'gateClose': 'Đóng cổng',
       'gateNowOpen': 'Cổng kẽo kẹt mở ra.',
       'gateNowClosed': 'Cổng đóng sầm lại.',
+      'doorOpen': 'Mở cửa',
+      'doorClose': 'Đóng cửa',
       'labels': {
         'barracks': 'Doanh trại',
         'prison': 'Nhà tù',

@@ -199,6 +199,8 @@ export default {
       'gateClose': 'Darvozani yopish',
       'gateNowOpen': 'Darvoza gʻiyqillab ochiladi.',
       'gateNowClosed': 'Darvoza qarsillab yopiladi.',
+      'doorOpen': 'Eshikni ochish',
+      'doorClose': 'Eshikni yopish',
       'labels': {
         'barracks': 'Kazarma',
         'prison': 'Qamoqxona',

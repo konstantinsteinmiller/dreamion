@@ -35,6 +35,9 @@ export interface NpcSpot {
 
 export interface BuildingLabel { x: number; z: number; text: string }
 
+/** A hinged house door the player can open/close. */
+export interface BuildingDoor { id: string; x: number; z: number; hinge: THREE.Object3D; dir: number; label: string }
+
 export interface DreamisWorld extends DreamWorld {
   props: Map<string, THREE.Object3D>
   npcSpots: NpcSpot[]
@@ -43,6 +46,8 @@ export interface DreamisWorld extends DreamWorld {
   spawn: { x: number; z: number; yaw: number }
   /** Shared navigation net (streets + activity freepoints) for the NPC AI. */
   waynet: Waynet
+  /** Openable house doors (registered as interactables by the scene). */
+  doors: BuildingDoor[]
 }
 
 // ── named waypoints: the street network the townsfolk walk between ──
@@ -183,6 +188,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
   const props = new Map<string, THREE.Object3D>()
   const npcSpots: NpcSpot[] = []
   const labels: BuildingLabel[] = []
+  const doors: BuildingDoor[] = []
   const rnd = makeRng(4242)
 
   // sky dome + stars + sun/moon (driven by the clock via setSkyTime)
@@ -277,63 +283,125 @@ export const buildDreamisWorld = (): DreamisWorld => {
   buildGate('upper', ZN, -1)
 
   // ── a simple building helper ──
-  const roofMat = flat(0x6e2f24) // clay tile
+  // per-building palettes so the town isn't stamped from one mould
+  const WALL_TINT_WOOD = [0xffffff, 0xe6d2b8, 0xcaa07a, 0xd8b48c, 0xb89a76, 0xd0c0a4]
+  const WALL_TINT_STONE = [0xffffff, 0xd6d6da, 0xc2c2c8, 0xdcd8d0, 0xc8bfb0]
+  const ROOF_COLORS = [0x8a3a2a, 0x6e4a2a, 0x566a44, 0x7a4636, 0x4a4a54, 0x9a5a30, 0x6a5038]
+  const glassMat = flat(0x243447)
+  const trimMat = flat(0x4a3320)
+  const frameMat = flat(0x4a3320)
+  // shared materials used by non-building props (tavern, ships, signposts…)
+  const roofMat = flat(0x6e2f24)
   const woodMat = tiledMaterial('wall-planks', 2, 2)
   const stoneMat = tiledMaterial('wall-stone', 2, 2)
-  // A HOLLOW, enterable building: four walls (the street-facing one split
-  // around a doorway gap so the player can walk in), an interior floor, an
-  // ajar door, and a pitched roof. The doorway has no collider, so you pass
-  // through it into the room.
+  const tinted = (tex: string, rw: number, rh: number, c: number): THREE.Material => {
+    const m = (tiledMaterial(tex, rw, rh) as THREE.MeshBasicMaterial).clone()
+    m.color.setHex(c)
+    return m
+  }
+
+  // A HOLLOW, enterable, individually-styled house: four walls (street side
+  // split around a doorway), interior floor, framed windows, an openable
+  // door, and a clean gabled roof with filled gable ends.
   const building = (
     cx: number, cz: number, w: number, d: number, h: number,
     label: string, opts: { stone?: boolean; door?: number } = {}
   ): void => {
-    const mat = opts.stone ? stoneMat : woodMat
-    const t = 0.3 // wall thickness
+    const rng = makeRng(Math.round((cx + 500) * 71 + (cz + 500) * 131 + w * 7))
+    const pick = <T,>(a: T[]): T => a[Math.floor(rng() * a.length)]!
+    const stone = opts.stone ?? false
+    const mat = tinted(stone ? 'wall-stone' : 'wall-planks', 2, 2, pick(stone ? WALL_TINT_STONE : WALL_TINT_WOOD))
+    const roofMat = flat(pick(ROOF_COLORS))
+    const t = 0.3
     const dir = opts.door ?? 1
     const doorW = 1.6
     const backZ = cz - dir * (d / 2)
     const frontZ = cz + dir * (d / 2)
-    // back + two side walls (solid)
+    // walls
     box(group, colliders, cx, h / 2, backZ, w, h, t, mat)
     box(group, colliders, cx - w / 2, h / 2, cz, t, h, d, mat)
     box(group, colliders, cx + w / 2, h / 2, cz, t, h, d, mat)
-    // front wall split around the doorway gap (two piers) + a visual lintel
     const segW = (w - doorW) / 2
     box(group, colliders, cx - (doorW / 2 + segW / 2), h / 2, frontZ, segW, h, t, mat)
     box(group, colliders, cx + (doorW / 2 + segW / 2), h / 2, frontZ, segW, h, t, mat)
-    box(group, null, cx, h - 0.5, frontZ, doorW, 1, t, mat) // lintel (no collider)
+    box(group, null, cx, h - 0.5, frontZ, doorW, 1, t, mat) // door lintel
+    // optional half-timber accents on wood houses (corner posts + a mid rail)
+    if (!stone && rng() < 0.55) {
+      const beam = flat(0x3a2a1a)
+      for (const bx of [-w / 2 + 0.1, w / 2 - 0.1]) box(group, null, cx + bx, h / 2, frontZ + dir * 0.08, 0.2, h, 0.1, beam)
+      box(group, null, cx, h * 0.6, frontZ + dir * 0.08, w, 0.18, 0.1, beam)
+    }
     // interior floor
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(w - 2 * t, d - 2 * t),
-      tiledMaterial(opts.stone ? 'floor-paving' : 'floor-wood', Math.round(w / 2), Math.round(d / 2))
+      tiledMaterial(stone ? 'floor-paving' : 'floor-wood', Math.round(w / 2), Math.round(d / 2))
     )
     floor.rotation.x = -Math.PI / 2
     floor.position.set(cx, 0.05, cz)
     group.add(floor)
-    // pitched roof (two angled slabs)
-    const rh = 1.2
-    for (const s of [-1, 1]) {
-      const slab = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.3, d / 2 + 0.4), roofMat)
-      slab.position.set(cx, h + rh / 2, cz + s * (d / 4))
-      slab.rotation.x = s * 0.5
-      group.add(slab)
+
+    // ── framed windows (glass pane + wood-slab frame + sill) ──
+    const wy = h * 0.52
+    const addWindow = (x: number, y: number, z: number, axis: 'x' | 'z'): void => {
+      const ww = 0.85
+      const g = new THREE.Mesh(new THREE.PlaneGeometry(ww, ww), glassMat)
+      g.position.set(x, y, z)
+      if (axis === 'x') g.rotation.y = Math.PI / 2
+      group.add(g)
+      const half = ww / 2 + 0.09
+      // frame + mullions: for a z-wall the slabs run in x; for an x-wall in z
+      const bar = (ox: number, oy: number, oz: number, sx: number, sy: number, sz: number): void => {
+        box(group, null, x + ox, y + oy, z + oz, sx, sy, sz, trimMat)
+      }
+      if (axis === 'z') {
+        bar(0, half, 0, ww + 0.3, 0.16, 0.16); bar(0, -half, 0, ww + 0.3, 0.18, 0.22) // top / sill
+        bar(-half, 0, 0, 0.16, ww + 0.3, 0.16); bar(half, 0, 0, 0.16, ww + 0.3, 0.16) // jambs
+        bar(0, 0, 0.02, 0.08, ww, 0.05); bar(0, 0, 0.02, ww, 0.08, 0.05) // cross mullion
+      } else {
+        bar(0, half, 0, 0.16, 0.16, ww + 0.3); bar(0, -half, 0, 0.22, 0.18, ww + 0.3)
+        bar(0, 0, -half, 0.16, ww + 0.3, 0.16); bar(0, 0, half, 0.16, ww + 0.3, 0.16)
+        bar(0.02, 0, 0, 0.05, ww, 0.08); bar(0.02, 0, 0, 0.05, 0.08, ww)
+      }
     }
-    box(group, null, cx, h + rh, cz, w + 0.7, 0.3, 0.35, flat(0x50221a)) // ridge
-    // doorway: wooden frame (jambs + lintel + step) + an AJAR door leaf that
-    // swings open, none of it collidable so the opening stays passable
-    const frameMat = flat(0x4a3320)
-    const fz = frontZ + dir * 0.06
+    // one or two windows per long side + one flanking the door, all set on the
+    // OUTER wall face so they read from the street
+    const sideCount = w > 9 ? 2 : 1
+    for (const sgn of [-1, 1]) {
+      for (let i = 0; i < sideCount; i++) {
+        const off = sideCount === 1 ? 0 : (i === 0 ? -d / 5 : d / 5)
+        addWindow(cx + sgn * (w / 2 + t / 2 + 0.02), wy, cz + off, 'x')
+      }
+    }
+    addWindow(cx + (dir > 0 ? -1 : 1) * (doorW / 2 + segW / 2), wy, frontZ + dir * (t / 2 + 0.02), 'z')
+
+    // ── clean gabled roof: a single triangular prism (ridge along X). The
+    // prism's end caps ARE the gables, so nothing floats or overlaps. ──
+    const roofH = 1.4
+    const eave = 0.35
+    const run = d / 2 + eave
+    const roofShape = new THREE.Shape()
+    roofShape.moveTo(-run, 0); roofShape.lineTo(run, 0); roofShape.lineTo(0, roofH); roofShape.closePath()
+    const roofGeo = new THREE.ExtrudeGeometry(roofShape, { depth: w + 2 * eave, bevelEnabled: false })
+    roofGeo.translate(0, 0, -(w + 2 * eave) / 2)
+    roofGeo.rotateY(Math.PI / 2)
+    const roof = new THREE.Mesh(roofGeo, roofMat)
+    roof.position.set(cx, h, cz)
+    group.add(roof)
+    box(group, null, cx, h + roofH, cz, w + 2 * eave + 0.06, 0.14, 0.2, flat(0x3a2a22)) // ridge cap
+
+    // ── openable door (starts closed; interact swings it open) ──
+    const fz = frontZ + dir * 0.07
     for (const jx of [-(doorW / 2 + 0.12), doorW / 2 + 0.12]) box(group, null, cx + jx, 1.1, fz, 0.16, 2.3, 0.2, frameMat)
     box(group, null, cx, 2.3, fz, doorW + 0.5, 0.2, 0.2, frameMat)
     box(group, null, cx, 0.06, fz, doorW + 0.2, 0.12, 0.34, flat(0x5a5a62)) // stone step
     const hinge = new THREE.Group()
     hinge.position.set(cx - (doorW / 2 - 0.05), 0, fz)
-    const leaf = new THREE.Mesh(new THREE.BoxGeometry(doorW - 0.1, 2.05, 0.08), flat(0x5a3e20))
-    leaf.position.set((doorW - 0.1) / 2, 1.03, 0)
+    const leaf = new THREE.Group()
+    box(leaf, null, (doorW - 0.1) / 2, 1.03, 0, doorW - 0.1, 2.05, 0.08, flat(0x5a3e20))
+    for (const by of [0.5, 1.55]) box(leaf, null, (doorW - 0.1) / 2, by, 0.05, doorW - 0.2, 0.14, 0.05, flat(0x3a2718)) // planks
     hinge.add(leaf)
-    hinge.rotation.y = dir * 1.25 // swung open ~72°
     group.add(hinge)
+    doors.push({ id: `door-${doors.length}`, x: cx, z: frontZ + dir * 0.5, hinge, dir, label })
     labels.push({ x: cx, z: frontZ + dir * 0.02, text: label })
   }
 
@@ -550,7 +618,8 @@ export const buildDreamisWorld = (): DreamisWorld => {
     gates: [{ id: 'harbour', x: 0, z: ZS }, { id: 'upper', x: 0, z: ZN }],
     labels,
     spawn,
-    waynet: buildDreamisWaynet()
+    waynet: buildDreamisWaynet(),
+    doors
   }
 }
 

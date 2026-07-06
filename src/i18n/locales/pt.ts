@@ -199,6 +199,8 @@ export default {
       'gateClose': 'Fechar o portão',
       'gateNowOpen': 'O portão se abre rangendo.',
       'gateNowClosed': 'O portão se fecha com estrondo.',
+      'doorOpen': 'Abrir a porta',
+      'doorClose': 'Fechar a porta',
       'labels': {
         'barracks': 'Quartel',
         'prison': 'Prisão',

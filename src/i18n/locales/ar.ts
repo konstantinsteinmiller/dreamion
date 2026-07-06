@@ -199,6 +199,8 @@ export default {
       'gateClose': 'أغلق البوابة',
       'gateNowOpen': 'تُفتح البوابة بصرير.',
       'gateNowClosed': 'تُغلق البوابة بعنف.',
+      'doorOpen': 'افتح الباب',
+      'doorClose': 'أغلق الباب',
       'labels': {
         'barracks': 'ثكنة',
         'prison': 'سجن',

@@ -199,6 +199,8 @@ export default {
       'gateClose': '关门',
       'gateNowOpen': '大门吱呀打开。',
       'gateNowClosed': '大门砰然关上。',
+      'doorOpen': '开门',
+      'doorClose': '关门',
       'labels': {
         'barracks': '兵营',
         'prison': '监狱',

@@ -199,6 +199,8 @@ export default {
       'gateClose': 'द्वार बंद करें',
       'gateNowOpen': 'द्वार चरमराकर खुलता है।',
       'gateNowClosed': 'द्वार धड़ाम से बंद होता है।',
+      'doorOpen': 'दरवाज़ा खोलें',
+      'doorClose': 'दरवाज़ा बंद करें',
       'labels': {
         'barracks': 'बैरक',
         'prison': 'कारागार',

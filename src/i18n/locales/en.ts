@@ -203,6 +203,8 @@ export default {
       'gateClose': 'Close the gate',
       'gateNowOpen': 'The gate grinds open.',
       'gateNowClosed': 'The gate slams shut.',
+      'doorOpen': 'Open the door',
+      'doorClose': 'Close the door',
       'labels': {
         'barracks': 'Barracks',
         'prison': 'Prison',

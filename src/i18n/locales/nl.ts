@@ -199,6 +199,8 @@ export default {
       'gateClose': 'Poort sluiten',
       'gateNowOpen': 'De poort kraakt open.',
       'gateNowClosed': 'De poort valt dicht.',
+      'doorOpen': 'Deur openen',
+      'doorClose': 'Deur sluiten',
       'labels': {
         'barracks': 'Kazerne',
         'prison': 'Gevangenis',

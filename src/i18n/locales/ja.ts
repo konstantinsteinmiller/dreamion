@@ -199,6 +199,8 @@ export default {
       'gateClose': '門を閉じる',
       'gateNowOpen': '門がきしんで開く。',
       'gateNowClosed': '門が勢いよく閉じる。',
+      'doorOpen': '扉を開ける',
+      'doorClose': '扉を閉じる',
       'labels': {
         'barracks': '兵舎',
         'prison': '牢獄',

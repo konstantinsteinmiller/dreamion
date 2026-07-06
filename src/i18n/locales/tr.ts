@@ -199,6 +199,8 @@ export default {
       'gateClose': 'Kapıyı kapat',
       'gateNowOpen': 'Kapı gıcırdayarak açılıyor.',
       'gateNowClosed': 'Kapı çarparak kapanıyor.',
+      'doorOpen': 'Kapıyı aç',
+      'doorClose': 'Kapıyı kapat',
       'labels': {
         'barracks': 'Kışla',
         'prison': 'Zindan',

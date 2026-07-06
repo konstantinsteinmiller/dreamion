@@ -199,6 +199,8 @@ export default {
       'gateClose': 'Закрыть ворота',
       'gateNowOpen': 'Ворота со скрипом открываются.',
       'gateNowClosed': 'Ворота с грохотом захлопываются.',
+      'doorOpen': 'Открыть дверь',
+      'doorClose': 'Закрыть дверь',
       'labels': {
         'barracks': 'Казармы',
         'prison': 'Тюрьма',

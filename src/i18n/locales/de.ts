@@ -199,6 +199,8 @@ export default {
       'gateClose': 'Tor schließen',
       'gateNowOpen': 'Das Tor öffnet sich knarrend.',
       'gateNowClosed': 'Das Tor fällt krachend zu.',
+      'doorOpen': 'Tür öffnen',
+      'doorClose': 'Tür schließen',
       'labels': {
         'barracks': 'Kaserne',
         'prison': 'Kerker',

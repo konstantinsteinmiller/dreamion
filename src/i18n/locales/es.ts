@@ -199,6 +199,8 @@ export default {
       'gateClose': 'Cerrar la puerta',
       'gateNowOpen': 'La puerta se abre chirriando.',
       'gateNowClosed': 'La puerta se cierra de golpe.',
+      'doorOpen': 'Abrir la puerta',
+      'doorClose': 'Cerrar la puerta',
       'labels': {
         'barracks': 'Cuartel',
         'prison': 'Prisión',

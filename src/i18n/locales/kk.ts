@@ -199,6 +199,8 @@ export default {
       'gateClose': 'Қақпаны жабу',
       'gateNowOpen': 'Қақпа сықырлап ашылады.',
       'gateNowClosed': 'Қақпа сарт етіп жабылады.',
+      'doorOpen': 'Есікті ашу',
+      'doorClose': 'Есікті жабу',
       'labels': {
         'barracks': 'Казарма',
         'prison': 'Түрме',

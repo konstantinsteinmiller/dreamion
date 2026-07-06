@@ -199,6 +199,8 @@ export default {
       'gateClose': '문 닫기',
       'gateNowOpen': '문이 삐걱대며 열린다.',
       'gateNowClosed': '문이 쾅 닫힌다.',
+      'doorOpen': '문 열기',
+      'doorClose': '문 닫기',
       'labels': {
         'barracks': '병영',
         'prison': '감옥',

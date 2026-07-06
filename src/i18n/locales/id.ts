@@ -199,6 +199,8 @@ export default {
       'gateClose': 'Tutup gerbang',
       'gateNowOpen': 'Gerbang berderit terbuka.',
       'gateNowClosed': 'Gerbang menutup dengan keras.',
+      'doorOpen': 'Buka pintu',
+      'doorClose': 'Tutup pintu',
       'labels': {
         'barracks': 'Barak',
         'prison': 'Penjara',

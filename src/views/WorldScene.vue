@@ -194,12 +194,20 @@ const populate = (w: DreamisWorld): void => {
     })
   }
 
-  // building name signs (look-only, shown on focus at the door)
-  for (const [i, lb] of w.labels.entries()) {
-    const key = LABEL_KEY[lb.text]
+  // openable house doors — the door also shows the building's name on focus
+  // (one interactable per doorway; no separate sign to steal focus)
+  for (const dr of w.doors) {
+    const st = { open: false }
+    const key = LABEL_KEY[dr.label]
     registerInteractable({
-      id: `sign-${i}`, kind: 'sign', x: lb.x, z: lb.z + (lb.z > 0 ? 0.3 : -0.3), labelY: 2.5, radius: 3.0,
-      focusName: () => (key ? t(`dream.town.labels.${key}`) : lb.text)
+      id: dr.id, kind: 'mobsi', x: dr.x, z: dr.z, labelY: 2.4, radius: 2.6,
+      focusName: () => (key ? t(`dream.town.labels.${key}`) : dr.label),
+      prompt: () => `[E] ${st.open ? t('dream.town.doorClose') : t('dream.town.doorOpen')}`,
+      onInteract: () => {
+        st.open = !st.open
+        dr.hinge.rotation.y = st.open ? dr.dir * 1.3 : 0
+        playSound('clash-3', 0.02, st.open ? 1.6 : 1.2)
+      }
     })
   }
 }

@@ -199,6 +199,8 @@ export default {
       'gateClose': 'Zamknij bramę',
       'gateNowOpen': 'Brama otwiera się ze zgrzytem.',
       'gateNowClosed': 'Brama zatrzaskuje się.',
+      'doorOpen': 'Otwórz drzwi',
+      'doorClose': 'Zamknij drzwi',
       'labels': {
         'barracks': 'Koszary',
         'prison': 'Więzienie',

@@ -199,6 +199,8 @@ export default {
       'gateClose': 'Chiudi il cancello',
       'gateNowOpen': 'Il cancello si apre cigolando.',
       'gateNowClosed': 'Il cancello si chiude di colpo.',
+      'doorOpen': 'Apri la porta',
+      'doorClose': 'Chiudi la porta',
       'labels': {
         'barracks': 'Caserma',
         'prison': 'Prigione',

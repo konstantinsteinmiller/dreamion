@@ -199,6 +199,8 @@ export default {
       'gateClose': 'ปิดประตู',
       'gateNowOpen': 'ประตูเปิดออกเสียงเอี๊ยด',
       'gateNowClosed': 'ประตูปิดดังปัง',
+      'doorOpen': 'เปิดประตู',
+      'doorClose': 'ปิดประตู',
       'labels': {
         'barracks': 'ค่ายทหาร',
         'prison': 'คุก',
