@@ -29,9 +29,15 @@ import CharacterSheet from '@/components/game/CharacterSheet.vue'
 import DialogueBox from '@/components/game/DialogueBox.vue'
 import TradePanel from '@/components/game/TradePanel.vue'
 import JournalPanel from '@/components/game/JournalPanel.vue'
+import SettingsMenu from '@/components/game/SettingsMenu.vue'
+import { useRouter } from 'vue-router'
 
 const { t } = useI18n()
 const { playSound } = useSounds()
+const router = useRouter()
+void router // reserved for future menu routing
+// no separate main menu in this web game — "Exit" restarts to a fresh load
+const onExitGame = (): void => { showSettings.value = false; window.location.reload() }
 
 // ─── State ──────────────────────────────────────────────────────────────────
 const canvasRef = ref<HTMLCanvasElement | null>(null)
@@ -49,6 +55,7 @@ const isTouch = mobileCheck() || (typeof window !== 'undefined' && 'ontouchstart
 const showInventory = ref(false)
 const showSheet = ref(false)
 const showJournal = ref(false)
+const showSettings = ref(false)
 const focusName = ref('')
 const focusPrompt = ref('')
 const focusScreen = ref({ x: 50, y: 50, visible: false })
@@ -120,7 +127,7 @@ const onFocusScreen = (x: number, y: number, visible: boolean): void => {
 }
 
 const anyPanelOpen = computed(() =>
-  showInventory.value || showSheet.value || showJournal.value ||
+  showInventory.value || showSheet.value || showJournal.value || showSettings.value ||
   dialogueActive.value || tradeActive.value || chapterCard.value.visible
 )
 watch(anyPanelOpen, (open) => engine?.setPaused(open || !isLive.value))
@@ -137,6 +144,9 @@ const onGameKey = (e: KeyboardEvent): void => {
   } else if (e.code === 'KeyJ') {
     e.preventDefault(); showJournal.value = !showJournal.value
     if (showJournal.value && document.pointerLockElement) document.exitPointerLock()
+  } else if (e.code === 'Escape') {
+    e.preventDefault(); showSettings.value = !showSettings.value
+    if (showSettings.value && document.pointerLockElement) document.exitPointerLock()
   }
 }
 
@@ -317,6 +327,7 @@ onUnmounted(() => {
     InventoryPanel(:open="showInventory" @close="showInventory = false")
     CharacterSheet(:open="showSheet" @close="showSheet = false")
     JournalPanel(:open="showJournal" @close="showJournal = false")
+    SettingsMenu(:open="showSettings" @close="showSettings = false" @exit="onExitGame")
     DialogueBox
     TradePanel
 

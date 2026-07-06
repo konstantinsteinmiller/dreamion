@@ -42,6 +42,8 @@ import {
 import { sleepUntil } from '@/game/systems/crafting'
 import { useHotbarSlot, hotbarItem, hotbarCount } from '@/game/systems/hotbar'
 import { quickSave, quickLoad } from '@/game/systems/persistence'
+import { actionForEvent } from '@/game/systems/keybinds'
+import SettingsMenu from '@/components/game/SettingsMenu.vue'
 import type { StationKind } from '@/game/data/recipes'
 import {
   startQuest,
@@ -424,6 +426,9 @@ const playerManaPct = computed(() => {
   return max > 0 ? Math.round((Math.min(playerStats.value.mana, max) / max) * 100) : 0
 })
 const combatMode = computed(() => combatRef.value?.mode ?? 'none')
+const showSettings = ref(false)
+const onExitGame = (): void => { showSettings.value = false; void router.replace('/') }
+
 // ── torch + day/night (visual overlays over the unlit scene) ──
 const torchDrawn = ref(false)
 /** 0 = full daylight … 1 = deep night, smoothly ramped over dawn/dusk. */
@@ -1669,44 +1674,35 @@ const toggleInventory = (): void => {
   if (showInventory.value && document.pointerLockElement) document.exitPointerLock()
 }
 
+const openPanelExitLock = (setter: (v: boolean) => void, cur: boolean): void => {
+  setter(!cur)
+  if (!cur && document.pointerLockElement) document.exitPointerLock()
+}
+
 const onInventoryKey = (e: KeyboardEvent): void => {
   const tgt = e.target
   if (tgt instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tgt.tagName)) return
-  if (e.code === 'Tab' || e.code === 'KeyI') {
-    e.preventDefault()
-    toggleInventory()
-  } else if (e.code === 'KeyB') {
-    // G2's character screen key
-    e.preventDefault()
-    showSheet.value = !showSheet.value
-    if (showSheet.value && document.pointerLockElement) document.exitPointerLock()
-  } else if (e.code === 'KeyC') {
-    // sneak toggle (halves how far NPCs detect the player)
-    e.preventDefault()
-    sneaking.value = !sneaking.value
-    toast(sneaking.value ? t('dream.ai.sneakOn') : t('dream.ai.sneakOff'))
-  } else if (e.code === 'KeyJ') {
-    // journal (G2's log book)
-    e.preventDefault()
-    showJournal.value = !showJournal.value
-    if (showJournal.value && document.pointerLockElement) document.exitPointerLock()
-  } else if (/^F[1-4]$/.test(e.key)) {
-    // consumable hotbar
-    e.preventDefault()
-    const slot = Number(e.key.slice(1)) - 1
-    const res = useHotbarSlot(slot)
-    toast(res.ok && res.itemId ? `${t(`dream.items.${itemDef(res.itemId)?.nameKey ?? ''}`)} ✓` : t('dream.hotbar.empty'))
-  } else if (e.key === 'F5') {
-    e.preventDefault()
-    quickSave()
-    toast(t('dream.save.saved'))
-  } else if (e.key === 'F9') {
-    e.preventDefault()
-    toast(quickLoad() ? t('dream.save.loaded') : t('dream.save.none'))
-  } else if (e.code === 'KeyT') {
-    // draw / sheathe the torch
-    e.preventDefault()
-    torchDrawn.value = !torchDrawn.value
+  // route through the rebindable key map
+  const action = actionForEvent(e)
+  if (!action) return
+  e.preventDefault()
+  switch (action) {
+    case 'inventory': toggleInventory(); break
+    case 'character': openPanelExitLock((v) => { showSheet.value = v }, showSheet.value); break
+    case 'journal': openPanelExitLock((v) => { showJournal.value = v }, showJournal.value); break
+    case 'settings': openPanelExitLock((v) => { showSettings.value = v }, showSettings.value); break
+    case 'sneak':
+      sneaking.value = !sneaking.value
+      toast(sneaking.value ? t('dream.ai.sneakOn') : t('dream.ai.sneakOff'))
+      break
+    case 'torch': torchDrawn.value = !torchDrawn.value; break
+    case 'hotbar1': case 'hotbar2': case 'hotbar3': case 'hotbar4': {
+      const res = useHotbarSlot(Number(action.slice(-1)) - 1)
+      toast(res.ok && res.itemId ? `${t(`dream.items.${itemDef(res.itemId)?.nameKey ?? ''}`)} ✓` : t('dream.hotbar.empty'))
+      break
+    }
+    case 'quickSave': quickSave(); toast(t('dream.save.saved')); break
+    case 'quickLoad': toast(quickLoad() ? t('dream.save.loaded') : t('dream.save.none')); break
   }
 }
 
@@ -1742,7 +1738,8 @@ const onPointerLockChange = (): void => {
 const isSimPaused = computed(() =>
   isGamePaused.value || showInventory.value || showLockpick.value || showContainer.value ||
   showTrainer.value || showSheet.value || dialogueActive.value || tradeActive.value ||
-  showCraft.value || showSleep.value || showJournal.value || chapterCard.value.visible
+  showCraft.value || showSleep.value || showJournal.value || chapterCard.value.visible ||
+  showSettings.value
 )
 watch(isSimPaused, (paused) => {
   engine?.setPaused(paused)
@@ -2034,6 +2031,10 @@ onUnmounted(() => {
         img.wo-img(v-if="weaponOverlaySrc" :src="weaponOverlaySrc" alt="")
         div.wo-fist(v-else) ✊
 
+    //- settings / ESC menu (pauses the game)
+    SettingsMenu(:open="showSettings" @close="showSettings = false" @exit="onExitGame")
+
+    div.absolute.inset-0.pointer-events-none
       //- torch viewmodel (held in the off-hand, flickering)
       div.torch-vm(v-if="torchDrawn")
         div.torch-stick
