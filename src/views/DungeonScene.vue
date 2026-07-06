@@ -2,9 +2,11 @@
 import * as THREE from 'three'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { DreamEngine } from '@/dream/engine'
-import { buildDungeonWorld, type DungeonWorld, type MonsterSpawn } from '@/dream/dungeonWorld'
+import { buildDungeonWorld, type DungeonWorld, type MonsterSpawn, type MonsterKind } from '@/dream/dungeonWorld'
+import { setSkyTime } from '@/dream/worldKit'
+import { deepestFloor, recordFloor, MAX_FLOOR } from '@/game/systems/dungeonProgress'
 import { isGamePaused } from '@/use/useGamePause'
 import { startGameplay, stopGameplay } from '@/use/useCrazyGames'
 import useSounds from '@/use/useSound'
@@ -47,6 +49,12 @@ import ContainerPanel from '@/components/game/ContainerPanel.vue'
 const { t } = useI18n()
 const { playSound } = useSounds()
 const router = useRouter()
+const route = useRoute()
+const floor = Math.min(MAX_FLOOR, Math.max(1, Number(route.query.f) || 1))
+const theme = floor === 2 ? 'mountain' : floor === 3 ? 'forest' : 'cave'
+const themeCave = theme === 'cave'
+const THEME_NAME: Record<string, string> = { cave: 'dream.dungeon.themeCave', mountain: 'dream.dungeon.themeMountain', forest: 'dream.dungeon.themeForest' }
+const floorTitle = computed(() => `${t('dream.dungeon.floorLabel')} ${floor} · ${t(THEME_NAME[theme] ?? 'dream.dungeon.themeCave')}`)
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 let engine: DreamEngine | null = null
@@ -173,10 +181,18 @@ const findSpellTarget = (): string | null => {
 
 // ─── monsters ────────────────────────────────────────────────────────────────
 const monsterIds: string[] = []
-const MONSTER: Record<MonsterSpawn['kind'], { hp: number; dmg: number; species: 'wolf' | 'beast'; tactic: keyof typeof TACTICS; name: string }> = {
-  crawler: { hp: 16, dmg: 5, species: 'wolf', tactic: 'wolf', name: 'Cave Crawler' },
-  lurker: { hp: 24, dmg: 7, species: 'wolf', tactic: 'wolf', name: 'Cave Lurker' },
-  guardian: { hp: 46, dmg: 11, species: 'beast', tactic: 'fighter', name: 'Cave Guardian' }
+const MONSTER: Record<MonsterKind, { hp: number; dmg: number; species: 'wolf' | 'beast' | 'human'; tactic: keyof typeof TACTICS; nameKey: string }> = {
+  // floor 1 — weak cave beasts
+  crawler: { hp: 16, dmg: 5, species: 'wolf', tactic: 'wolf', nameKey: 'monCrawler' },
+  lurker: { hp: 24, dmg: 7, species: 'wolf', tactic: 'wolf', nameKey: 'monLurker' },
+  guardian: { hp: 46, dmg: 11, species: 'beast', tactic: 'fighter', nameKey: 'monGuardian' },
+  // floor 2 — mountain
+  warg: { hp: 42, dmg: 12, species: 'wolf', tactic: 'wolf', nameKey: 'monWarg' },
+  ogre: { hp: 90, dmg: 18, species: 'beast', tactic: 'fighter', nameKey: 'monOgre' },
+  // floor 3 — forest, smarter (human bandits use fighter/master tactics)
+  stalker: { hp: 55, dmg: 14, species: 'wolf', tactic: 'wolf', nameKey: 'monStalker' },
+  bandit: { hp: 65, dmg: 16, species: 'human', tactic: 'fighter', nameKey: 'monBandit' },
+  marauder: { hp: 110, dmg: 22, species: 'human', tactic: 'master', nameKey: 'monMarauder' }
 }
 const applyMonsterVisual = (id: string, state: TargetState): void => {
   if (state === 'dead') {
@@ -198,15 +214,15 @@ const spawnMonsters = (w: DungeonWorld): void => {
   for (const m of w.monsters) {
     const def = MONSTER[m.kind]
     const agent = new NpcAgent({ id: m.id, x: m.x, z: m.z, waynet: new Waynet(), species: def.species })
-    const tex = def.species === 'wolf' ? 'wolf' : 'beast'
-    const walkTex = def.species === 'wolf' ? 'wolf-walk' : 'beast'
-    const sw = def.species === 'wolf' ? 1.3 : 2.0
-    const sh = def.species === 'wolf' ? 0.85 : 1.3
-    agentSprites?.add(agent, tex, walkTex, sw, sh)
-    registerTarget({ id: m.id, x: m.x, z: m.z, hpMax: def.hp, hp: def.hp, armor: 2, isHuman: false, state: 'alive', onStateChange: (s) => applyMonsterVisual(m.id, s) })
+    const cfg = def.species === 'wolf'
+      ? { tex: 'wolf', walk: 'wolf-walk', w: 1.3, h: 0.85, back: undefined as string | undefined }
+      : def.species === 'beast'
+        ? { tex: 'beast', walk: 'beast', w: 2.0, h: 1.3, back: undefined }
+        : { tex: 'npc', walk: 'npc-walk', w: 0.95, h: 1.55, back: 'npc-back' }
+    agentSprites?.add(agent, cfg.tex, cfg.walk, cfg.w, cfg.h, cfg.back)
+    registerTarget({ id: m.id, x: m.x, z: m.z, hpMax: def.hp, hp: def.hp, armor: 2, isHuman: def.species === 'human', state: 'alive', onStateChange: (s) => applyMonsterVisual(m.id, s) })
     fightManager.add({ agent, targetId: m.id, tactic: TACTICS[def.tactic] ?? TACTICS.wolf!, damage: def.dmg, enemy: 'player', side: 'a' })
-    // combat targets need a focus name for the crosshair
-    registerInteractable({ id: `mob-${m.id}`, kind: 'npc', x: m.x, z: m.z, labelY: sh, radius: 0.1, focusName: () => def.name })
+    registerInteractable({ id: `mob-${m.id}`, kind: 'npc', x: m.x, z: m.z, labelY: cfg.h, radius: 0.1, focusName: () => t(`dream.dungeon.${def.nameKey}`) })
     monsterIds.push(m.id)
   }
 }
@@ -252,14 +268,29 @@ const setupContentEntities = (w: DungeonWorld): void => {
     id: 'portal-next', kind: 'mobsi', x: w.exit.x, z: w.exit.z, labelY: 3, radius: 2.6,
     focusName: () => t('dream.dungeon.portalNext'),
     prompt: () => `[E] ${t('dream.dungeon.descend')}`,
-    onInteract: () => travelTo('floor2')
+    onInteract: descend
   })
+  // POI landmarks (floor 3): a signpost + a look-only focus label
+  for (const [i, poi] of w.pois.entries()) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.4, 0.14), new THREE.MeshBasicMaterial({ color: 0x6a4a28 }))
+    post.position.set(poi.x + 1.4, 1.2, poi.z)
+    w.group.add(post)
+    const board = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.5, 0.08), new THREE.MeshBasicMaterial({ color: 0x8a6a3c }))
+    board.position.set(poi.x + 1.4, 2.1, poi.z)
+    w.group.add(board)
+    registerInteractable({ id: `dpoi-${i}`, kind: 'sign', x: poi.x + 1.4, z: poi.z, labelY: 2.6, radius: 3.2, focusName: () => t(`dream.dungeon.${poi.name}`) })
+  }
 }
 
-const travelTo = (dest: 'town' | 'floor2' | 'dungeon'): void => {
-  if (dest === 'floor2') { toast(t('dream.dungeon.floor2Soon')); return }
+const descend = (): void => {
+  if (floor >= MAX_FLOOR) { toast(t('dream.dungeon.deepest')); return }
   if (document.pointerLockElement) document.exitPointerLock()
-  void router.push(dest === 'town' ? '/world' : '/dungeon')
+  void router.push({ path: '/dungeon', query: { f: floor + 1 } })
+}
+const travelTo = (dest: 'town'): void => {
+  if (document.pointerLockElement) document.exitPointerLock()
+  void router.push('/world')
+  void dest
 }
 
 // ─── engine callbacks + HUD ──────────────────────────────────────────────────
@@ -330,14 +361,18 @@ onMounted(() => {
       for (const id of monsterIds) { const it = getInteractable(`mob-${id}`); const f = fightManager.get(id); if (it && f) { it.x = f.agent.x; it.z = f.agent.z } }
       agentSprites?.setCamera(engine!.player.x, engine!.player.z)
       agentSprites?.update(dt)
-      // flicker the torches
-      torchPhase += dt * 9
-      world?.torches.forEach((fl, i) => { (fl.material as THREE.MeshBasicMaterial).opacity = 0.8 + 0.2 * Math.sin(torchPhase + i) })
+      if (world?.theme === 'cave') {
+        torchPhase += dt * 9
+        world.torches.forEach((fl, i) => { (fl.material as THREE.MeshBasicMaterial).opacity = 0.8 + 0.2 * Math.sin(torchPhase + i) })
+      } else {
+        setSkyTime(world?.theme === 'mountain' ? 0.55 : 0.12) // dusk in the peaks, day in the forest
+      }
     },
     onFocusChange,
     onFocusScreen
-  }, buildDungeonWorld)
+  }, () => buildDungeonWorld(floor))
   world = engine.getWorld() as DungeonWorld
+  recordFloor(floor)
   agentSprites = new AgentSpriteSet(world.group, world.billboards)
   // arrive just inside the entrance, facing into the cave
   engine.player.x = world.entrance.x
@@ -395,13 +430,14 @@ void mobsiState
   div.dungeon-scene.relative.w-screen.overflow-hidden.select-none(class="h-screen h-dvh bg-black")
     canvas.dg-canvas.block.absolute.inset-0.w-full.h-full.touch-none(ref="canvasRef" @click="onCanvasClick" @contextmenu.prevent)
 
-    //- cave darkness + torch-warm vignette
-    div.absolute.inset-0.pointer-events-none.dg-dark
-    div.absolute.inset-0.pointer-events-none.dg-vignette
+    //- cave darkness + torch-warm vignette (cave floor only)
+    template(v-if="themeCave")
+      div.absolute.inset-0.pointer-events-none.dg-dark
+      div.absolute.inset-0.pointer-events-none.dg-vignette
 
     div.absolute.inset-0.pointer-events-none
       div.dg-crosshair.absolute(class="left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2")
-      div.dg-text.absolute(class="!text-xs" style="top:calc(1rem + env(safe-area-inset-top,0px));left:calc(1rem + env(safe-area-inset-left,0px))") DUNGEON · FLOOR 1
+      div.dg-text.absolute(class="!text-xs" style="top:calc(1rem + env(safe-area-inset-top,0px));left:calc(1rem + env(safe-area-inset-left,0px))") {{ floorTitle }}
 
       //- focus (enemy name / chest / portal)
       div.absolute.text-center(v-if="focusScreen.visible" class="-translate-x-1/2 -translate-y-full" :style="{ left: focusScreen.x + '%', top: focusScreen.y + '%' }")

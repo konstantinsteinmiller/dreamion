@@ -159,7 +159,9 @@ const plattformText = computed(() => getPlattformText())
     SaveStatusBanner
     AdsBlockedModal
     VConsoleHideButton
-    RouterView
+    //- key by full path so descending dungeon floors (/dungeon?f=N) re-mount
+    RouterView(v-slot="{ Component, route: routeRec }")
+      component(:is="Component" :key="routeRec.fullPath")
 
   div.relative.w-full.h-full(v-else-if="isGlitchDenied")
     h1.absolute.text-red-500(class="left-1/2 -translate-x-[50%] top-1/2 -translate-y-[50%] text-3xl") {{ t('license.denied') }}
