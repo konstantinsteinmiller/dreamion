@@ -27,9 +27,30 @@ export interface G2Prop {
   build: () => THREE.Group
 }
 
+// ── shared proportion constants (P2 style guide) — real-world sizes so every
+//    builder uses the same dimensions instead of re-guessing per prop ──
+export const DIM = {
+  wallThick: 0.3,
+  tableH: 0.78,
+  seatH: 0.45,
+  benchH: 0.45,
+  postThick: 0.12,
+  shelfH: 2.1,
+  barrelR: 0.3,
+  barrelH: 0.9,
+  crate: 0.9,
+  chestW: 1.0, chestD: 0.66, chestH: 0.7,
+  doorW: 1.4, doorH: 2.2
+} as const
+
 // ── material helpers ──
 export const flat = (c: number): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color: c, fog: false })
 export const tex = (name: string, rx = 1, ry = 1): THREE.Material => tiledMaterial(name, rx, ry)
+/** A tiling material whose repeat is DERIVED from the surface's world size, so
+ *  all surfaces share one texel density instead of eyeballed rx/ry. One texture
+ *  tile spans `tileMeters` metres (smaller = finer). Use for consistent density. */
+export const texFor = (name: string, worldW: number, worldH: number, tileMeters = 1): THREE.Material =>
+  tiledMaterial(name, Math.max(0.25, worldW / tileMeters), Math.max(0.25, worldH / tileMeters))
 /** Double-sided textured material — for thin planes (banners, cloth, hides)
  *  that must be visible from BOTH faces, not see-through from behind. */
 export const texD = (name: string, rx = 1, ry = 1): THREE.Material => {
@@ -79,6 +100,21 @@ export const sphere = (
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, wseg, hseg), m)
   mesh.position.set(cx, cy, cz)
   g.add(mesh)
+  return mesh
+}
+
+/** A box with thin darker corner posts down its 4 vertical edges — cheaply
+ *  breaks the hard-90° flat-cube silhouette for hero props (P2 edge treatment). */
+export const bevelBox = (
+  g: THREE.Object3D, cx: number, cy: number, cz: number,
+  sx: number, sy: number, sz: number, m: THREE.Material, trim?: THREE.Material
+): THREE.Mesh => {
+  const mesh = box(g, cx, cy, cz, sx, sy, sz, m)
+  const t = trim ?? flat(0x1c150d)
+  const e = Math.min(0.06, Math.min(sx, sz) * 0.14) // corner-post thickness
+  for (const ex of [-1, 1]) for (const ez of [-1, 1]) {
+    box(g, cx + ex * (sx / 2 - e / 2), cy, cz + ez * (sz / 2 - e / 2), e, sy + 0.006, e, t)
+  }
   return mesh
 }
 

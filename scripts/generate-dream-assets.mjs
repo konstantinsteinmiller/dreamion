@@ -174,11 +174,59 @@ const scale2x = (src, wrap) => {
   return out
 }
 
+/**
+ * Cross-texture consistency unifier (P2). A single, SUBTLE, TILE-SAFE finishing
+ * pass so tiles authored by different draw passes share consistent depth &
+ * contrast. Per-pixel ONLY (no position term) → stays perfectly seamless.
+ *   • mild S-curve local contrast (push luma ~10% away from mid, smooth-clamped)
+ *   • shadow deepen  (dark pixels ×~0.90 → tactile AO in crevices/mortar)
+ *   • highlight lift  (bright pixels ×~1.05 → subtle sheen on raised bits)
+ * Hue is preserved (RGB scaled together). Mutates & returns the image.
+ */
+const finishTile = (img) => {
+  const CONTRAST = 0.2 // S-curve blend → ~+10% local contrast near mid-grey
+  const SHADOW_LO = 0.35 // luma below this begins to deepen …
+  const SHADOW_DEEP = 0.1 // … down to ×0.90 at pure black
+  const HILITE_HI = 0.75 // luma above this begins to lift …
+  const HILITE_LIFT = 0.05 // … up to ×1.05 at pure white
+  const smoothstep = (t) => t * t * (3 - 2 * t) // S-curve, flat slopes at 0/1
+  const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t)
+  const clamp255 = (v) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v))
+  const d = img.data
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] === 0) continue // never touch fully-transparent texels
+    let r = d[i], g = d[i + 1], b = d[i + 2]
+    const luma = 0.299 * r + 0.587 * g + 0.114 * b // 0..255
+    const n = luma / 255 // 0..1
+    // 1) local contrast: blend toward a smoothstep S-curve, then rescale RGB
+    //    by the luma ratio so hue is untouched (no desaturation).
+    if (luma > 1) {
+      const target = (n * (1 - CONTRAST) + smoothstep(n) * CONTRAST) * 255
+      const g1 = target / luma
+      r *= g1; g *= g1; b *= g1
+    }
+    // 2) tonal depth: smooth ramps (no hard threshold → no banding on gradients)
+    let mul = 1
+    if (n < SHADOW_LO) mul *= 1 - SHADOW_DEEP * smoothstep(clamp01((SHADOW_LO - n) / SHADOW_LO))
+    if (n > HILITE_HI) mul *= 1 + HILITE_LIFT * smoothstep(clamp01((n - HILITE_HI) / (1 - HILITE_HI)))
+    if (mul !== 1) { r *= mul; g *= mul; b *= mul }
+    d[i] = clamp255(r); d[i + 1] = clamp255(g); d[i + 2] = clamp255(b)
+  }
+  return img
+}
+
 /** Render at S=1 (low) and S=2 (medium, authored detail); high = Scale2x(S2). */
 const saveLod = (name, wrap, draw) => {
   const base = name.replace(/\.png$/, '')
   const s1 = draw(1)
   const s2 = draw(2)
+  // TILING textures get the unifier BEFORE s4 is upsampled from s2, so all
+  // three LODs inherit identical finishing. Cutout sprites (wrap=false) are
+  // left untouched — their authored alpha/edges must stay exact.
+  if (wrap) {
+    finishTile(s1)
+    finishTile(s2)
+  }
   const s4 = scale2x(s2, wrap)
   for (const [suffix, img] of [['', s1], ['.2x', s2], ['.4x', s4]]) {
     writeFileSync(join(OUT_DIR, `${base}${suffix}.png`), encodePng(img.w, img.h, img.data))

@@ -174,6 +174,22 @@ Pick ONE (in order of effort):
 Recommended order: **P1 → P2 → P3/P4 (parallel) → P5 → P6.** P1 and P2 unlock everything
 else and are the cheapest.
 
+**P2 status: FOUNDATIONS + TEXTURE FINISHER IMPLEMENTED.**
+- `src/dream/palette.ts` — named material ramps (`PAL`, `ACCENT`, `shade()`): the single
+  source of truth for colours so `flat()` accents stop drifting.
+- `kit.ts` additions — `DIM` (shared proportion constants), `texFor(name, w, h,
+  tileMeters)` (repeat derived from world size → one texel density), `bevelBox()` (cheap
+  corner-post edge treatment to break the flat-cube look).
+- **`finishTile()`** in the generator — a subtle, seamless, per-pixel consistency pass
+  (local contrast +10%, shadow-deepen ×0.90, highlight-lift ×1.05) applied to **every
+  tiling texture** (sprites untouched). Unifies depth/contrast across textures made in
+  different passes. Verified in-scene: fachwerk/firebrick/stone/cobble read richer.
+- First adoption: the smith's outdoor forge (a flat-grey placeholder) rebuilt as textured
+  firebrick + iron anvil + animated coals.
+- *Deferred (incremental, P3–P5):* full retrofit of every builder to `texFor`/`bevelBox`/
+  `PAL`, sharing the palette into the generator, and the 128px base-resolution bump
+  (memory/QA trade-off).
+
 ---
 
 ## 5. Inconsistency backlog (penetration / placement)

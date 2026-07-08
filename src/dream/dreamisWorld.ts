@@ -569,14 +569,16 @@ export const buildDreamisWorld = (): DreamisWorld => {
   building(22, 0, 11, 8, 4, 'Armoury')
   // moved north (was z−14) so its back wall no longer fuses into the Courthouse
   building(-22, -11, 10, 7, 3.8, 'Alchemist')
-  // forge glow + anvil outside the smithy (nudged east so the forge block no
-  // longer overhangs the smithy's east wall — validateWorld flagged the clip)
-  const forge = box(group, colliders, -15.4, 0.6, 2, 1.4, 1.2, 1.4, flat(0x2a2a30))
-  void forge
-  const forgeGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.2), flat(0xff7a2a))
-  forgeGlow.position.set(-15.4, 1.0, 2.75)
-  group.add(forgeGlow)
-  box(group, colliders, -16, 0.5, 3.6, 0.9, 1.0, 0.6, flat(0x3a3d46)) // anvil
+  // a proper firebrick forge hearth with glowing coals + an iron anvil outside
+  // the smithy (P2: replaced the flat-grey placeholder blocks with textured,
+  // animated geometry; sits east so it clears the smithy's east wall)
+  box(group, colliders, -15.4, 0.5, 2, 1.4, 1.0, 1.4, tiledMaterial('brick-firebox', 1.4, 1.0)) // hearth
+  box(group, null, -15.4, 1.02, 2, 1.24, 0.1, 1.24, tiledMaterial('iron-forge', 1, 1)) // iron rim
+  box(group, null, -15.4, 1.05, 2, 0.96, 0.12, 0.96, flat(0x160f09)) // coal bed
+  const forgeFire = buildFire(group, -15.4, 2, 0.45); forgeFire.position.y = 1.06 // glowing coals
+  box(group, colliders, -16, 0.3, 3.6, 0.46, 0.6, 0.46, tiledMaterial('wood-dark', 1, 1)) // anvil stump
+  box(group, colliders, -16, 0.74, 3.6, 0.72, 0.22, 0.34, tiledMaterial('iron-forge', 1, 1)) // anvil face
+  box(group, null, -15.5, 0.75, 3.6, 0.32, 0.16, 0.26, tiledMaterial('iron-forge', 1, 1)) // anvil horn
   npcSpots.push(
     { id: 'smith', kind: 'artisan', x: -16, z: 3.6, name: 'Smith Gorlan', dialogue: 'town-smith', merchant: 'edgar', routine: shopRoutine('SMITHY', WORK, 'SMITH') },
     { id: 'armorer', kind: 'artisan', x: 20, z: 3.6, name: 'Armourer', dialogue: 'town-citizen', merchant: 'edgar', routine: shopRoutine('ARMOURY', STAND, 'STAND') },
