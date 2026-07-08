@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { cutoutMaterial } from './textures'
+import { lightPool } from './decals'
 
 /**
  * A volumetric campfire built from 8 interwoven flame planes — the classic
@@ -39,6 +40,8 @@ export const buildFire = (parent: THREE.Object3D, x: number, z: number, scale = 
     group.add(m)
   }
   parent.add(group)
+  // a soft warm light pool on the floor under every fire (P4 grounding/mood)
+  lightPool(parent, x, z, Math.max(0.35, scale * 3.2), 0xffa848, 0.42)
   fires.push({ planes, t: Math.random() * 10, seed: Math.random() * 6 })
   return group
 }

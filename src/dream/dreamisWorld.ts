@@ -3,6 +3,7 @@ import { tiledMaterial } from './textures'
 import { box, crossSprite, makeRng, buildNightSky, type DreamWorld, type Aabb } from './worldKit'
 import { buildFire } from './fireMesh'
 import { buildPortal } from './portalMesh'
+import { groundShadow, lightPool } from './decals'
 import { buildChest3D } from './chestMesh'
 import { Waynet } from '@/game/ai/waynet'
 import type { RoutineEntry } from '@/game/ai/agent'
@@ -879,6 +880,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
   }
   const addStall = (sx: number, sz: number, tint: number): void => {
     if (inBuilding(sx, sz, 1.9)) return // never drop a stall inside a house
+    groundShadow(group, sx, sz, 1.7, 0.42) // ground shadow under the stall
     box(group, colliders, sx, 0.5, sz, 2.6, 1.0, 1.4, tiledMaterial('crate-a')) // counter
     box(group, null, sx, 1.04, sz, 2.7, 0.08, 1.5, flat(0x8a6a3c)) // counter top
     for (const [px, pz] of [[-1.2, -0.55], [1.2, -0.55], [-1.2, 0.55], [1.2, 0.55]] as const) box(group, colliders, sx + px, 1.35, sz + pz, 0.13, 2.7, 0.13, furnDark) // corner posts
@@ -1046,6 +1048,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
   const hullMat = tiledMaterial('wall-planks', 2, 3)
   const sailMat = new THREE.MeshBasicMaterial({ color: 0xe8e0cc, side: THREE.DoubleSide })
   for (const [sx, sz] of [[-12, 44], [12, 46]] as const) {
+    groundShadow(group, sx, sz, 3.2, 0.4) // hull shadow on the water
     box(group, colliders, sx, 0.7, sz, 3.2, 1.3, 7.0, hullMat) // hull
     for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.3, 0.22), hullMat); p.position.set(sx + s * 0.82, 0.72, sz - 4.0); p.rotation.y = s * 0.72; group.add(p) } // prow planks meeting at a point
     box(group, null, sx, 1.1, sz - 4.4, 0.34, 1.0, 0.5, hullMat) // stem post
@@ -1087,6 +1090,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
       const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.46), flat(0xffd27a)) // warm flame
       glow.position.set(sx, 2.72, z); glow.renderOrder = 2
       group.add(glow); billboards.push(glow)
+      lightPool(group, sx, z, 2.2, 0xffc878, 0.32) // warm pool cast on the cobbles
     }
   }
 
@@ -1201,6 +1205,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
     if (pz > 24) continue // leave the harbour clear
     const oak = rnd() < 0.35
     crossSprite(group, oak ? 'tree-oak' : 'pine', px, pz, oak ? 3 : 2.4, oak ? 4 : 3.6, rnd() * Math.PI)
+    groundShadow(group, px, pz, oak ? 1.4 : 1.0, 0.5) // ground the tree so it doesn't float
   }
   // foraged herbs + mushrooms in the wooded outskirts (near the tree line) and
   // a few herbs by the eastern farmland — pickupable in the scene

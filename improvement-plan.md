@@ -200,6 +200,21 @@ The pre-existing framed windows, gabled roof + eaves, chimney and openable door 
 Remaining building polish (true recessed openings via a cut in the wall, ground-blend
 gradient tiles between districts) is a smaller follow-up.
 
+**P4 status: DECAL LIGHTING IMPLEMENTED (directional shading deferred).** New
+`src/dream/decals.ts` + two radial sprites (`shadow-blob`, `light-pool`):
+- **`groundShadow()`** — soft contact-shadow blobs that ground objects + fake AO. Applied
+  under the forest-ring **trees** (they no longer float), **market stalls** and **boats**.
+- **`lightPool()`** — soft additive warm/cool glow pools. **Auto-added by `buildFire()`**,
+  so EVERY fire in the game (town stoves/forges, dungeon braziers, gauntlet showcase,
+  candles) now casts a floor glow at once; plus the **street lamps** (warm) and the
+  **dungeon portal** (cool). Verified at dusk — real light mood on the cobbles.
+- *Deferred — fake DIRECTIONAL shading:* the vertex-colour bake needs either global
+  application or per-mesh material clones, because `MeshBasicMaterial` maps are cached and
+  shared across scenes (enabling `vertexColors` on a shared material blackens meshes that
+  lack a colour attribute, incl. dynamically-added ones: projectiles, agents, editor
+  props, forage). Safe rollout = clone one shaded material per texture name in a dedicated
+  engine post-build pass — a focused follow-up, not a quick global toggle.
+
 ---
 
 ## 5. Inconsistency backlog (penetration / placement)

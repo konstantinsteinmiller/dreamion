@@ -3772,5 +3772,50 @@ saveLod('portal-veil.png', false, drawPortalVeil)
 saveLod('portal-arch.png', true, drawPortalArch)
 saveLod('portal-rune.png', false, drawPortalRune)
 
+// ─── Ground decals (top-down, alpha-cutout, soft radial falloff) ─────────────
+const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t)
+const smoothstep = (t) => { t = clamp01(t); return t * t * (3 - 2 * t) }
+// soft contact shadow: near-black, alpha peaks ~0.85 at centre, gaussian-ish
+// fade to 0 by the rim. Slightly oval so it reads as a grounded blob.
+const drawShadowBlob = (S) => {
+  const W = 64 * S
+  const img = new Img(W, W)
+  const cx = (W - 1) / 2, cy = (W - 1) / 2
+  const rx = W * 0.48, ry = W * 0.42 // slight oval, inset from the edge
+  const PEAK = 0.85
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
+      const dx = (x - cx) / rx, dy = (y - cy) / ry
+      const r = Math.sqrt(dx * dx + dy * dy) // 0 centre → 1 at the oval rim
+      if (r >= 1) continue // fully transparent outside → clean corners
+      // smoothstep(1-r) gives a rounded gaussian-like dome, zero-slope at rim
+      const a = PEAK * smoothstep(1 - r)
+      img.set(x, y, [0, 0, 0, Math.round(a * 255)])
+    }
+  return img
+}
+// warm firelight pool (ADDITIVE at runtime): bright warm centre #ffd9a0 fading
+// through #ff9a40 outward, alpha peaks ~0.9 at centre → 0 at the round rim.
+const drawLightPool = (S) => {
+  const W = 64 * S
+  const img = new Img(W, W)
+  const cx = (W - 1) / 2, cy = (W - 1) / 2
+  const rad = W * 0.48 // round, inset from the edge for a soft rim
+  const inner = hex('#ffd9a0'), outer = hex('#ff9a40')
+  const PEAK = 0.9
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
+      const dx = (x - cx) / rad, dy = (y - cy) / rad
+      const r = Math.sqrt(dx * dx + dy * dy)
+      if (r >= 1) continue
+      const c = mix(inner, outer, smoothstep(r)) // warm at core → cooler amber
+      const a = PEAK * smoothstep(1 - r) // smooth dome to 0 at the rim
+      img.set(x, y, [c[0], c[1], c[2], Math.round(a * 255)])
+    }
+  return img
+}
+saveLod('shadow-blob.png', false, drawShadowBlob)
+saveLod('light-pool.png', false, drawLightPool)
+
 drawItemIcons()
 console.log('Done.')

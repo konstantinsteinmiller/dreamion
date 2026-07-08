@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { tiledMaterial, cutoutMaterial } from './textures'
+import { lightPool } from './decals'
 
 /**
  * A dungeon portal: an arched, runed-stone GATE framing a swirling energy VEIL.
@@ -50,6 +51,7 @@ export const buildPortal = (
   const step = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.3, 1.0), archMat)
   step.position.set(cx, 0.15, cz)
   parent.add(step)
+  lightPool(parent, cx, cz, 2.6, tint, 0.45) // the veil casts a cool glow on the floor
 
   // ── glowing runes on the piers + keystone (both faces) ──
   const runes: THREE.Mesh[] = []
