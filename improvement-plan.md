@@ -186,9 +186,19 @@ else and are the cheapest.
   different passes. Verified in-scene: fachwerk/firebrick/stone/cobble read richer.
 - First adoption: the smith's outdoor forge (a flat-grey placeholder) rebuilt as textured
   firebrick + iron anvil + animated coals.
-- *Deferred (incremental, P3–P5):* full retrofit of every builder to `texFor`/`bevelBox`/
+- *Deferred (incremental, P4–P5):* full retrofit of every builder to `texFor`/`bevelBox`/
   `PAL`, sharing the palette into the generator, and the 128px base-resolution bump
   (memory/QA trade-off).
+
+**P3 status: IMPLEMENTED.** The shared `building()` helper (used by every town house)
+gained, in one place: a **cobbled apron** that grounds each house and blends the dirt
+street into its base; a **paler dressed-stone plinth** foundation course; **corner
+quoins** (stone houses) / **timber corner posts** (wood houses) up all four edges; **open
+wooden shutters** flanking every window (depth + character); and an **eave fascia board**.
+Verified in-scene — the town reads with real architectural depth instead of flat boxes.
+The pre-existing framed windows, gabled roof + eaves, chimney and openable door are kept.
+Remaining building polish (true recessed openings via a cut in the wall, ground-blend
+gradient tiles between districts) is a smaller follow-up.
 
 ---
 

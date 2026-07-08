@@ -375,6 +375,14 @@ export const buildDreamisWorld = (): DreamisWorld => {
     label: string, opts: { stone?: boolean; door?: number } = {}
   ): void => {
     buildingRects.push({ x: cx, z: cz, w, d })
+    // a cobbled apron grounds the house and blends the dirt street into its base
+    const apron = new THREE.Mesh(
+      new THREE.PlaneGeometry(w + 1.5, d + 1.5),
+      tiledMaterial('cobble', Math.max(2, Math.round((w + 1.5) / 1.5)), Math.max(2, Math.round((d + 1.5) / 1.5)))
+    )
+    apron.rotation.x = -Math.PI / 2
+    apron.position.set(cx, 0.02, cz)
+    group.add(apron)
     const rng = makeRng(Math.round((cx + 500) * 71 + (cz + 500) * 131 + w * 7))
     const pick = <T,>(a: T[]): T => a[Math.floor(rng() * a.length)]!
     const stone = opts.stone ?? false
@@ -401,6 +409,20 @@ export const buildDreamisWorld = (): DreamisWorld => {
       const beam = flat(0x3a2a1a)
       for (const bx of [-w / 2 + 0.1, w / 2 - 0.1]) box(group, null, cx + bx, h / 2, frontZ + dir * 0.08, 0.2, h, 0.1, beam)
       box(group, null, cx, h * 0.6, frontZ + dir * 0.08, w, 0.18, 0.1, beam)
+    }
+    // ── base plinth: a paler dressed-stone foundation course, slightly proud, so
+    //    the walls sit on a visible base instead of springing from bare dirt ──
+    const pH = 0.45, pO = 0.11
+    const plinthMat = tinted('wall-stone', 3, 1, 0xa6a29a)
+    box(group, null, cx, pH / 2, backZ, w + 2 * pO, pH, t + 2 * pO, plinthMat)
+    for (const sx of [-1, 1]) box(group, null, cx + sx * w / 2, pH / 2, cz, t + 2 * pO, pH, d + 2 * pO, plinthMat)
+    for (const sx of [-1, 1]) box(group, null, cx + sx * (doorW / 2 + segW / 2), pH / 2, frontZ, segW + pO, pH, t + 2 * pO, plinthMat)
+    // ── corner quoins (stone houses) / timber corner posts (wood houses) up the
+    //    four edges — a big, cheap architectural read ──
+    const quoinMat = stone ? tinted('wall-stone', 1, 3, 0xb6b2a8) : flat(0x33240f)
+    const qs = stone ? 0.36 : 0.26
+    for (const ex of [-1, 1]) for (const ez of [-1, 1]) {
+      box(group, null, cx + ex * (w / 2), h / 2 + pH / 2, cz + ez * (d / 2), qs, h - pH, qs, quoinMat)
     }
     // interior floor
     const floor = new THREE.Mesh(
@@ -440,6 +462,11 @@ export const buildDreamisWorld = (): DreamisWorld => {
         bar(0, 0, -half, 0.16, ww + 0.3, 0.16); bar(0, 0, half, 0.16, ww + 0.3, 0.16)
         bar(0.02, 0, 0, 0.05, ww, 0.08); bar(0.02, 0, 0, 0.05, 0.08, ww)
       }
+      // open wooden shutters flanking the window — depth + character
+      const shW = ww * 0.5, shH = ww + 0.24, shutter = flat(0x5a3e20)
+      const plank = (px: number, py: number, pz: number, sx: number, sy: number, sz: number): void => box(group, null, px, py, pz, sx, sy, sz, shutter)
+      if (axis === 'z') { for (const s of [-1, 1]) plank(x + s * (half + shW / 2), y, z, shW, shH, 0.05) }
+      else { for (const s of [-1, 1]) plank(x, y, z + s * (half + shW / 2), 0.05, shH, shW) }
     }
     // one or two windows per long side + one flanking the door, all set on the
     // OUTER wall face so they read from the street
@@ -466,6 +493,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
     roof.position.set(cx, h, cz)
     group.add(roof)
     box(group, null, cx, h + roofH, cz, w + 2 * eave + 0.06, 0.14, 0.2, flat(0x3a2a22)) // ridge cap
+    for (const sz of [-1, 1]) box(group, null, cx, h + 0.03, cz + sz * run, w + 0.12, 0.2, 0.12, flat(0x3a2a22)) // eave fascia
     // a brick chimney poking through one roof slope (every hearth needs one)
     const chx = cx + w * 0.3, chz = cz + d * 0.18
     box(group, null, chx, h + 1.15, chz, 0.66, 2.4, 0.66, tiledMaterial('wall-stone', 1, 1))
