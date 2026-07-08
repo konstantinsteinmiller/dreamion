@@ -34,6 +34,7 @@ import { fightManager, TACTICS } from '@/game/ai/fightManager'
 import { debugMode, installCheatListener } from '@/game/systems/debug'
 import { editorMode, installEditorListener, bindEditor, placeSelected, clearEditor } from '@/game/systems/levelEditor'
 import LevelEditorPanel from '@/components/game/LevelEditorPanel.vue'
+import { validateWorld, makeColliderOverlay } from '@/dream/validateWorld'
 import { separateBodies } from '@/game/ai/separation'
 import { witnesses } from '@/game/systems/crime'
 import { townWanted, townFine, chargeRaisedArms, chargeTownKill, payTownFine } from '@/game/systems/townArms'
@@ -105,6 +106,8 @@ const enemyBars = ref<Array<{ id: string; hp: number; hpMax: number; x: number; 
 const barkScreen = ref<Record<string, { x: number; y: number; visible: boolean }>>({})
 let cheatDispose: (() => void) | null = null
 let editorDispose: (() => void) | null = null
+let colliderOverlay: THREE.Group | null = null
+watch(debugMode, (v) => { if (colliderOverlay) colliderOverlay.visible = v })
 
 const toasts = ref<{ id: number; text: string }[]>([])
 let toastSeq = 0
@@ -816,6 +819,10 @@ onMounted(() => {
     onFocusScreen
   }, buildDreamisWorld)
   world = engine.getWorld() as DreamisWorld
+  if (import.meta.env.DEV) validateWorld('world', world.colliders)
+  colliderOverlay = makeColliderOverlay(world.colliders)
+  colliderOverlay.visible = debugMode.value
+  world.group.add(colliderOverlay)
   agentSprites = new AgentSpriteSet(world.group, world.billboards)
   combat = createPlayerCombat({
     engine: () => engine,

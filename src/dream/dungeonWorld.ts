@@ -386,7 +386,7 @@ const buildFloor1Cave = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPortal
     { id: 'm7', x: 25 * F, z: -24 * F, kind: 'crawler' }, { id: 'm8', x: 27 * F, z: -20 * F, kind: 'crawler' }, { id: 'm9', x: 23 * F, z: -21 * F, kind: 'lurker' },
     { id: 'm10', x: 0, z: -34 * F, kind: 'crawler' }, { id: 'm11', x: -3 * F, z: -47 * F, kind: 'lurker' }, { id: 'm12', x: 3 * F, z: -47 * F, kind: 'lurker' }, { id: 'm13', x: 0, z: -49 * F, kind: 'guardian' }
   )
-  c.chests.push({ id: 'dchest-1c', x: -24 * F, z: -27 * F, valuable: false }, { id: 'dchest-1d', x: 28 * F, z: -25 * F, valuable: false }, { id: 'dchest-1e', x: -5 * F, z: -52 * F, valuable: true })
+  c.chests.push({ id: 'dchest-1c', x: -27 * F, z: -23 * F, valuable: false }, { id: 'dchest-1d', x: 28 * F, z: -25 * F, valuable: false }, { id: 'dchest-1e', x: -5 * F, z: -52 * F, valuable: true })
   // foraged mushrooms growing in the damp chambers (near the walls, off the path)
   for (const [fx, fz, fk] of [[-3.2, -19, 'mushroomCave'], [3.2, -25, 'mushroomBrown'], [-24, -19, 'mushroomCave'], [24, -25, 'mushroomBrown'], [-4.5, -45, 'mushroomBrown'], [4.5, -46, 'mushroomCave'], [-2.2, -33, 'mushroomBrown'], [2.2, -8, 'mushroomCave']] as const) c.forage.push({ kind: fk, x: fx * F, z: fz * F })
   c.bounds = { x0: -32 * F, z0: -55 * F, x1: 32 * F, z1: 6 * F }

@@ -24,6 +24,7 @@ import { rangedDamage, spellDamage } from '@/game/systems/combat'
 import { spellDef } from '@/game/data/spells'
 import { fightManager, TACTICS } from '@/game/ai/fightManager'
 import { debugMode, installCheatListener } from '@/game/systems/debug'
+import { validateWorld, makeColliderOverlay } from '@/dream/validateWorld'
 import { separateBodies } from '@/game/ai/separation'
 import { tickFires, clearFires } from '@/dream/fireMesh'
 import { tickPortals, clearPortals } from '@/dream/portalMesh'
@@ -85,6 +86,8 @@ const focusScreen = ref({ x: 50, y: 50, visible: false })
 const focusDebugName = ref('')
 const enemyBars = ref<Array<{ id: string; hp: number; hpMax: number; x: number; y: number }>>([])
 let cheatDispose: (() => void) | null = null
+let colliderOverlay: THREE.Group | null = null
+watch(debugMode, (v) => { if (colliderOverlay) colliderOverlay.visible = v })
 
 const toasts = ref<{ id: number; text: string }[]>([])
 let toastSeq = 0
@@ -575,6 +578,10 @@ onMounted(() => {
     onAfterRender: projectEnemyBars
   }, () => buildDungeonWorld(floor))
   world = engine.getWorld() as DungeonWorld
+  if (import.meta.env.DEV) validateWorld(`dungeon-f${floor}`, world.colliders)
+  colliderOverlay = makeColliderOverlay(world.colliders)
+  colliderOverlay.visible = debugMode.value
+  world.group.add(colliderOverlay)
   recordFloor(floor)
   agentSprites = new AgentSpriteSet(world.group, world.billboards)
   // arrive just inside the entrance, facing into the cave

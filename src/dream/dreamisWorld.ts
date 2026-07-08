@@ -569,11 +569,12 @@ export const buildDreamisWorld = (): DreamisWorld => {
   building(22, 0, 11, 8, 4, 'Armoury')
   // moved north (was z−14) so its back wall no longer fuses into the Courthouse
   building(-22, -11, 10, 7, 3.8, 'Alchemist')
-  // forge glow + anvil outside the smithy
-  const forge = box(group, colliders, -16, 0.6, 2, 1.4, 1.2, 1.4, flat(0x2a2a30))
+  // forge glow + anvil outside the smithy (nudged east so the forge block no
+  // longer overhangs the smithy's east wall — validateWorld flagged the clip)
+  const forge = box(group, colliders, -15.4, 0.6, 2, 1.4, 1.2, 1.4, flat(0x2a2a30))
   void forge
   const forgeGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.2), flat(0xff7a2a))
-  forgeGlow.position.set(-16, 1.0, 2.75)
+  forgeGlow.position.set(-15.4, 1.0, 2.75)
   group.add(forgeGlow)
   box(group, colliders, -16, 0.5, 3.6, 0.9, 1.0, 0.6, flat(0x3a3d46)) // anvil
   npcSpots.push(

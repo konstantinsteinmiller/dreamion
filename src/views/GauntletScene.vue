@@ -15,6 +15,7 @@ import {
 import { debugMode, installCheatListener } from '@/game/systems/debug'
 import { editorMode, installEditorListener, bindEditor, placeSelected, clearEditor } from '@/game/systems/levelEditor'
 import LevelEditorPanel from '@/components/game/LevelEditorPanel.vue'
+import { validateWorld, makeColliderOverlay } from '@/dream/validateWorld'
 import { defineMobsi, tryOpenMobsi, unlockMobsi, mobsiState } from '@/game/systems/mobsi'
 import LockpickPanel from '@/components/game/LockpickPanel.vue'
 import ContainerPanel from '@/components/game/ContainerPanel.vue'
@@ -118,6 +119,8 @@ const focusDebugName = ref('')
 const focusLabelEl = ref<HTMLElement | null>(null)
 let cheatDispose: (() => void) | null = null
 let editorDispose: (() => void) | null = null
+let colliderOverlay: THREE.Group | null = null
+watch(debugMode, (v) => { if (colliderOverlay) colliderOverlay.visible = v })
 const showStats = ref(!isTouch)
 const toasts = ref<Array<{ id: number; text: string }>>([])
 let toastSeq = 0
@@ -1906,6 +1909,10 @@ onMounted(() => {
     buildGauntletWorld
   )
   const world = engine.getWorld() as GauntletWorld
+  if (import.meta.env.DEV) validateWorld('gauntlet', world.colliders)
+  colliderOverlay = makeColliderOverlay(world.colliders)
+  colliderOverlay.visible = debugMode.value
+  world.group.add(colliderOverlay)
   engine.player.x = stationX(0)
   engine.player.z = 3
   engine.player.yaw = 0
