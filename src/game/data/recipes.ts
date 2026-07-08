@@ -62,7 +62,14 @@ export const RECIPES: RecipeDef[] = [
     inputs: [{ id: 'herb', count: 2 }, { id: 'flask', count: 1 }],
     output: { id: 'potionHp', count: 1 }
   },
-  // ── cooking: raw meat + cauldron → stew (heals more) ──
+  // ── cooking: raw meat → grilled meat / stew at the stove ──
+  {
+    id: 'grillMeat',
+    nameKey: 'grillMeat',
+    station: 'cauldron',
+    inputs: [{ id: 'meat', count: 1 }],
+    output: { id: 'grilledMeat', count: 1 }
+  },
   {
     id: 'cookStew',
     nameKey: 'cookStew',

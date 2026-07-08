@@ -41,6 +41,9 @@ export interface Fighter {
   parrying: boolean
   side: 'a' | 'b'
   active: boolean
+  /** When true the fighter closes + menaces but never commits a hit (used for
+   *  the town militia's "draw + approach" warning stage before they attack). */
+  hold: boolean
 }
 
 export interface FightManagerHooks {
@@ -66,10 +69,23 @@ class FightManager {
     this.hooks = hooks
   }
 
-  add(f: Omit<Fighter, 'vars' | 'attacking' | 'parrying' | 'active'>): Fighter {
-    const fighter: Fighter = { ...f, vars: newFighterVars(), attacking: false, parrying: false, active: true }
+  add(f: Omit<Fighter, 'vars' | 'attacking' | 'parrying' | 'active' | 'hold'> & { hold?: boolean }): Fighter {
+    const fighter: Fighter = { ...f, vars: newFighterVars(), attacking: false, parrying: false, active: true, hold: f.hold ?? false }
     this.fighters.push(fighter)
     return fighter
+  }
+
+  /** Flip a fighter between menace-only (hold) and full attack. */
+  setHold(targetId: string, hold: boolean): void {
+    const fr = this.get(targetId)
+    if (fr) fr.hold = hold
+  }
+
+  /** Drop a single fighter (e.g. a town NPC that calmed down or died). */
+  remove(targetId: string): void {
+    const fr = this.get(targetId)
+    if (fr) this.releaseToken(fr)
+    this.fighters = this.fighters.filter((f) => f.targetId !== targetId)
   }
 
   clear(): void {
@@ -81,6 +97,13 @@ class FightManager {
     return this.fighters.find((f) => f.targetId === targetId)
   }
   all(): Fighter[] { return this.fighters }
+
+  /** True if this fighter is an active enemy currently menacing the player
+   *  (used to show a life bar over a focused hostile monster/NPC). */
+  hostileToPlayer(targetId: string): boolean {
+    const fr = this.get(targetId)
+    return !!fr && fr.active && fr.enemy === 'player'
+  }
 
   private enemyPos(f: Fighter): { x: number; z: number } | null {
     if (f.enemy === 'player') return this.hooks?.playerPos() ?? null
@@ -137,7 +160,7 @@ class FightManager {
     f.parrying = false
 
     const allyAttacking = this.token[f.side] !== null && this.token[f.side] !== f.targetId
-    const move = decideMove({
+    let move = decideMove({
       dist,
       reach,
       targetAttacking: this.enemyAttacking(f),
@@ -145,6 +168,8 @@ class FightManager {
       tactic: f.tactic,
       rng: Math.random
     })
+    // menace-only fighters close in and posture but never land a blow
+    if (f.hold && (move === 'attack' || move === 'whirl')) move = 'close'
     f.vars.currentMove = move
     f.vars.counts[move] += 1
     f.vars.moveTimer = MOVE_DURATION

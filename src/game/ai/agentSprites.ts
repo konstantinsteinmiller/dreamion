@@ -33,6 +33,12 @@ interface AgentSprite {
   lunge: number
   tint: number
   dead: boolean
+  /** A world-space held weapon that swings on attack (armed humanoids only). */
+  weapon: THREE.Group | null
+  /** 1→0 while a melee swing plays out. */
+  swing: number
+  /** True while the weapon is drawn (shown resting between swings). */
+  weaponDrawn: boolean
 }
 
 export class AgentSpriteSet {
@@ -42,11 +48,20 @@ export class AgentSpriteSet {
   // yaw-oriented, so they are NOT registered for camera billboarding)
   constructor(private group: THREE.Group, private _billboards: THREE.Mesh[]) { void _billboards }
 
-  add(agent: NpcAgent, idleTex: string, walkTex: string, w: number, h: number, backTex?: string): void {
+  add(agent: NpcAgent, idleTex: string, walkTex: string, w: number, h: number, backTex?: string, weaponTex?: string): void {
     const group = new THREE.Group()
-    const plane = (tex: string, z: number, opts: { tint?: number; back?: boolean; core?: boolean } = {}): THREE.Mesh => {
+    const plane = (tex: string, z: number, opts: { tint?: number; back?: boolean; core?: boolean; mirror?: boolean } = {}): THREE.Mesh => {
       const geo = new THREE.PlaneGeometry(w, h)
       geo.translate(0, h / 2, 0)
+      // when the back plane REUSES the front image (creatures with no dedicated
+      // back art), the 180° flip alone reverses the silhouette (head ends up on
+      // the wrong side). Mirroring the UVs cancels that so the rear lines up
+      // with the front's facing.
+      if (opts.mirror) {
+        const uv = geo.attributes.uv
+        for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i))
+        uv.needsUpdate = true
+      }
       const mat = cutoutMaterial(tex, { doubleSide: opts.core === true, tint: opts.tint })
       if (!opts.core) mat.side = opts.back ? THREE.BackSide : THREE.FrontSide
       const m = new THREE.Mesh(geo, mat)
@@ -58,7 +73,7 @@ export class AgentSpriteSet {
     const front = plane(idleTex, DEPTH / 2)
     const walk = plane(walkTex, DEPTH / 2)
     walk.visible = false
-    const back = plane(backTex ?? idleTex, -DEPTH / 2, { back: true })
+    const back = plane(backTex ?? idleTex, -DEPTH / 2, { back: true, mirror: !backTex })
     // a few interior layers of the SAME image give the slab quiet thickness at
     // an angle; from the front they line up exactly behind the front image, so
     // there is no seam or double-edge (the old cross-hatch cores caused that)
@@ -68,10 +83,35 @@ export class AgentSpriteSet {
       const c = Math.round((0.86 - i * 0.06) * 255) // subtle depth shading
       cores.push(plane(idleTex, z, { tint: (c << 16) | (c << 8) | c, core: true }))
     }
+    // a held weapon (a real sprite in front of the body) that swings on attack,
+    // mirroring the player's viewmodel — armed humanoids only
+    let weapon: THREE.Group | null = null
+    if (weaponTex) {
+      const len = h * 0.62
+      const wgeo = new THREE.PlaneGeometry(len * 0.42, len)
+      wgeo.translate(0, len * 0.32, 0) // pivot near the hilt so it swings from the grip
+      const blade = new THREE.Mesh(wgeo, cutoutMaterial(weaponTex, { doubleSide: true }))
+      const pivot = new THREE.Group()
+      pivot.add(blade)
+      pivot.position.set(w * 0.34, h * 0.5, DEPTH / 2 + 0.06) // right hand, clear of the body
+      pivot.rotation.z = -0.5 // resting angle
+      pivot.visible = false
+      group.add(pivot)
+      weapon = pivot
+    }
     group.position.set(agent.x, 0, agent.z)
     this.group.add(group)
     const all = [front, walk, back, ...cores]
-    this.sprites.push({ agent, group, front, walk, back, cores, all, h, flash: 0, block: 0, jolt: 0, lunge: 0, tint: 0xffffff, dead: false })
+    this.sprites.push({ agent, group, front, walk, back, cores, all, h, flash: 0, block: 0, jolt: 0, lunge: 0, tint: 0xffffff, dead: false, weapon, swing: 0, weaponDrawn: false })
+  }
+
+  /** Show/hide an agent's held weapon (drawn when it enters a fight). */
+  setWeaponDrawn(agentId: string, drawn: boolean): void {
+    for (const s of this.sprites) {
+      if (s.agent.id !== agentId) continue
+      s.weaponDrawn = drawn
+      if (s.weapon) s.weapon.visible = drawn && !s.dead
+    }
   }
 
   /** camera position no longer needed (geometry is directional) — kept for
@@ -82,7 +122,7 @@ export class AgentSpriteSet {
     for (const s of this.sprites) {
       if (s.agent.id !== agentId) continue
       if (kind === 'block') s.block = 1
-      else if (kind === 'attack') s.lunge = 1
+      else if (kind === 'attack') { s.lunge = 1; s.swing = 1 } // lunge + weapon swing
       else { s.flash = 1; s.jolt = 0.22 }
     }
   }
@@ -92,7 +132,12 @@ export class AgentSpriteSet {
     for (const s of this.sprites) {
       if (s.agent.id !== agentId) continue
       s.dead = true
-      s.front.visible = true; s.walk.visible = false
+      // a corpse is a SINGLE flat plane — hide the walk frame, the back plane
+      // (whose π-flip reads inverted when laid flat) and the interior depth
+      // layers, all of which fan out into ugly banding once the slab tips over
+      s.front.visible = true; s.walk.visible = false; s.back.visible = false
+      for (const c of s.cores) c.visible = false
+      if (s.weapon) s.weapon.visible = false // drop the blade
     }
   }
 
@@ -113,6 +158,17 @@ export class AgentSpriteSet {
       s.block = Math.max(0, s.block - dt * 4)
       s.jolt = Math.max(0, s.jolt - dt * 1.6)
       s.lunge = Math.max(0, s.lunge - dt * 3.5)
+      s.swing = Math.max(0, s.swing - dt * 3.8)
+      // held weapon: rest at the hip when drawn, sweep a real overhead arc on a
+      // swing (same roll-through-arc as the player's viewmodel)
+      if (s.weapon) {
+        const shown = s.weaponDrawn || s.swing > 0
+        s.weapon.visible = shown
+        if (shown) {
+          if (s.swing > 0) s.weapon.rotation.z = -1.0 + Math.sin((1 - s.swing) * Math.PI) * 2.4
+          else s.weapon.rotation.z = -0.5 + Math.sin(s.agent.animPhase * 0.5) * 0.05 // idle sway
+        }
+      }
       // feet stay planted on the ground: sit/sleep only dip slightly (they used
       // to sink the sprite half a body into the floor — the "falling through
       // the ground" bug). BASE_Y lifts the feet just above the paving so the

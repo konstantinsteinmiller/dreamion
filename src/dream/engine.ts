@@ -79,6 +79,8 @@ export class DreamEngine {
   private keys = new Set<string>()
   private touchMove = { x: 0, y: 0 } // joystick: y>0 = forward, x>0 = right
   private jumpQueued = false
+  private sneaking = false
+  private duck = 0 // eased 0→1 ducking amount for the sneak camera
   private lookDx = 0
   private lookDy = 0
   private controlsLockedUntil = 0
@@ -89,6 +91,7 @@ export class DreamEngine {
   private focus: Interactable | null = null
   private focusProject = new THREE.Vector3()
   private projectVec = new THREE.Vector3()
+  private aimDir = new THREE.Vector3()
 
   // ── camera modes (rebindable keys set by the scene) ──
   private thirdPerson = false
@@ -98,6 +101,7 @@ export class DreamEngine {
   private avatarFront: THREE.Mesh | null = null
   private avatarBack: THREE.Mesh | null = null
   private avatarWeapon: THREE.Object3D | null = null
+  private avatarBlade: THREE.Mesh | null = null
   private armed = false
   private swingStart = -1 // performance.now() of the last melee swing
 
@@ -298,9 +302,38 @@ export class DreamEngine {
     w.visible = false
     this.scene.add(w)
     this.avatarWeapon = w
+    this.avatarBlade = blade
+    this.applyAvatarWeapon()
   }
 
-  /** A weapon is drawn (shows the sword on the third-person avatar). */
+  private avatarWeaponIcon: string | null = null
+  private avatarWeaponMelee = true
+  private applyAvatarWeapon(): void {
+    if (!this.avatarBlade) return
+    const icon = this.avatarWeaponIcon
+    // melee → the dedicated sword sprite; ranged/magic → the drawn item's icon
+    // (bow, rune, scroll…) so the avatar holds what's actually selected; magic
+    // with no held item → empty hand (cast from the palm), never a stray sword
+    if (this.avatarWeaponMelee) {
+      this.avatarBlade.visible = true
+      this.avatarBlade.material = cutoutMaterial('weapon-sword', { doubleSide: true })
+    } else if (icon) {
+      this.avatarBlade.visible = true
+      this.avatarBlade.material = cutoutMaterial(`item-${icon}`, { doubleSide: true })
+    } else {
+      this.avatarBlade.visible = false
+    }
+  }
+
+  /** Tell the third-person avatar which weapon is drawn so it holds the right
+   *  thing (a sword for melee, the item icon for bow/rune/scroll). */
+  setAvatarWeapon(icon: string | null, melee: boolean): void {
+    this.avatarWeaponIcon = icon
+    this.avatarWeaponMelee = melee
+    this.applyAvatarWeapon()
+  }
+
+  /** A weapon is drawn (shows the weapon on the third-person avatar). */
   setArmed(armed: boolean): void { this.armed = armed; if (armed && !this.avatarWeapon) this.buildAvatar() }
   /** Kick off a melee swing animation on the avatar's sword. */
   swingWeapon(): void { this.swingStart = performance.now() }
@@ -319,7 +352,7 @@ export class DreamEngine {
 
   private gatherInput(): MoveInput {
     if (performance.now() < this.controlsLockedUntil) {
-      return { forward: 0, strafe: 0, run: false, jump: false }
+      return { forward: 0, strafe: 0, run: false, jump: false, sneak: this.sneaking }
     }
     const k = this.keys
     let forward = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0)
@@ -333,8 +366,13 @@ export class DreamEngine {
     }
     const jump = this.jumpQueued || k.has('Space')
     this.jumpQueued = false
-    return { forward, strafe, run, jump }
+    return { forward, strafe, run: run && !this.sneaking, jump, sneak: this.sneaking }
   }
+
+  /** Sneak (duck + half speed). Scenes toggle this on the sneak keybind. */
+  setSneaking(v: boolean): void { this.sneaking = v }
+  toggleSneak(): boolean { this.sneaking = !this.sneaking; return this.sneaking }
+  isSneaking(): boolean { return this.sneaking }
 
   // ─── lifecycle ─────────────────────────────────────────────────────────
   setPaused(paused: boolean): void {
@@ -382,7 +420,7 @@ export class DreamEngine {
     this.player.addLook(this.lookDx, this.lookDy)
     this.lookDx = 0
     this.lookDy = 0
-    this.player.update(dt, this.gatherInput(), this.world.colliders, this.world.bounds)
+    this.player.update(dt, this.gatherInput(), this.world.colliders, this.world.bounds, this.world.climbZones ?? [])
 
     // focus: nearest enabled interactable in the view cone
     const focus = findFocus(this.player.x, this.player.z, this.player.yaw)
@@ -425,7 +463,9 @@ export class DreamEngine {
 
   private render(): void {
     const p = this.player
-    const eyeY = p.y + EYE_HEIGHT + p.bobOffset
+    // ease the camera into a ducked position while sneaking
+    this.duck += ((this.sneaking ? 1 : 0) - this.duck) * 0.2
+    const eyeY = p.y + EYE_HEIGHT * (1 - 0.4 * this.duck) + p.bobOffset
     // hold the look-back key to spin the view 180° (movement stays forward)
     const lookBack = this.keys.has(this.lookBackKey)
     const viewYaw = p.yaw + (lookBack ? Math.PI : 0)
@@ -502,6 +542,21 @@ export class DreamEngine {
     this.callbacks.onAfterRender?.()
 
     this.renderer.render(this.scene, this.camera)
+  }
+
+  /** The ground point (y=0) under the crosshair, for the level editor's
+   *  place-where-you-look behaviour. Falls back to `maxDist` ahead when the
+   *  camera isn't angled down at the floor. */
+  groundAimPoint(maxDist = 8): { x: number; z: number } {
+    const dir = this.aimDir
+    this.camera.getWorldDirection(dir)
+    const eye = this.camera.position
+    if (dir.y < -0.03) {
+      const t = Math.min(maxDist * 3, -eye.y / dir.y)
+      return { x: eye.x + dir.x * t, z: eye.z + dir.z * t }
+    }
+    const h = Math.hypot(dir.x, dir.z) || 1
+    return { x: this.player.x + (dir.x / h) * maxDist, z: this.player.z + (dir.z / h) * maxDist }
   }
 
   /** Project a world point to screen percentages. `visible` is false when

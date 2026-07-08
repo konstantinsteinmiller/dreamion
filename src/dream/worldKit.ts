@@ -14,6 +14,10 @@ import { tiledMaterial, cutoutMaterial, loadPixelTexture } from './textures'
 
 export interface Aabb { x0: number; z0: number; x1: number; z1: number }
 
+/** A ladder/climb volume: standing inside it, the player ascends/descends
+ *  instead of falling (capped at `top` metres). */
+export interface ClimbZone extends Aabb { top: number }
+
 export interface ShardSpot { id: string; x: number; z: number }
 
 export interface DreamWorld {
@@ -24,6 +28,8 @@ export interface DreamWorld {
   npcPos: THREE.Vector3
   waterTexture: THREE.Texture | null
   bounds: Aabb
+  /** Optional ladder climb volumes (scenes without ladders omit this). */
+  climbZones?: ClimbZone[]
 }
 
 /** Deterministic LCG — same generator the Dream Garden has always used, so

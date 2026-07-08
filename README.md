@@ -9,3 +9,5 @@ It features a github pages deployed CI cd pipeline and a windows build + demo bu
 WIP: [playable demo](https://konstantinsteinmiller.github.io/dreamion/)
 
 ![dreamion Gameplay](https://github.com/konstantinsteinmiller/dreamion/blob/main/src/assets/documentation/gameplay.webp)
+
+- Leveleditor with debug mode world editing

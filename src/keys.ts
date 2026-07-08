@@ -59,6 +59,8 @@ export const G2_MERCHANTS_KEY = 'g2_merchants'
 export const G2_MERCHANT_GOLD_KEY = 'g2_merchant_gold'
 // Crime registry: factionId → { theft, assault, murder, hostile, lockout }.
 export const G2_CRIME_KEY = 'g2_crime'
+// Town "raised arms" justice: { fine, kills } — owed at the barracks.
+export const G2_TOWN_ARMS_KEY = 'g2_town_arms'
 // Quest log: topicId → { state, entries[] } (systems/quests.ts).
 export const G2_QUESTS_KEY = 'g2_quests'
 // Chapter number (systems/chapter.ts).

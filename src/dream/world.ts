@@ -30,7 +30,7 @@ import {
  * reference (Game.exe) reads, and nearly free on the GPU.
  */
 
-export type { Aabb, DreamWorld, ShardSpot } from './worldKit'
+export type { Aabb, DreamWorld, ShardSpot, ClimbZone } from './worldKit'
 
 // Courtyard extents (walls sit ON these lines)
 const X0 = -24

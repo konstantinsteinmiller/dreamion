@@ -1,0 +1,105 @@
+<script setup lang="ts">
+import { ref, computed } from 'vue'
+import { editorCatalog, editorSelected } from '@/game/systems/levelEditor'
+
+const search = ref('')
+const items = computed(() => {
+  const q = search.value.trim().toLowerCase()
+  const all = editorCatalog()
+  return q ? all.filter((p) => p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q)) : all
+})
+const select = (id: string): void => { editorSelected.value = id }
+const selectedName = computed(() => editorCatalog().find((p) => p.id === editorSelected.value)?.name ?? '—')
+</script>
+
+<template lang="pug">
+.ed-panel.pointer-events-auto
+  .ed-head
+    span.ed-title ⚑ Level Editor
+    span.ed-count {{ items.length }}
+  input.ed-search(v-model="search" placeholder="Search objects…" @keydown.stop @pointerdown.stop)
+  .ed-sel Selected: #[b {{ selectedName }}]
+  .ed-hint #[b G] place at crosshair · focus + #[b E] remove
+  .ed-list
+    button.ed-item(v-for="p in items" :key="p.id" :class="{ sel: p.id === editorSelected }" @click="select(p.id)")
+      span.ed-item-name {{ p.name }}
+      span.ed-item-kind(:class="p.kind") {{ p.kind }}
+</template>
+
+<style scoped lang="sass">
+.ed-panel
+  position: absolute
+  top: calc(0.75rem + env(safe-area-inset-top,0px))
+  left: calc(0.75rem + env(safe-area-inset-left,0px))
+  width: 15rem
+  max-height: 78vh
+  display: flex
+  flex-direction: column
+  background: rgba(14, 16, 22, 0.92)
+  border: 1px solid #3a4257
+  border-radius: 6px
+  padding: 0.5rem
+  font-family: 'Courier New', ui-monospace, monospace
+  color: #e8ecf2
+  z-index: 50
+.ed-head
+  display: flex
+  justify-content: space-between
+  align-items: baseline
+  margin-bottom: 0.35rem
+.ed-title
+  font-weight: 700
+  font-size: 0.82rem
+.ed-count
+  font-size: 0.7rem
+  color: #8fa0c0
+.ed-search
+  width: 100%
+  background: #10131c
+  border: 1px solid #3a4257
+  border-radius: 4px
+  color: #e8ecf2
+  font-family: inherit
+  font-size: 0.72rem
+  padding: 0.28rem 0.4rem
+  margin-bottom: 0.35rem
+  outline: none
+.ed-sel
+  font-size: 0.72rem
+  color: #cfe0ff
+  margin-bottom: 0.15rem
+.ed-hint
+  font-size: 0.64rem
+  color: #8fa0c0
+  margin-bottom: 0.4rem
+.ed-list
+  overflow-y: auto
+  display: flex
+  flex-direction: column
+  gap: 2px
+.ed-item
+  display: flex
+  justify-content: space-between
+  align-items: center
+  text-align: left
+  background: #191d28
+  border: 1px solid transparent
+  border-radius: 3px
+  color: #d6dcea
+  font-family: inherit
+  font-size: 0.7rem
+  padding: 0.22rem 0.4rem
+  cursor: pointer
+  &:hover
+    background: #232838
+  &.sel
+    background: #2a3a5c
+    border-color: #4a7fd4
+.ed-item-kind
+  font-size: 0.56rem
+  opacity: 0.7
+  &.mob
+    color: #e8b23a
+  &.decor
+    color: #7fae7f
+</style>

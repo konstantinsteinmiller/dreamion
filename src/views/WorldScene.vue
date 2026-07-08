@@ -19,6 +19,24 @@ import { playerStats } from '@/game/stats'
 import { effectiveStat } from '@/game/systems/equipment'
 import { goldCount } from '@/game/systems/inventory'
 import { itemDef } from '@/game/data/items'
+import { tickFires, clearFires } from '@/dream/fireMesh'
+import { tickPortals, clearPortals } from '@/dream/portalMesh'
+import { sleepUntil } from '@/game/systems/crafting'
+import { spawnForage, forageItemId } from '@/game/systems/forage'
+import type { StationKind } from '@/game/data/recipes'
+import CraftPanel from '@/components/game/CraftPanel.vue'
+import SleepOverlay from '@/components/game/SleepOverlay.vue'
+import { createPlayerCombat, type PlayerCombat, type ProjectileSpawn } from '@/game/usePlayerCombat'
+import { allTargets, applyHit, type HitOutcome } from '@/game/combat/targets'
+import { rangedDamage, spellDamage } from '@/game/systems/combat'
+import { spellDef } from '@/game/data/spells'
+import { fightManager, TACTICS } from '@/game/ai/fightManager'
+import { debugMode, installCheatListener } from '@/game/systems/debug'
+import { editorMode, installEditorListener, bindEditor, placeSelected, clearEditor } from '@/game/systems/levelEditor'
+import LevelEditorPanel from '@/components/game/LevelEditorPanel.vue'
+import { separateBodies } from '@/game/ai/separation'
+import { witnesses } from '@/game/systems/crime'
+import { townWanted, townFine, chargeRaisedArms, chargeTownKill, payTownFine } from '@/game/systems/townArms'
 import { registerDialogue, clearDialogues, startDialogue, dialogueActive } from '@/game/systems/dialogue'
 import { GAUNTLET_DIALOGUES } from '@/game/data/dialogues'
 import { TOWN_DIALOGUES } from '@/game/data/townDialogues'
@@ -32,7 +50,7 @@ import { AgentSpriteSet } from '@/game/ai/agentSprites'
 import { registerTarget, getTarget, clearTargets, type TargetState } from '@/game/combat/targets'
 import { emitBark, tickBarks, activeBarks, clearBarks } from '@/game/systems/barks'
 import { useHotbarSlot, hotbarItem, hotbarCount } from '@/game/systems/hotbar'
-import { npcLookVariant, npcLookTextures } from '@/game/systems/npcLooks'
+import { npcLookVariant, npcLookTextures, MILITIA_TEXTURES } from '@/game/systems/npcLooks'
 import { defineMobsi, tryOpenMobsi, mobsiState } from '@/game/systems/mobsi'
 import type { InvEntry } from '@/game/systems/inventory'
 import ContainerPanel from '@/components/game/ContainerPanel.vue'
@@ -82,7 +100,11 @@ const torchDrawn = ref(false)
 const focusName = ref('')
 const focusPrompt = ref('')
 const focusScreen = ref({ x: 50, y: 50, visible: false })
+const focusDebugName = ref('') // render-object name shown in blue when cheat/debug is on
+const enemyBars = ref<Array<{ id: string; hp: number; hpMax: number; x: number; y: number }>>([])
 const barkScreen = ref<Record<string, { x: number; y: number; visible: boolean }>>({})
+let cheatDispose: (() => void) | null = null
+let editorDispose: (() => void) | null = null
 
 const toasts = ref<{ id: number; text: string }[]>([])
 let toastSeq = 0
@@ -94,6 +116,217 @@ const toast = (text: string): void => {
 
 const hpPct = computed(() => Math.round((playerStats.value.hp / Math.max(1, effectiveStat('hpMax'))) * 100))
 const manaPct = computed(() => Math.round((playerStats.value.mana / Math.max(1, effectiveStat('manaMax'))) * 100))
+
+// ─── player combat (drawable in town — the militia reacts, see townArms) ──────
+let combat: PlayerCombat | null = null
+const combatRef = ref<PlayerCombat | null>(null)
+const weaponIconSrc = computed(() => {
+  const icon = combatRef.value?.weaponIcon
+  return icon ? prependBaseUrl(`/images/dream/item-${icon}${detailAssetSuffix.value}.png`) : ''
+})
+const weaponMode = computed(() => combatRef.value?.mode ?? 'none')
+const fpArmSrc = computed(() => prependBaseUrl(`/images/dream/fp-arm-sword${detailAssetSuffix.value}.png`))
+const charging = computed(() => combatRef.value?.charging ?? false)
+const chargeProgress = computed(() => combatRef.value?.chargeProgress ?? 0)
+const armed = computed(() => combatRef.value?.weaponDrawn ?? false)
+const thirdPersonView = ref(false)
+const vmSwinging = ref(false)
+let vmSwingTimer: number | undefined
+watch(armed, (v) => { engine?.setArmed(v); if (v) engine?.setAvatarWeapon(combatRef.value?.weaponIcon ?? null, weaponMode.value === 'melee') })
+// keep the third-person avatar holding the ACTUAL drawn weapon (sword/bow/rune)
+watch([weaponMode, () => combatRef.value?.weaponIcon ?? null], ([mode, icon]) => engine?.setAvatarWeapon(icon as string | null, mode === 'melee'))
+watch(() => combatRef.value?.swingTick ?? 0, (v, o) => {
+  if (v === o) return
+  engine?.swingWeapon()
+  vmSwinging.value = true
+  if (vmSwingTimer) clearTimeout(vmSwingTimer)
+  vmSwingTimer = window.setTimeout(() => { vmSwinging.value = false }, 260)
+})
+const reactTarget = (id: string, outcome: HitOutcome): void => { agentSprites?.react(id, outcome === 'parried' ? 'block' : 'hit') }
+
+// ─── projectiles (arrows + spell bolts) ──────────────────────────────────────
+interface Proj { mesh: THREE.Object3D; vx: number; vy: number; vz: number; gravity: number; life: number; trackId?: string; payload: ProjectileSpawn['payload'] }
+const projectiles: Proj[] = []
+const buildProjMesh = (s: ProjectileSpawn): THREE.Object3D => {
+  const g = new THREE.Group()
+  if (s.kind === 'arrow') {
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.7, 5), new THREE.MeshBasicMaterial({ color: 0x6a4a28, fog: false }))
+    shaft.rotation.x = Math.PI / 2; g.add(shaft)
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.1, 5), new THREE.MeshBasicMaterial({ color: 0xcfd4dc, fog: false }))
+    head.rotation.x = -Math.PI / 2; head.position.z = -0.4; g.add(head)
+  } else {
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), new THREE.MeshBasicMaterial({ color: s.color, fog: false })))
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), new THREE.MeshBasicMaterial({ color: s.color, fog: false, transparent: true, opacity: 0.3, depthWrite: false })))
+  }
+  return g
+}
+const spawnProjectile = (s: ProjectileSpawn): void => {
+  if (!engine || !world) return
+  const mesh = buildProjMesh(s)
+  const p = engine.player
+  mesh.position.set(p.x + s.dir.x * 0.5, p.y + 1.5, p.z + s.dir.z * 0.5)
+  world.group.add(mesh)
+  projectiles.push({ mesh, vx: s.dir.x * s.speed, vy: s.dir.y * s.speed, vz: s.dir.z * s.speed, gravity: s.gravity, life: 3, trackId: s.trackTargetId, payload: s.payload })
+}
+const removeProjectile = (i: number): void => {
+  const pr = projectiles[i]
+  if (!pr || !world) return
+  world.group.remove(pr.mesh)
+  pr.mesh.traverse((o) => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose() })
+  projectiles.splice(i, 1)
+}
+const updateProjectiles = (dt: number): void => {
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const pr = projectiles[i]!
+    pr.life -= dt
+    if (pr.life <= 0) { removeProjectile(i); continue }
+    if (pr.trackId) {
+      const tgt = getTarget(pr.trackId)
+      if (tgt && tgt.state !== 'dead') {
+        const sp = Math.hypot(pr.vx, pr.vy, pr.vz)
+        const dx = tgt.x - pr.mesh.position.x, dy = 1 - pr.mesh.position.y, dz = tgt.z - pr.mesh.position.z
+        const d = Math.hypot(dx, dy, dz) || 1
+        const bl = Math.min(1, 6 * dt)
+        pr.vx += (dx / d * sp - pr.vx) * bl; pr.vy += (dy / d * sp - pr.vy) * bl; pr.vz += (dz / d * sp - pr.vz) * bl
+      }
+    }
+    pr.vy -= pr.gravity * dt
+    pr.mesh.position.x += pr.vx * dt; pr.mesh.position.y += pr.vy * dt; pr.mesh.position.z += pr.vz * dt
+    if (pr.payload.type === 'arrow') pr.mesh.lookAt(pr.mesh.position.x + pr.vx, pr.mesh.position.y + pr.vy, pr.mesh.position.z + pr.vz)
+    else pr.mesh.rotation.y += dt * 8
+    if (pr.mesh.position.y <= 0.05) { removeProjectile(i); continue }
+    for (const target of allTargets()) {
+      if (target.state === 'dead') continue
+      const dx = target.x - pr.mesh.position.x, dy = 0.9 - pr.mesh.position.y, dz = target.z - pr.mesh.position.z
+      if (dx * dx + dy * dy + dz * dz > 0.5) continue
+      let dmg = 0
+      if (pr.payload.type === 'arrow') dmg = rangedDamage(effectiveStat('dexterity'), pr.payload.weaponDamage, target.armor).damage
+      else { const sp = spellDef(pr.payload.spellId); if (sp) dmg = spellDamage(sp.damage, target.elementalArmor?.[sp.element] ?? 0).damage }
+      const outcome = applyHit(target, dmg, false)
+      reactTarget(target.id, outcome)
+      toast(`-${dmg}${outcome === 'dead' ? ' ✝' : ''}`)
+      playSound('clash-1', 0.03, pr.payload.type === 'spell' ? 1.5 : 1.1)
+      removeProjectile(i)
+      break
+    }
+  }
+}
+const findSpellTarget = (): string | null => {
+  if (!engine) return null
+  const p = engine.player
+  const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw)
+  let best: string | null = null, bestD = 30
+  for (const target of allTargets()) {
+    if (target.state === 'dead') continue
+    const dx = target.x - p.x, dz = target.z - p.z
+    const d = Math.hypot(dx, dz)
+    if (d > 30 || d < 0.1) continue
+    if ((dx * fx + dz * fz) / d < 0.85) continue
+    if (d < bestD) { bestD = d; best = target.id }
+  }
+  return best
+}
+
+// ─── town-arms escalation (draw a weapon → warned → the militia attacks) ───────
+const PLAYER_GUILD = 'none' // the player joins no guild → every townsperson is foreign
+const npcGuild = new Map<string, string>()
+const npcName = new Map<string, string>()
+const guildForKind = (kind: NpcSpot['kind']): string | undefined =>
+  kind === 'guard' || kind === 'recruit' ? 'militia' : kind === 'prisoner' ? undefined : 'town'
+
+let armsTimer = 0 // seconds the player has stayed armed among witnesses
+let calmTimer = 0 // seconds since the confrontation last had cause
+let armsStage = 0 // 0 calm · 1 warned · 2 drawn+closing · 3 attacking
+const angryNpcs = new Set<string>()
+const WARN2_AT = 3 // draw + close in + last warning
+const ATTACK_AT = 5 // blades out for real
+
+const nearestAngry = (px: number, pz: number): NpcAgent | null => {
+  let best: NpcAgent | null = null, bd = Infinity
+  for (const a of npcAgents) {
+    if (!angryNpcs.has(a.id)) continue
+    const d = (a.x - px) ** 2 + (a.z - pz) ** 2
+    if (d < bd) { bd = d; best = a }
+  }
+  return best
+}
+const resetTownAnger = (): void => {
+  if (armsStage === 0 && angryNpcs.size === 0) return
+  for (const id of angryNpcs) {
+    fightManager.remove(id)
+    agentSprites?.setWeaponDrawn(id, false) // sheathe again
+    agentManager.get(id)?.applyRoutine(getAiState, clockHour.value, true)
+  }
+  angryNpcs.clear()
+  armsStage = 0
+  armsTimer = 0
+}
+const tickTownArms = (dt: number): void => {
+  if (!engine || !combat) return
+  const p = engine.player
+  // a wanted player is reminded by any nearby guard to settle up at the barracks
+  if (townWanted.value) {
+    for (const a of npcAgents) {
+      if (npcGuild.get(a.id) !== 'militia') continue
+      if (Math.hypot(a.x - p.x, a.z - p.z) < 7 && witnesses(a.x, a.z, a.yaw, p.x, p.z, {})) { emitBark(a.id, 'payFineFirst', a.x, 1.9, a.z); break }
+    }
+  }
+  const reactors: NpcAgent[] = []
+  if (armed.value) {
+    for (const a of npcAgents) {
+      const g = npcGuild.get(a.id)
+      if (!g || g === PLAYER_GUILD) continue
+      const tg = getTarget(a.id)
+      if (!tg || tg.state === 'dead') continue
+      if (witnesses(a.x, a.z, a.yaw, p.x, p.z, {})) reactors.push(a)
+    }
+  }
+
+  if (armed.value && reactors.length > 0) {
+    calmTimer = 0
+    armsTimer += dt
+    for (const a of reactors) {
+      if (!angryNpcs.has(a.id)) { angryNpcs.add(a.id); a.clearQueue(); a.setState(getAiState('ZS_Talk')!) }
+      a.yaw = Math.atan2(-(p.x - a.x), -(p.z - a.z))
+    }
+    if (armsStage < 1) { // first warning
+      armsStage = 1
+      const w = nearestAngry(p.x, p.z)
+      if (w) emitBark(w.id, 'weaponWarn1', w.x, 1.9, w.z)
+    }
+    if (armsStage < 2 && armsTimer >= WARN2_AT) { // last warning, draw + close in
+      armsStage = 2
+      chargeRaisedArms()
+      for (const id of angryNpcs) {
+        const tg = getTarget(id); if (!tg || tg.state === 'dead') continue
+        fightManager.add({ agent: agentManager.get(id)!, targetId: id, tactic: TACTICS.fighter!, damage: 12, enemy: 'player', side: 'b', hold: true })
+        agentSprites?.setWeaponDrawn(id, true) // draw the blade as they close in
+        emitBark(id, 'weaponWarn2', tg.x, 1.9, tg.z)
+      }
+    }
+    if (armsStage < 3 && armsTimer >= ATTACK_AT) { // blades out
+      armsStage = 3
+      for (const id of angryNpcs) fightManager.setHold(id, false)
+    }
+  } else {
+    // player sheathed or fled — brief grace, then the town stands down (the
+    // fine still stands and must be paid at the barracks)
+    calmTimer += dt
+    if (calmTimer > 1.2) resetTownAnger()
+  }
+}
+const handleNpcDeath = (id: string): void => {
+  fightManager.remove(id)
+  angryNpcs.delete(id)
+  chargeTownKill() // +200 gold per slain townsperson, owed at the barracks
+}
+const payFineAtBarracks = (): void => {
+  if (townFine.value <= 0) { toast(t('dream.town.noFine')); return }
+  const owed = townFine.value
+  const res = payTownFine()
+  if (res.ok) { resetTownAnger(); toast(t('dream.town.finePaid', { n: res.paid })) }
+  else toast(t('dream.town.fineNoGold', { n: owed }))
+}
 
 // day/night overlay (same model as the gauntlet)
 const darkness = computed(() => {
@@ -198,17 +431,38 @@ const populate = (w: DreamisWorld): void => {
     if (!spot.routine) agent.setState(getAiState(spot.kind === 'prisoner' ? 'ZS_SitAround' : 'ZS_Talk')!)
     agentManager.add(agent)
     npcAgents.push(agent)
-    // each NPC wears a persisted random appearance variant (face/hair/clothes)
-    const [idle, walkTex, backTex] = npcLookTextures(npcLookVariant(spot.id))
-    agentSprites?.add(agent, idle, walkTex, 0.95, 1.55, backTex)
+    // guards wear the militia gambeson; everyone else a random villager look.
+    // the militia also carry a sword (drawn only once they close for a fight)
+    const [idle, walkTex, backTex] = spot.kind === 'guard' ? MILITIA_TEXTURES : npcLookTextures(npcLookVariant(spot.id))
+    const npcWeapon = spot.kind === 'guard' || spot.kind === 'recruit' ? 'weapon-sword' : undefined
+    agentSprites?.add(agent, idle, walkTex, 0.95, 1.55, backTex, npcWeapon)
+
+    // guild membership drives the town-arms reaction (guild-less player ≠ them)
+    const guild = spot.guild ?? guildForKind(spot.kind)
+    if (guild) npcGuild.set(spot.id, guild)
+    npcName.set(spot.id, spot.name)
+    const isOfficer = spot.id === 'barracks-officer'
+    const isGuard = spot.kind === 'guard' && !isOfficer
 
     registerInteractable({
       id: spot.id, kind: 'npc', x: spot.x, z: spot.z, labelY: 1.8, radius: 2.6,
       focusName: () => spot.name,
-      ...(spot.dialogue
+      prompt: () => (isOfficer ? `[E] ${t(townWanted.value ? 'dream.town.payFine' : 'dream.actions.talk')}` : spot.dialogue || isGuard ? `[E] ${t('dream.actions.talk')}` : undefined),
+      ...(isOfficer || spot.dialogue || isGuard
         ? {
-            prompt: () => `[E] ${t('dream.actions.talk')}`,
             onInteract: () => {
+              // the officer settles the raised-arms fine
+              if (isOfficer) { payFineAtBarracks(); return }
+              // ordinary guards point a wanted player to the barracks officer
+              if (isGuard) {
+                if (armed.value) { emitBark(spot.id, 'weaponWarn1', agent.x, 1.9, agent.z); toast(t('dream.town.sheatheFirst')); return }
+                if (townWanted.value) { emitBark(spot.id, 'payFineFirst', agent.x, 1.9, agent.z); toast(t('dream.town.guardFine', { n: townFine.value })); return }
+                emitBark(spot.id, 'greet', agent.x, 1.9, agent.z); return
+              }
+              // townsfolk refuse to deal with a drawn weapon or an unpaid fine
+              if (armed.value) { emitBark(spot.id, guild === 'militia' ? 'weaponWarn1' : 'weaponsDown', agent.x, 1.9, agent.z); toast(t('dream.town.sheatheFirst')); return }
+              if (townWanted.value && guild) { emitBark(spot.id, 'payFineFirst', agent.x, 1.9, agent.z); toast(t('dream.town.wantedNoTalk')); return }
+              if (!spot.dialogue) return
               if (document.pointerLockElement) document.exitPointerLock()
               // stop + face the player while talking; resume routine on close
               talkingAgent = agent
@@ -216,7 +470,7 @@ const populate = (w: DreamisWorld): void => {
               agent.setState(getAiState('ZS_Talk')!)
               agent.yaw = Math.atan2(-(engine!.player.x - agent.x), -(engine!.player.z - agent.z))
               startDialogue({
-                npcId: spot.dialogue!,
+                npcId: spot.dialogue,
                 npcName: spot.name,
                 onTrade: spot.merchant ? () => startTrade(spot.merchant!, spot.name) : undefined
               })
@@ -224,9 +478,10 @@ const populate = (w: DreamisWorld): void => {
           }
         : {})
     })
-    // guards are also fightable (crime/defence hooks reuse combat targets)
-    if (spot.kind === 'guard') {
-      registerTarget({ id: spot.id, x: spot.x, z: spot.z, hpMax: 80, hp: 80, armor: 10, isHuman: true, state: 'alive', onStateChange: (s) => applyAgentVisual(spot.id, s) })
+    // every townsperson is fightable (militia are tougher); prisoners aren't
+    if (spot.kind !== 'prisoner') {
+      const tough = spot.kind === 'guard'
+      registerTarget({ id: spot.id, x: spot.x, z: spot.z, hpMax: tough ? 80 : 40, hp: tough ? 80 : 40, armor: tough ? 12 : 4, isHuman: true, state: 'alive', onStateChange: (s) => { applyAgentVisual(spot.id, s); if (s === 'dead') handleNpcDeath(spot.id) } })
     }
   }
 
@@ -279,6 +534,76 @@ const populate = (w: DreamisWorld): void => {
       }
     })
   }
+
+  // craft stations (forge/anvil/grindstone/alchemy/cauldron) — open the craft
+  // panel scoped to that station's kind
+  for (const st of w.stations) {
+    registerInteractable({
+      id: st.id, kind: 'mobsi', x: st.x, z: st.z, labelY: 1.2, radius: 2.2,
+      focusName: () => t(st.nameKey),
+      prompt: () => `[E] ${t('dream.actions.interact')}`,
+      onInteract: () => {
+        craftStation.value = st.kind
+        craftStationName.value = t(st.nameKey)
+        showCraft.value = true
+        if (document.pointerLockElement) document.exitPointerLock()
+      }
+    })
+  }
+
+  // cooking stoves — open the cooking craft panel (grill meat, cook stew, …)
+  for (const s of w.stoves) {
+    registerInteractable({
+      id: s.id, kind: 'mobsi', x: s.x, z: s.z, labelY: 1.4, radius: 2.2,
+      focusName: () => t('dream.town.stove'),
+      prompt: () => `[E] ${t('dream.town.cook')}`,
+      onInteract: () => {
+        craftStation.value = 'cauldron'
+        craftStationName.value = t('dream.town.stove')
+        showCraft.value = true
+        if (document.pointerLockElement) document.exitPointerLock()
+      }
+    })
+  }
+
+  // beds — pass time; if it belongs to an NPC, they grumble when you wake
+  for (const b of w.beds) {
+    registerInteractable({
+      id: b.id, kind: 'mobsi', x: b.x, z: b.z, labelY: 0.8, radius: 2.2,
+      focusName: () => t('dream.craft.bed'),
+      prompt: () => `[E] ${t('dream.craft.sleep')}`,
+      onInteract: () => {
+        sleepingBed = b
+        showSleep.value = true
+        if (document.pointerLockElement) document.exitPointerLock()
+      }
+    })
+  }
+
+  // forageable herbs + mushrooms growing in the wooded outskirts
+  if (engine) for (const f of w.forage) spawnForage(engine, f.kind, f.x, f.z, {
+    label: () => t(`dream.items.${itemDef(forageItemId(f.kind))?.nameKey ?? ''}`),
+    prompt: () => `[E] ${t('dream.actions.pickUp')}`
+  })
+}
+// ─── cooking + sleeping panels ───────────────────────────────────────────────
+const showCraft = ref(false)
+const craftStation = ref<StationKind | null>(null)
+const craftStationName = ref('')
+const showSleep = ref(false)
+let sleepingBed: DreamisWorld['beds'][number] | null = null
+const onSleep = (hour: number): void => {
+  const hours = sleepUntil(hour)
+  showSleep.value = false
+  toast(t('dream.craft.slept', { n: hours }))
+  // it's not the player's own bed — the owner grumbles about the intrusion
+  const bed = sleepingBed
+  sleepingBed = null
+  if (!bed) return
+  const owner = npcAgents.find((a) => a.id === bed.owner)
+  const name = npcName.get(bed.owner) ?? ''
+  if (owner) emitBark(owner.id, 'trespass', owner.x, 1.9, owner.z)
+  toast(t('dream.craft.bedTrespass', { name }))
 }
 
 // ─── doors: collider follows the open/closed state ───────────────────────────
@@ -372,23 +697,38 @@ const onFocusChange = (focus: Interactable | null): void => {
   focusName.value = focus?.focusName() ?? ''
   focusPrompt.value = focus?.prompt?.() ?? ''
   currentFocusId = focus?.id ?? ''
+  focusDebugName.value = focus?.id ?? ''
 }
 const onFocusScreen = (x: number, y: number, visible: boolean): void => {
   focusScreen.value = { x, y, visible: visible && !!focusName.value }
 }
 const projectBarks = (): void => {
-  if (!engine || activeBarks.value.length === 0) { if (Object.keys(barkScreen.value).length) barkScreen.value = {}; return }
-  const next: Record<string, { x: number; y: number; visible: boolean }> = {}
-  for (const b of activeBarks.value) {
-    const p = engine.projectToScreen(b.x, b.y, b.z)
-    next[b.id] = { x: p.xPct, y: p.yPct, visible: p.visible }
+  if (!engine) return
+  if (activeBarks.value.length === 0) { if (Object.keys(barkScreen.value).length) barkScreen.value = {} }
+  else {
+    const next: Record<string, { x: number; y: number; visible: boolean }> = {}
+    for (const b of activeBarks.value) {
+      const p = engine.projectToScreen(b.x, b.y, b.z)
+      next[b.id] = { x: p.xPct, y: p.yPct, visible: p.visible }
+    }
+    barkScreen.value = next
   }
-  barkScreen.value = next
+  // a live HP bar over the FOCUSED townsperson, but only while they are
+  // aggressive to the player (a fighter targeting 'player') — updates on damage
+  const fid = currentFocusId
+  const tg = fid ? getTarget(fid) : undefined
+  if (tg && tg.state !== 'dead' && fightManager.hostileToPlayer(fid)) {
+    const it = getInteractable(fid)
+    const headY = (it?.labelY ?? 1.8) + 0.4
+    const p = engine.projectToScreen(tg.x, headY, tg.z)
+    enemyBars.value = p.visible ? [{ id: fid, hp: tg.hp, hpMax: tg.hpMax, x: p.xPct, y: p.yPct }] : []
+  } else if (enemyBars.value.length) enemyBars.value = []
 }
 
 const anyPanelOpen = computed(() =>
   showInventory.value || showSheet.value || showJournal.value || showSettings.value ||
-  dialogueActive.value || tradeActive.value || chapterCard.value.visible || !!poiInput.value || showContainer.value
+  dialogueActive.value || tradeActive.value || chapterCard.value.visible || !!poiInput.value || showContainer.value ||
+  showCraft.value || showSleep.value
 )
 
 const onCanvasClick = (): void => {
@@ -404,6 +744,8 @@ const onGameKey = (e: KeyboardEvent): void => {
   if (tgt instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tgt.tagName)) return
   // delete the focused POI marker with X (not a rebindable action)
   if (e.code === 'KeyX' && currentFocusId.startsWith('poi-')) { e.preventDefault(); deleteFocusedPoi(); return }
+  // level editor: G places the selected object at the crosshair
+  if (editorMode.value && e.code === 'KeyG') { e.preventDefault(); const n = placeSelected(); toast(n ? `Placed ${n}` : 'Pick an object from the palette'); return }
   const action = actionForEvent(e)
   if (!action) return
   if (action === 'camera' || action === 'sprint' || action === 'lookBack') return // engine handles these
@@ -416,6 +758,7 @@ const onGameKey = (e: KeyboardEvent): void => {
     case 'journal': showJournal.value = !showJournal.value; exitLock(showJournal.value); break
     case 'settings': showSettings.value = !showSettings.value; exitLock(showSettings.value); break
     case 'torch': torchDrawn.value = !torchDrawn.value; break
+    case 'sneak': if (engine) toast(engine.toggleSneak() ? t('dream.ai.sneakOn') : t('dream.ai.sneakOff')); break
     case 'hotbar1': case 'hotbar2': case 'hotbar3': case 'hotbar4': {
       const res = useHotbarSlot(Number(action.slice(-1)) - 1)
       toast(res.ok && res.itemId ? `${t(`dream.items.${itemDef(res.itemId)?.nameKey ?? ''}`)} ✓` : t('dream.hotbar.empty'))
@@ -447,6 +790,12 @@ onMounted(() => {
       tickClock(dt)
       setSkyTime(darkness.value)
       agentManager.tick(dt, { x: engine!.player.x, z: engine!.player.z, sneaking: false, loud: engine!.player.speed > 6 })
+      tickFires(dt)
+      tickPortals(dt)
+      fightManager.tick(dt) // the town militia, once provoked, closes + attacks
+      tickTownArms(dt)
+      // keep townsfolk from stacking on the same tile (plane-overlap flicker)
+      separateBodies(npcAgents.map((a) => ({ body: a, r: 0.42 })))
       // NPCs roam their routines — keep their talk/fight anchors on the agent
       for (const a of npcAgents) {
         const it = getInteractable(a.id)
@@ -454,6 +803,8 @@ onMounted(() => {
         const tg = getTarget(a.id)
         if (tg) { tg.x = a.x; tg.z = a.z }
       }
+      updateProjectiles(dt)
+      thirdPersonView.value = engine!.isThirdPerson()
       agentSprites?.setCamera(engine!.player.x, engine!.player.z)
       agentSprites?.update(dt)
       tickDoors()
@@ -466,12 +817,40 @@ onMounted(() => {
   }, buildDreamisWorld)
   world = engine.getWorld() as DreamisWorld
   agentSprites = new AgentSpriteSet(world.group, world.billboards)
+  combat = createPlayerCombat({
+    engine: () => engine,
+    playSound: (n, r, p) => playSound(n, r, p),
+    spawnProjectile,
+    findSpellTarget,
+    onTargetReact: reactTarget,
+    onFeedback: (key) => toast(t(`dream.combat.${key}`)),
+    onOutcome: (outcome, damage, crit) => { if (outcome === 'hit' || outcome === 'ko' || outcome === 'dead') toast(`${crit ? '✦ ' : ''}-${damage}${outcome === 'dead' ? ' ✝' : outcome === 'ko' ? ' · KO' : ''}`) },
+    onPlayerDeath: () => { playerStats.value.hp = effectiveStat('hpMax'); engine && (engine.player.x = world!.spawn.x, engine.player.z = world!.spawn.z); resetTownAnger(); toast(t('dream.dungeon.defeated')) }
+  })
+  combatRef.value = combat
+  // the town militia fights the player through the shared fight manager
+  fightManager.clear()
+  fightManager.init({
+    playerPos: () => ({ x: engine?.player.x ?? 0, z: engine?.player.z ?? 0 }),
+    damagePlayer: (raw) => combat?.damagePlayer(raw),
+    playerAttacking: () => combatRef.value?.attacking ?? false,
+    onFighterAttack: (id) => agentSprites?.react(id, 'attack'),
+    playSound: (n, r, p) => playSound(n, r, p)
+  })
   populate(world)
   for (const poi of poisForWorld(WORLD_ID)) addPoiMarker(poi) // restore saved markers
-  // spawn the player at the harbour dock
-  engine.player.x = world.spawn.x
-  engine.player.z = world.spawn.z
-  engine.player.yaw = world.spawn.yaw
+  // spawn the player: normally at the harbour dock, but just in front of the
+  // town's dungeon portal when returning up from the dungeon (one-shot flag)
+  if (sessionStorage.getItem('dreamReturnFromDungeon')) {
+    sessionStorage.removeItem('dreamReturnFromDungeon')
+    engine.player.x = world.dungeonPortal.x
+    engine.player.z = world.dungeonPortal.z + 2.5
+    engine.player.yaw = 0 // face away from the portal, into the plaza
+  } else {
+    engine.player.x = world.spawn.x
+    engine.player.z = world.spawn.z
+    engine.player.yaw = world.spawn.yaw
+  }
   engine.setPaused(!isLive.value)
   engine.start()
   engine.setCameraKeys(bindToken('camera'), bindToken('lookBack'), [bindToken('sprint')])
@@ -482,15 +861,25 @@ onMounted(() => {
     freeze: () => { clockSpeed.value = 0 }
   }
   startGameplay()
+  cheatDispose = installCheatListener((on) => toast(on ? 'Cheat mode ON — focus shows object names' : 'Cheat mode OFF'))
+  bindEditor(engine)
+  editorDispose = installEditorListener((on) => { toast(on ? 'Level editor ON — pick an object, aim, press G' : 'Level editor OFF'); if (on && document.pointerLockElement) document.exitPointerLock() })
   document.addEventListener('pointerlockchange', onPointerLockChange)
   window.addEventListener('keydown', onGameKey, { capture: true })
 })
 
 onUnmounted(() => {
   stopGameplay()
+  cheatDispose?.()
+  editorDispose?.()
+  clearEditor()
   document.removeEventListener('pointerlockchange', onPointerLockChange)
   window.removeEventListener('keydown', onGameKey, { capture: true })
   if (document.pointerLockElement) document.exitPointerLock()
+  combat?.dispose()
+  fightManager.clear()
+  clearFires()
+  clearPortals()
   agentManager.clear()
   agentSprites?.dispose()
   clearInteractables()
@@ -499,6 +888,7 @@ onUnmounted(() => {
   clearBarks()
   closeTrade()
   offTravel()
+  for (let i = projectiles.length - 1; i >= 0; i--) removeProjectile(i)
   engine?.dispose()
   engine = null
   world = null
@@ -527,6 +917,12 @@ onUnmounted(() => {
       div.absolute.text-center(v-if="focusScreen.visible" class="-translate-x-1/2 -translate-y-full" :style="{ left: focusScreen.x + '%', top: focusScreen.y + '%' }")
         div.world-focus-name {{ focusName }}
         div.world-focus-prompt(v-if="focusPrompt") {{ focusPrompt }}
+        div.world-focus-debug(v-if="debugMode && focusDebugName") {{ focusDebugName }}
+
+      //- floating HP bars over aggressive townsfolk
+      div.absolute(v-for="b in enemyBars" :key="b.id" class="-translate-x-1/2 -translate-y-full" :style="{ left: b.x + '%', top: b.y + '%' }")
+        div.enemy-bar
+          div.enemy-bar-fill(:style="{ width: Math.round(b.hp / Math.max(1, b.hpMax) * 100) + '%' }")
 
       //- vitals
       div.absolute.flex.flex-col.gap-1(style="top:calc(1rem + env(safe-area-inset-top,0px));right:calc(1rem + env(safe-area-inset-right,0px))")
@@ -550,6 +946,27 @@ onUnmounted(() => {
           img.hotbar-icon(v-if="hotbarItem(s - 1)" :src="prependBaseUrl(`/images/dream/item-${itemDef(hotbarItem(s - 1)).icon}${detailAssetSuffix}.png`)" alt="")
           span.hotbar-count(v-if="hotbarCount(s - 1) > 0") {{ hotbarCount(s - 1) }}
 
+      //- drawn-weapon icon + charge (bottom-left)
+      div.absolute(v-if="weaponIconSrc" style="bottom:calc(4.2rem + env(safe-area-inset-bottom,0px));left:calc(1rem + env(safe-area-inset-left,0px))")
+        img.dg-weapon(:src="weaponIconSrc" alt="")
+      //- first-person MELEE: the player's arm + sword, slashing on attack
+      div.dg-fpweapon(v-show="armed && weaponMode === 'melee' && !thirdPersonView" :class="{ 'dg-slash': vmSwinging }")
+        img.dg-fp-img(:src="fpArmSrc" alt="")
+      //- ranged drawn: lightweight held-icon viewmodel
+      div.dg-viewmodel(v-show="armed && weaponIconSrc && weaponMode === 'ranged' && !thirdPersonView" :class="{ 'dg-vm-swing': vmSwinging }")
+        img.dg-vm-img(:src="weaponIconSrc" alt="")
+      //- MAGIC: right hand holding the active rune with a circular charge ring
+      div.dg-castvm(v-show="armed && weaponMode === 'magic' && !thirdPersonView" :class="{ 'dg-casting': charging }")
+        div.dg-cast-hand ✋
+        div.dg-rune-orb
+          div.dg-rune-ring(v-if="charging" :style="{ background: `conic-gradient(#ffe27a ${chargeProgress * 360}deg, rgba(18,14,8,0.6) 0deg)` }")
+          img.dg-rune-img(v-if="weaponIconSrc" :src="weaponIconSrc" alt="")
+
+      //- off-hand torch viewmodel (left hand) when a torch is lit
+      div.torch-vm(v-if="torchDrawn && !thirdPersonView")
+        div.torch-stick
+        div.torch-flame
+
     //- panels
     InventoryPanel(:open="showInventory" @close="showInventory = false")
     CharacterSheet(:open="showSheet" @close="showSheet = false")
@@ -558,6 +975,9 @@ onUnmounted(() => {
     DialogueBox
     TradePanel
     ContainerPanel(:open="showContainer" :mobsi-id="containerTarget" :title-key="containerTarget && containerTarget.includes('barrel') ? 'dream.mobsi.barrel' : 'dream.mobsi.crate'" @close="showContainer = false" @taken="toast")
+    CraftPanel(:open="showCraft" :station="craftStation" :station-name="craftStationName" @close="showCraft = false" @crafted="toast")
+    SleepOverlay(:open="showSleep" @close="showSleep = false" @sleep="onSleep")
+    LevelEditorPanel(v-if="editorMode")
 
     //- POI name input modal
     Transition(name="dream-fade")
@@ -585,6 +1005,171 @@ onUnmounted(() => {
 <style scoped lang="sass">
 .world-canvas
   image-rendering: pixelated
+
+// ── first-person combat viewmodels (shared look with the dungeon) ──
+.dg-weapon
+  width: 2.6rem
+  height: 2.6rem
+  image-rendering: pixelated
+  filter: drop-shadow(1px 1px 0 #000)
+.dg-viewmodel
+  position: absolute
+  right: 8%
+  bottom: -2%
+  width: 42vmin
+  max-width: 22rem
+  pointer-events: none
+  transform-origin: 80% 90%
+  transform: rotate(-24deg) translateY(4%)
+  transition: transform 0.12s ease-out
+  filter: drop-shadow(-4px 2px 6px rgba(0,0,0,0.6))
+.dg-viewmodel.dg-vm-swing
+  animation: dg-swing 0.26s ease-out
+.dg-vm-img
+  width: 100%
+  height: auto
+  image-rendering: pixelated
+@keyframes dg-swing
+  0%
+    transform: rotate(-24deg) translate(0,4%)
+  35%
+    transform: rotate(58deg) translate(-14%,-6%)
+  100%
+    transform: rotate(-24deg) translate(0,4%)
+.dg-fpweapon
+  position: absolute
+  right: -3%
+  bottom: -7%
+  width: 62vmin
+  max-width: 34rem
+  pointer-events: none
+  transform-origin: 82% 94%
+  transform: translate(0,0) rotate(0deg)
+  filter: drop-shadow(-6px 4px 8px rgba(0,0,0,0.55))
+  animation: dg-fp-idle 3.4s ease-in-out infinite
+.dg-fp-img
+  width: 100%
+  height: auto
+  image-rendering: pixelated
+.dg-fpweapon.dg-slash
+  animation: dg-fp-slash 0.34s ease-out
+@keyframes dg-fp-idle
+  0%, 100%
+    transform: translate(0,0) rotate(0deg)
+  50%
+    transform: translate(-1.5%,-2%) rotate(-2deg)
+@keyframes dg-fp-slash
+  0%
+    transform: translate(0,0) rotate(0deg)
+  18%
+    transform: translate(11%,-9%) rotate(26deg)
+  50%
+    transform: translate(-28%,11%) rotate(-42deg)
+  72%
+    transform: translate(-12%,7%) rotate(-24deg)
+  100%
+    transform: translate(0,0) rotate(0deg)
+.dg-castvm
+  position: absolute
+  right: 6%
+  bottom: -1%
+  width: 30vmin
+  max-width: 15rem
+  height: 34vmin
+  max-height: 17rem
+  pointer-events: none
+  filter: drop-shadow(-4px 3px 7px rgba(0,0,0,0.6))
+  animation: dg-cast-idle 3.2s ease-in-out infinite
+.dg-castvm.dg-casting
+  animation: dg-cast-push 0.5s ease-in-out infinite alternate
+.dg-cast-hand
+  position: absolute
+  right: 0
+  bottom: -6%
+  font-size: 15vmin
+  line-height: 1
+  transform: rotate(8deg)
+  filter: drop-shadow(-2px 2px 3px rgba(0,0,0,0.5))
+.dg-rune-orb
+  position: absolute
+  right: 16%
+  bottom: 46%
+  width: 7.5vmin
+  max-width: 4rem
+  height: 7.5vmin
+  max-height: 4rem
+  display: flex
+  align-items: center
+  justify-content: center
+.dg-rune-ring
+  position: absolute
+  inset: -22%
+  border-radius: 50%
+  -webkit-mask: radial-gradient(closest-side, transparent 62%, #000 64%)
+  mask: radial-gradient(closest-side, transparent 62%, #000 64%)
+  box-shadow: 0 0 8px rgba(255,220,120,0.7)
+.dg-rune-img
+  width: 100%
+  height: 100%
+  object-fit: contain
+  image-rendering: pixelated
+  filter: drop-shadow(0 0 4px rgba(140,180,255,0.8))
+.dg-casting .dg-rune-img
+  animation: dg-rune-pulse 0.5s ease-in-out infinite alternate
+@keyframes dg-cast-idle
+  0%, 100%
+    transform: translate(0,0) rotate(0deg)
+  50%
+    transform: translate(-1%,-1.5%) rotate(-1.5deg)
+@keyframes dg-cast-push
+  from
+    transform: translate(0,0)
+  to
+    transform: translate(-3%,-4%)
+@keyframes dg-rune-pulse
+  from
+    transform: scale(1)
+  to
+    transform: scale(1.14)
+
+// off-hand torch (left) — a haft + a flickering flame
+.torch-vm
+  position: absolute
+  left: 7%
+  bottom: 0
+  width: 3rem
+  height: 12rem
+  pointer-events: none
+  transform: rotate(-14deg)
+  animation: torch-sway 2.6s ease-in-out infinite
+.torch-stick
+  position: absolute
+  left: 50%
+  bottom: 0
+  width: 0.55rem
+  height: 8.5rem
+  margin-left: -0.275rem
+  background: linear-gradient(90deg, #3a2412, #6b4a24, #3a2412)
+  border-radius: 0.2rem
+.torch-flame
+  position: absolute
+  left: 50%
+  top: 0
+  width: 2.4rem
+  height: 3.2rem
+  margin-left: -1.2rem
+  border-radius: 50% 50% 45% 45%
+  background: radial-gradient(ellipse at 50% 70%, #fff2b0 0%, #ffb23a 45%, #ff6a20 80%, transparent 100%)
+  filter: blur(1px) drop-shadow(0 0 16px rgba(255,150,60,0.95))
+  animation: torch-flame-anim 0.3s ease-in-out infinite
+@keyframes torch-flame-anim
+  0%, 100%
+    transform: scaleY(1) scaleX(1)
+  50%
+    transform: scaleY(1.16) scaleX(0.9)
+@keyframes torch-sway
+  50%
+    transform: rotate(-11deg) translateY(-2%)
 
 .world-text, .world-text :deep(*)
   font-family: 'Courier New', ui-monospace, monospace
@@ -639,6 +1224,26 @@ onUnmounted(() => {
   font-size: 0.72rem
   color: #e8b23a
   text-shadow: 1px 1px 0 #000
+
+.world-focus-debug
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.7rem
+  color: #4aa8ff
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000
+
+.enemy-bar
+  width: 4.5rem
+  height: 0.42rem
+  background: rgba(0, 0, 0, 0.6)
+  border: 1px solid #000
+  border-radius: 2px
+  overflow: hidden
+
+.enemy-bar-fill
+  height: 100%
+  background: linear-gradient(#ff6b5a, #c0281c)
+  transition: width 0.12s linear
 
 .world-bar
   width: 8rem

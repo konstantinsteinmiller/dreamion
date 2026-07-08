@@ -1,9 +1,12 @@
 import * as THREE from 'three'
 import { tiledMaterial, cutoutMaterial } from './textures'
 import { buildChest3D } from './chestMesh'
+import { ALL_G2_PROPS } from './g2props'
+import type { G2Prop } from './g2props/kit'
 
 import {
   type Aabb,
+  type ClimbZone,
   type DreamWorld,
   makeRng,
   box,
@@ -82,6 +85,25 @@ export const GAUNTLET_PROPS = {
   rangeDummyWarded: { x: stationX(4) - 2.4, z: -9.4 }
 } as const
 
+// ── Gothic-2 prop showcase (laid out on the OTHER side of the signposts, in a
+// paved plaza south of the arena). Every prop is a reinterpreted G2 mob/decor
+// with a real texture + recognizable shape; the scene shows a focus label with
+// the object's name + usage. ──
+export const G2_SHOWCASE_PROPS: G2Prop[] = ALL_G2_PROPS
+const SHOW_COLS = 16
+const SHOW_X0 = -36
+const SHOW_XSTEP = 4.8
+const SHOW_Z0 = Z1 + 6
+const SHOW_ZSTEP = 5.5
+export const GAUNTLET_SHOWCASE: ReadonlyArray<{ id: string; name: string; usage: string; kind: 'mob' | 'decor'; footprint: number; x: number; z: number }> =
+  G2_SHOWCASE_PROPS.map((p, i) => ({
+    id: p.id, name: p.name, usage: p.usage, kind: p.kind, footprint: p.footprint,
+    x: SHOW_X0 + (i % SHOW_COLS) * SHOW_XSTEP,
+    z: SHOW_Z0 + Math.floor(i / SHOW_COLS) * SHOW_ZSTEP
+  }))
+/** South extent of the showcase plaza (for the floor + far wall). */
+const SHOW_ZEND = SHOW_Z0 + Math.ceil(G2_SHOWCASE_PROPS.length / SHOW_COLS) * SHOW_ZSTEP + 2
+
 /** The locked pen door's collider — managed dynamically by the scene
  *  (removed while the door stands open). */
 export const DOOR_PEN_COLLIDER: Aabb = {
@@ -94,6 +116,7 @@ export const DOOR_PEN_COLLIDER: Aabb = {
 export const buildGauntletWorld = (): GauntletWorld => {
   const group = new THREE.Group()
   const colliders: Aabb[] = []
+  const climbZones: ClimbZone[] = []
   const billboards: THREE.Mesh[] = []
   const props = new Map<string, THREE.Object3D>()
 
@@ -104,13 +127,39 @@ export const buildGauntletWorld = (): GauntletWorld => {
   // central walkway the whole length of the yard
   floorPatch(group, X0 + 1, -2, X1 - 1, 2, 'floor-paving', 0.02)
 
-  // ── perimeter walls ──
+  // ── perimeter walls (arena + the showcase plaza extending south) ──
+  const midZ = (Z0 + SHOW_ZEND) / 2
+  const spanZ = SHOW_ZEND - Z0
   const wallMatX = tiledMaterial('wall-stone', (X1 - X0 + 2) / 2, WALL_H / 2)
-  const wallMatZ = tiledMaterial('wall-stone', (Z1 - Z0) / 2, WALL_H / 2)
-  box(group, colliders, 0, WALL_H / 2, Z0, X1 - X0 + 2, WALL_H, 1, wallMatX)
-  box(group, colliders, 0, WALL_H / 2, Z1, X1 - X0 + 2, WALL_H, 1, wallMatX)
-  box(group, colliders, X0, WALL_H / 2, 0, 1, WALL_H, Z1 - Z0, wallMatZ)
-  box(group, colliders, X1, WALL_H / 2, 0, 1, WALL_H, Z1 - Z0, wallMatZ)
+  const wallMatZ = tiledMaterial('wall-stone', spanZ / 2, WALL_H / 2)
+  box(group, colliders, 0, WALL_H / 2, Z0, X1 - X0 + 2, WALL_H, 1, wallMatX) // north
+  // south arena wall — split to leave an 8 m gateway (x −4..4) into the plaza
+  box(group, colliders, -23.5, WALL_H / 2, Z1, 39, WALL_H, 1, wallMatX)
+  box(group, colliders, 23.5, WALL_H / 2, Z1, 39, WALL_H, 1, wallMatX)
+  box(group, colliders, 0, WALL_H / 2, SHOW_ZEND, X1 - X0 + 2, WALL_H, 1, wallMatX) // far plaza wall
+  box(group, colliders, X0, WALL_H / 2, midZ, 1, WALL_H, spanZ, wallMatZ) // west
+  box(group, colliders, X1, WALL_H / 2, midZ, 1, WALL_H, spanZ, wallMatZ) // east
+
+  // ── the Gothic-2 prop showcase: a paved plaza south of the signposts ──
+  floorPatch(group, X0 + 1, Z1 + 1, X1 - 1, SHOW_ZEND - 0.5, 'floor-paving', 0.02)
+  const pedMat = tiledMaterial('cobble', 2, 2)
+  G2_SHOWCASE_PROPS.forEach((prop, i) => {
+    const s = GAUNTLET_SHOWCASE[i]!
+    const node = prop.build()
+    node.position.set(s.x, 0.16, s.z)
+    node.userData.g2name = prop.id
+    group.add(node)
+    box(group, null, s.x, 0.08, s.z, 2.0, 0.16, 2.0, pedMat) // display pedestal (visual)
+    if (prop.id === 'ladder') {
+      // a ladder is CLIMBABLE: a THIN collider to press against inside a larger
+      // climb volume — walk up to it and hold forward to ascend
+      colliders.push({ x0: s.x - 0.28, z0: s.z - 0.28, x1: s.x + 0.28, z1: s.z + 0.28 })
+      climbZones.push({ x0: s.x - 1.0, z0: s.z - 1.0, x1: s.x + 1.0, z1: s.z + 1.0, top: 2.4 })
+    } else {
+      const r = Math.max(0.5, prop.footprint)
+      colliders.push({ x0: s.x - r, z0: s.z - r, x1: s.x + r, z1: s.z + r })
+    }
+  })
 
   // ── stations: slab + numbered signpost on the north side ──
   for (const { n } of GAUNTLET_STATIONS) {
@@ -235,7 +284,8 @@ export const buildGauntletWorld = (): GauntletWorld => {
     shardSpots: [], // no shards in the gauntlet
     npcPos,
     waterTexture: null,
-    bounds: { x0: X0 + 0.9, z0: Z0 + 0.9, x1: X1 - 0.9, z1: Z1 - 0.9 },
+    bounds: { x0: X0 + 0.9, z0: Z0 + 0.9, x1: X1 - 0.9, z1: SHOW_ZEND - 0.9 },
+    climbZones,
     props
   }
 }

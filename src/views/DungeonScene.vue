@@ -23,6 +23,11 @@ import { registerTarget, getTarget, allTargets, applyHit, clearTargets, type Tar
 import { rangedDamage, spellDamage } from '@/game/systems/combat'
 import { spellDef } from '@/game/data/spells'
 import { fightManager, TACTICS } from '@/game/ai/fightManager'
+import { debugMode, installCheatListener } from '@/game/systems/debug'
+import { separateBodies } from '@/game/ai/separation'
+import { tickFires, clearFires } from '@/dream/fireMesh'
+import { tickPortals, clearPortals } from '@/dream/portalMesh'
+import { spawnForage, forageItemId } from '@/game/systems/forage'
 import { NpcAgent } from '@/game/ai/agent'
 import { Waynet } from '@/game/ai/waynet'
 import { AgentSpriteSet } from '@/game/ai/agentSprites'
@@ -77,6 +82,9 @@ const dead = ref(false)
 const focusName = ref('')
 const focusPrompt = ref('')
 const focusScreen = ref({ x: 50, y: 50, visible: false })
+const focusDebugName = ref('')
+const enemyBars = ref<Array<{ id: string; hp: number; hpMax: number; x: number; y: number }>>([])
+let cheatDispose: (() => void) | null = null
 
 const toasts = ref<{ id: number; text: string }[]>([])
 let toastSeq = 0
@@ -95,13 +103,17 @@ const weaponIconSrc = computed(() => {
 const weaponMode = computed(() => combatRef.value?.mode ?? 'none')
 const fpArmSrc = computed(() => prependBaseUrl(`/images/dream/fp-arm-sword${detailAssetSuffix.value}.png`))
 const charging = computed(() => combatRef.value?.charging ?? false)
+const chargeProgress = computed(() => combatRef.value?.chargeProgress ?? 0)
 // weapon feel: a drawn weapon shows in view (1st person) or the avatar's hand
 // (3rd person), and swings on each attack
 const armed = computed(() => combatRef.value?.weaponDrawn ?? false)
 const thirdPersonView = ref(false)
+const torchDrawn = ref(false) // a lit torch in the off-hand (T) lights dark caves
 const vmSwinging = ref(false)
 let vmSwingTimer: number | undefined
-watch(armed, (v) => engine?.setArmed(v))
+watch(armed, (v) => { engine?.setArmed(v); if (v) engine?.setAvatarWeapon(combatRef.value?.weaponIcon ?? null, weaponMode.value === 'melee') })
+// keep the third-person avatar holding the ACTUAL drawn weapon (sword/bow/rune)
+watch([weaponMode, () => combatRef.value?.weaponIcon ?? null], ([mode, icon]) => engine?.setAvatarWeapon(icon as string | null, mode === 'melee'))
 watch(() => combatRef.value?.swingTick ?? 0, (v, o) => {
   if (v === o) return
   engine?.swingWeapon()
@@ -199,6 +211,15 @@ const findSpellTarget = (): string | null => {
 // ─── monsters ────────────────────────────────────────────────────────────────
 const monsterIds: string[] = []
 const monsterKind = new Map<string, MonsterKind>()
+const monsterAgents = new Map<string, NpcAgent>()
+// Gothic monster aggro: a beast does not charge on sight — it holds ground and
+// bellows up to three warnings; it only charges once the player closes inside
+// CHARGE_RANGE, the third warning lands, or it is struck.
+interface MonAggro { state: 'idle' | 'warn' | 'charge'; warns: number; timer: number }
+const monAggro = new Map<string, MonAggro>()
+const PERCEPTION_RANGE = 28 // notices the player and starts warning
+const CHARGE_RANGE = 15 // "too close" — charges regardless of warnings
+const WARN_GAP = 1.25 // seconds between warning shouts
 const BEAST_KINDS = new Set<MonsterKind>(['crawler', 'lurker', 'guardian', 'warg', 'ogre', 'stalker'])
 const BIG_BEASTS = new Set<MonsterKind>(['ogre', 'guardian'])
 const HORNED_KINDS = new Set<MonsterKind>(['ogre', 'guardian'])
@@ -223,10 +244,14 @@ const applyMonsterVisual = (id: string, state: TargetState): void => {
   if (!tg) return
   // a lootable corpse the player can plunder unarmed; disabled once emptied
   const cid = `corpse-${id}`
-  defineMobsi({ id: cid, kind: 'chest', loot: rollCorpseLoot(id) })
+  const loot = rollCorpseLoot(id)
+  if (loot.length === 0) return // nothing to plunder → no interaction at all
+  defineMobsi({ id: cid, kind: 'chest', loot })
+  const kind = monsterKind.get(id)
+  const corpseName = kind ? t(`dream.dungeon.${MONSTER[kind].nameKey}`) : t('dream.dungeon.plunder')
   registerInteractable({
     id: `plunder-${id}`, kind: 'mobsi', x: tg.x, z: tg.z, labelY: 0.5, radius: 2,
-    focusName: () => t('dream.dungeon.plunder'),
+    focusName: () => corpseName,
     prompt: () => `[E] ${t('dream.dungeon.plunder')}`,
     onInteract: () => {
       if ((mobsiState(cid)?.loot.length ?? 0) === 0) { unregisterInteractable(`plunder-${id}`); return }
@@ -241,21 +266,25 @@ const rollCorpseLoot = (id: string): InvEntry[] => {
   const rng = rng32(id.split('').reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261))
   const kind = monsterKind.get(id)
   const out: InvEntry[] = []
-  if (kind && BEAST_KINDS.has(kind)) {
-    // beasts are not humanoid — they carry no gold or provisions, only their
-    // own flesh. Hunting trophies come off them ONLY if the player has learnt
-    // the harvesting talent (skinning → hide/fell, horn-cutting → horns).
-    out.push({ id: 'meat', count: BIG_BEASTS.has(kind) ? 2 : 1 })
+  // ANIMAL-LIKE monsters (wolf/beast species) always carry raw meat — no skill
+  // required for the meat to appear. Trophies (hide/fell/horn) still need the
+  // harvesting talents, but the raw meat is unconditional.
+  const isAnimal = !!kind && (MONSTER[kind].species === 'wolf' || MONSTER[kind].species === 'beast')
+  if (isAnimal) {
+    out.push({ id: 'meat', count: BIG_BEASTS.has(kind!) ? 2 : 1 })
     const skills = playerStats.value.skills
-    if ((skills.skinning ?? 0) > 0) out.push({ id: BIG_BEASTS.has(kind) ? 'fell' : 'leather', count: 1 })
-    if ((skills.hornCutting ?? 0) > 0 && HORNED_KINDS.has(kind)) out.push({ id: 'monsterHorn', count: 1 })
-    // (special monsters could add a quest item here — none on these floors yet)
+    if ((skills.skinning ?? 0) > 0) out.push({ id: BIG_BEASTS.has(kind!) ? 'fell' : 'leather', count: 1 })
+    if ((skills.hornCutting ?? 0) > 0 && HORNED_KINDS.has(kind!)) out.push({ id: 'monsterHorn', count: 1 })
   } else {
-    // humanoid raiders (bandits/marauders) carry a purse + gear like any human
-    out.push({ id: 'gold', count: 6 + Math.floor(rng() * 28) })
-    if (rng() < 0.4) out.push({ id: rng() < 0.5 ? 'apple' : 'bread', count: 1 })
-    if (rng() < 0.3) out.push({ id: rng() < 0.5 ? 'arrow' : 'bolt', count: 3 + Math.floor(rng() * 6) })
-    if (rng() < 0.15) out.push({ id: 'dagger', count: 1 })
+    // humanoid raiders (bandits/marauders): a few provisions, a tiny purse, and
+    // a mix of gear — some arrows and/or a lockpick and/or a potion
+    out.push({ id: 'gold', count: 3 + Math.floor(rng() * 13) }) // a tiny bit of gold (3–15)
+    out.push({ id: rng() < 0.5 ? 'apple' : 'bread', count: 1 + Math.floor(rng() * 2) }) // a couple of food items
+    if (rng() < 0.45) out.push({ id: rng() < 0.5 ? 'bread' : 'apple', count: 1 }) // sometimes a second kind of food
+    if (rng() < 0.5) out.push({ id: rng() < 0.6 ? 'arrow' : 'bolt', count: 3 + Math.floor(rng() * 8) }) // a few arrows/bolts
+    if (rng() < 0.4) out.push({ id: 'lockpick', count: 1 + Math.floor(rng() * 3) }) // a lockpick or two
+    if (rng() < 0.35) out.push({ id: 'potionHp', count: 1 }) // a healing potion
+    if (rng() < 0.12) out.push({ id: 'dagger', count: 1 }) // occasionally a spare blade
   }
   return out
 }
@@ -269,12 +298,54 @@ const onContainerClose = (): void => {
 }
 const reactTarget = (id: string, outcome: HitOutcome): void => {
   agentSprites?.react(id, outcome === 'parried' ? 'block' : 'hit')
+  chargeMonster(id) // struck monsters drop the warnings and charge at once
+}
+// commit a monster to the attack: hand it to the fight manager to pursue + hit
+const chargeMonster = (id: string): void => {
+  const a = monAggro.get(id)
+  if (!a || a.state === 'charge') return
+  const agent = monsterAgents.get(id)
+  const kind = monsterKind.get(id)
+  if (!agent || !kind) return
+  a.state = 'charge'
+  const def = MONSTER[kind]
+  fightManager.add({ agent, targetId: id, tactic: TACTICS[def.tactic] ?? TACTICS.wolf!, damage: def.dmg, enemy: 'player', side: 'a' })
+  if (def.species === 'human') agentSprites?.setWeaponDrawn(id, true) // draw the blade for the charge
+  playSound('clash-1', 0.045, 0.7)
+}
+// pre-combat FSM: face + warn at range, then charge when provoked or crowded
+const tickMonsterAggro = (dt: number): void => {
+  if (!engine) return
+  const p = engine.player
+  for (const [id, a] of monAggro) {
+    if (a.state === 'charge') continue
+    const tg = getTarget(id)
+    const agent = monsterAgents.get(id)
+    if (!tg || tg.state !== 'alive' || !agent) continue
+    const dist = Math.hypot(tg.x - p.x, tg.z - p.z)
+    if (dist > PERCEPTION_RANGE) { // out of range — settle back down
+      if (a.state !== 'idle') { a.state = 'idle'; a.warns = 0; a.timer = 0; agent.setAnim('idle') }
+      continue
+    }
+    // in perception: turn to face the intruder and bellow on a cadence
+    agent.yaw = Math.atan2(-(p.x - agent.x), -(p.z - agent.z))
+    agent.setAnim('idle')
+    a.state = 'warn'
+    a.timer += dt
+    if (a.timer >= WARN_GAP && a.warns < 3) {
+      a.timer = 0
+      a.warns += 1
+      agentSprites?.react(id, 'attack') // a rear-up threat gesture
+      playSound('clash-2', 0.04, 0.55) // guttural warning growl
+    }
+    if (dist <= CHARGE_RANGE || a.warns >= 3) chargeMonster(id)
+  }
 }
 const spawnMonsters = (w: DungeonWorld): void => {
   fightManager.init({
     playerPos: () => ({ x: engine?.player.x ?? 0, z: engine?.player.z ?? 0 }),
     damagePlayer: (raw) => combat?.damagePlayer(raw),
-    playerAttacking: () => (combatRef.value?.swingTick ?? 0) > 0 && combatRef.value?.mode === 'melee',
+    playerAttacking: () => combatRef.value?.attacking ?? false,
     onFighterAttack: (id) => agentSprites?.react(id, 'attack'),
     playSound: (n, r, p) => playSound(n, r, p)
   })
@@ -286,10 +357,18 @@ const spawnMonsters = (w: DungeonWorld): void => {
       : def.species === 'beast'
         ? { tex: 'beast', walk: 'beast', w: 2.0, h: 1.3, back: undefined }
         : { tex: 'npc', walk: 'npc-walk', w: 0.95, h: 1.55, back: 'npc-back' }
-    agentSprites?.add(agent, cfg.tex, cfg.walk, cfg.w, cfg.h, cfg.back)
-    registerTarget({ id: m.id, x: m.x, z: m.z, hpMax: def.hp, hp: def.hp, armor: 2, isHuman: def.species === 'human', state: 'alive', onStateChange: (s) => applyMonsterVisual(m.id, s) })
-    fightManager.add({ agent, targetId: m.id, tactic: TACTICS[def.tactic] ?? TACTICS.wolf!, damage: def.dmg, enemy: 'player', side: 'a' })
-    registerInteractable({ id: `mob-${m.id}`, kind: 'npc', x: m.x, z: m.z, labelY: cfg.h, radius: 0.1, focusName: () => t(`dream.dungeon.${def.nameKey}`) })
+    // human raiders (bandits/marauders) carry a real sword that swings on attack
+    agentSprites?.add(agent, cfg.tex, cfg.walk, cfg.w, cfg.h, cfg.back, def.species === 'human' ? 'weapon-sword' : undefined)
+    // dungeon enemies DIE at 0 HP (not the town's non-lethal knock-out rule) —
+    // otherwise human-species bandits go 'ko' and stay standing until hit again
+    registerTarget({ id: m.id, x: m.x, z: m.z, hpMax: def.hp, hp: def.hp, armor: 2, isHuman: false, state: 'alive', onStateChange: (s) => applyMonsterVisual(m.id, s) })
+    // NOT handed to the fight manager yet — it holds ground and warns until the
+    // aggro FSM (tickMonsterAggro) decides it's time to charge
+    monsterAgents.set(m.id, agent)
+    monAggro.set(m.id, { state: 'idle', warns: 0, timer: 0 })
+    // generous focus radius so AIMING at a monster focuses it (→ name + HP bar);
+    // the ~40° view cone still restricts it to the one under the crosshair
+    registerInteractable({ id: `mob-${m.id}`, kind: 'npc', x: m.x, z: m.z, labelY: cfg.h, radius: 16, focusName: () => t(`dream.dungeon.${def.nameKey}`) })
     monsterIds.push(m.id)
     monsterKind.set(m.id, m.kind)
   }
@@ -305,22 +384,51 @@ const rollDungeonLoot = (id: string, valuable: boolean): InvEntry[] => {
   if (valuable) out.push({ id: rng() < 0.5 ? 'swordShort' : 'scrollReturn', count: 1 })
   return out
 }
-const buildChestMeshAt = (x: number, z: number, valuable: boolean): void => {
+// chest lids (per id) so we can swing them open on first loot and keep them
+// that way — an open lid signals an already-plundered chest
+const chestLids = new Map<string, THREE.Group>()
+const openedChests = new Set<string>()
+const LID_OPEN_ROT = -1.85
+// tiny rAF tweener so lids animate even while the container panel pauses the sim
+const animateRot = (obj: THREE.Object3D, target: number, speed = 7): void => {
+  let last = performance.now()
+  const step = (now: number): void => {
+    const dt = Math.min((now - last) / 1000, 0.05)
+    last = now
+    const cur = obj.rotation.x
+    const next = cur + Math.sign(target - cur) * Math.min(Math.abs(target - cur), speed * dt)
+    obj.rotation.x = next
+    if (Math.abs(next - target) > 0.001) requestAnimationFrame(step)
+    else obj.rotation.x = target
+  }
+  requestAnimationFrame(step)
+}
+const buildChestMeshAt = (id: string, x: number, z: number, valuable: boolean): void => {
   if (!world) return
-  const { root } = buildChest3D(valuable)
+  const { root, lidPivot, half } = buildChest3D(valuable)
   root.position.set(x, 0, z)
   world.group.add(root)
+  // solid body so the player can't walk through the chest
+  world.colliders.push({ x0: x - half.x, z0: z - half.z, x1: x + half.x, z1: z + half.z })
+  chestLids.set(id, lidPivot)
+}
+const openChestLid = (id: string): void => {
+  const lid = chestLids.get(id)
+  if (!lid || openedChests.has(id)) return
+  openedChests.add(id)
+  animateRot(lid, LID_OPEN_ROT)
+  playSound('level-up', 0.04, 1.2)
 }
 
 const setupContentEntities = (w: DungeonWorld): void => {
   for (const c of w.chests) {
     defineMobsi({ id: c.id, kind: 'chest', loot: rollDungeonLoot(c.id, c.valuable) })
-    buildChestMeshAt(c.x, c.z, c.valuable)
+    buildChestMeshAt(c.id, c.x, c.z, c.valuable)
     registerInteractable({
       id: c.id, kind: 'mobsi', x: c.x, z: c.z + 0.6, labelY: 1, radius: 2,
       focusName: () => t('dream.mobsi.chest'),
       prompt: () => t('dream.actions.open'),
-      onInteract: () => { tryOpenMobsi(c.id); containerTarget.value = c.id; showContainer.value = true; if (document.pointerLockElement) document.exitPointerLock() }
+      onInteract: () => { openChestLid(c.id); tryOpenMobsi(c.id); containerTarget.value = c.id; showContainer.value = true; if (document.pointerLockElement) document.exitPointerLock() }
     })
   }
   registerInteractable({
@@ -354,17 +462,37 @@ const descend = (): void => {
 }
 const travelTo = (dest: 'town'): void => {
   if (document.pointerLockElement) document.exitPointerLock()
+  // returning to town via the dungeon portal → spawn at the town's dungeon
+  // portal (not the harbour dock); WorldScene reads this one-shot flag onMounted
+  sessionStorage.setItem('dreamReturnFromDungeon', '1')
   void router.push('/world')
   void dest
 }
 
 // ─── engine callbacks + HUD ──────────────────────────────────────────────────
+let currentFocusId = ''
 const onFocusChange = (focus: Interactable | null): void => {
   focusName.value = focus?.focusName() ?? ''
   focusPrompt.value = focus?.prompt?.() ?? ''
+  currentFocusId = focus?.id ?? ''
+  focusDebugName.value = focus?.id ?? ''
 }
 const onFocusScreen = (x: number, y: number, visible: boolean): void => {
   focusScreen.value = { x, y, visible: visible && !!focusName.value }
+}
+// a live HP bar over the enemy the player is FOCUSING (aiming at). Every
+// dungeon monster is hostile, so any focused monster shows its bar, updating
+// as it takes damage. (Monster interactables are `mob-<id>`; target id = `<id>`.)
+const projectEnemyBars = (): void => {
+  if (!engine) { if (enemyBars.value.length) enemyBars.value = []; return }
+  const fid = currentFocusId
+  const tid = fid.startsWith('mob-') ? fid.slice(4) : ''
+  const tg = tid ? getTarget(tid) : undefined
+  if (!tg || tg.state === 'dead') { if (enemyBars.value.length) enemyBars.value = []; return }
+  const it = getInteractable(fid)
+  const headY = (it?.labelY ?? 1.8) + 0.4 // just above the name label
+  const p = engine.projectToScreen(tg.x, headY, tg.z)
+  enemyBars.value = p.visible ? [{ id: tid, hp: tg.hp, hpMax: tg.hpMax, x: p.xPct, y: p.yPct }] : []
 }
 
 const anyPanelOpen = computed(() => showInventory.value || showSheet.value || showJournal.value || showSettings.value || showContainer.value || dead.value)
@@ -393,6 +521,8 @@ const onGameKey = (e: KeyboardEvent): void => {
     case 'character': showSheet.value = !showSheet.value; exitLock(showSheet.value); break
     case 'journal': showJournal.value = !showJournal.value; exitLock(showJournal.value); break
     case 'settings': showSettings.value = !showSettings.value; exitLock(showSettings.value); break
+    case 'torch': torchDrawn.value = !torchDrawn.value; break
+    case 'sneak': if (engine) toast(engine.toggleSneak() ? t('dream.ai.sneakOn') : t('dream.ai.sneakOff')); break
     case 'hotbar1': case 'hotbar2': case 'hotbar3': case 'hotbar4': {
       const res = useHotbarSlot(Number(action.slice(-1)) - 1)
       toast(res.ok && res.itemId ? `${t(`dream.items.${itemDef(res.itemId)?.nameKey ?? ''}`)} ✓` : t('dream.hotbar.empty'))
@@ -421,7 +551,13 @@ onMounted(() => {
     onTick: (dt) => {
       updateProjectiles(dt)
       for (const a of fightManager.all()) { const tg = getTarget(a.targetId); if (tg && tg.state !== 'dead') { tg.x = a.agent.x; tg.z = a.agent.z } }
+      tickFires(dt)
+      tickPortals(dt)
+      tickMonsterAggro(dt) // warn-then-charge before the fight manager takes over
       fightManager.tick(dt)
+      // stop monsters from piling onto the same spot (plane-overlap flicker)
+      separateBodies([...monsterAgents.entries()].filter(([id]) => getTarget(id)?.state === 'alive').map(([id, agent]) => ({ body: agent, r: BIG_BEASTS.has(monsterKind.get(id)!) ? 0.9 : 0.55 })))
+      for (const f of fightManager.all()) { const tg = getTarget(f.targetId); if (tg && tg.state !== 'dead') { tg.x = f.agent.x; tg.z = f.agent.z } }
       // keep monster focus interactables on their agents
       for (const id of monsterIds) { const it = getInteractable(`mob-${id}`); const f = fightManager.get(id); if (it && f) { it.x = f.agent.x; it.z = f.agent.z } }
       agentSprites?.setCamera(engine!.player.x, engine!.player.z)
@@ -435,7 +571,8 @@ onMounted(() => {
       }
     },
     onFocusChange,
-    onFocusScreen
+    onFocusScreen,
+    onAfterRender: projectEnemyBars
   }, () => buildDungeonWorld(floor))
   world = engine.getWorld() as DungeonWorld
   recordFloor(floor)
@@ -457,6 +594,10 @@ onMounted(() => {
   combatRef.value = combat
   spawnMonsters(world)
   setupContentEntities(world)
+  for (const f of world.forage) spawnForage(engine, f.kind, f.x, f.z, {
+    label: () => t(`dream.items.${itemDef(forageItemId(f.kind))?.nameKey ?? ''}`),
+    prompt: () => `[E] ${t('dream.actions.pickUp')}`
+  })
   engine.setPaused(!isLive.value)
   engine.start()
   engine.setCameraKeys(bindToken('camera'), bindToken('lookBack'), [bindToken('sprint')])
@@ -472,18 +613,22 @@ onMounted(() => {
     previewLoot: (id: string) => rollCorpseLoot(id)
   }
   startGameplay()
+  cheatDispose = installCheatListener((on) => toast(on ? 'Cheat mode ON — focus shows object names' : 'Cheat mode OFF'))
   document.addEventListener('pointerlockchange', onPointerLockChange)
   window.addEventListener('keydown', onGameKey, { capture: true })
 })
 
 onUnmounted(() => {
   stopGameplay()
+  cheatDispose?.()
   offTravel()
   document.removeEventListener('pointerlockchange', onPointerLockChange)
   window.removeEventListener('keydown', onGameKey, { capture: true })
   if (document.pointerLockElement) document.exitPointerLock()
   combat?.dispose()
   fightManager.clear()
+  clearFires()
+  clearPortals()
   agentSprites?.dispose()
   clearInteractables()
   clearTargets()
@@ -500,10 +645,17 @@ void mobsiState
   div.dungeon-scene.relative.w-screen.overflow-hidden.select-none(class="h-screen h-dvh bg-black")
     canvas.dg-canvas.block.absolute.inset-0.w-full.h-full.touch-none(ref="canvasRef" @click="onCanvasClick" @contextmenu.prevent)
 
-    //- cave darkness + torch-warm vignette (cave floor only)
+    //- cave darkness + torch-warm vignette (cave floor only). A lit torch (T)
+    //- lifts the gloom and casts a warm pool of light.
     template(v-if="themeCave")
-      div.absolute.inset-0.pointer-events-none.dg-dark
+      div.absolute.inset-0.pointer-events-none.dg-dark(:class="{ 'dg-lit': torchDrawn }")
       div.absolute.inset-0.pointer-events-none.dg-vignette
+      div.absolute.inset-0.pointer-events-none.dg-torchglow(v-if="torchDrawn")
+
+    //- off-hand torch viewmodel (left hand), shown while a torch is lit
+    div.torch-vm(v-if="torchDrawn && !thirdPersonView")
+      div.torch-stick
+      div.torch-flame
 
     div.absolute.inset-0.pointer-events-none
       div.dg-crosshair.absolute(class="left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2")
@@ -513,6 +665,12 @@ void mobsiState
       div.absolute.text-center(v-if="focusScreen.visible" class="-translate-x-1/2 -translate-y-full" :style="{ left: focusScreen.x + '%', top: focusScreen.y + '%' }")
         div.dg-focus-name {{ focusName }}
         div.dg-focus-prompt(v-if="focusPrompt") {{ focusPrompt }}
+        div.dg-focus-debug(v-if="debugMode && focusDebugName") {{ focusDebugName }}
+
+      //- floating HP bars over aggressive enemies
+      div.absolute(v-for="b in enemyBars" :key="b.id" class="-translate-x-1/2 -translate-y-full" :style="{ left: b.x + '%', top: b.y + '%' }")
+        div.enemy-bar
+          div.enemy-bar-fill(:style="{ width: Math.round(b.hp / Math.max(1, b.hpMax) * 100) + '%' }")
 
       //- vitals
       div.absolute.flex.flex-col.gap-1(style="top:calc(1rem + env(safe-area-inset-top,0px));right:calc(1rem + env(safe-area-inset-right,0px))")
@@ -530,9 +688,16 @@ void mobsiState
       //- first-person MELEE: the player's arm + sword, slashing on attack
       div.dg-fpweapon(v-show="armed && weaponMode === 'melee' && !thirdPersonView" :class="{ 'dg-slash': vmSwinging }")
         img.dg-fp-img(:src="fpArmSrc" alt="")
-      //- other weapons drawn: a lightweight held-icon viewmodel
-      div.dg-viewmodel(v-show="armed && weaponIconSrc && weaponMode !== 'melee' && !thirdPersonView" :class="{ 'dg-vm-swing': vmSwinging }")
+      //- ranged drawn: a lightweight held-icon viewmodel (bow/crossbow)
+      div.dg-viewmodel(v-show="armed && weaponIconSrc && weaponMode === 'ranged' && !thirdPersonView" :class="{ 'dg-vm-swing': vmSwinging }")
         img.dg-vm-img(:src="weaponIconSrc" alt="")
+      //- first-person MAGIC: the player's right hand holding the active rune,
+      //- with a circular wind-up ring that fills as the spell charges
+      div.dg-castvm(v-show="armed && weaponMode === 'magic' && !thirdPersonView" :class="{ 'dg-casting': charging }")
+        div.dg-cast-hand ✋
+        div.dg-rune-orb
+          div.dg-rune-ring(v-if="charging" :style="{ background: `conic-gradient(#ffe27a ${chargeProgress * 360}deg, rgba(18,14,8,0.6) 0deg)` }")
+          img.dg-rune-img(v-if="weaponIconSrc" :src="weaponIconSrc" alt="")
 
       //- toasts
       div.absolute.left-0.right-0.flex.flex-col.items-center.gap-1(class="top-[62%]")
@@ -570,8 +735,59 @@ void mobsiState
   background: #05060a
   mix-blend-mode: multiply
   opacity: 0.55
+  transition: opacity 0.3s ease
+.dg-dark.dg-lit
+  opacity: 0.28 // torchlight lifts the gloom
 .dg-vignette
   background: radial-gradient(ellipse 60% 55% at 50% 55%, rgba(255,150,60,0.14) 0%, transparent 60%), radial-gradient(ellipse 120% 120% at 50% 50%, transparent 45%, rgba(0,0,0,0.7) 100%)
+// warm pool of torchlight cast from the off-hand, brightening the near view
+.dg-torchglow
+  background: radial-gradient(ellipse 55% 60% at 42% 62%, rgba(255,176,90,0.4) 0%, rgba(255,150,60,0.16) 35%, transparent 70%)
+  mix-blend-mode: screen
+  animation: dg-torch-flicker 0.28s ease-in-out infinite
+@keyframes dg-torch-flicker
+  0%, 100%
+    opacity: 0.9
+  50%
+    opacity: 1
+// off-hand torch (left) — a haft + a flickering flame, mirrors the sword hand
+.torch-vm
+  position: absolute
+  left: 7%
+  bottom: 0
+  width: 3rem
+  height: 12rem
+  pointer-events: none
+  transform: rotate(-14deg)
+  animation: torch-sway 2.6s ease-in-out infinite
+.torch-stick
+  position: absolute
+  left: 50%
+  bottom: 0
+  width: 0.55rem
+  height: 8.5rem
+  margin-left: -0.275rem
+  background: linear-gradient(90deg, #3a2412, #6b4a24, #3a2412)
+  border-radius: 0.2rem
+.torch-flame
+  position: absolute
+  left: 50%
+  top: 0
+  width: 2.4rem
+  height: 3.2rem
+  margin-left: -1.2rem
+  border-radius: 50% 50% 45% 45%
+  background: radial-gradient(ellipse at 50% 70%, #fff2b0 0%, #ffb23a 45%, #ff6a20 80%, transparent 100%)
+  filter: blur(1px) drop-shadow(0 0 16px rgba(255,150,60,0.95))
+  animation: torch-flame-anim 0.3s ease-in-out infinite
+@keyframes torch-flame-anim
+  0%, 100%
+    transform: scaleY(1) scaleX(1)
+  50%
+    transform: scaleY(1.16) scaleX(0.9)
+@keyframes torch-sway
+  50%
+    transform: rotate(-11deg) translateY(-2%)
 .dg-text, .dg-text :deep(*)
   font-family: 'Courier New', ui-monospace, monospace
   font-weight: 700
@@ -611,6 +827,23 @@ void mobsiState
   font-size: 0.72rem
   color: #e8b23a
   text-shadow: 1px 1px 0 #000
+.dg-focus-debug
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.7rem
+  color: #4aa8ff
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000
+.enemy-bar
+  width: 4.5rem
+  height: 0.42rem
+  background: rgba(0, 0, 0, 0.6)
+  border: 1px solid #000
+  border-radius: 2px
+  overflow: hidden
+.enemy-bar-fill
+  height: 100%
+  background: linear-gradient(#ff6b5a, #c0281c)
+  transition: width 0.12s linear
 .dg-bar
   width: 8rem
   height: 0.55rem
@@ -703,6 +936,72 @@ void mobsiState
     width: 0.6rem
   to
     width: 2.6rem
+
+// first-person spellcasting viewmodel — right hand rising from the lower-right
+// cradling the active rune; the rune wears a circular wind-up ring while charging
+.dg-castvm
+  position: absolute
+  right: 6%
+  bottom: -1%
+  width: 30vmin
+  max-width: 15rem
+  height: 34vmin
+  max-height: 17rem
+  pointer-events: none
+  filter: drop-shadow(-4px 3px 7px rgba(0,0,0,0.6))
+  animation: dg-cast-idle 3.2s ease-in-out infinite
+.dg-castvm.dg-casting
+  animation: dg-cast-push 0.5s ease-in-out infinite alternate
+.dg-cast-hand
+  position: absolute
+  right: 0
+  bottom: -6%
+  font-size: 15vmin
+  line-height: 1
+  transform: rotate(8deg)
+  filter: drop-shadow(-2px 2px 3px rgba(0,0,0,0.5))
+.dg-rune-orb
+  position: absolute
+  right: 16%
+  bottom: 46%
+  width: 7.5vmin
+  max-width: 4rem
+  height: 7.5vmin
+  max-height: 4rem
+  display: flex
+  align-items: center
+  justify-content: center
+.dg-rune-ring
+  position: absolute
+  inset: -22%
+  border-radius: 50%
+  // punch a hole so the conic fill reads as a ring, not a pie
+  -webkit-mask: radial-gradient(closest-side, transparent 62%, #000 64%)
+  mask: radial-gradient(closest-side, transparent 62%, #000 64%)
+  box-shadow: 0 0 8px rgba(255,220,120,0.7)
+.dg-rune-img
+  width: 100%
+  height: 100%
+  object-fit: contain
+  image-rendering: pixelated
+  filter: drop-shadow(0 0 4px rgba(140,180,255,0.8))
+.dg-casting .dg-rune-img
+  animation: dg-rune-pulse 0.5s ease-in-out infinite alternate
+@keyframes dg-cast-idle
+  0%, 100%
+    transform: translate(0,0) rotate(0deg)
+  50%
+    transform: translate(-1%,-1.5%) rotate(-1.5deg)
+@keyframes dg-cast-push
+  from
+    transform: translate(0,0)
+  to
+    transform: translate(-3%,-4%)
+@keyframes dg-rune-pulse
+  from
+    transform: scale(1)
+  to
+    transform: scale(1.14)
 .dg-bubble
   font-family: 'Courier New', ui-monospace, monospace
   font-weight: 700

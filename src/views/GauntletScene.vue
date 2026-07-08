@@ -8,14 +8,19 @@ import {
   type GauntletWorld,
   GAUNTLET_STATIONS,
   GAUNTLET_PROPS,
+  GAUNTLET_SHOWCASE,
   DOOR_PEN_COLLIDER,
   stationX
 } from '@/dream/gauntletWorld'
+import { debugMode, installCheatListener } from '@/game/systems/debug'
+import { editorMode, installEditorListener, bindEditor, placeSelected, clearEditor } from '@/game/systems/levelEditor'
+import LevelEditorPanel from '@/components/game/LevelEditorPanel.vue'
 import { defineMobsi, tryOpenMobsi, unlockMobsi, mobsiState } from '@/game/systems/mobsi'
 import LockpickPanel from '@/components/game/LockpickPanel.vue'
 import ContainerPanel from '@/components/game/ContainerPanel.vue'
 import * as THREE from 'three'
 import { cutoutMaterial } from '@/dream/textures'
+import { tickFires, clearFires } from '@/dream/fireMesh'
 import { setSkyTime } from '@/dream/worldKit'
 import { createPlayerCombat, type PlayerCombat, type ProjectileSpawn } from '@/game/usePlayerCombat'
 import { registerTarget, getTarget, allTargets, applyHit, reviveTarget, combatVersion, clearTargets, type TargetState, type HitOutcome } from '@/game/combat/targets'
@@ -34,6 +39,7 @@ import { getAiState, setStatesWaynet, ZS_Warn } from '@/game/ai/states'
 import { agentManager } from '@/game/ai/manager'
 import { AgentSpriteSet } from '@/game/ai/agentSprites'
 import { fightManager, TACTICS } from '@/game/ai/fightManager'
+import { separateBodies } from '@/game/ai/separation'
 import {
   witnesses,
   reportCrime,
@@ -107,8 +113,11 @@ let engine: DreamEngine | null = null
 const isTouch = mobileCheck() || (typeof window !== 'undefined' && 'ontouchstart' in window)
 
 // ─── HUD state ──────────────────────────────────────────────────────────────
-const focus = ref<{ name: string; prompt: string | null } | null>(null)
+const focus = ref<{ name: string; prompt: string | null; actionable: boolean } | null>(null)
+const focusDebugName = ref('')
 const focusLabelEl = ref<HTMLElement | null>(null)
+let cheatDispose: (() => void) | null = null
+let editorDispose: (() => void) | null = null
 const showStats = ref(!isTouch)
 const toasts = ref<Array<{ id: number; text: string }>>([])
 let toastSeq = 0
@@ -142,6 +151,34 @@ const registerStationInteractables = (world: GauntletWorld): void => {
       focusName: () => `Station ${st.n}`,
       prompt: () => t('dream.actions.read'),
       onInteract: () => toast(`Station ${st.n} — ${st.title}`)
+    })
+  }
+  // Gothic-2 prop showcase — a focus label naming each object + its usage;
+  // every 'mob' (interactive) prop actually DOES something on [E]
+  const CRAFT_KIND: Record<string, StationKind> = {
+    forge: 'forge', smelter: 'forge', anvil: 'anvil', workbench: 'anvil',
+    grindstone: 'grindstone', cauldron: 'cauldron', fireplace: 'cauldron'
+  }
+  const unlock = (): void => { if (document.pointerLockElement) document.exitPointerLock() }
+  for (const s of GAUNTLET_SHOWCASE) {
+    const kind = CRAFT_KIND[s.id]
+    let onInteract: (() => void) | undefined
+    if (s.kind === 'mob') {
+      if (kind) onInteract = () => { craftStation.value = kind; craftStationName.value = s.name; showCraft.value = true; unlock() }
+      else if (s.id === 'bed') onInteract = () => { showSleep.value = true; unlock() }
+      else if (s.id === 'ladder') onInteract = undefined // climbed, not [E]-used
+      else onInteract = () => toast(`${s.name}: ${s.usage}`)
+    }
+    registerInteractable({
+      id: s.id,
+      kind: s.kind === 'mob' ? 'mobsi' : 'prop',
+      x: s.x,
+      z: s.z,
+      labelY: 1.2,
+      radius: Math.max(2.4, s.footprint + 1.8),
+      focusName: () => s.name,
+      prompt: () => s.usage,
+      onInteract
     })
   }
   registerInteractable({
@@ -407,7 +444,8 @@ const weaponMode = computed(() => combatRef.value?.mode ?? 'none')
 const blocking = computed(() => combatRef.value?.blocking ?? false)
 const swingTick = computed(() => combatRef.value?.swingTick ?? 0)
 // show + swing the sword on the third-person avatar too
-watch(weaponDrawn, (v) => engine?.setArmed(v))
+watch(weaponDrawn, (v) => { engine?.setArmed(v); if (v) engine?.setAvatarWeapon(combatRef.value?.weaponIcon ?? null, weaponMode.value === 'melee') })
+watch([weaponMode, () => combatRef.value?.weaponIcon ?? null], ([mode, icon]) => engine?.setAvatarWeapon(icon as string | null, mode === 'melee'))
 watch(swingTick, (v, o) => { if (v !== o) engine?.swingWeapon() })
 const weaponOverlaySrc = computed(() => {
   const icon = combatRef.value?.weaponIcon
@@ -1621,7 +1659,7 @@ const setupStation9 = (world: GauntletWorld): void => {
   fightManager.init({
     playerPos: () => ({ x: engine?.player.x ?? 0, z: engine?.player.z ?? 0 }),
     damagePlayer: (raw) => combat?.damagePlayer(raw),
-    playerAttacking: () => (combatRef.value?.swingTick ?? 0) > 0 && (combatRef.value?.mode === 'melee'),
+    playerAttacking: () => combatRef.value?.attacking ?? false,
     onFighterAttack: (id) => agentSprites?.react(id, 'attack'),
     playSound: (n, r, p) => playSound(n, r, p)
   })
@@ -1648,7 +1686,8 @@ const spawnArenaFighter = (
   const walkTex = species === 'wolf' ? 'wolf-walk' : species === 'beast' ? 'beast' : 'npc-walk'
   const w = species === 'wolf' ? 1.3 : species === 'beast' ? 2.0 : 0.95
   const h = species === 'wolf' ? 0.85 : species === 'beast' ? 1.3 : 1.55
-  agentSprites.add(agent, tex, walkTex, w, h, species === 'human' ? 'npc-back' : undefined)
+  agentSprites.add(agent, tex, walkTex, w, h, species === 'human' ? 'npc-back' : undefined, species === 'human' ? 'weapon-sword' : undefined)
+  if (species === 'human') agentSprites.setWeaponDrawn(id, true) // arena duellists fight sword-drawn
   registerTarget({
     id, x, z, hpMax: species === 'human' ? 60 : 45, hp: species === 'human' ? 60 : 45,
     armor: 5, isHuman: species === 'human', state: 'alive',
@@ -1713,6 +1752,12 @@ const tickAgents = (dt: number): void => {
     if (tgt && tgt.state !== 'dead') { tgt.x = a.x; tgt.z = a.z }
   }
   fightManager.tick(dt)
+  // keep the crowd from stacking on one spot (camera-plane overlap flicker)
+  const sepMap = new Map<NpcAgent, number>()
+  for (const a of agentManager.all()) { const tg = getTarget(a.id); if (!tg || tg.state !== 'dead') sepMap.set(a, 0.42) }
+  for (const f of fightManager.all()) { const tg = getTarget(f.targetId); if (tg && tg.state === 'alive') sepMap.set(f.agent, 0.55) }
+  separateBodies([...sepMap].map(([body, r]) => ({ body, r })))
+  for (const a of agentManager.all()) { const tg = getTarget(a.id); if (tg && tg.state !== 'dead') { tg.x = a.x; tg.z = a.z } }
   agentSprites?.setCamera(p.x, p.z)
   agentSprites?.update(dt)
   tickBeast(dt)
@@ -1745,6 +1790,8 @@ watch(keybinds, applyCameraKeys, { deep: true })
 const onInventoryKey = (e: KeyboardEvent): void => {
   const tgt = e.target
   if (tgt instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tgt.tagName)) return
+  // level editor: G places the selected object at the crosshair
+  if (editorMode.value && e.code === 'KeyG') { e.preventDefault(); const n = placeSelected(); toast(n ? `Placed ${n}` : 'Pick an object from the palette'); return }
   // route through the rebindable key map
   const action = actionForEvent(e)
   if (!action) return
@@ -1758,6 +1805,7 @@ const onInventoryKey = (e: KeyboardEvent): void => {
     case 'settings': openPanelExitLock((v) => { showSettings.value = v }, showSettings.value); break
     case 'sneak':
       sneaking.value = !sneaking.value
+      engine?.setSneaking(sneaking.value)
       toast(sneaking.value ? t('dream.ai.sneakOn') : t('dream.ai.sneakOff'))
       break
     case 'torch': torchDrawn.value = !torchDrawn.value; break
@@ -1836,13 +1884,15 @@ onMounted(() => {
         station3Tick(dt)
         updateProjectiles(dt)
         tickTargetSprites(dt)
+        tickFires(dt) // animate the showcase forge/fireplace/candle flames
         tickBarks()
         tickAgents(dt)
         tickCrime(dt)
       },
       onAfterRender: projectBarks,
       onFocusChange: (f: Interactable | null) => {
-        focus.value = f ? { name: f.focusName(), prompt: f.prompt ? f.prompt() : null } : null
+        focus.value = f ? { name: f.focusName(), prompt: f.prompt ? f.prompt() : null, actionable: !!f.onInteract } : null
+        focusDebugName.value = f?.id ?? ''
         focusedTargetId.value = f && getTarget(f.id) ? f.id : null
       },
       onFocusScreen: (xPct, yPct, visible) => {
@@ -1892,6 +1942,9 @@ onMounted(() => {
   engine.setPaused(isSimPaused.value)
   engine.start()
   applyCameraKeys()
+  cheatDispose = installCheatListener((on) => toast(on ? 'Cheat mode ON — focus shows object names' : 'Cheat mode OFF'))
+  bindEditor(engine)
+  editorDispose = installEditorListener((on) => { toast(on ? 'Level editor ON — pick an object, aim, press G' : 'Level editor OFF'); if (on && document.pointerLockElement) document.exitPointerLock() })
   document.addEventListener('pointerlockchange', onPointerLockChange)
   window.addEventListener('keydown', onInventoryKey)
 
@@ -1947,6 +2000,10 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  cheatDispose?.()
+  editorDispose?.()
+  clearEditor()
+  clearFires()
   window.removeEventListener('keydown', onInventoryKey)
   document.removeEventListener('pointerlockchange', onPointerLockChange)
   if (document.pointerLockElement) document.exitPointerLock()
@@ -2027,7 +2084,8 @@ onUnmounted(() => {
       )
         div.dream-text(v-if="focus") {{ focus.name }}
         div.dream-text(v-if="focus && focus.prompt" class="!text-xs opacity-80")
-          | {{ isTouch ? focus.prompt : `[E] ${focus.prompt}` }}
+          | {{ (isTouch || !focus.actionable) ? focus.prompt : `[E] ${focus.prompt}` }}
+        div.dream-text.g-focus-debug(v-if="debugMode && focusDebugName" class="!text-xs") {{ focusDebugName }}
 
       //- clock (top-center)
       div.dream-text.absolute.left-0.right-0.text-center(
@@ -2337,6 +2395,8 @@ onUnmounted(() => {
       @sleep="onSleep"
     )
 
+    LevelEditorPanel(v-if="editorMode")
+
     JournalPanel(
       :open="showJournal"
       @close="showJournal = false"
@@ -2456,6 +2516,9 @@ onUnmounted(() => {
 
 .hp-fill-enemy
   background: linear-gradient(180deg, #c33f34, #7d1f18)
+
+.g-focus-debug, .g-focus-debug :deep(*)
+  color: #4aa8ff !important
 
 .hp-fill-mana
   background: linear-gradient(180deg, #4a7fd4, #24448a)

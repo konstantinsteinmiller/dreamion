@@ -1,0 +1,336 @@
+import * as THREE from 'three'
+import { type G2Prop, flat, tex, grp, box, cyl, cone, sphere, plane } from './kit'
+import { buildFire } from '../fireMesh'
+
+/**
+ * Gothic-2-inspired SMITHY prop set — the forge quarter of a hold: anvil,
+ * forge, grindstone, cauldron, smelting furnace and the tools of the trade.
+ *
+ * Reinterpreted from memory, never copied. Every prop's local origin sits on
+ * the floor (y = 0), the "front" faces +z, and each is roughly centred on x.
+ * Bodies are built from real textured primitives; `flat(...)` is used ONLY for
+ * tiny hot-metal / fire glow accents.
+ */
+
+// ── shared local builders ───────────────────────────────────────────────────
+
+const GLOW = 0xff5a1e // coal / hot-iron glow (accent only)
+const EMBER = 0xff8c3a
+
+/** A thin iron hoop wrapping a box of x-width `w` (band lies in the y/z plane at x). */
+const ironHoop = (
+  g: THREE.Object3D, x: number, y: number, z: number,
+  h: number, d: number, w: number, t: number
+): void => {
+  const iron = tex('iron-forge')
+  box(g, x, y + h / 2, z, w + t, t, t, iron) // top
+  box(g, x, y - h / 2, z, w + t, t, t, iron) // bottom
+  box(g, x, y, z + d / 2, w + t, h, t, iron) // front
+  box(g, x, y, z - d / 2, w + t, h, t, iron) // back
+}
+
+/** An upright sword resting in a rack, hilt down, blade up. */
+const sword = (g: THREE.Object3D, x: number, z: number, len: number): void => {
+  const blade = tex('iron-forge')
+  const grip = tex('leather')
+  cyl(g, x, 0.28, z, 0.028, 0.03, 0.22, 8, grip) // grip
+  box(g, x, 0.14, z, 0.06, 0.06, 0.06, blade) // pommel
+  box(g, x, 0.40, z, 0.26, 0.04, 0.05, blade) // crossguard
+  box(g, x, 0.42 + len / 2, z, 0.09, len, 0.03, blade) // blade
+  box(g, x, 0.42 + len / 2, z + 0.017, 0.015, len, 0.006, flat(0xd9dde3)) // edge glint
+}
+
+// ── 1. Anvil ─────────────────────────────────────────────────────────────────
+const buildAnvil = (): THREE.Group => {
+  const g = grp()
+  const oak = tex('furniture-wood')
+  const iron = tex('iron-forge')
+  // thick oak stump
+  cyl(g, 0, 0.30, 0, 0.30, 0.34, 0.60, 12, oak)
+  cyl(g, 0, 0.61, 0, 0.30, 0.30, 0.03, 12, tex('wood-dark')) // end grain rim
+  // anvil: base → waist → face
+  box(g, 0, 0.66, 0, 0.52, 0.09, 0.30, iron) // base plate
+  box(g, 0, 0.74, 0, 0.28, 0.09, 0.18, iron) // waist
+  box(g, 0, 0.83, 0, 0.66, 0.11, 0.28, iron) // face
+  // forward horn (tapering cone pointing +z)
+  const horn = cone(g, 0, 0.845, 0.30, 0.12, 0.34, 10, iron)
+  horn.rotation.x = Math.PI / 2
+  // rear heel step
+  box(g, 0, 0.80, -0.24, 0.30, 0.06, 0.14, iron)
+  // a hot-metal glint on the face
+  box(g, 0.12, 0.895, 0.02, 0.14, 0.015, 0.10, flat(EMBER))
+  return g
+}
+
+// ── 2. Forge ─────────────────────────────────────────────────────────────────
+const buildForge = (): THREE.Group => {
+  const g = grp()
+  const brick = tex('brick-firebox')
+  const iron = tex('iron-forge')
+  const stone = tex('wall-stone')
+  // firebrick hearth block
+  box(g, 0, 0.36, 0, 1.05, 0.72, 1.05, brick)
+  // recessed coal pit + glowing bed
+  box(g, 0, 0.66, 0, 0.78, 0.10, 0.78, iron) // inner lining
+  box(g, 0, 0.72, 0, 0.66, 0.05, 0.66, flat(GLOW)) // glowing coal bed
+  // animated volumetric flames rising from the glowing coal bed
+  buildFire(g, 0, 0, 0.5).position.y = 0.74
+  // iron rim around the pit
+  ironHoop(g, 0, 0.72, 0, 0.10, 0.94, 0.94, 0.06)
+  // stone flue hood tapering up, then chimney
+  const hood = cone(g, 0, 1.35, -0.05, 0.72, 0.7, 4, stone)
+  hood.rotation.y = Math.PI / 4
+  cyl(g, 0, 1.9, -0.05, 0.18, 0.20, 0.5, 8, stone)
+  // side bellows nozzle feeding the fire
+  box(g, -0.62, 0.5, 0, 0.24, 0.34, 0.5, tex('leather'))
+  const nozzle = cyl(g, -0.42, 0.62, 0, 0.04, 0.05, 0.3, 8, iron)
+  nozzle.rotation.z = Math.PI / 2
+  return g
+}
+
+// ── 3. Grindstone ────────────────────────────────────────────────────────────
+const buildGrindstone = (): THREE.Group => {
+  const g = grp()
+  const wood = tex('wood-dark')
+  const iron = tex('iron-forge')
+  const stone = tex('stone-grave')
+  // trestle: two splayed A-legs left/right
+  for (const sx of [-0.34, 0.34]) {
+    const l1 = box(g, sx, 0.35, 0.16, 0.07, 0.72, 0.07, wood)
+    l1.rotation.x = 0.28
+    const l2 = box(g, sx, 0.35, -0.16, 0.07, 0.72, 0.07, wood)
+    l2.rotation.x = -0.28
+  }
+  box(g, 0, 0.66, 0, 0.80, 0.07, 0.09, wood) // top rail
+  // grinding wheel (vertical disc, axle along x)
+  const wheel = cyl(g, 0, 0.78, 0, 0.34, 0.34, 0.09, 20, stone)
+  wheel.rotation.z = Math.PI / 2
+  const axle = cyl(g, 0, 0.78, 0, 0.03, 0.03, 0.5, 8, iron)
+  axle.rotation.z = Math.PI / 2
+  // crank handle on the right side
+  box(g, 0.26, 0.78, 0, 0.05, 0.16, 0.05, iron)
+  const grip = cyl(g, 0.26, 0.70, 0.10, 0.025, 0.025, 0.14, 8, wood)
+  grip.rotation.x = Math.PI / 2
+  // water trough beneath the wheel
+  box(g, 0, 0.44, 0.02, 0.42, 0.12, 0.30, wood)
+  plane(g, 0, 0.50, 0.02, 0.34, 0.24, flat(0x1b2b33), 0).rotation.x = -Math.PI / 2
+  return g
+}
+
+// ── 4. Cauldron ──────────────────────────────────────────────────────────────
+const buildCauldron = (): THREE.Group => {
+  const g = grp()
+  const iron = tex('iron-forge')
+  const wood = tex('wood-dark')
+  // little fire of logs
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI
+    const log = cyl(g, Math.cos(a) * 0.12, 0.06, Math.sin(a) * 0.12, 0.05, 0.05, 0.34, 8, wood)
+    log.rotation.z = Math.PI / 2
+    log.rotation.y = a
+  }
+  box(g, 0, 0.03, 0, 0.34, 0.05, 0.34, flat(GLOW)) // ember bed
+  // animated cook-fire under the pot, at the tripod base
+  buildFire(g, 0, 0, 0.32).position.y = 0.05
+  // tripod
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2
+    const leg = cyl(g, Math.cos(a) * 0.30, 0.42, Math.sin(a) * 0.30, 0.025, 0.03, 0.9, 6, iron)
+    leg.rotation.z = Math.cos(a) * 0.32
+    leg.rotation.x = -Math.sin(a) * 0.32
+  }
+  // pot: rounded belly + rim
+  sphere(g, 0, 0.72, 0, 0.30, iron, 14, 10)
+  box(g, 0, 0.86, 0, 0.02, 0.02, 0.02, iron) // (rim anchor, harmless)
+  cyl(g, 0, 0.84, 0, 0.30, 0.28, 0.10, 16, iron) // rim collar
+  // ladle hooked over the rim
+  const handle = cyl(g, 0.24, 0.98, 0.12, 0.02, 0.02, 0.36, 6, iron)
+  handle.rotation.x = 0.5
+  handle.rotation.z = 0.3
+  sphere(g, 0.32, 0.86, 0.20, 0.06, iron, 8, 6)
+  return g
+}
+
+// ── 5. Smelting Furnace ──────────────────────────────────────────────────────
+const buildSmelter = (): THREE.Group => {
+  const g = grp()
+  const brick = tex('brick-firebox')
+  const iron = tex('iron-forge')
+  // tall stack, slight taper
+  box(g, 0, 0.9, 0, 1.05, 1.8, 1.0, brick)
+  box(g, 0, 1.82, 0, 0.85, 0.16, 0.8, brick) // shoulder
+  // iron banding
+  for (const by of [0.35, 0.95, 1.55]) ironHoop(g, 0, by, 0, 0.10, 1.02, 1.07, 0.05)
+  // arched fiery mouth on the front face
+  box(g, 0, 0.42, 0.5, 0.5, 0.5, 0.06, iron) // mouth frame
+  box(g, 0, 0.40, 0.47, 0.36, 0.42, 0.06, flat(GLOW)) // glowing interior
+  const arch = cyl(g, 0, 0.63, 0.5, 0.25, 0.25, 0.06, 16, iron, )
+  arch.rotation.x = Math.PI / 2
+  // animated fire licking out of the smelting mouth
+  buildFire(g, 0, 0.52, 0.4).position.y = 0.2
+  // chimney
+  cyl(g, 0, 2.2, 0, 0.2, 0.24, 0.6, 10, iron)
+  // ingot mould in front on the ground
+  box(g, 0, 0.08, 0.85, 0.6, 0.14, 0.3, iron)
+  for (const ix of [-0.16, 0.16]) box(g, ix, 0.17, 0.85, 0.18, 0.06, 0.2, flat(EMBER)) // cast ingots glowing
+  return g
+}
+
+// ── 6. Bellows ───────────────────────────────────────────────────────────────
+const buildBellows = (): THREE.Group => {
+  const g = grp()
+  const wood = tex('wood-dark')
+  const leather = tex('leather')
+  const iron = tex('iron-forge')
+  // low wooden stand
+  for (const sx of [-0.22, 0.22]) box(g, sx, 0.18, -0.15, 0.08, 0.36, 0.08, wood)
+  box(g, 0, 0.36, -0.15, 0.6, 0.07, 0.5, wood) // stand top
+  // teardrop bellows: leather cone (nozzle at +z) between two wood paddles
+  const bag = cone(g, 0, 0.52, 0.05, 0.34, 0.95, 12, leather)
+  bag.rotation.x = Math.PI / 2
+  bag.scale.y = 0.55 // flatten into a paddle
+  const topBoard = cone(g, 0, 0.60, 0.05, 0.35, 0.95, 3, wood)
+  topBoard.rotation.x = Math.PI / 2
+  topBoard.scale.y = 0.02
+  const botBoard = cone(g, 0, 0.44, 0.05, 0.35, 0.95, 3, wood)
+  botBoard.rotation.x = Math.PI / 2
+  botBoard.scale.y = 0.02
+  // iron nozzle at the tip
+  const nozzle = cyl(g, 0, 0.52, 0.55, 0.04, 0.06, 0.3, 8, iron)
+  nozzle.rotation.x = Math.PI / 2
+  // pivot handle out the back
+  box(g, 0, 0.62, -0.42, 0.05, 0.05, 0.3, wood)
+  return g
+}
+
+// ── 7. Workbench ─────────────────────────────────────────────────────────────
+const buildWorkbench = (): THREE.Group => {
+  const g = grp()
+  const oak = tex('furniture-wood')
+  const iron = tex('iron-forge')
+  // top + legs
+  box(g, 0, 0.82, 0, 1.4, 0.12, 0.6, oak)
+  for (const sx of [-0.62, 0.62]) for (const sz of [-0.24, 0.24]) box(g, sx, 0.4, sz, 0.1, 0.8, 0.1, oak)
+  box(g, 0, 0.35, 0, 1.3, 0.08, 0.1, oak) // stretcher
+  // vice clamped to the front-left corner
+  box(g, -0.55, 0.94, 0.28, 0.18, 0.14, 0.16, iron)
+  box(g, -0.55, 0.94, 0.40, 0.18, 0.14, 0.04, iron) // moving jaw
+  const screw = cyl(g, -0.55, 0.94, 0.5, 0.02, 0.02, 0.18, 6, iron)
+  screw.rotation.x = Math.PI / 2
+  box(g, -0.55, 0.94, 0.58, 0.14, 0.03, 0.03, iron) // tommy bar
+  // hammer lying on top
+  const haft = cyl(g, 0.2, 0.9, -0.1, 0.02, 0.02, 0.34, 6, tex('wood-dark'))
+  haft.rotation.z = Math.PI / 2
+  box(g, 0.38, 0.91, -0.1, 0.1, 0.09, 0.09, iron) // head
+  // tongs lying open
+  const arm1 = box(g, 0.15, 0.885, 0.18, 0.36, 0.02, 0.03, iron)
+  arm1.rotation.y = 0.18
+  const arm2 = box(g, 0.15, 0.885, 0.24, 0.36, 0.02, 0.03, iron)
+  arm2.rotation.y = -0.18
+  return g
+}
+
+// ── 8. Ore Pile ──────────────────────────────────────────────────────────────
+const buildOreHeap = (): THREE.Group => {
+  const g = grp()
+  const ore = tex('ore-heap', 2, 2)
+  // conical heap, low and lumpy
+  cone(g, 0, 0.34, 0, 0.6, 0.68, 9, ore)
+  sphere(g, 0, 0.30, 0, 0.5, ore, 10, 6).scale.set(1, 0.5, 1) // rounded base mass
+  // loose chunks scattered round the foot
+  const chunks: Array<[number, number, number]> = [
+    [0.55, 0.08, 0.2], [-0.5, 0.09, -0.15], [0.1, 0.07, 0.55], [-0.35, 0.06, 0.45], [0.42, 0.1, -0.4]
+  ]
+  for (const [x, y, z] of chunks) {
+    const c = box(g, x, y, z, 0.18, 0.16, 0.16, ore)
+    c.rotation.set(0.3, x + z, 0.2)
+  }
+  return g
+}
+
+// ── 9. Weapon Rack ───────────────────────────────────────────────────────────
+const buildWeaponRack = (): THREE.Group => {
+  const g = grp()
+  const wood = tex('wall-planks')
+  const dark = tex('wood-dark')
+  // two posts + back panel + rails
+  for (const sx of [-0.5, 0.5]) box(g, sx, 0.8, -0.12, 0.09, 1.6, 0.12, wood)
+  box(g, 0, 1.55, -0.12, 1.1, 0.1, 0.12, wood) // top rail
+  box(g, 0, 0.5, -0.12, 1.1, 0.1, 0.12, wood) // lower rail (blade rest)
+  plane(g, 0, 0.95, -0.19, 1.0, 1.3, dark) // back board
+  // upright blades
+  sword(g, -0.32, 0.02, 0.85)
+  sword(g, -0.06, 0.02, 0.95)
+  sword(g, 0.2, 0.02, 0.8)
+  // a spear leaning in the last slot
+  const shaft = cyl(g, 0.42, 0.9, 0.04, 0.025, 0.03, 1.7, 8, dark)
+  const tip = cone(g, 0.42, 1.82, 0.04, 0.05, 0.24, 8, tex('iron-forge'))
+  void shaft; void tip
+  return g
+}
+
+// ── 10. Tanning Rack ─────────────────────────────────────────────────────────
+const buildTanningRack = (): THREE.Group => {
+  const g = grp()
+  const wood = tex('wood-dark')
+  const leather = tex('leather')
+  // A-frame: two leaning post pairs joined by a top beam
+  for (const sx of [-0.6, 0.6]) {
+    const front = box(g, sx, 0.7, 0.22, 0.08, 1.5, 0.08, wood)
+    front.rotation.x = 0.22
+    const back = box(g, sx, 0.7, -0.22, 0.08, 1.5, 0.08, wood)
+    back.rotation.x = -0.22
+  }
+  box(g, 0, 1.36, 0, 1.36, 0.09, 0.09, wood) // ridge beam
+  box(g, 0, 0.2, 0, 1.3, 0.07, 0.07, wood) // ground tie
+  // stretched hide (slightly sagging) laced between the posts
+  plane(g, 0, 0.85, 0, 1.0, 1.1, leather)
+  // lacing pegs / cords along the edges
+  const iron = tex('iron-forge')
+  for (const py of [0.4, 0.7, 1.0, 1.28]) for (const sx of [-0.52, 0.52]) {
+    const peg = cyl(g, sx, py, 0, 0.012, 0.012, 0.14, 5, iron)
+    peg.rotation.z = Math.PI / 2
+  }
+  return g
+}
+
+// ── 11. Quenching Trough ─────────────────────────────────────────────────────
+const buildQuenchTrough = (): THREE.Group => {
+  const g = grp()
+  const wood = tex('wood-plank', 3, 1)
+  const dark = tex('wood-dark')
+  const W = 1.4, H = 0.42, D = 0.52
+  const wall = 0.07
+  // hollow wooden trough: floor slab + four stave walls (so it can hold water)
+  box(g, 0, 0.05, 0, W, 0.1, D, wood) // floor
+  box(g, 0, H / 2 + 0.05, D / 2 - wall / 2, W, H, wall, wood) // front wall
+  box(g, 0, H / 2 + 0.05, -D / 2 + wall / 2, W, H, wall, wood) // back wall
+  box(g, -W / 2 + wall / 2, H / 2 + 0.05, 0, wall, H, D, wood) // left wall
+  box(g, W / 2 - wall / 2, H / 2 + 0.05, 0, wall, H, D, wood) // right wall
+  // dark inner rim capping the stave tops
+  box(g, 0, H + 0.04, 0, W - 0.02, 0.04, D - 0.02, dark)
+  // WATER SURFACE inset just below the rim (dark blue-green)
+  const waterMat = (tex('water', 2, 2) as THREE.MeshBasicMaterial).clone()
+  waterMat.color.setHex(0x24484a)
+  const water = plane(g, 0, H - 0.02, 0, W - 2 * wall - 0.02, D - 2 * wall - 0.02, waterMat, 0)
+  water.rotation.x = -Math.PI / 2
+  // iron hoops binding the staves
+  ironHoop(g, -0.45, H / 2 + 0.05, 0, H, D, 0, 0.05)
+  ironHoop(g, 0.45, H / 2 + 0.05, 0, H, D, 0, 0.05)
+  return g
+}
+
+// ── registry ─────────────────────────────────────────────────────────────────
+export const SMITHY_PROPS: G2Prop[] = [
+  { id: 'anvil', name: 'Anvil', usage: 'Hammer heated steel into blades and tools.', kind: 'mob', footprint: 0.6, build: buildAnvil },
+  { id: 'forge', name: 'Forge', usage: 'Heat steel white-hot over glowing coals.', kind: 'mob', footprint: 0.9, build: buildForge },
+  { id: 'grindstone', name: 'Grindstone', usage: 'Grind a keen edge onto a blade.', kind: 'mob', footprint: 0.7, build: buildGrindstone },
+  { id: 'cauldron', name: 'Cauldron', usage: 'Cook stew and grill meat over the fire.', kind: 'mob', footprint: 0.55, build: buildCauldron },
+  { id: 'smelter', name: 'Smelting Furnace', usage: 'Smelt raw ore into ingots.', kind: 'mob', footprint: 0.9, build: buildSmelter },
+  { id: 'bellows', name: 'Bellows', usage: 'Pump air to stoke the forge fire.', kind: 'decor', footprint: 0.6, build: buildBellows },
+  { id: 'workbench', name: 'Workbench', usage: "A smith's bench of tools and clamps.", kind: 'mob', footprint: 0.9, build: buildWorkbench },
+  { id: 'oreHeap', name: 'Ore Pile', usage: 'Raw ore waiting to be smelted.', kind: 'decor', footprint: 0.7, build: buildOreHeap },
+  { id: 'weaponRack', name: 'Weapon Rack', usage: 'A rack of swords and spears.', kind: 'decor', footprint: 0.7, build: buildWeaponRack },
+  { id: 'tanningRack', name: 'Tanning Rack', usage: 'Stretch and cure hides into leather.', kind: 'decor', footprint: 0.8, build: buildTanningRack },
+  { id: 'quenchTrough', name: 'Quenching Trough', usage: 'Plunge hot steel to temper it.', kind: 'decor', footprint: 0.9, build: buildQuenchTrough }
+]

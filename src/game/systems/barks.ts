@@ -13,6 +13,9 @@ import { ref } from 'vue'
 
 export type BarkId =
   | 'weaponsDown' // "Put that away!" (player drew a weapon)
+  | 'weaponWarn1' // first warning ("What are you doing? Put it away!")
+  | 'weaponWarn2' // last warning before the militia attacks
+  | 'payFineFirst' // refuses to talk until the barracks fine is paid
   | 'trespass' // "Get out of here!" (private zone)
   | 'theft' // "Thief!" (owned item taken)
   | 'murder' // "Murderer!" (killed a non-hostile)

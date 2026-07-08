@@ -28,4 +28,8 @@ export const npcLookVariant = (id: string): number => {
 export const npcLookTextures = (variant: number): [string, string, string] =>
   [`npc-v${variant}`, `npc-v${variant}-walk`, `npc-v${variant}-back`]
 
+/** The town militia's shared look — a studded gambeson with red cloth patches,
+ *  worn by every guard so the watch is recognizable at a glance. */
+export const MILITIA_TEXTURES: [string, string, string] = ['npc-militia', 'npc-militia-walk', 'npc-militia-back']
+
 export const reloadNpcLooks = (): void => { looks = load() }

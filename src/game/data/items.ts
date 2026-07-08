@@ -279,6 +279,24 @@ const defs: ItemDef[] = [
     stackable: true,
     use: { kind: 'restoreHp', amount: 12 } // HP_Meat
   },
+  {
+    id: 'grilledMeat',
+    nameKey: 'grilledMeat',
+    category: 'food',
+    value: 12,
+    icon: 'meat-grilled',
+    stackable: true,
+    use: { kind: 'restoreHp', amount: 26 } // cooked at a stove — heals far more than raw
+  },
+  {
+    id: 'mushroom',
+    nameKey: 'mushroom',
+    category: 'food',
+    value: 4,
+    icon: 'mushroom',
+    stackable: true,
+    use: { kind: 'restoreHp', amount: 8 } // foraged in caves/woods
+  },
   // ── hunting trophies (harvested from beasts, gated on skinning/horn skills)
   { id: 'leather', nameKey: 'leather', category: 'misc', value: 14, icon: 'leather', stackable: true },
   { id: 'fell', nameKey: 'fell', category: 'misc', value: 35, icon: 'fell', stackable: true },

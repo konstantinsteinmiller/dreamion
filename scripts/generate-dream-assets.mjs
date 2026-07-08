@@ -246,6 +246,251 @@ const drawWallStone = (S) => {
   return img
 }
 
+// ── dungeon surfaces: organic cave rock (no brick grid), rocky cave floor,
+//    and a glowing crystal-vein variant for accent walls ──
+const blobWrap = (img, cx, cy, r, c) => {
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    if (dx * dx + dy * dy > r * r) continue
+    img.setWrap(cx + dx, cy + dy, c)
+  }
+}
+const grain = (img, rnd, amt) => {
+  const W = img.w
+  for (let i = 0; i < W * W * amt; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W)
+    img.setWrap(x, y, shade(img.get(x, y), rnd() < 0.5 ? 0.8 : 1.2))
+  }
+}
+const cracks = (img, rnd, n, dark) => {
+  const W = img.w
+  for (let ci = 0; ci < n; ci++) {
+    let cx = Math.floor(rnd() * W), cy = Math.floor(rnd() * W)
+    const len = 8 + Math.floor(rnd() * 22)
+    for (let s = 0; s < len; s++) {
+      img.setWrap(cx, cy, dark)
+      if (rnd() < 0.35) img.setWrap(cx + 1, cy, shade(dark, 1.3))
+      cx += rnd() < 0.55 ? 1 : (rnd() < 0.5 ? 0 : -1)
+      cy += rnd() < 0.68 ? 1 : 0
+    }
+  }
+}
+// an irregular rock patch = a few overlapping blobs, so it reads as craggy
+// stone rather than a polka dot
+const clump = (img, rnd, cx, cy, r, c) => {
+  const n = 3 + Math.floor(rnd() * 3)
+  for (let k = 0; k < n; k++) {
+    const ox = Math.round((rnd() - 0.5) * r * 1.4)
+    const oy = Math.round((rnd() - 0.5) * r * 1.4)
+    blobWrap(img, cx + ox, cy + oy, Math.max(1, Math.round(r * (0.5 + rnd() * 0.6))), c)
+  }
+}
+const drawCaveRock = (S) => {
+  const rnd = mulberry32(717)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const bases = ['#3f3a33', '#464038', '#39342d', '#4a453c'].map(hex) // tight, low-contrast band
+  img.rect(0, 0, W, W, bases[1])
+  for (let i = 0; i < 34 * S; i++) clump(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (3 + Math.floor(rnd() * 5)) * S, bases[Math.floor(rnd() * bases.length)])
+  grain(img, rnd, 0.28)
+  cracks(img, rnd, 7 * S, hex('#211e19'))
+  for (let m = 0; m < 4 * S; m++) clump(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (2 + Math.floor(rnd() * 2)) * S, hex(rnd() < 0.5 ? '#3a4630' : '#313d28')) // sparse moss
+  return img
+}
+const drawCaveFloor = (S) => {
+  const rnd = mulberry32(818)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const bases = ['#4a4238', '#413a30', '#524a3c', '#39332b', '#463d31'].map(hex)
+  img.rect(0, 0, W, W, bases[1])
+  for (let i = 0; i < 26 * S; i++) blobWrap(img, Math.floor(rnd() * W), Math.floor(rnd() * W), (2 + Math.floor(rnd() * 4)) * S, bases[Math.floor(rnd() * bases.length)])
+  // pebbles: rounded light/dark stones with a shaded rim
+  for (let i = 0; i < 34 * S; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W), r = (1 + Math.floor(rnd() * 2)) * S
+    blobWrap(img, x, y, r, hex(rnd() < 0.5 ? '#5b5346' : '#332e27'))
+    if (S >= 2) blobWrap(img, x - 1, y - 1, Math.max(1, r - S), hex('#6a6152'))
+  }
+  grain(img, rnd, 0.18)
+  cracks(img, rnd, 4 * S, hex('#26221b'))
+  return img
+}
+const drawOreVein = (S) => {
+  const img = drawCaveRock(S)
+  const rnd = mulberry32(919)
+  const W = img.w
+  const core = hex('#d6f6ff'), glow = hex('#57cfe6'), deep = hex('#2f8fb0')
+  for (let v = 0; v < 4 * S; v++) {
+    let cx = Math.floor(rnd() * W), cy = Math.floor(rnd() * W)
+    const len = 10 + Math.floor(rnd() * 20)
+    for (let s = 0; s < len; s++) {
+      blobWrap(img, cx, cy, S, deep)
+      img.setWrap(cx, cy, rnd() < 0.4 ? core : glow)
+      cx += rnd() < 0.5 ? 1 : -1
+      cy += rnd() < 0.6 ? 1 : 0
+    }
+  }
+  return img
+}
+
+// ── cave detail sprites (alpha-cutout, scattered for atmosphere) ──
+const drawCrystal = (S) => {
+  const img = new Img(18 * S, 22 * S)
+  const shard = (bx, by, w, h, tilt) => {
+    for (let i = 0; i < h; i++) {
+      const t = i / h
+      const hw = w * (1 - t)
+      const cx = bx + tilt * i
+      for (let dx = -Math.ceil(hw); dx <= Math.ceil(hw); dx++) {
+        const ad = Math.abs(dx)
+        if (ad > hw) continue
+        const c = ad < hw * 0.35 ? '#e6fbff' : dx < 0 ? '#7fdcef' : '#3f9fbf'
+        img.rect((cx + dx) * S, (by - i) * S, S, S, hex(c))
+      }
+    }
+  }
+  shard(9, 20, 2.4, 16, 0.02) // tall centre
+  shard(5.5, 20, 1.6, 10, -0.06)
+  shard(12.5, 20, 1.8, 12, 0.05)
+  img.outline([20, 40, 52, 255])
+  return img
+}
+const drawCaveMushroom = (S) => {
+  const img = new Img(16 * S, 16 * S)
+  const R = (x, y, w, h, c) => img.rect(x * S, y * S, w * S, h * S, hex(c))
+  for (const [sx, h, cap] of [[4, 5, '#4aa0c8'], [9, 7, '#5fb8d8'], [7, 4, '#3f90b8']]) {
+    R(sx + 1, 15 - h, 1.4, h, '#d8cdb0') // stalk
+    img.ellipse((sx + 1.7) * S, (15 - h) * S, 2.6 * S, 1.6 * S, hex(cap)) // glowing cap
+    img.ellipse((sx + 1.2) * S, (15 - h - 0.4) * S, 1.2 * S, 0.8 * S, hex('#cdfbff'))
+  }
+  img.outline([20, 30, 36, 255])
+  return img
+}
+const drawCobweb = (S) => {
+  const img = new Img(16 * S, 16 * S)
+  const web = hex('#c8ccd2')
+  for (let a = 0; a < 5; a++) { // radial strands from the top-left corner
+    const ang = (a / 4) * (Math.PI / 2)
+    for (let r = 0; r < 15; r++) img.set(Math.round(Math.cos(ang) * r) * S, Math.round(Math.sin(ang) * r) * S, web)
+  }
+  for (const rr of [4, 8, 12]) for (let a = 0; a <= 8; a++) { // arcs between strands
+    const ang = (a / 8) * (Math.PI / 2)
+    img.set(Math.round(Math.cos(ang) * rr) * S, Math.round(Math.sin(ang) * rr) * S, web)
+  }
+  return img
+}
+const drawBones = (S) => {
+  const img = new Img(18 * S, 12 * S)
+  const bone = hex('#d8d2bd'), boneD = hex('#a89f86')
+  img.ellipse(5 * S, 7 * S, 3 * S, 2.6 * S, bone) // skull
+  img.rect(3 * S, 6 * S, 1 * S, 1 * S, hex('#2a241c')); img.rect(6 * S, 6 * S, 1 * S, 1 * S, hex('#2a241c')) // eye sockets
+  img.rect(4 * S, 9 * S, 3 * S, 1 * S, boneD) // jaw
+  for (const [bx, by, bl] of [[9, 8, 7], [10, 10, 6]]) { // long bones
+    img.rect(bx * S, by * S, bl * S, 1.2 * S, bone)
+    img.ellipse(bx * S, (by + 0.5) * S, 1 * S, 1 * S, bone)
+    img.ellipse((bx + bl) * S, (by + 0.5) * S, 1 * S, 1 * S, bone)
+  }
+  img.outline([40, 34, 26, 255])
+  return img
+}
+
+// ── extra dungeon surfaces & props (floors 1-3 fidelity pass) ──
+// Damp mossy cave rock: the cave-rock base smothered in heavy green moss —
+// used for damp accent floor patches and grotto walls.
+const drawMossRock = (S) => {
+  const img = drawCaveRock(S)
+  const rnd = mulberry32(1717)
+  const W = img.w
+  const moss = ['#3a5a28', '#2e4a20', '#456a2e', '#274018'].map(hex)
+  for (let i = 0; i < 18 * S; i++) clump(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (2 + Math.floor(rnd() * 4)) * S, moss[Math.floor(rnd() * moss.length)])
+  // bright moss fleck highlights + a few damp dark seeps
+  for (let i = 0; i < W * W * 0.06; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W)
+    img.setWrap(x, y, rnd() < 0.7 ? hex('#5c8c3a') : hex('#1f3414'))
+  }
+  return img
+}
+// Cold grey mountain rock crusted with snow — the cap for high peaks / snowy
+// path-side accents on floor 2.
+const drawSnowRock = (S) => {
+  const rnd = mulberry32(2020)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const bases = ['#6a7078', '#767c85', '#5e646c', '#828892'].map(hex)
+  img.rect(0, 0, W, W, bases[1])
+  for (let i = 0; i < 30 * S; i++) clump(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (3 + Math.floor(rnd() * 5)) * S, bases[Math.floor(rnd() * bases.length)])
+  grain(img, rnd, 0.22)
+  cracks(img, rnd, 6 * S, hex('#3a3f47'))
+  const snow = ['#eef2f6', '#ffffff', '#dfe6ee'].map(hex)
+  for (let i = 0; i < 22 * S; i++) clump(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (3 + Math.floor(rnd() * 6)) * S, snow[Math.floor(rnd() * snow.length)])
+  grain(img, rnd, 0.05)
+  return img
+}
+// A bare dead tree / snag (alpha-cutout) — a leafless trunk with a few crooked
+// branches, for the mountain pass and the deep forest.
+const drawDeadTree = (S) => {
+  const rnd = mulberry32(1313)
+  const W = 40 * S
+  const H = 64 * S
+  const img = new Img(W, H)
+  const bark = hex('#5a4a3a'), barkD = hex('#3e3226'), barkL = hex('#6e5c48')
+  const cx = W / 2
+  for (let y = H - 1; y > 6 * S; y--) {
+    const f = (H - y) / H
+    const half = Math.max(1 * S, (3.6 - f * 2.3) * S)
+    for (let x = cx - half; x <= cx + half; x++) {
+      const edge = Math.abs(x - cx) > half - S
+      let c = x < cx ? barkL : bark
+      if (edge) c = barkD
+      if (rnd() < 0.12) c = shade(c, 0.85)
+      img.set(x, y, c)
+    }
+  }
+  const branch = (x0, y0, ang, len) => {
+    let x = x0, y = y0
+    for (let s = 0; s < len; s++) {
+      x += Math.cos(ang); y += Math.sin(ang)
+      const w = Math.max(0, 1.6 * S * (1 - s / len))
+      const px = -Math.sin(ang), py = Math.cos(ang)
+      for (let t = -w; t <= w; t += 0.6) img.set(x + px * t, y + py * t, s > len * 0.7 ? barkD : bark)
+    }
+  }
+  branch(cx, 24 * S, -0.55, 15 * S)
+  branch(cx, 30 * S, Math.PI + 0.55, 14 * S)
+  branch(cx, 16 * S, -0.35, 12 * S)
+  branch(cx, 18 * S, Math.PI + 0.3, 11 * S)
+  branch(cx, 10 * S, -1.35, 9 * S)
+  img.outline([26, 20, 14, 255])
+  return img
+}
+// A still, dark reflective puddle laid flat on the ground (alpha-cutout decal).
+const drawPuddle = (S) => {
+  const rnd = mulberry32(1414)
+  const W = 40 * S, H = 28 * S
+  const img = new Img(W, H)
+  const cx = W / 2, cy = H / 2, rx = W / 2 - 2 * S, ry = H / 2 - 2 * S
+  const deep = hex('#18242e'), water = hex('#233542'), rim = hex('#2e2418')
+  // irregular per-angle radius so the edge isn't a perfect ellipse
+  const wob = []
+  for (let a = 0; a < 32; a++) wob.push(0.82 + rnd() * 0.18)
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const dx = (x - cx) / rx, dy = (y - cy) / ry
+    const ang = Math.atan2(dy, dx)
+    const wi = ((Math.floor(((ang + Math.PI) / (Math.PI * 2)) * 32) % 32) + 32) % 32
+    const d = (dx * dx + dy * dy) / (wob[wi] * wob[wi])
+    if (d > 1) continue
+    let c = d > 0.86 ? rim : d > 0.5 ? water : deep
+    if (rnd() < 0.1) c = shade(c, rnd() < 0.5 ? 0.85 : 1.15)
+    img.set(x, y, c)
+  }
+  for (let i = 0; i < 5 * S; i++) {
+    const x = cx - rx * 0.4 + Math.floor(rnd() * rx * 0.8)
+    const y = cy - ry * 0.3 + Math.floor(rnd() * ry * 0.5)
+    const l = (3 + Math.floor(rnd() * 5)) * S
+    for (let xx = x; xx < x + l; xx++) if (img.get(Math.round(xx), Math.round(y))[3] > 0) img.set(xx, y, hex('#4a6478'))
+  }
+  img.outline([20, 16, 12, 255])
+  return img
+}
+
 const drawWallPlanks = (S) => {
   const rnd = mulberry32(202)
   const W = 64 * S
@@ -550,6 +795,103 @@ const drawCanopy = (S) => {
       img.set(i, 2, shade(beam, 0.6))
       img.set(2, i, shade(beam, 0.6))
     }
+  }
+  return img
+}
+
+// Khorinis-style FACHWERK (half-timber) wall: warm plaster panels framed by a
+// dark timber lattice (sill, top plate, mid rail, edge + centre studs). Tiles
+// seamlessly — studs sit on the tile edges so the frame continues across walls.
+const drawFachwerk = (S) => {
+  const rnd = mulberry32(414)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const plaster = hex('#cdbd97'), beam = hex('#42301d'), beamL = hex('#5a4128'), beamD = hex('#2c2013')
+  img.rect(0, 0, W, W, plaster)
+  // plaster grain: stains + hairline cracks
+  for (let i = 0; i < W * W * 0.16; i++) { const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W); img.setWrap(x, y, shade(img.get(x, y), rnd() < 0.5 ? 0.9 : 1.08)) }
+  for (let c = 0; c < 5 * S; c++) { let cx = Math.floor(rnd() * W), cy = Math.floor(rnd() * W); const len = 5 + Math.floor(rnd() * 12); for (let s = 0; s < len; s++) { img.setWrap(cx, cy, shade(plaster, 0.8)); cx += rnd() < 0.5 ? 1 : 0; cy += rnd() < 0.7 ? 1 : 0 } }
+  const beamBand = (x, y, w, h, horiz) => {
+    for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) {
+      const t = horiz ? (yy - y) / h : (xx - x) / w
+      img.setWrap(xx, yy, t < 0.18 ? beamL : t > 0.82 ? beamD : beam)
+      if (rnd() < 0.08) img.setWrap(xx, yy, shade(beam, 0.8)) // wood grain fleck
+    }
+  }
+  const bw = Math.max(2, Math.round(3.5 * S))
+  beamBand(0, 0, W, bw, true) // top plate (wraps to bottom of tile above)
+  beamBand(0, Math.round(W / 2 - bw / 2), W, bw, true) // mid rail
+  beamBand(0, W - bw, W, bw, true) // sill
+  beamBand(0, 0, bw, W, false) // left-edge stud (wraps)
+  beamBand(Math.round(W / 2 - bw / 2), 0, bw, W, false) // centre stud
+  return img
+}
+// reddish wooden shingle roof — offset rows of scalloped tiles, shaded per tile
+const drawRoofShingle = (S) => {
+  const rnd = mulberry32(515)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const cols = ['#7a3324', '#8a3c28', '#6e2e20', '#813a2c', '#5f271b'].map(hex)
+  img.rect(0, 0, W, W, hex('#3a1a12')) // dark gaps show between shingles
+  const rowH = Math.round(11 * S), tileW = Math.round(13 * S)
+  for (let row = 0, ry = 0; ry < W + rowH; row++, ry += rowH) {
+    const off = row % 2 ? Math.round(tileW / 2) : 0
+    for (let col = -1; col * tileW < W + tileW; col++) {
+      const tx = col * tileW + off
+      const base = cols[Math.floor(rnd() * cols.length)]
+      for (let yy = 0; yy < rowH - 1; yy++) for (let xx = 1; xx < tileW - 1; xx++) {
+        const t = yy / rowH // top → bottom of the shingle
+        // scalloped rounded bottom corners
+        const edge = Math.min(xx, tileW - 1 - xx)
+        if (t > 0.82 && edge < 2 * S) continue
+        let c = shade(base, 0.82 + t * 0.4) // darker at the overlapped top, lighter at the lip
+        if (rnd() < 0.12) c = shade(c, rnd() < 0.5 ? 0.85 : 1.12)
+        img.setWrap(tx + xx, ry + yy, c)
+      }
+      for (let xx = 1; xx < tileW - 1; xx++) img.setWrap(tx + xx, ry + rowH - 2, shade(base, 1.3)) // bright bottom lip
+    }
+  }
+  return img
+}
+
+// rounded cobblestone street (Khorinis Pflasterstein): packed irregular stones
+// with dark mortar and top-lit shading
+const drawCobble = (S) => {
+  const rnd = mulberry32(616)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const mortar = hex('#2b2b2d')
+  const cols = ['#6c6c72', '#5c5c62', '#767680', '#66666e', '#585860', '#707078'].map(hex)
+  img.rect(0, 0, W, W, mortar)
+  const cell = Math.round(9 * S)
+  for (let gy = 0; gy < W + cell; gy += cell) for (let gx = 0; gx < W + cell; gx += cell) {
+    const jx = gx + Math.round((rnd() - 0.5) * cell * 0.3)
+    const jy = gy + Math.round((rnd() - 0.5) * cell * 0.3)
+    const rx = cell * 0.6 * (1.0 + rnd() * 0.3), ry = cell * 0.6 * (1.0 + rnd() * 0.3)
+    const base = cols[Math.floor(rnd() * cols.length)]
+    for (let dy = -Math.ceil(ry); dy <= ry; dy++) for (let dx = -Math.ceil(rx); dx <= rx; dx++) {
+      if ((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) > 1) continue
+      const t = dy / ry // top-lit
+      let c = shade(base, 1.08 - (t + 1) * 0.22)
+      if (rnd() < 0.12) c = shade(c, rnd() < 0.5 ? 0.86 : 1.12)
+      img.setWrap(jx + dx, jy + dy, c)
+    }
+  }
+  return img
+}
+
+// a striped market-awning canvas (tintable — the stall tints it blue/red);
+// two-tone vertical stripes with a subtle horizontal weave
+const drawAwning = (S) => {
+  const W = 32 * S
+  const img = new Img(W, W)
+  const light = hex('#f2eee2'), mid = hex('#b4ab98')
+  const stripe = 8 * S
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+    let c = Math.floor(x / stripe) % 2 === 0 ? light : mid
+    if (y % (3 * S) === 0) c = shade(c, 0.9) // weave line
+    else if ((x + y) % (11 * S) === 0) c = shade(c, 1.06) // slub fleck
+    img.set(x, y, c)
   }
   return img
 }
@@ -981,6 +1323,33 @@ const drawVillager = (S, o, pose) => {
     R(4, 13, 2, 6, shirt); R(18, 14, 2, 6, shirt); R(4, 19, 2, 3, skin); R(18, 20, 2, 3, skin)
   } else {
     R(5, 13, 2, 6, shirt); R(17, 13, 2, 6, shirt); R(5, 19, 2, 3, skin); R(17, 19, 2, 3, skin)
+  }
+
+  // ── militia gambeson: a padded quilted coat with reddish cloth patches and
+  //    steel studs — a recognizable town-guard armour, tougher than cloth ──
+  if (o.militia) {
+    const gam = hex('#b7a982'), gamD = hex('#8f8259'), quilt = hex('#7d7049')
+    const patch = hex('#8a2f24'), patchL = hex('#a8402e')
+    const stud = hex('#cfd2d6'), studD = hex('#7f858e')
+    // padded sleeves over the shirt
+    if (walk) { R(4, 13, 2, 6, gam); R(18, 14, 2, 6, gam) }
+    else { R(5, 13, 2, 6, gam); R(17, 13, 2, 6, gam) }
+    // padded chest
+    R(7, 12, 10, 8, gam); R(7, 12, 1, 8, gamD); R(16, 12, 1, 8, gamD)
+    if (!back) {
+      // vertical quilting seams
+      for (let y = 12; y < 20; y++) { P(9, y, quilt); P(12, y, quilt); P(15, y, quilt) }
+      // reddish cloth patches: shoulders + a chest band
+      R(7, 12, 2, 2, patch); R(15, 12, 2, 2, patch); R(10, 13, 4, 2, patch); P(10, 13, patchL); P(13, 13, patchL)
+      // steel studs/bolts
+      for (const [bx, by] of [[8, 13], [8, 18], [16, 13], [16, 18], [11, 16], [13, 16], [12, 18]]) {
+        P(bx, by, stud); if (S >= 2) img.set(bx * S, by * S, [235, 238, 242, 255]); else void studD
+      }
+    } else {
+      for (let y = 12; y < 20; y++) { P(9, y, quilt); P(12, y, quilt); P(15, y, quilt) }
+      R(7, 12, 2, 2, patch); R(15, 12, 2, 2, patch)
+      for (const [bx, by] of [[8, 13], [16, 13], [12, 17]]) { P(bx, by, stud); if (S >= 2) img.set(bx * S, by * S, [235, 238, 242, 255]) }
+    }
   }
 
   // head
@@ -2086,9 +2455,483 @@ const drawItemIcons = () => {
   })
 }
 
+// ═══ FURNITURE / SMITH / ALCHEMY TILEABLE TEXTURES ══════════════════════════
+// Warm oak (and darker walnut) furniture timber: fine VERTICAL grain, a couple
+// of plank seams, subtle knots. Factory so the dark-stained variant shares the
+// body (like drawCrate). Base is uniform so interior seams tile freely; grain
+// uses setWrap so edges wrap seamlessly.
+const woodTimber = (base, seam, seed) => (S) => {
+  const rnd = mulberry32(seed)
+  const W = 64 * S
+  const img = new Img(W, W)
+  // fill: low-freq cross-plank tone + per-texel fleck
+  for (let x = 0; x < W; x++) {
+    const band = Math.sin(x * 0.20) * 0.05 + Math.sin(x * 0.07 + 1.3) * 0.04
+    for (let y = 0; y < W; y++) {
+      let c = shade(base, 1 + band)
+      const r = rnd()
+      if (r < 0.08) c = shade(c, 0.86)
+      else if (r < 0.13) c = shade(c, 1.12)
+      img.set(x, y, c)
+    }
+  }
+  // fine vertical grain streaks — more/finer at S2
+  for (let s = 0; s < 14 * S; s++) {
+    const gx = Math.floor(rnd() * W)
+    const gy = Math.floor(rnd() * W)
+    const gl = (8 + Math.floor(rnd() * 20)) * S
+    const dk = shade(base, rnd() < 0.5 ? 0.8 : 1.15)
+    for (let y = gy; y < gy + gl; y++) img.setWrap(gx + (S >= 2 && rnd() < 0.15 ? 1 : 0), y, dk)
+  }
+  // a couple of vertical plank seams with a lit lip + shadow
+  for (const sx of [Math.round(W * 0.36), Math.round(W * 0.72)]) {
+    for (let y = 0; y < W; y++) {
+      img.setWrap(sx - 1, y, shade(base, 1.18))
+      img.setWrap(sx, y, seam)
+      img.setWrap(sx + 1, y, shade(base, 0.72))
+    }
+  }
+  // subtle knots
+  const knots = 2 + Math.floor(rnd() * 2)
+  for (let k = 0; k < knots; k++) {
+    const kx = Math.floor(rnd() * W)
+    const ky = Math.floor(rnd() * W)
+    blobWrap(img, kx, ky, 2 * S, shade(base, 0.62))
+    blobWrap(img, kx, ky, 1 * S, shade(base, 0.5))
+    if (S >= 2) for (let a = 0; a < 12; a++) { // knot ring
+      const ang = (a / 12) * Math.PI * 2
+      img.setWrap(kx + Math.round(Math.cos(ang) * 3), ky + Math.round(Math.sin(ang) * 2.4), shade(base, 0.72))
+    }
+  }
+  return img
+}
+const drawFurnitureWood = woodTimber(hex('#8a5a2c'), hex('#3a2410'), 3101)
+const drawWoodDark = woodTimber(hex('#4a3018'), hex('#211408'), 3202)
+// natural weathered timber planks (ladders, carts, fences) — a realistic warm
+// brown, NOT the reddish brick-looking wall-planks
+const drawWoodPlank = woodTimber(hex('#7a5836'), hex('#33230f'), 3303)
+
+// Soft cream quilted bed linen: gentle horizontal weave + faint diamond
+// quilting. Diamond pitch divides W so the diagonals tile.
+const drawLinen = (S) => {
+  const rnd = mulberry32(3303)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const base = hex('#e8e0cc')
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
+      let c = base
+      const r = rnd()
+      if (r < 0.1) c = shade(base, 0.96)
+      else if (r < 0.16) c = shade(base, 1.02)
+      if (y % 2 === 0) c = shade(c, 0.985) // horizontal weave rows
+      if (S >= 2 && x % 2 === 0 && rnd() < 0.3) c = shade(c, 0.99) // warp threads
+      img.set(x, y, c)
+    }
+  const Q = 16 * S // diamond pitch (divides W → tiles)
+  const seamLo = shade(base, 0.9), seamHi = shade(base, 1.05)
+  const diag = (dir) => {
+    for (let k = -W; k < 2 * W; k += Q)
+      for (let x = 0; x < W; x++) {
+        const y = dir > 0 ? x - k : k - x
+        img.setWrap(x, y, seamLo)
+        img.setWrap(x, y + 1, seamHi)
+      }
+  }
+  diag(1); diag(-1)
+  return img
+}
+
+// Dark forged / sooty wrought iron: rivet dots, hammered dents, metallic
+// highlights on near-black steel.
+const drawIronForge = (S) => {
+  const rnd = mulberry32(3404)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const base = hex('#2a2c30')
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
+      let c = base
+      const r = rnd()
+      if (r < 0.12) c = shade(base, 0.8) // soot
+      else if (r < 0.18) c = shade(base, 1.25) // glint
+      img.set(x, y, c)
+    }
+  // hammered dents: lit dome + lower-right shadow + top-left glint
+  for (let i = 0; i < 10 * S; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W), r = (2 + Math.floor(rnd() * 2)) * S
+    blobWrap(img, x, y, r, shade(base, 1.12))
+    blobWrap(img, x + 1, y + 1, Math.max(1, r - S), shade(base, 0.82))
+    img.setWrap(x - 1, y - 1, shade(base, 1.4))
+  }
+  grain(img, rnd, 0.1)
+  // rivet dots
+  for (let i = 0; i < 6 * S; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W)
+    blobWrap(img, x, y, S, shade(base, 0.6))
+    img.setWrap(x, y, shade(base, 1.5))
+    if (S >= 2) img.setWrap(x + 1, y + 1, shade(base, 0.55))
+  }
+  return img
+}
+
+// Rich deep-red woven cloth / tapestry: twill weave + faint slub threads and a
+// thin gold pinstripe grid (32*S pitch → tiles).
+const drawClothRed = (S) => {
+  const rnd = mulberry32(3505)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const base = hex('#7a2420')
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
+      let c = base
+      const r = rnd()
+      if (r < 0.14) c = shade(base, 0.82)
+      else if (r < 0.22) c = shade(base, 1.14)
+      if ((x + y) % 4 < 2) c = shade(c, 0.94) // diagonal twill
+      if ((x - y + W) % 4 < 2) c = shade(c, 1.03)
+      img.set(x, y, c)
+    }
+  for (let i = 0; i < 18 * S; i++) { // slub threads
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W), l = (4 + Math.floor(rnd() * 8)) * S
+    const c = shade(base, rnd() < 0.5 ? 0.78 : 1.18)
+    for (let xx = x; xx < x + l; xx++) img.setWrap(xx, y, c)
+  }
+  const gold = hex('#b89138'), goldD = hex('#7a5e1e'), P = 32 * S
+  for (let g = 0; g <= W; g += P)
+    for (let i = 0; i < W; i++) {
+      img.setWrap(g, i, gold); img.setWrap(g + 1, i, goldD)
+      img.setWrap(i, g, gold); img.setWrap(i, g + 1, goldD)
+    }
+  return img
+}
+
+// Sooty orange firebrick: staggered small bricks, scorched darker toward the
+// gaps, with occasional hot embers. BW·BH divide W → tiles like wall-stone.
+const drawBrickFirebox = (S) => {
+  const rnd = mulberry32(3606)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const mortar = hex('#1c1512')
+  const bases = ['#8a4a30', '#7e4228', '#94512f', '#753c26'].map(hex)
+  img.rect(0, 0, W, W, mortar)
+  const BH = 8 * S, BW = 16 * S
+  for (let row = 0; row < 8; row++) {
+    const off = row % 2 ? BW / 2 : 0
+    for (let col = -1; col < 5; col++) {
+      const bx = col * BW + off
+      const base = bases[Math.floor(rnd() * bases.length)]
+      for (let y = row * BH; y < row * BH + BH - 1; y++)
+        for (let x = bx; x < bx + BW - 1; x++) {
+          let c = base
+          const r = rnd()
+          if (r < 0.12) c = shade(base, 0.82)
+          else if (r < 0.18) c = shade(base, 1.14)
+          const edge = Math.min(x - bx, bx + BW - 2 - x, y - row * BH, row * BH + BH - 2 - y)
+          if (edge <= 0) c = shade(c, 0.6) // scorched toward the gaps
+          else if (edge <= S) c = shade(c, 0.78)
+          img.setWrap(x, y, c)
+        }
+      if (rnd() < 0.35) { // hot ember fleck
+        const gx = bx + Math.floor(BW * 0.3) + Math.floor(rnd() * BW * 0.4)
+        const gy = row * BH + 2 * S + Math.floor(rnd() * (BH - 4 * S))
+        img.setWrap(gx, gy, hex('#c8702e'))
+        if (S >= 2) img.setWrap(gx + 1, gy, hex('#b8621f'))
+      }
+    }
+  }
+  return img
+}
+
+// ── Gothic-2 prop-library tiling textures (statues, graves, sacks, baskets,
+//    straw, wax, ore, ceramic, parchment) — all seamless via setWrap ──
+
+// Pale weathered marble/granite for statues: light grey with faint mottling
+// and a few soft vein streaks meandering across the tile.
+const drawStoneStatue = (S) => {
+  const rnd = mulberry32(3101)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const base = hex('#b8b4ac')
+  img.rect(0, 0, W, W, base)
+  // faint mottling clumps (very low contrast)
+  for (let i = 0; i < 22 * S; i++) clump(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (3 + Math.floor(rnd() * 4)) * S, shade(base, rnd() < 0.5 ? 0.94 : 1.05))
+  grain(img, rnd, 0.14)
+  // subtle vein streaks — pale desaturated grey-blue lines
+  const vein = hex('#a6a29a')
+  for (let v = 0; v < 3 * S; v++) {
+    let cx = Math.floor(rnd() * W), cy = Math.floor(rnd() * W)
+    const len = 18 + Math.floor(rnd() * 24)
+    const dir = rnd() < 0.5 ? 1 : -1
+    for (let s = 0; s < len; s++) {
+      img.setWrap(cx, cy, vein)
+      if (S >= 2 && rnd() < 0.3) img.setWrap(cx, cy + 1, shade(vein, 1.04))
+      cx += rnd() < 0.7 ? dir : 0
+      cy += rnd() < 0.4 ? 1 : 0
+    }
+  }
+  return img
+}
+
+// Darker weathered gravestone: grey-tan stone with green moss flecks and fine
+// dark cracks.
+const drawStoneGrave = (S) => {
+  const rnd = mulberry32(3202)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const base = hex('#8a8880')
+  img.rect(0, 0, W, W, base)
+  for (let i = 0; i < 24 * S; i++) clump(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (3 + Math.floor(rnd() * 4)) * S, shade(base, rnd() < 0.5 ? 0.86 : 1.08))
+  grain(img, rnd, 0.2)
+  cracks(img, rnd, 6 * S, hex('#4a4842'))
+  // moss flecks gathered in a few damp patches
+  const moss = ['#5a6a48', '#4a5a3a', '#647454'].map(hex)
+  for (let m = 0; m < 6 * S; m++) clump(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (2 + Math.floor(rnd() * 3)) * S, moss[Math.floor(rnd() * moss.length)])
+  for (let i = 0; i < W * W * 0.03; i++) img.setWrap(Math.floor(rnd() * W), Math.floor(rnd() * W), hex('#5a6a48'))
+  return img
+}
+
+// Coarse tan burlap/hessian: a horizontal + vertical thread grid with slightly
+// lumpy, uneven threads.
+const drawSackBurlap = (S) => {
+  const rnd = mulberry32(3303)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const base = hex('#b09258')
+  img.rect(0, 0, W, W, base)
+  const th = Math.max(1, 2 * S) // thread pitch
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
+      const overH = Math.floor(y / th) % 2 === 0 // horizontal thread on top
+      const inH = y % th < th / 2
+      const inV = x % th < th / 2
+      let c = base
+      // weave shading: raised threads brighter, valleys darker
+      if (overH) c = inH ? shade(base, 1.12) : shade(base, 0.86)
+      else c = inV ? shade(base, 1.08) : shade(base, 0.82)
+      if (rnd() < 0.14) c = shade(c, rnd() < 0.5 ? 0.9 : 1.08) // lumpy fibre fleck
+      img.set(x, y, c)
+    }
+  // a few loose darker fibres for coarseness
+  for (let i = 0; i < 10 * S; i++) {
+    const y = Math.floor(rnd() * W), x = Math.floor(rnd() * W), l = (3 + Math.floor(rnd() * 5)) * S
+    for (let xx = x; xx < x + l; xx++) img.setWrap(xx, y, shade(base, 0.72))
+  }
+  return img
+}
+
+// Woven wicker basket: warm tan diagonal over/under weave of round strands.
+const drawBasketWicker = (S) => {
+  const rnd = mulberry32(3404)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const base = hex('#a5763a')
+  img.rect(0, 0, W, W, shade(base, 0.5)) // dark gaps between strands
+  const cell = 8 * S
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
+      const cx = ((x % cell) + cell) % cell
+      const cy = ((y % cell) + cell) % cell
+      // which strand is on top alternates per cell like a checkerboard
+      const overVert = (Math.floor(x / cell) + Math.floor(y / cell)) % 2 === 0
+      let c = null
+      if (overVert) {
+        if (cx > 1 * S && cx < 7 * S) { // vertical strand rounded across x
+          const t = Math.abs(cx - 4 * S) / (3 * S)
+          c = shade(base, 1.15 - t * 0.5)
+        }
+      } else {
+        if (cy > 1 * S && cy < 7 * S) { // horizontal strand rounded across y
+          const t = Math.abs(cy - 4 * S) / (3 * S)
+          c = shade(base, 1.15 - t * 0.5)
+        }
+      }
+      if (c) {
+        if (rnd() < 0.1) c = shade(c, rnd() < 0.5 ? 0.9 : 1.08)
+        img.set(x, y, c)
+      }
+    }
+  return img
+}
+
+// Dry straw/hay: many thin overlapping yellow-gold strands, a few darker ones.
+const drawStrawHay = (S) => {
+  const rnd = mulberry32(3505)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const base = hex('#c8a848')
+  img.rect(0, 0, W, W, shade(base, 0.72))
+  const cols = ['#c8a848', '#d8bc60', '#b89438', '#e0cc78', '#a07c2c'].map(hex)
+  for (let i = 0; i < 150 * S; i++) {
+    const c = cols[Math.floor(rnd() * cols.length)]
+    let x = Math.floor(rnd() * W), y = Math.floor(rnd() * W)
+    const len = (6 + Math.floor(rnd() * 12)) * S
+    const slope = (rnd() - 0.5) * 0.5 // near-horizontal, mild lean
+    const dark = rnd() < 0.18
+    for (let s = 0; s < len; s++) {
+      img.setWrap(x, y, dark ? shade(c, 0.6) : c)
+      if (S >= 2 && rnd() < 0.4) img.setWrap(x, y + 1, shade(c, 0.85)) // strand shadow
+      x += 1
+      y += Math.abs(slope * s) % 1 < Math.abs(slope) ? Math.sign(slope) : 0
+    }
+  }
+  return img
+}
+
+// Cream candle wax: warm off-white with soft vertical drip streaks.
+const drawCandleWax = (S) => {
+  const rnd = mulberry32(3606)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const base = hex('#e8dcc0')
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
+      let c = base
+      if (rnd() < 0.1) c = shade(base, 0.97)
+      else if (rnd() < 0.16) c = shade(base, 1.02)
+      img.set(x, y, c)
+    }
+  // vertical drip streaks — soft columns brighter on one edge, shadow on other
+  for (let i = 0; i < 12 * S; i++) {
+    const x = Math.floor(rnd() * W)
+    const wdt = (1 + Math.floor(rnd() * 2)) * S
+    const bright = rnd() < 0.5
+    for (let y = 0; y < W; y++) {
+      for (let d = 0; d < wdt; d++) img.setWrap(x + d, y, shade(base, bright ? 1.06 : 0.92))
+      img.setWrap(x - 1, y, shade(base, bright ? 0.9 : 1.04)) // opposite-edge accent
+    }
+  }
+  // a few rounded drip blobs near random heights
+  for (let i = 0; i < 6 * S; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W)
+    blobWrap(img, x, y, 1 * S, shade(base, 1.08))
+    if (S >= 2) blobWrap(img, x, y + 1, 1 * S, shade(base, 0.9))
+  }
+  return img
+}
+
+// Ore heap: dark rock with scattered metallic brass/copper glints and a few
+// pale quartz bits.
+const drawOreHeap = (S) => {
+  const rnd = mulberry32(3707)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const bases = ['#3a3630', '#332f2a', '#423d36', '#2c2924'].map(hex)
+  img.rect(0, 0, W, W, bases[0])
+  for (let i = 0; i < 30 * S; i++) clump(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (3 + Math.floor(rnd() * 4)) * S, bases[Math.floor(rnd() * bases.length)])
+  grain(img, rnd, 0.24)
+  cracks(img, rnd, 5 * S, hex('#1e1b17'))
+  // brass/copper ore specks with a bright glint pixel
+  const brass = hex('#b08a3a'), copper = hex('#a06636')
+  for (let i = 0; i < 34 * S; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W)
+    const c = rnd() < 0.5 ? brass : copper
+    img.setWrap(x, y, c)
+    if (rnd() < 0.5) img.setWrap(x + 1, y, shade(c, 0.8))
+    if (S >= 2 && rnd() < 0.5) img.setWrap(x, y - 1, shade(c, 1.35)) // glint
+  }
+  // pale quartz bits
+  for (let i = 0; i < 8 * S; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W)
+    img.setWrap(x, y, hex('#cfc8bc'))
+    if (rnd() < 0.6) img.setWrap(x + 1, y, hex('#b0a89c'))
+  }
+  return img
+}
+
+// Glazed reddish-brown ceramic/terracotta: warm base with a horizontal sheen
+// highlight band and a darker ring toward the bottom.
+const drawCeramicJug = (S) => {
+  const rnd = mulberry32(3808)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const base = hex('#a05a3a')
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
+      // vertical glaze gradient: darker top and bottom, warmer mid
+      const t = y / W
+      let f = 0.92 + Math.sin(t * Math.PI) * 0.16
+      let c = shade(base, f)
+      if (rnd() < 0.08) c = shade(c, rnd() < 0.5 ? 0.9 : 1.08) // glaze mottle
+      img.set(x, y, c)
+    }
+  // sheen band — a soft bright horizontal highlight (glazed reflection)
+  const sy = Math.floor(W * 0.32)
+  for (let x = 0; x < W; x++)
+    for (let d = -2 * S; d <= 2 * S; d++) {
+      const f = 1 + (1 - Math.abs(d) / (2 * S)) * 0.22
+      img.setWrap(x, sy + d, shade(img.get(((x % W) + W) % W, ((sy + d) % W + W) % W), f))
+    }
+  // darker base ring toward the bottom
+  const by = Math.floor(W * 0.82)
+  for (let x = 0; x < W; x++)
+    for (let d = -1 * S; d <= 1 * S; d++) img.setWrap(x, by + d, shade(base, 0.72))
+  return img
+}
+
+// Aged cream parchment/paper: warm off-cream with faint ruled horizontal lines
+// and a couple of brown foxing spots.
+const drawParchment = (S) => {
+  const rnd = mulberry32(3909)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const base = hex('#ddd0a8')
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
+      let c = base
+      if (rnd() < 0.08) c = shade(base, 0.96)
+      else if (rnd() < 0.14) c = shade(base, 1.03)
+      img.set(x, y, c)
+    }
+  // soft aged mottling clumps
+  for (let i = 0; i < 14 * S; i++) clump(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (3 + Math.floor(rnd() * 4)) * S, shade(base, rnd() < 0.5 ? 0.93 : 1.04))
+  // faint horizontal ruled lines
+  const lineGap = 8 * S
+  for (let y = Math.floor(lineGap / 2); y < W; y += lineGap)
+    for (let x = 0; x < W; x++) {
+      if (rnd() < 0.85) img.setWrap(x, y, shade(base, 0.9)) // broken, faint
+    }
+  // foxing spots (brown age stains)
+  const fox = hex('#b89860')
+  for (let i = 0; i < 2 + Math.floor(rnd() * 2); i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W), r = (2 + Math.floor(rnd() * 2)) * S
+    blobWrap(img, x, y, r, shade(fox, 1.05))
+    blobWrap(img, x, y, Math.max(1, r - S), fox)
+    img.setWrap(x, y, shade(fox, 0.8))
+  }
+  return img
+}
+
 // ─── Run all ────────────────────────────────────────────────────────────────
 console.log('Generating Dreamion assets (3 detail levels) → public/images/dream/')
 saveLod('wall-stone.png', true, drawWallStone)
+saveLod('furniture-wood.png', true, drawFurnitureWood)
+saveLod('wood-dark.png', true, drawWoodDark)
+saveLod('wood-plank.png', true, drawWoodPlank)
+saveLod('linen.png', true, drawLinen)
+saveLod('iron-forge.png', true, drawIronForge)
+saveLod('cloth-red.png', true, drawClothRed)
+saveLod('brick-firebox.png', true, drawBrickFirebox)
+saveLod('cave-rock.png', true, drawCaveRock)
+saveLod('cave-floor.png', true, drawCaveFloor)
+saveLod('ore-vein.png', true, drawOreVein)
+saveLod('moss-rock.png', true, drawMossRock)
+saveLod('snow-rock.png', true, drawSnowRock)
+saveLod('stone-statue.png', true, drawStoneStatue)
+saveLod('stone-grave.png', true, drawStoneGrave)
+saveLod('sack-burlap.png', true, drawSackBurlap)
+saveLod('basket-wicker.png', true, drawBasketWicker)
+saveLod('straw-hay.png', true, drawStrawHay)
+saveLod('candle-wax.png', true, drawCandleWax)
+saveLod('ore-heap.png', true, drawOreHeap)
+saveLod('ceramic-jug.png', true, drawCeramicJug)
+saveLod('parchment.png', true, drawParchment)
+saveLod('dead-tree.png', false, drawDeadTree)
+saveLod('puddle.png', false, drawPuddle)
+saveLod('crystal.png', false, drawCrystal)
+saveLod('cave-mushroom.png', false, drawCaveMushroom)
+saveLod('cobweb.png', false, drawCobweb)
+saveLod('bones.png', false, drawBones)
 saveLod('wall-planks.png', true, drawWallPlanks)
 saveLod('floor-paving.png', true, drawFloorPaving)
 saveLod('floor-grass.png', true, drawFloorGrass)
@@ -2097,6 +2940,10 @@ saveLod('floor-wood.png', true, drawFloorWood)
 saveLod('water.png', true, drawWater)
 saveLod('tent-canvas.png', true, drawTentCanvas)
 saveLod('canopy.png', true, drawCanopy)
+saveLod('awning.png', true, drawAwning)
+saveLod('fachwerk.png', true, drawFachwerk)
+saveLod('roof-shingle.png', true, drawRoofShingle)
+saveLod('cobble.png', true, drawCobble)
 saveLod('crate-a.png', true, drawCrate('a'))
 saveLod('crate-b.png', true, drawCrate('b'))
 saveLod('door.png', false, drawDoor)
@@ -2116,6 +2963,53 @@ for (let v = 0; v < VILLAGER_VARIANTS; v++) {
   saveLod(`npc-v${v}-walk.png`, false, (S) => drawVillager(S, look, 'walk'))
   saveLod(`npc-v${v}-back.png`, false, (S) => drawVillager(S, look, 'back'))
 }
+// the town militia look — a padded gambeson with studs + red patches
+const MILITIA_LOOK = { ...villagerLook(0), militia: true, beard: true, clothIdx: 4 }
+saveLod('npc-militia.png', false, (S) => drawVillager(S, MILITIA_LOOK, 'idle'))
+saveLod('npc-militia-walk.png', false, (S) => drawVillager(S, MILITIA_LOOK, 'walk'))
+saveLod('npc-militia-back.png', false, (S) => drawVillager(S, MILITIA_LOOK, 'back'))
+// a flame tongue for the interwoven-plane campfire (alpha-cutout, no bg)
+const drawFire = (S) => {
+  const W = 18, H = 26
+  const img = new Img(W * S, H * S)
+  const P = (x, y, c) => { if (x >= 0 && x < W && y >= 0 && y < H) img.rect(Math.round(x) * S, Math.round(y) * S, S, S, hex(c)) }
+  const tongue = (bx, by, height, halfW, jit) => {
+    for (let i = 0; i < height; i++) {
+      const t = i / (height - 1) // 0 base → 1 tip
+      const hw = halfW * (1 - t * 0.85)
+      const cx = bx + Math.sin(i * 0.8 + jit) * (0.5 + t * 1.6)
+      const y = by - i
+      for (let dx = -Math.ceil(hw); dx <= Math.ceil(hw); dx++) {
+        const ad = Math.abs(dx)
+        if (ad > hw + 0.01) continue
+        let c
+        if (ad < hw * 0.32 && t < 0.62) c = t < 0.28 ? '#fff4c4' : '#ffe07a' // white-hot / yellow core
+        else if (ad < hw * 0.62) c = t < 0.5 ? '#ffbf34' : '#ff991f' // yellow-orange body
+        else c = t < 0.72 ? '#ef6f1c' : '#cf4c17' // orange edge, dimmer at the tip
+        P(cx + dx, y, c)
+      }
+    }
+  }
+  tongue(9, 24, 23, 4.6, 0.0) // tall centre tongue
+  tongue(6, 24, 14, 2.7, 1.4) // left tongue
+  tongue(12.5, 24, 16, 2.9, 2.3) // right tongue
+  // charred logs + embers at the base
+  for (let x = 3; x <= 15; x++) { P(x, 25, (x % 3 ? '#3a1e10' : '#7a2c12')); if (x % 4 === 1) P(x, 24, '#c8541c') }
+  return img
+}
+
+// grilled meat — a browned steak with dark grill marks (stove output)
+const drawGrilledMeat = (S) => {
+  const img = new Img(16 * S, 16 * S)
+  img.ellipse(8 * S, 9 * S, 5 * S, 3.6 * S, hex('#7a3f1e')) // seared slab
+  img.ellipse(8 * S, 8.4 * S, 4.2 * S, 2.8 * S, hex('#9a5426'))
+  img.ellipse(7.4 * S, 8 * S, 2.2 * S, 1.4 * S, hex('#b56a34')) // juicy centre
+  for (const gx of [-3, 0, 3]) for (let i = -2; i <= 2; i++) img.set((8 + gx + i) * S, (9 - i) * S, hex('#3a1c0e')) // diagonal grill marks
+  img.outline()
+  return img
+}
+saveLod('fire.png', false, drawFire)
+saveLod('item-meat-grilled.png', false, drawGrilledMeat)
 // a held sword (blade up), used for the weapon viewmodel + the avatar's hand
 const drawSword = (S) => {
   const img = new Img(16 * S, 40 * S)
@@ -2182,5 +3076,653 @@ saveLod('wolf.png', false, drawWolf(false))
 saveLod('wolf-walk.png', false, drawWolf(true))
 saveLod('bird.png', false, drawBird)
 saveLod('beast.png', false, drawBeast)
+// ── foraging plants (Gothic-2 reinterpret: edible mushrooms, red toadstools,
+//    healing herb) — alpha-cutout sprites + one inventory icon ──
+
+// A small cluster of 2-3 edible brown/tan mushrooms of varied height:
+// domed caps with a pale highlight and a darker underside rim, cream stalks,
+// on a hint of ground.
+const drawMushroomBrown = (S) => {
+  const img = new Img(16 * S, 18 * S)
+  const R = (x, y, w, h, c) => img.rect(x * S, y * S, w * S, h * S, hex(c))
+  const E = (cx, cy, rx, ry, c) => img.ellipse(cx * S, cy * S, rx * S, ry * S, hex(c))
+  E(8, 16.6, 6, 1.4, '#3a2c1c') // ground shadow
+  E(8, 16.2, 4.4, 1, '#4a3a28')
+  const shroom = (sx, baseY, h, rx) => {
+    R(sx, baseY - h, 1.6, h, '#d8cdb0') // cream stalk
+    R(sx, baseY - h, 0.6, h, '#bcb094') // stalk shade side
+    const capY = baseY - h
+    E(sx + 0.8, capY + 0.2, rx, 1, '#6a4426') // darker underside rim
+    E(sx + 0.8, capY - 0.4, rx, rx * 0.82, '#8a5a34') // domed cap
+    E(sx + 0.1, capY - 0.9, rx * 0.5, rx * 0.5, '#a8763f') // highlight
+  }
+  shroom(3.4, 16.4, 4, 2)    // short left (back)
+  shroom(10, 16.4, 5.5, 2.5) // medium right (back)
+  shroom(6, 16, 8.5, 3.2)    // tall centre (front)
+  img.outline([28, 20, 12, 255])
+  return img
+}
+
+// A red toadstool cluster: bright red caps with a darker edge and white spots,
+// cream stalks — one tall, one short.
+const drawMushroomRed = (S) => {
+  const img = new Img(16 * S, 18 * S)
+  const R = (x, y, w, h, c) => img.rect(x * S, y * S, w * S, h * S, hex(c))
+  const E = (cx, cy, rx, ry, c) => img.ellipse(cx * S, cy * S, rx * S, ry * S, hex(c))
+  E(8, 16.6, 5.4, 1.3, '#3a2c1c') // ground shadow
+  E(8, 16.2, 3.8, 0.9, '#4a3a28')
+  const shroom = (sx, baseY, h, rx, spots) => {
+    R(sx, baseY - h, 1.6, h, '#e0d8c0') // cream stalk
+    R(sx, baseY - h, 0.6, h, '#c6bda0') // stalk shade side
+    const capY = baseY - h
+    E(sx + 0.8, capY + 0.3, rx, 1.1, '#7a1c18') // darker edge / underside
+    E(sx + 0.8, capY - 0.4, rx, rx * 0.82, '#b02a24') // bright red cap
+    E(sx + 0.1, capY - 0.9, rx * 0.45, rx * 0.45, '#c8433a') // highlight
+    for (const [dx, dy] of spots) img.rect((sx + 0.8 + dx) * S, (capY - 0.5 + dy) * S, 1 * S, 1 * S, hex('#f0ece0')) // white spots
+  }
+  shroom(9.6, 16.4, 5, 2.4, [[0, -0.4], [1.5, 0.4], [-1.4, 0.5]]) // short right
+  shroom(5.4, 16, 9, 3.2, [[0, -1.1], [1.9, 0], [-1.9, 0.2], [0.7, 1.1]]) // tall left
+  img.outline([30, 14, 10, 255])
+  return img
+}
+
+// A green leafy healing herb: a low rosette of pointed green leaves with a
+// small red berry cluster near the top centre.
+const drawHerbPlant = (S) => {
+  const img = new Img(16 * S, 18 * S)
+  const cx = 8, base = 15
+  const leaf = (tx, ty, c) => {
+    const steps = 12
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps
+      const x = cx + (tx - cx) * t
+      const y = base + (ty - base) * t
+      const w = 1.5 * (1 - t) + 0.3 // wide at the base, pointed tip
+      img.ellipse(x * S, y * S, w * S, w * S, hex(c))
+    }
+  }
+  img.ellipse(8 * S, 16.4 * S, 4.4 * S, 1 * S, hex('#3a2c1c')) // ground shadow
+  // back leaves (darker), then front leaves (lighter) over them
+  leaf(2, 10, '#3d7a3c'); leaf(14, 10, '#3d7a3c')
+  leaf(4, 5, '#3d7a3c'); leaf(12, 5, '#3d7a3c')
+  leaf(3, 8, '#4f9a4a'); leaf(13, 8, '#4f9a4a')
+  leaf(6, 4, '#4f9a4a'); leaf(10, 4, '#4f9a4a')
+  // red berry / flower cluster near the top centre
+  for (const [bx, by] of [[8, 4], [6.8, 4.8], [9.2, 4.8], [8, 6]]) img.ellipse(bx * S, by * S, 1.2 * S, 1.2 * S, hex('#c83a3a'))
+  img.set(7.4 * S, 3.6 * S, hex('#e0655c')) // berry highlight
+  img.outline([18, 30, 16, 255])
+  return img
+}
+
+// Single inventory-icon mushroom: brown domed cap + cream stalk, centred.
+const drawItemMushroom = (S) => {
+  const img = new Img(16 * S, 16 * S)
+  const cap = hex('#8a5a34'), capL = hex('#a8763f'), capD = hex('#6a4426')
+  img.rect(6.5 * S, 8 * S, 3 * S, 6 * S, iconPal.cream) // stalk
+  img.rect(6.5 * S, 8 * S, 1 * S, 6 * S, iconPal.creamD) // stalk shade side
+  img.ellipse(8 * S, 8 * S, 5 * S, 1.7 * S, capD) // underside rim
+  img.ellipse(8 * S, 7 * S, 5 * S, 3.4 * S, cap) // domed cap
+  img.ellipse(6.4 * S, 5.6 * S, 2 * S, 1.6 * S, capL) // highlight
+  if (S >= 2) {
+    img.set(10 * S, 6 * S, capL) // speckle
+    img.set(9 * S, 11 * S, iconPal.creamD) // stalk grain
+  }
+  img.outline()
+  return img
+}
+
+saveLod('mushroom-brown.png', false, drawMushroomBrown)
+saveLod('mushroom-red.png', false, drawMushroomRed)
+saveLod('herb-plant.png', false, drawHerbPlant)
+saveLod('item-mushroom.png', false, drawItemMushroom)
+
+// ═══ MAGICAL PORTAL ASSETS ══════════════════════════════════════════════════
+
+// portal-veil — a transparent SPRITE: a swirling vortex gateway painted in a
+// white→cyan→mid-blue luminance ramp so it TINTS cleanly at runtime. A brilliant
+// white core, logarithmic spiral energy arms (brightness = f(sin(k·θ + c·log r))),
+// faint concentric ripple rings, scattered bright filaments, a soft round alpha
+// vignette so the plane reads as a disc of energy, and a brighter "event-horizon"
+// alpha rim ring partway out. Radially centred → rotates cleanly about its centre.
+const drawPortalVeil = (S) => {
+  const B = 96 // large base so the swirl resolves
+  const W = B * S
+  const img = new Img(W, W)
+  const rnd = mulberry32(4242)
+  const cx = (W - 1) / 2, cy = (W - 1) / 2
+  const maxRR = B / 2
+  const cl = (v, a, b) => (v < a ? a : v > b ? b : v)
+  const arms = 3, twist = 3.3, coreR = 6, rimPos = 0.8
+  // luminance → white/cyan/blue ramp (tints well; brightest = near-white core)
+  const ramp = (t) => {
+    t = cl(t, 0, 1)
+    if (t < 0.5) return mix(hex('#24508c'), hex('#4ac6e6'), t / 0.5)
+    if (t < 0.82) return mix(hex('#4ac6e6'), hex('#c2f4fc'), (t - 0.5) / 0.32)
+    return mix(hex('#c2f4fc'), hex('#f6ffff'), (t - 0.82) / 0.18)
+  }
+  for (let y = 0; y < W; y++) {
+    for (let x = 0; x < W; x++) {
+      const dxs = (x - cx) / S, dys = (y - cy) / S // base-space so it's scale-invariant
+      const rr = Math.sqrt(dxs * dxs + dys * dys)
+      const rn = rr / maxRR
+      if (rn > 1.0) continue
+      const theta = Math.atan2(dys, dxs)
+      let s01 = Math.sin(arms * theta + twist * Math.log(rr + 1)) * 0.5 + 0.5 // log-spiral field
+      s01 = Math.pow(s01, 1.7) // sharpen the arms
+      const ring = Math.sin(rr * 0.9) * 0.5 + 0.5 // faint concentric ripples
+      const coreGlow = Math.exp(-(rr * rr) / (coreR * coreR))
+      const rimBand = Math.exp(-(((rn - rimPos) / 0.05) ** 2)) // event-horizon band
+      const radialFall = cl(1 - rn, 0, 1)
+      const armBright = s01 * (0.45 + 0.55 * Math.sin(cl(rn, 0, 1) * Math.PI)) // arms peak mid-radius
+      let lum = armBright * 0.72 * radialFall + ring * 0.12 * radialFall + coreGlow * 1.35 + rimBand * 0.5 * radialFall
+      lum = cl(lum, 0, 1)
+      let a = cl(1 - Math.pow(rn, 2.3), 0, 1) // soft round vignette
+      a *= 0.32 + 0.68 * lum // gaps between arms read as more transparent energy
+      a = Math.max(a, coreGlow) // solid core
+      a = Math.max(a, rimBand * 0.7 * cl(1 - Math.pow(rn, 4), 0, 1)) // brighter alpha rim
+      a = cl(a, 0, 1)
+      if (a <= 0.003) continue
+      const col = ramp(lum)
+      img.set(x, y, [col[0], col[1], col[2], Math.round(a * 255)])
+    }
+  }
+  // bright filaments / sparks scattered along the arms
+  for (let i = 0; i < 260 * S * S; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W)
+    const dxs = (x - cx) / S, dys = (y - cy) / S
+    const rr = Math.sqrt(dxs * dxs + dys * dys), rn = rr / maxRR
+    if (rn > 0.95 || rr < 4) continue
+    const theta = Math.atan2(dys, dxs)
+    const s01 = Math.sin(arms * theta + twist * Math.log(rr + 1)) * 0.5 + 0.5
+    if (s01 < 0.9 || rnd() < 0.55) continue
+    const cur = img.get(x, y)
+    if (cur[3] === 0) continue
+    img.set(x, y, [238, 255, 255, Math.min(255, cur[3] + 90)])
+  }
+  return img
+}
+
+// portal-arch — a TILING texture: cool dark dressed-stone gate frame (like
+// wall-stone but cooler/darker, ~#2c3038), weathered, with carved GLOWING CYAN
+// runes etched into the blocks (soft bloom halo + dark carved groove + bright
+// glyph core). A few runes per tile; seamless via setWrap.
+const drawPortalArch = (S) => {
+  const rnd = mulberry32(4343)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const mortar = hex('#0d0f13')
+  const bases = ['#2c3038', '#333944', '#262a31', '#31363f'].map(hex)
+  img.rect(0, 0, W, W, mortar)
+  const BH = 16 * S, BW = 32 * S
+  for (let row = 0; row < 4; row++) {
+    const off = row % 2 ? BW / 2 : 0
+    for (let col = -1; col < 3; col++) {
+      const bx = col * BW + off
+      const base = bases[Math.floor(rnd() * bases.length)]
+      for (let y = row * BH; y < row * BH + BH - 2; y++)
+        for (let x = bx; x < bx + BW - 2; x++) {
+          let c = base
+          const r = rnd()
+          if (r < 0.1) c = shade(base, 0.8)
+          else if (r < 0.16) c = shade(base, 1.18)
+          if (S >= 2) { const f = 1 + 0.08 - ((y - row * BH) / BH) * 0.14; c = shade(c, f) }
+          img.setWrap(x, y, c)
+        }
+      for (let x = bx; x < bx + BW - 2; x++) {
+        img.setWrap(x, row * BH, shade(base, 1.32)) // top-lit bevel
+        img.setWrap(x, row * BH + BH - 3, shade(base, 0.6)) // shadowed sill
+      }
+      for (let y = row * BH; y < row * BH + BH - 2; y++) img.setWrap(bx, y, shade(base, 1.16))
+      const nCr = S >= 2 ? 2 : rnd() < 0.5 ? 1 : 0 // weathering cracks
+      for (let ci = 0; ci < nCr; ci++) {
+        let ccx = bx + 4 * S + Math.floor(rnd() * (BW - 10 * S))
+        let ccy = row * BH + 3 * S + Math.floor(rnd() * (BH - 8 * S))
+        const len = S >= 2 ? 6 + Math.floor(rnd() * 8) : 3 + Math.floor(rnd() * 3)
+        for (let s = 0; s < len; s++) {
+          img.setWrap(ccx, ccy, shade(base, 0.55))
+          ccx += rnd() < 0.5 ? 1 : 0
+          ccy += rnd() < 0.7 ? 1 : 0
+        }
+      }
+    }
+  }
+  grain(img, rnd, 0.1)
+  // ── carved glowing cyan runes ──
+  const cyan = hex('#4ad0e0'), cyanHi = hex('#cbf6ff'), bloom = hex('#2a86a0'), groove = hex('#0a2028')
+  const GLYPHS = [
+    [[3, 0, 3, 6], [3, 0, 5, 2], [3, 6, 1, 4]],
+    [[1, 0, 1, 6], [1, 0, 4, 0], [1, 3, 4, 3], [4, 0, 4, 3]],
+    [[3, 0, 1, 3], [1, 3, 3, 6], [3, 6, 5, 3], [5, 3, 3, 0]],
+    [[1, 1, 5, 5], [5, 1, 1, 5], [3, 0, 3, 6]],
+    [[2, 0, 2, 6], [2, 0, 5, 3], [2, 3, 5, 0]],
+    [[1, 0, 1, 6], [1, 6, 4, 6], [1, 2, 3, 4]]
+  ]
+  const halo = (px, py, rad, col, frac) => { // seamless soft stamp (wraps)
+    const r2 = rad * rad
+    for (let dy = -rad; dy <= rad; dy++)
+      for (let dx = -rad; dx <= rad; dx++) {
+        if (dx * dx + dy * dy > r2) continue
+        const X = ((Math.round(px + dx) % W) + W) % W
+        const Y = ((Math.round(py + dy) % W) + W) % W
+        img.set(X, Y, mix(img.get(X, Y), col, frac))
+      }
+  }
+  const drawRune = (ox, oy, glyph) => {
+    const pts = []
+    for (const [ax, ay, bx, by] of glyph) {
+      const steps = Math.max(Math.abs(bx - ax), Math.abs(by - ay)) * 4 * S + 1
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps
+        pts.push([ox + (ax + (bx - ax) * t) * S, oy + (ay + (by - ay) * t) * S])
+      }
+    }
+    for (const [px, py] of pts) halo(px, py, Math.round(3.4 * S), bloom, 0.08) // soft bloom
+    for (const [px, py] of pts) halo(px, py, Math.max(2, Math.round(1.8 * S)), groove, 0.3) // carved recess
+    for (const [px, py] of pts) halo(px, py, Math.max(1, Math.round(1.2 * S)), cyan, 0.6) // inner glow
+    for (const [px, py] of pts) { img.setWrap(px, py, cyanHi); if (S >= 2) img.setWrap(px + 1, py, cyan) } // crisp core
+  }
+  for (let i = 0; i < 4; i++) drawRune(Math.floor(rnd() * W), Math.floor(rnd() * W), GLYPHS[Math.floor(rnd() * GLYPHS.length)])
+  return img
+}
+
+// portal-rune — a transparent SPRITE (~32×32): one angular glowing cyan glyph
+// with a soft transparent glow halo, for keystone / post accents.
+const drawPortalRune = (S) => {
+  const W = 32 * S
+  const img = new Img(W, W)
+  const cx = W / 2, cy = W / 2
+  const cyan = hex('#4ad0e0'), cyanHi = hex('#d2f8ff'), deep = hex('#2f9fbf')
+  const glyph = [[3, 0, 3, 6], [3, 0, 5, 2], [3, 0, 1, 2], [3, 6, 5, 4], [3, 6, 1, 4], [1, 3, 5, 3]]
+  const sc = (W * 0.32) / 3
+  const segs = glyph.map(([ax, ay, bx, by]) => [cx + (ax - 3) * sc, cy + (ay - 3) * sc, cx + (bx - 3) * sc, cy + (by - 3) * sc])
+  const segDist = (px, py, ax, ay, bx, by) => {
+    const vx = bx - ax, vy = by - ay, wx = px - ax, wy = py - ay
+    const c1 = vx * wx + vy * wy
+    if (c1 <= 0) return Math.hypot(px - ax, py - ay)
+    const c2 = vx * vx + vy * vy
+    if (c2 <= c1) return Math.hypot(px - bx, py - by)
+    const t = c1 / c2
+    return Math.hypot(px - (ax + t * vx), py - (ay + t * vy))
+  }
+  const core = 1.1 * S
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
+      let d = 1e9
+      for (const s of segs) { const dd = segDist(x, y, s[0], s[1], s[2], s[3]); if (dd < d) d = dd }
+      if (d <= core) {
+        img.set(x, y, [cyanHi[0], cyanHi[1], cyanHi[2], 255])
+      } else {
+        const g = Math.exp(-(((d - core) / (2.7 * S)) ** 2))
+        if (g > 0.02) {
+          const t = Math.min(1, (d - core) / (2 * S))
+          const col = mix(cyan, deep, t)
+          img.set(x, y, [col[0], col[1], col[2], Math.round(g * 235)])
+        }
+      }
+    }
+  return img
+}
+
+// ═══ EXTRA TILEABLE TEXTURES (batch 2) ══════════════════════════════════════
+
+// Heavy cream sail/canvas cloth: subtle diagonal weave + faint stitched seams.
+const drawCanvasTentCloth = (S) => {
+  const rnd = mulberry32(4001)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const base = hex('#d8cdb0')
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
+      let c = base
+      const r = rnd()
+      if (r < 0.1) c = shade(base, 0.95)
+      else if (r < 0.16) c = shade(base, 1.03)
+      if ((x + y) % 3 === 0) c = shade(c, 0.97) // diagonal weave
+      if ((x - y + W) % 4 < 1) c = shade(c, 1.02)
+      img.set(x, y, c)
+    }
+  // faint stitched seams (dashed) at 1/3 and 2/3
+  const seamLo = shade(base, 0.84), seamHi = shade(base, 1.06)
+  for (const sx of [Math.round(W / 3), Math.round((2 * W) / 3)]) {
+    for (let y = 0; y < W; y++) {
+      if (y % (4 * S) < 2 * S) {
+        img.setWrap(sx, y, seamLo)
+        img.setWrap(sx + 1, y, seamHi)
+      }
+    }
+  }
+  return img
+}
+
+// Rich woven wall tapestry: deep blue/burgundy ground + repeating gold diamond
+// / fleur motif, with warp-thread fringe feel. Motif pitch divides W → tiles.
+const drawTapestry = (S) => {
+  const rnd = mulberry32(4002)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const ground = hex('#3a2a54'), burg = hex('#5a2438')
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
+      let c = (x + y) % 6 < 3 ? mix(ground, burg, 0.5) : ground
+      const r = rnd()
+      if (r < 0.12) c = shade(c, 0.84)
+      else if (r < 0.2) c = shade(c, 1.16)
+      img.set(x, y, c)
+    }
+  // faint vertical warp threads (fringe feel)
+  for (let x = 0; x < W; x += 3 * S)
+    for (let y = 0; y < W; y++) if (rnd() < 0.5) img.setWrap(x, y, shade(img.get(x, y), 1.08))
+  const gold = hex('#c8a83a'), goldL = hex('#e6cc66'), goldD = hex('#8a6e20')
+  const P = 32 * S
+  for (let cy = P / 2; cy < W + P; cy += P)
+    for (let cx = P / 2; cx < W + P; cx += P) {
+      const R = 9 * S
+      for (let d = -R; d <= R; d++) { // diamond outline
+        const w = R - Math.abs(d)
+        img.setWrap(cx + w, cy + d, gold); img.setWrap(cx - w, cy + d, gold)
+        img.setWrap(cx + w - 1, cy + d, goldD); img.setWrap(cx - w + 1, cy + d, goldD)
+      }
+      // fleur centre: little cross + dot
+      for (let a = -3 * S; a <= 3 * S; a++) { img.setWrap(cx + a, cy, gold); img.setWrap(cx, cy + a, gold) }
+      blobWrap(img, cx, cy, S, goldD)
+      img.setWrap(cx, cy, goldL)
+    }
+  return img
+}
+
+// Polished gold / brass plate: soft vertical sheen band + fine scratches.
+const drawGoldPlate = (S) => {
+  const rnd = mulberry32(4003)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const base = hex('#c8a03a')
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
+      const sheen = Math.sin((x / W) * Math.PI * 2) * 0.12 // period W → tiles
+      let c = shade(base, 1 + sheen)
+      const r = rnd()
+      if (r < 0.08) c = shade(c, 0.9)
+      else if (r < 0.14) c = shade(c, 1.1)
+      img.set(x, y, c)
+    }
+  // bright vertical sheen highlight band
+  const bandX = Math.round(W * 0.3)
+  for (let dx = -3 * S; dx <= 3 * S; dx++) {
+    const f = 1 + (1 - Math.abs(dx) / (3 * S)) * 0.24
+    for (let y = 0; y < W; y++) img.setWrap(bandX + dx, y, shade(base, f))
+  }
+  // fine scratches
+  for (let i = 0; i < 30 * S; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W), l = (3 + Math.floor(rnd() * 8)) * S
+    const c = shade(base, rnd() < 0.5 ? 0.82 : 1.22)
+    const horiz = rnd() < 0.7
+    for (let s = 0; s < l; s++) img.setWrap(horiz ? x + s : x, horiz ? y : y + s, c)
+  }
+  return img
+}
+
+// Weathered pale bone / ivory: hairline cracks + grey mottling.
+const drawBoneWhite = (S) => {
+  const rnd = mulberry32(4004)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const base = hex('#ddd2b8')
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
+      let c = base
+      const r = rnd()
+      if (r < 0.1) c = shade(base, 0.96)
+      else if (r < 0.16) c = shade(base, 1.03)
+      img.set(x, y, c)
+    }
+  const grey = hex('#8a8578')
+  for (let i = 0; i < 16 * S; i++) clump(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (2 + Math.floor(rnd() * 3)) * S, mix(base, grey, 0.35))
+  cracks(img, rnd, 6 * S, shade(base, 0.64))
+  return img
+}
+
+// Rough dark bark: deep vertical furrows + lit ridges + fine cross checks.
+const drawTreeBark = (S) => {
+  const rnd = mulberry32(4005)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const base = hex('#5a4028')
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
+      const f = Math.sin(x * 0.5) * 0.5 + Math.sin(x * 0.21 + 1.0) * 0.5
+      let c = shade(base, 1 + f * 0.22)
+      const r = rnd()
+      if (r < 0.12) c = shade(c, 0.82)
+      else if (r < 0.18) c = shade(c, 1.12)
+      img.set(x, y, c)
+    }
+  // straight vertical furrows (dark) with a lit ridge on one side — tiles cleanly
+  for (let i = 0; i < 10 * S; i++) {
+    const x = Math.floor(rnd() * W)
+    const w = 1 + Math.floor(rnd() * 2) * S
+    for (let y = 0; y < W; y++) {
+      for (let k = 0; k < w; k++) img.setWrap(x + k, y, shade(base, 0.5))
+      img.setWrap(x - 1, y, shade(base, 1.18))
+      if (S >= 2 && rnd() < 0.05) img.setWrap(x + Math.floor(rnd() * 3) - 1, y, shade(base, 0.72)) // cross check
+    }
+  }
+  return img
+}
+
+// Dense deep-green foliage for canopies + bushes: overlapping leaf clumps.
+const drawLeafy = (S) => {
+  const rnd = mulberry32(4006)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const dark = hex('#2f5a2c'), lite = hex('#3d7a3c'), deep = hex('#1e401e'), hi = hex('#5a9a4a')
+  img.rect(0, 0, W, W, deep)
+  const cols = [dark, lite, deep, hi, hex('#357034')]
+  for (let i = 0; i < 60 * S; i++) clump(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (2 + Math.floor(rnd() * 3)) * S, cols[Math.floor(rnd() * cols.length)])
+  // leaf highlights with a shadow underneath
+  for (let i = 0; i < 40 * S; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W)
+    img.setWrap(x, y, hi)
+    img.setWrap(x, y + 1, deep)
+  }
+  grain(img, rnd, 0.15)
+  return img
+}
+
+// Golden straw thatch roof: many overlapping downward strands in rows.
+const drawThatch = (S) => {
+  const rnd = mulberry32(4007)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const base = hex('#b8933a')
+  img.rect(0, 0, W, W, shade(base, 0.62))
+  const cols = ['#b8933a', '#c8a54a', '#a07c2c', '#d8bc60', '#8a6a24'].map(hex)
+  const rowH = 8 * S // divides W → rows tile
+  for (let row = -1; row * rowH < W; row++) {
+    const ry = row * rowH
+    for (let i = 0; i < 40 * S; i++) {
+      const c = cols[Math.floor(rnd() * cols.length)]
+      const x = Math.floor(rnd() * W)
+      const len = rowH + Math.floor(rnd() * rowH)
+      const lean = (rnd() - 0.5) * 0.3
+      const drk = rnd() < 0.2
+      for (let s = 0; s < len; s++) img.setWrap(x + Math.round(lean * s), ry + s, drk ? shade(c, 0.6) : c)
+    }
+    for (let x = 0; x < W; x++) if (rnd() < 0.6) img.setWrap(x, ry + rowH - 1, shade(base, 0.48)) // overlap shadow
+  }
+  return img
+}
+
+// Ornate red rug: gold border pattern + central diamond motif.
+const drawCarpetRed = (S) => {
+  const rnd = mulberry32(4008)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const base = hex('#8a2a24')
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
+      let c = base
+      const r = rnd()
+      if (r < 0.12) c = shade(base, 0.86)
+      else if (r < 0.2) c = shade(base, 1.12)
+      if ((x + y) % 4 < 2) c = shade(c, 0.96) // pile weave
+      img.set(x, y, c)
+    }
+  const gold = hex('#c8a83a'), goldD = hex('#8a6e20'), cream = hex('#e8d8a0')
+  const frame = (m, col) => {
+    for (let i = 0; i < W; i++) {
+      img.setWrap(i, m, col); img.setWrap(i, W - 1 - m, col)
+      img.setWrap(m, i, col); img.setWrap(W - 1 - m, i, col)
+    }
+  }
+  const inset = 6 * S
+  frame(inset, goldD); frame(inset + 1, gold); frame(inset + 2, gold); frame(inset + 3, goldD)
+  for (let i = 0; i < W; i += 6 * S) { // dotted motif along the border
+    img.setWrap(i, inset + 1, cream); img.setWrap(i, W - 2 - inset, cream)
+    img.setWrap(inset + 1, i, cream); img.setWrap(W - 2 - inset, i, cream)
+  }
+  const cx = W / 2, cy = W / 2, R = 12 * S
+  for (let d = -R; d <= R; d++) { // outer gold diamond outline
+    const w = R - Math.abs(d)
+    img.setWrap(cx + w, cy + d, gold); img.setWrap(cx - w, cy + d, gold)
+    img.setWrap(cx + w - 1, cy + d, goldD); img.setWrap(cx - w + 1, cy + d, goldD)
+  }
+  const R2 = 5 * S
+  for (let d = -R2; d <= R2; d++) { // inner cream diamond
+    const w = R2 - Math.abs(d)
+    for (let xx = -w; xx <= w; xx++) img.setWrap(cx + xx, cy + d, xx === -w || xx === w ? goldD : cream)
+  }
+  blobWrap(img, cx, cy, 2 * S, base)
+  return img
+}
+
+// Glistening roasted meat: darker seared blotches, fat streaks + sheen specks.
+const drawRoastMeat = (S) => {
+  const rnd = mulberry32(4009)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const base = hex('#8a4a2a'), sear = hex('#4a2412'), hi = hex('#c07a4a')
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
+      let c = base
+      const r = rnd()
+      if (r < 0.14) c = shade(base, 0.82)
+      else if (r < 0.22) c = shade(base, 1.14)
+      img.set(x, y, c)
+    }
+  for (let i = 0; i < 22 * S; i++) clump(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (2 + Math.floor(rnd() * 3)) * S, shade(sear, 1 + (rnd() - 0.5) * 0.3)) // seared blotches
+  for (let i = 0; i < 14 * S; i++) { // fat streaks
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W), l = (4 + Math.floor(rnd() * 8)) * S
+    for (let s = 0; s < l; s++) img.setWrap(x + s, y + (rnd() < 0.3 ? 1 : 0), shade(hi, 0.95))
+  }
+  for (let i = 0; i < 30 * S; i++) { // glistening sheen
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W)
+    img.setWrap(x, y, hi)
+    if (S >= 2) img.setWrap(x, y + 1, shade(base, 0.7))
+  }
+  return img
+}
+
+// Interlocking dark iron chain links on a dark ground (tiles vertically).
+const drawChainIron = (S) => {
+  const rnd = mulberry32(4010)
+  const W = 64 * S
+  const img = new Img(W, W)
+  img.rect(0, 0, W, W, hex('#1a1c20'))
+  const metal = hex('#3a3d42'), lite = hex('#6a6e76'), dark = hex('#202226')
+  const link = (cx, cy, rx, ry) => {
+    for (let dy = -ry; dy <= ry; dy++)
+      for (let dx = -rx; dx <= rx; dx++) {
+        const nr = Math.sqrt((dx / rx) ** 2 + (dy / ry) ** 2)
+        if (nr > 1 || nr < 0.5) continue // annulus = ring
+        const m = Math.max(rx, ry)
+        let c = metal
+        if (dx + dy < -m * 0.25) c = lite
+        else if (dx + dy > m * 0.25) c = dark
+        img.setWrap(cx + dx, cy + dy, c)
+      }
+  }
+  const pitch = 16 * S // 4 links per column → tiles vertically
+  for (const colX of [W * 0.25, W * 0.5, W * 0.75]) {
+    const phase = colX === W * 0.5 ? pitch / 2 : 0
+    for (let cy = 0; cy < W; cy += pitch) {
+      const vert = (cy / pitch) % 2 === 0
+      link(Math.round(colX), cy + phase, vert ? 5 * S : 10 * S, vert ? 10 * S : 5 * S)
+    }
+  }
+  grain(img, rnd, 0.05)
+  return img
+}
+
+// Speckled grey granite boulder stone: mineral flecks, rougher than wall-stone.
+const drawGraniteGrey = (S) => {
+  const rnd = mulberry32(4011)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const base = hex('#7a7870')
+  const cols = ['#7a7870', '#6c6a62', '#88857c', '#726f68', '#807d74'].map(hex)
+  img.rect(0, 0, W, W, base)
+  for (let i = 0; i < 40 * S; i++) clump(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (2 + Math.floor(rnd() * 4)) * S, cols[Math.floor(rnd() * cols.length)])
+  grain(img, rnd, 0.4) // rough
+  for (let i = 0; i < 70 * S; i++) { // mineral flecks: light quartz + dark biotite
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W), light = rnd() < 0.5
+    img.setWrap(x, y, light ? hex('#c8c6bc') : hex('#2e2c28'))
+    if (S >= 2 && rnd() < 0.4) img.setWrap(x + 1, y, light ? hex('#a8a69c') : hex('#403e38'))
+  }
+  return img
+}
+
+// Aged parchment map: mottled sheet with faint brown drawn coastlines + grid.
+const drawPaperMap = (S) => {
+  const rnd = mulberry32(4012)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const base = hex('#d8c69a')
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
+      let c = base
+      if (rnd() < 0.08) c = shade(base, 0.95)
+      else if (rnd() < 0.14) c = shade(base, 1.03)
+      img.set(x, y, c)
+    }
+  for (let i = 0; i < 12 * S; i++) clump(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (3 + Math.floor(rnd() * 4)) * S, shade(base, rnd() < 0.5 ? 0.93 : 1.04))
+  const ink = hex('#7a5a34'), inkL = hex('#9a7a4a')
+  // faint drawn coastlines: wandering ink curves that wrap
+  for (let i = 0; i < 3; i++) {
+    let x = Math.floor(rnd() * W), y = Math.floor(rnd() * W)
+    let ang = rnd() * Math.PI * 2
+    const steps = 40 + Math.floor(rnd() * 50)
+    for (let s = 0; s < steps; s++) {
+      img.setWrap(x, y, ink)
+      if (rnd() < 0.3) img.setWrap(x, y + 1, inkL)
+      ang += (rnd() - 0.5) * 0.9
+      x += Math.round(Math.cos(ang)); y += Math.round(Math.sin(ang))
+    }
+  }
+  // faint dashed lat/long grid (16*S pitch divides W)
+  const gridC = shade(base, 0.9)
+  for (let g = 0; g < W; g += 16 * S)
+    for (let t = 0; t < W; t++) {
+      if (t % (3 * S) < S) { img.setWrap(g, t, gridC); img.setWrap(t, g, gridC) }
+    }
+  return img
+}
+
+saveLod('canvas-tent.png', true, drawCanvasTentCloth)
+saveLod('tapestry.png', true, drawTapestry)
+saveLod('gold-plate.png', true, drawGoldPlate)
+saveLod('bone-white.png', true, drawBoneWhite)
+saveLod('tree-bark.png', true, drawTreeBark)
+saveLod('leafy.png', true, drawLeafy)
+saveLod('thatch.png', true, drawThatch)
+saveLod('carpet-red.png', true, drawCarpetRed)
+saveLod('roast-meat.png', true, drawRoastMeat)
+saveLod('chain-iron.png', true, drawChainIron)
+saveLod('granite-grey.png', true, drawGraniteGrey)
+saveLod('paper-map.png', true, drawPaperMap)
+
+saveLod('portal-veil.png', false, drawPortalVeil)
+saveLod('portal-arch.png', true, drawPortalArch)
+saveLod('portal-rune.png', false, drawPortalRune)
+
 drawItemIcons()
 console.log('Done.')

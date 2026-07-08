@@ -1,4 +1,4 @@
-import type { Aabb } from './world'
+import type { Aabb, ClimbZone } from './world'
 
 /**
  * First-person character controller for the Dream Garden.
@@ -15,6 +15,7 @@ export interface MoveInput {
   strafe: number // -1..1 (positive = right)
   run: boolean
   jump: boolean
+  sneak?: boolean // ducked, half-speed
 }
 
 const WALK_SPEED = 4
@@ -23,6 +24,7 @@ const ACCEL = 36
 const GROUND_FRICTION = 22
 const GRAVITY = 20
 const JUMP_VELOCITY = 6
+const CLIMB_SPEED = 2.6
 const PLAYER_RADIUS = 0.38
 export const EYE_HEIGHT = 1.62
 
@@ -56,7 +58,7 @@ export class PlayerController {
     if (this.pitch < -maxPitch) this.pitch = -maxPitch
   }
 
-  update(dt: number, input: MoveInput, colliders: Aabb[], bounds: Aabb): void {
+  update(dt: number, input: MoveInput, colliders: Aabb[], bounds: Aabb, climbZones: ClimbZone[] = []): void {
     // ── horizontal movement (yaw-relative wish direction) ──
     const sin = Math.sin(this.yaw)
     const cos = Math.cos(this.yaw)
@@ -68,7 +70,9 @@ export class PlayerController {
       wishX /= wishLen
       wishZ /= wishLen
     }
-    const targetSpeed = (input.run ? RUN_SPEED : WALK_SPEED) * Math.min(1, wishLen)
+    // sneaking → half walk speed (watching your step); overrides run
+    const baseSpeed = input.sneak ? WALK_SPEED * 0.5 : input.run ? RUN_SPEED : WALK_SPEED
+    const targetSpeed = baseSpeed * Math.min(1, wishLen)
 
     if (wishLen > 0.01) {
       this.vx += wishX * ACCEL * dt
@@ -92,17 +96,28 @@ export class PlayerController {
       }
     }
 
-    // ── vertical (jump + gravity, flat ground at y=0) ──
-    if (input.jump && this.onGround) {
-      this.vy = JUMP_VELOCITY
-      this.onGround = false
-    }
-    this.vy -= GRAVITY * dt
-    this.y += this.vy * dt
-    if (this.y <= 0) {
-      this.y = 0
-      this.vy = 0
-      this.onGround = true
+    // ── vertical: climb a ladder if standing in a climb zone, else jump+gravity ──
+    const zone = climbZones.find((c) => this.x >= c.x0 && this.x <= c.x1 && this.z >= c.z0 && this.z <= c.z1)
+    if (zone) {
+      // on a ladder: forward = up, back = down, idle = cling (no gravity)
+      if (input.jump) { this.vy = JUMP_VELOCITY; this.onGround = false } // hop off the top
+      else if (input.forward > 0.1) this.y = Math.min(zone.top, this.y + CLIMB_SPEED * dt)
+      else if (input.forward < -0.1) this.y = Math.max(0, this.y - CLIMB_SPEED * dt)
+      if (!input.jump) this.vy = 0
+      this.onGround = this.y <= 0.001
+      this.y += this.vy * dt // apply any hop-off impulse
+    } else {
+      if (input.jump && this.onGround) {
+        this.vy = JUMP_VELOCITY
+        this.onGround = false
+      }
+      this.vy -= GRAVITY * dt
+      this.y += this.vy * dt
+      if (this.y <= 0) {
+        this.y = 0
+        this.vy = 0
+        this.onGround = true
+      }
     }
 
     // ── integrate + collide ──

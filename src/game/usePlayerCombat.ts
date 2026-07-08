@@ -73,9 +73,15 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
   const swingTick = ref(0)
   const comboStep = ref(0)
   const charging = ref(false)
+  // 0..1 wind-up ring fill; reaches 1 at CHARGE_MIN_MS (the cast-ready point)
+  const chargeProgress = ref(0)
+  let chargeRaf = 0
   // published to the shared spellbook so the inventory can display/select it
   const selectedSpellId = activeSpellId
-  let swinging = false
+  // true only during the active swing window (windup→cooldown); the fight AI
+  // reads this for its P1 counter check, so it MUST fall back to false between
+  // swings (swingTick is a monotonic counter and can't be used for that).
+  const swinging = ref(false)
   let lastSwingAt = 0
   let lastShotAt = 0
   let chargeStartedAt = 0
@@ -148,11 +154,11 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
   // ─── melee (P3) ────────────────────────────────────────────────────────
   const attack = (): void => {
     const engine = opts.engine()
-    if (mode.value !== 'melee' || swinging || blocking.value || !engine || engine.isPaused()) return
+    if (mode.value !== 'melee' || swinging.value || blocking.value || !engine || engine.isPaused()) return
     const now = performance.now()
     comboStep.value = now - lastSwingAt < COMBO_WINDOW_MS ? (comboStep.value % 3) + 1 : 1
     lastSwingAt = now
-    swinging = true
+    swinging.value = true
     swingTick.value++
     engine.lockControls(160)
 
@@ -180,7 +186,7 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     }, SWING_HIT_MS)
 
     window.setTimeout(() => {
-      swinging = false
+      swinging.value = false
     }, SWING_COOLDOWN_MS - (comboStep.value === 3 ? 120 : 0))
   }
 
@@ -233,11 +239,21 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     }
     charging.value = true
     chargeStartedAt = performance.now()
+    chargeProgress.value = 0
+    cancelAnimationFrame(chargeRaf)
+    const tick = (): void => {
+      if (!charging.value) { chargeProgress.value = 0; return }
+      chargeProgress.value = Math.min(1, (performance.now() - chargeStartedAt) / CHARGE_MIN_MS)
+      chargeRaf = requestAnimationFrame(tick)
+    }
+    chargeRaf = requestAnimationFrame(tick)
   }
 
   const releaseCast = (): void => {
     if (!charging.value) return
     charging.value = false
+    cancelAnimationFrame(chargeRaf)
+    chargeProgress.value = 0
     const engine = opts.engine()
     const spell = selectedSpell.value
     if (!engine || !spell) return
@@ -339,14 +355,18 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     window.removeEventListener('keydown', onKeyDown)
     registerSpellSelectHandler(null)
     activeSpellId.value = null
+    cancelAnimationFrame(chargeRaf)
   }
 
   return {
     mode,
     blocking,
     swingTick,
+    // true only mid-swing — the fight AI's counter window reads this
+    attacking: computed(() => swinging.value && mode.value === 'melee'),
     comboStep,
     charging,
+    chargeProgress,
     selectedSpellId,
     ammoCount,
     weaponIcon,
