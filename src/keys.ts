@@ -69,6 +69,10 @@ export const G2_CHAPTER_KEY = 'g2_chapter'
 export const DREAM_KEYBINDS_KEY = 'dream_keybinds'
 // Player-placed points of interest (named map markers), keyed by world id.
 export const DREAM_POIS_KEY = 'dream_pois'
+// Level-editor placements: sceneKey → { propId, x, z, rot }[] (levelEditor.ts).
+// Only descriptors are stored, so placements REBUILD from the current prop
+// definition on load (edit a prop → every placed copy updates).
+export const DREAM_EDITOR_KEY = 'dream_editor'
 // Per-NPC appearance variant index (assigned once on first sighting).
 export const DREAM_NPC_LOOKS_KEY = 'dream_npc_looks'
 // Deepest dungeon floor reached (the Scroll of Return teleports there).

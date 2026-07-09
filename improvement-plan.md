@@ -215,6 +215,42 @@ gradient tiles between districts) is a smaller follow-up.
   props, forage). Safe rollout = clone one shaded material per texture name in a dedicated
   engine post-build pass — a focused follow-up, not a quick global toggle.
 
+**P5 status: GROUNDING + SCALE NORMALISED (artistic detailing = incremental).**
+- **Uniform grounding:** every one of the 140 gauntlet showcase props now gets a
+  `groundShadow` on its slab, so the whole library reads as one grounded set.
+- **Data-driven scale audit:** measured all 140 props' bounding boxes live and caught 3
+  real scale BUGS — `pentagram` (was 5.7×4.1×4.7, sunk 2 m below the floor), `lantern` and
+  `candelabra`. Root cause: three `buildFire()` calls in `decor.ts` used a wrong 5-arg form
+  (position 3 treated as `y`), so `scale` got a stray value — latent, then amplified by
+  P4's scale-derived light pool. **Fixed** (correct `buildFire(g, x, z, scale)` + explicit
+  `.position.y`); re-measured clean. The remaining tall/wide props (trees, obelisk, the
+  forge station) are intentional.
+- *Deferred — per-prop artistic hero-detailing* (unique hardware, trims, bevels on all
+  140): best done incrementally with visual review. A bulk multi-subagent "add detail"
+  blast would risk STYLE DIVERGENCE — the opposite of the cohesion goal — so it's left as
+  reviewed, per-family follow-up work (the `bevelBox`/`texFor`/`PAL` tooling from P2 is
+  ready for it).
+
+**P6 status: IMPLEMENTED.**
+- **Light pools:** dungeon **torches** (floor-standing cressets) now cast a warm floor pool;
+  braziers, the campfire and the portals already got theirs via P4's `buildFire`/`buildPortal`.
+- **Contact shadows:** floor-3 **trees** and the bigger **boulders** get grounding shadows.
+- **Rock variety/clearance:** floor-2's 16 rock clusters are now **reject-sampled** so they
+  stay distinct instead of blobbing together.
+- **Validator sweep (all 3 floors, offline):** a new vitest test `dungeon-overlaps.test.ts`
+  builds every floor and hard-asserts **chest clearance** (no chest sunk into a wall or a
+  boulder — the original bug class) — **green on all three floors**, and a lasting
+  regression guard (the browser entry-guard blocks live QA of floors 2/3). Terrain
+  colliders (rock clusters, the mountain-peak ring) legitimately touch to form cave walls,
+  so those contacts are logged, not failed.
+
+---
+
+## Roadmap complete (P1–P6)
+All six phases are implemented. The two conscious deferrals remain as focused follow-ups:
+**fake directional shading** (needs a per-texture cloned-material engine pass) and the
+**per-prop artistic hero-detail pass** (incremental, to avoid style divergence).
+
 ---
 
 ## 5. Inconsistency backlog (penetration / placement)

@@ -278,6 +278,9 @@ export class DreamEngine {
     return this.thirdPerson
   }
 
+  /** The id of the interactable currently under the crosshair (or null). */
+  focusedId(): string | null { return this.focus?.id ?? null }
+
   isThirdPerson(): boolean { return this.thirdPerson }
 
   private buildAvatar(): void {

@@ -13,7 +13,7 @@ import {
   stationX
 } from '@/dream/gauntletWorld'
 import { debugMode, installCheatListener } from '@/game/systems/debug'
-import { editorMode, installEditorListener, bindEditor, placeSelected, clearEditor } from '@/game/systems/levelEditor'
+import { editorMode, installEditorListener, bindEditor, placeSelected, clearEditor, tickEditorPreview, rotatePreview, restorePlacements } from '@/game/systems/levelEditor'
 import LevelEditorPanel from '@/components/game/LevelEditorPanel.vue'
 import { validateWorld, makeColliderOverlay } from '@/dream/validateWorld'
 import { defineMobsi, tryOpenMobsi, unlockMobsi, mobsiState } from '@/game/systems/mobsi'
@@ -1795,6 +1795,10 @@ const onInventoryKey = (e: KeyboardEvent): void => {
   if (tgt instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tgt.tagName)) return
   // level editor: G places the selected object at the crosshair
   if (editorMode.value && e.code === 'KeyG') { e.preventDefault(); const n = placeSelected(); toast(n ? `Placed ${n}` : 'Pick an object from the palette'); return }
+  if (editorMode.value && (e.code === 'KeyQ' || e.code === 'KeyE')) { e.preventDefault(); rotatePreview(e.code === 'KeyE' ? 90 : -90); return }
+  // editor: swallow keys whose normal action (sneak on Ctrl, torch on F, …) would
+  // disrupt placement — Ctrl+Click placement still works (it reads e.ctrlKey directly)
+  if (editorMode.value && (e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyF')) { e.preventDefault(); return }
   // route through the rebindable key map
   const action = actionForEvent(e)
   if (!action) return
@@ -1888,6 +1892,7 @@ onMounted(() => {
         updateProjectiles(dt)
         tickTargetSprites(dt)
         tickFires(dt) // animate the showcase forge/fireplace/candle flames
+        tickEditorPreview()
         tickBarks()
         tickAgents(dt)
         tickCrime(dt)
@@ -1950,7 +1955,8 @@ onMounted(() => {
   engine.start()
   applyCameraKeys()
   cheatDispose = installCheatListener((on) => toast(on ? 'Cheat mode ON — focus shows object names' : 'Cheat mode OFF'))
-  bindEditor(engine)
+  bindEditor(engine, 'gauntlet')
+  restorePlacements() // re-spawn any editor-placed objects saved for this scene
   editorDispose = installEditorListener((on) => { toast(on ? 'Level editor ON — pick an object, aim, press G' : 'Level editor OFF'); if (on && document.pointerLockElement) document.exitPointerLock() })
   document.addEventListener('pointerlockchange', onPointerLockChange)
   window.addEventListener('keydown', onInventoryKey)

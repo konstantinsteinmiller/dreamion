@@ -134,7 +134,7 @@ const buildCandelabra = (): THREE.Group => {
   for (const [cx, cy] of cups) {
     cyl(g, cx, cy, 0, 0.05, 0.06, 0.04, 8, iron) // drip pan
     cyl(g, cx, cy + 0.12, 0, 0.03, 0.035, 0.2, 8, wax) // candle
-    buildFire(g, cx, cy + 0.22, 0, 0.1) // tiny flame at each wick
+    buildFire(g, cx, 0, 0.1).position.y = cy + 0.22 // tiny flame at each wick
     sphere(g, cx, cy + 0.3, 0, 0.1, glow(FLAME_GLOW, 0.25), 6, 5)
   }
   return g
@@ -161,7 +161,7 @@ const buildLantern = (): THREE.Group => {
   // glowing glazed panes (warm light) + a tiny living flame inside
   for (const [sx, sz, ry] of [[0, 0.44, 0], [0, 0.24, 0], [0.1, 0.34, Math.PI / 2], [-0.1, 0.34, Math.PI / 2]] as const)
     plane(g, sx, ly, sz, 0.18, 0.24, glow(0xffb347, 0.5), ry)
-  buildFire(g, 0, ly - 0.12, 0.34, 0.08)
+  buildFire(g, 0, 0.34, 0.08).position.y = ly - 0.12
   sphere(g, 0, ly, 0.34, 0.26, glow(FLAME_GLOW, 0.22), 8, 6)
   return g
 }
@@ -198,7 +198,7 @@ const buildPentagram = (): THREE.Group => {
   // guttering candle stubs at each point + a floating spark of magic in the centre
   for (const [px, pz] of pts) {
     cyl(g, px, 0.06, pz, 0.03, 0.035, 0.12, 6, tex('candle-wax'))
-    buildFire(g, px, 0.12, pz, 0.09)
+    buildFire(g, px, pz, 0.09).position.y = 0.12
   }
   sphere(g, 0, 0.5, 0, 0.14, glow(MAGIC, 0.5), 10, 8)
   return g

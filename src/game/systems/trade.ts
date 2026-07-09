@@ -139,8 +139,9 @@ export const addToBuy = (id: string, count = 1): void => {
   const merchantId = tradeMerchantId.value
   if (!merchantId) return
   const available = (ensureStock(merchantId).find((e) => e.id === id)?.count ?? 0) - (buyCart.value[id] ?? 0)
-  if (available < count) return
-  buyCart.value = { ...buyCart.value, [id]: (buyCart.value[id] ?? 0) + count }
+  const n = Math.min(count, available) // clamp so Shift+click adds all that's left
+  if (n <= 0) return
+  buyCart.value = { ...buyCart.value, [id]: (buyCart.value[id] ?? 0) + n }
 }
 
 export const removeFromBuy = (id: string, count = 1): void => {
@@ -157,8 +158,9 @@ export const removeFromBuy = (id: string, count = 1): void => {
 export const addToSell = (id: string, count = 1): void => {
   if (!isSellable(id)) return
   const available = countOf(id) - (sellCart.value[id] ?? 0)
-  if (available < count) return
-  sellCart.value = { ...sellCart.value, [id]: (sellCart.value[id] ?? 0) + count }
+  const n = Math.min(count, available) // clamp so Shift+click adds the whole stack
+  if (n <= 0) return
+  sellCart.value = { ...sellCart.value, [id]: (sellCart.value[id] ?? 0) + n }
 }
 
 export const removeFromSell = (id: string, count = 1): void => {

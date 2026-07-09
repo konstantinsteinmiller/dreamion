@@ -1,15 +1,22 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { editorCatalog, editorSelected } from '@/game/systems/levelEditor'
+import { thumbCache, ensureThumbnails } from '@/dream/thumbnails'
+import { deName } from '@/dream/g2props/deNames'
 
+onMounted(() => ensureThumbnails())
 const search = ref('')
 const items = computed(() => {
   const q = search.value.trim().toLowerCase()
   const all = editorCatalog()
-  return q ? all.filter((p) => p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q)) : all
+  // search matches the German name, the English name, or the id
+  return q ? all.filter((p) => deName(p.id, p.name).toLowerCase().includes(q) || p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q)) : all
 })
 const select = (id: string): void => { editorSelected.value = id }
-const selectedName = computed(() => editorCatalog().find((p) => p.id === editorSelected.value)?.name ?? '—')
+const selectedName = computed(() => {
+  const p = editorCatalog().find((x) => x.id === editorSelected.value)
+  return p ? deName(p.id, p.name) : '—'
+})
 </script>
 
 <template lang="pug">
@@ -19,10 +26,15 @@ const selectedName = computed(() => editorCatalog().find((p) => p.id === editorS
     span.ed-count {{ items.length }}
   input.ed-search(v-model="search" placeholder="Search objects…" @keydown.stop @pointerdown.stop)
   .ed-sel Selected: #[b {{ selectedName }}]
-  .ed-hint #[b G] place at crosshair · focus + #[b E] remove
+  .ed-hint
+    | #[b Ctrl]+Click place · #[b Shift]+Click remove
+    br
+    | Rotate: #[b wheel] 1° · #[b Q]/#[b E] 90°  (or #[b G] to place)
   .ed-list
     button.ed-item(v-for="p in items" :key="p.id" :class="{ sel: p.id === editorSelected }" @click="select(p.id)")
-      span.ed-item-name {{ p.name }}
+      img.ed-thumb(v-if="thumbCache[p.id]" :src="thumbCache[p.id]" alt="" draggable="false")
+      span.ed-thumb.ed-thumb-ph(v-else)
+      span.ed-item-name {{ deName(p.id, p.name) }}
       span.ed-item-kind(:class="p.kind") {{ p.kind }}
 </template>
 
@@ -79,7 +91,6 @@ const selectedName = computed(() => editorCatalog().find((p) => p.id === editorS
   gap: 2px
 .ed-item
   display: flex
-  justify-content: space-between
   align-items: center
   text-align: left
   background: #191d28
@@ -95,6 +106,23 @@ const selectedName = computed(() => editorCatalog().find((p) => p.id === editorS
   &.sel
     background: #2a3a5c
     border-color: #4a7fd4
+.ed-thumb
+  width: 1.9rem
+  height: 1.9rem
+  flex: 0 0 auto
+  margin-right: 0.45rem
+  border-radius: 3px
+  background: #0d1017
+  object-fit: contain
+  // rendered 3D thumbnail — smooth-scale it (never nearest-minify)
+  image-rendering: auto
+.ed-thumb-ph
+  display: inline-block
+.ed-item-name
+  flex: 1 1 auto
+  overflow: hidden
+  text-overflow: ellipsis
+  white-space: nowrap
 .ed-item-kind
   font-size: 0.56rem
   opacity: 0.7

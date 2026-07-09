@@ -3,6 +3,7 @@ import { tiledMaterial, cutoutMaterial } from './textures'
 import { box, crossSprite, buildNightSky, makeRng, type DreamWorld, type Aabb } from './worldKit'
 import { buildFire } from './fireMesh'
 import { buildPortal } from './portalMesh'
+import { groundShadow, lightPool } from './decals'
 
 /**
  * DUNGEON — three descending floors, each a different biome:
@@ -112,6 +113,7 @@ const makeCtx = (seed: number): Ctx => {
       group.add(flame)
       billboards.push(flame)
       torches.push(flame)
+      lightPool(group, x, z, 2.0, 0xffa848, 0.4) // warm pool on the cave floor
     },
     portal: (cx, cz, color) => {
       // a runed-stone gate framing a swirling energy veil (see portalMesh)
@@ -120,6 +122,7 @@ const makeCtx = (seed: number): Ctx => {
     tree: (x, z, oak = false, scale = 1) => {
       crossSprite(group, oak ? 'tree-oak' : 'pine', x, z, (oak ? 3 : 2.4) * scale, (oak ? 4 : 3.6) * scale, rnd() * Math.PI)
       colliders.push({ x0: x - 0.35, z0: z - 0.35, x1: x + 0.35, z1: z + 0.35 })
+      groundShadow(group, x, z, (oak ? 1.3 : 1.0) * scale, 0.5) // ground the tree
     },
     peak: (x, z, r, h) => {
       // a craggy textured peak: a main cone + a smaller offset spur for a
@@ -147,6 +150,7 @@ const addBoulder = (c: Ctx, x: number, z: number, r: number, collide = true): vo
   m.rotation.set(c.rnd() * Math.PI, c.rnd() * Math.PI, c.rnd() * Math.PI)
   m.scale.set(1, 0.7 + c.rnd() * 0.4, 1)
   c.group.add(m)
+  if (r > 0.5) groundShadow(c.group, x, z, r * 0.95, 0.45) // ground the bigger boulders
   if (collide) c.colliders.push({ x0: x - r * 0.7, z0: z - r * 0.7, x1: x + r * 0.7, z1: z + r * 0.7 })
 }
 /** A pile of rocks — one big boulder ringed by smaller ones. */
@@ -421,7 +425,15 @@ const buildFloor2Mountain = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPo
     if (ph > 17 && c.rnd() < 0.7) addSnowyPeak(c, px, pz, pr, ph)
     else c.peak(px, pz, pr, ph)
   }
-  for (let i = 0; i < 16; i++) addRockCluster(c, -22 + c.rnd() * 44, -62 + c.rnd() * 60, 0.9 + c.rnd() * 0.8)
+  // scattered rock clusters — reject-sampled so they stay DISTINCT instead of
+  // blobbing into each other (P6: rock variety + clearance)
+  const placedRocks: Array<[number, number, number]> = []
+  for (let i = 0, tries = 0; i < 16 && tries < 400; tries++) {
+    const rx = -22 + c.rnd() * 44, rz = -62 + c.rnd() * 60, rs = 0.9 + c.rnd() * 0.8
+    if (placedRocks.some(([qx, qz, qs]) => Math.hypot(rx - qx, rz - qz) < (rs + qs) * 1.4 + 1.2)) continue
+    addRockCluster(c, rx, rz, rs)
+    placedRocks.push([rx, rz, rs]); i++
+  }
   for (let i = 0; i < 10; i++) { const x = -22 + c.rnd() * 44, z = -62 + c.rnd() * 58; addBoulder(c, x, z, 0.4 + c.rnd() * 0.4, false); if (c.rnd() < 0.4) crossSprite(c.group, 'cave-mushroom', x + 1, z, 0.7, 0.7, c.rnd() * Math.PI) }
   // gnarled dead trees + gorse clinging to the roadside (kept clear of the path)
   for (const [x, z, s] of [[-20, -6, 1.0], [-22, -22, 1.1], [2, -16, 0.9], [20, -34, 1.0], [8, -48, 1.1], [-8, -58, 0.9], [18, -52, 1.0], [-4, -44, 0.8]] as const) addDeadTree(c, x, z, s)

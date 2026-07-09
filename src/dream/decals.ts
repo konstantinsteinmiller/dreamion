@@ -13,13 +13,13 @@ import { cutoutMaterial } from './textures'
 let shadowMap: THREE.Texture | null = null
 let poolMap: THREE.Texture | null = null
 
-/** A soft contact shadow of `radius` under (x,z). */
-export const groundShadow = (parent: THREE.Object3D, x: number, z: number, radius = 1, opacity = 0.5): THREE.Mesh => {
+/** A soft contact shadow of `radius` under (x,z), laid flat at height `y`. */
+export const groundShadow = (parent: THREE.Object3D, x: number, z: number, radius = 1, opacity = 0.5, y = 0.02): THREE.Mesh => {
   if (!shadowMap) shadowMap = (cutoutMaterial('shadow-blob', { doubleSide: true }) as THREE.MeshBasicMaterial).map
   const mat = new THREE.MeshBasicMaterial({ map: shadowMap, transparent: true, opacity, depthWrite: false, color: 0x000000, fog: false })
   const m = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2, radius * 2), mat)
   m.rotation.x = -Math.PI / 2
-  m.position.set(x, 0.02, z)
+  m.position.set(x, y, z)
   m.renderOrder = -1 // under everything else
   parent.add(m)
   return m

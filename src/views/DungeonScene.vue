@@ -243,13 +243,16 @@ const applyMonsterVisual = (id: string, state: TargetState): void => {
   if (state !== 'dead') return
   agentSprites?.setDead(id) // fall to the ground (the manager skips dead fighters)
   agentSprites?.setTint(id, 0x8a8a8a) // corpse pallor
+  // drop the live "Cave Crawler" focus label — its wide focus radius (for the HP
+  // bar) would otherwise override the corpse's "[E] Plunder" prompt
+  unregisterInteractable(`mob-${id}`)
   const tg = getTarget(id)
   if (!tg) return
   // a lootable corpse the player can plunder unarmed; disabled once emptied
   const cid = `corpse-${id}`
   const loot = rollCorpseLoot(id)
   if (loot.length === 0) return // nothing to plunder → no interaction at all
-  defineMobsi({ id: cid, kind: 'chest', loot })
+  defineMobsi({ id: cid, kind: 'chest', loot }, true) // corpses are ephemeral — reset loot each death
   const kind = monsterKind.get(id)
   const corpseName = kind ? t(`dream.dungeon.${MONSTER[kind].nameKey}`) : t('dream.dungeon.plunder')
   registerInteractable({

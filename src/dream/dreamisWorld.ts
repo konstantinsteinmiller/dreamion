@@ -901,13 +901,21 @@ export const buildDreamisWorld = (): DreamisWorld => {
   }
   // a carved shop sign on an iron bracket, hung beside a +z-facing shop door
   const iron2 = flat(0x241f1a)
-  const hangingSign = (cx: number, fz: number, color: number): void => {
+  const hangingSign = (cx: number, fz: number, signTex: string): void => {
     const sx = cx + 1.9, armY = 3.0, outZ = fz + 0.72
     box(group, null, sx, armY, fz + 0.36, 0.08, 0.08, 0.8, iron2) // wall bracket arm
     box(group, null, sx, armY + 0.18, fz + 0.36, 0.5, 0.08, 0.08, iron2) // brace
     for (const dz of [-0.3, 0.3]) box(group, null, sx, armY - 0.28, outZ + dz, 0.05, 0.5, 0.05, iron2) // hangers
-    box(group, null, sx, armY - 0.58, outZ, 0.95, 0.62, 0.07, flat(0x5a3c22)) // board
-    box(group, null, sx, armY - 0.54, outZ + 0.06, 0.52, 0.42, 0.03, flat(color)) // painted emblem
+    box(group, null, sx, armY - 0.58, outZ, 0.98, 0.66, 0.07, flat(0x2e2012)) // carved dark-oak frame
+    // the PAINTED PROFESSION EMBLEM on both faces so it reads from either side
+    const emblemMat = (tiledMaterial(signTex, 1, 1) as THREE.MeshBasicMaterial).clone()
+    emblemMat.side = THREE.DoubleSide
+    for (const s of [1, -1]) {
+      const emblem = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.54), emblemMat)
+      emblem.position.set(sx, armY - 0.57, outZ + s * 0.041)
+      if (s < 0) emblem.rotation.y = Math.PI
+      group.add(emblem)
+    }
   }
   // a wooden hand-cart with spoked wheels + a few wares (market flavour)
   const addCart = (x: number, z: number): void => {
@@ -977,12 +985,12 @@ export const buildDreamisWorld = (): DreamisWorld => {
   for (const [sx, sz, tint] of [[-8, 13, 0x2f6bb2], [-8, 19, 0xb2452f], [8, 19, 0x2f6bb2], [8, 22, 0xb2452f], [-8, 7, 0x3d8a4a], [8, 13, 0xc8a83a]] as const) addStall(sx, sz, tint)
 
   // carved hanging shop signs (all shop doors face +z) — Khorinis wayfinding
-  hangingSign(-24, 19.5, 0xc8a83a) // Trader — gold coin
-  hangingSign(12, 17, 0x8a4a24) // Tavern — ale mug
-  hangingSign(-22, 4, 0x8a8e98) // Smithy — steel
-  hangingSign(22, 4, 0xb0b4bc) // Armoury — armour
-  hangingSign(-22, -7.5, 0x4a7fd4) // Alchemist — blue phial
-  hangingSign(24, -18, 0xb04a9a) // Fine Goods — fine violet
+  hangingSign(-24, 19.5, 'sign-trader')
+  hangingSign(12, 17, 'sign-tavern')
+  hangingSign(-22, 4, 'sign-smithy')
+  hangingSign(22, 4, 'sign-armoury')
+  hangingSign(-22, -7.5, 'sign-alchemist')
+  hangingSign(24, -18, 'sign-finegoods')
   // a couple of hand-carts + a barrel group for market bustle
   addCart(-4, 24); addCart(5, 10)
   for (const [bx, bz] of [[-11, 22], [-11.7, 22.6], [-11, 23.3]] as const) addBarrel(bx, bz)
@@ -1109,7 +1117,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
       colliders.push({ x0: x - half.x - 0.05, z0: z - half.z - 0.05, x1: x + half.x + 0.05, z1: z + half.z + 0.05 })
     } else {
       // lootable barrels get a domed lid + brass hoops so they read as openable
-      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.44, 1.0, 12), tiledMaterial('wall-planks', 1, 1))
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.44, 1.0, 12), tiledMaterial('wood-plank', 2, 1))
       barrel.position.set(x, 0.5, z)
       group.add(barrel)
       for (const by of [0.22, 0.78]) {

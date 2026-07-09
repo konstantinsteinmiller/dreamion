@@ -66,6 +66,26 @@ export const findOverlaps = (colliders: Aabb[], minPen = 0.22): OverlapIssue[] =
   return issues
 }
 
+/** Check each placed object's footprint against the world colliders for a deep
+ *  overlap (used for things NOT yet in the collider list — e.g. dungeon chests,
+ *  whose colliders the scene adds later — to catch chest-in-rock / chest-in-wall
+ *  at build time). Returns one entry per offending (placement, collider) pair. */
+export const findClearanceIssues = (
+  colliders: Aabb[],
+  placements: Array<Aabb & { id: string }>,
+  minPen = 0.22
+): Array<{ id: string; hit: Aabb; penX: number; penZ: number }> => {
+  const out: Array<{ id: string; hit: Aabb; penX: number; penZ: number }> = []
+  for (const p of placements) {
+    for (const c of colliders) {
+      const penX = Math.min(p.x1, c.x1) - Math.max(p.x0, c.x0)
+      const penZ = Math.min(p.z1, c.z1) - Math.max(p.z0, c.z0)
+      if (penX > minPen && penZ > minPen) out.push({ id: p.id, hit: c, penX, penZ })
+    }
+  }
+  return out
+}
+
 /** Scan + console-report; returns the issues so callers can act on them. */
 export const validateWorld = (label: string, colliders: Aabb[]): OverlapIssue[] => {
   const issues = findOverlaps(colliders)

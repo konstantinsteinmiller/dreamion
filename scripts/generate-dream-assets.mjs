@@ -3113,6 +3113,356 @@ saveLod('fp-arm-sword.png', false, drawFpArmSword)
 saveLod('shard.png', false, drawShard)
 saveLod('tent-front.png', false, drawTentFront)
 saveLod('mountains.png', true, drawMountains)
+
+// ═══ HANGING-SHOP-SIGN EMBLEMS ══════════════════════════════════════════════
+// Painted, carved plaques that fill a shop's hanging sign board. Each is a
+// square TILING tile: a weathered painted-plaster/wood ground (radial corner
+// vignette, trowel streaks, hairline cracks) inside a beveled carved-wood frame
+// with a gold/cream inner border line and corner studs, and a bold,
+// high-contrast, richly shaded emblem of the trade filling the centre. Maps
+// once onto a board face, so the frame reads as a real carved sign.
+const signPlaque = (seed, pal, emblem) => (S) => {
+  const rnd = mulberry32(seed)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const cx = 32 * S, cy = 32 * S
+  const { ground, groundLo, frame, frameHi, frameLo, accent } = pal
+  // ground — weathered painted plaster, darkening into the corners
+  for (let y = 0; y < W; y++)
+    for (let x = 0; x < W; x++) {
+      const dx = (x - cx) / (30 * S), dy = (y - cy) / (30 * S)
+      let c = mix(ground, groundLo, Math.min(1, (dx * dx + dy * dy) * 0.5))
+      const r = rnd()
+      if (r < 0.1) c = shade(c, 0.9)
+      else if (r < 0.18) c = shade(c, 1.09)
+      img.set(x, y, c)
+    }
+  // trowel streaks + weathering stains
+  for (let i = 0; i < 30 * S; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W)
+    const l = (3 + Math.floor(rnd() * 8)) * S
+    const c = shade(ground, rnd() < 0.5 ? 0.85 : 1.12)
+    for (let xx = x; xx < x + l; xx++) img.setWrap(xx, y, c)
+  }
+  // hairline cracks in the plaster
+  for (let ci = 0; ci < 5 * S; ci++) {
+    let ccx = Math.floor(rnd() * W), ccy = Math.floor(rnd() * W)
+    const len = 6 + Math.floor(rnd() * 14)
+    for (let s = 0; s < len; s++) {
+      img.set(ccx, ccy, shade(ground, 0.72))
+      ccx += rnd() < 0.5 ? 1 : 0
+      ccy += rnd() < 0.7 ? 1 : 0
+    }
+  }
+  // carved beveled frame — concentric rings, lit from the top-left
+  const ring = (inset, thick, top, bot) => {
+    for (let t = 0; t < thick; t++) {
+      const o = inset + t
+      for (let x = o; x < W - o; x++) { img.set(x, o, top); img.set(x, W - 1 - o, bot) }
+      for (let y = o; y < W - o; y++) { img.set(o, y, top); img.set(W - 1 - o, y, bot) }
+    }
+  }
+  ring(0, 2 * S, shade(frame, 0.55), shade(frame, 0.45)) // outer dark rim
+  ring(2 * S, 3 * S, frameHi, frameLo) // beveled wood frame
+  ring(5 * S, S, shade(frame, 0.5), shade(frame, 0.5)) // inset groove (shadow)
+  ring(7 * S, S, shade(accent, 1.15), shade(accent, 0.7)) // gold painted border line
+  for (const [sx, sy] of [[7, 7], [56, 7], [7, 56], [56, 56]]) img.set(sx * S, sy * S, shade(accent, 1.3)) // corner studs
+  // the trade emblem
+  emblem(img, S, rnd, cx, cy)
+  return img
+}
+
+// 1) TRADER — a balance scale over a heap of shiny stamped gold coins.
+const emblemTrader = (img, S, rnd, cx, cy) => {
+  const gold = hex('#e8b23a'), goldD = hex('#a87818'), goldHi = hex('#ffe9a0'), rim = hex('#7a5410'), stamp = hex('#8a5e12')
+  // balance scale (drawn first so coins sit in front / in the pans)
+  const by = cy - 13 * S
+  img.rect(cx - 11 * S, by, 22 * S, Math.max(1, 1.4 * S), goldD) // beam
+  img.set(cx - 11 * S, by, goldHi)
+  img.set(cx + 11 * S - S, by, goldHi)
+  for (let t = 0; t < 3 * S; t++) img.rect(cx - t, by - 3 * S + t, 2 * t + S, S, gold) // pivot triangle
+  img.rect(cx - S, by - 4 * S, 2 * S, S, goldD) // top knob
+  for (const s of [-1, 1]) {
+    const px = cx + s * 10 * S
+    for (let i = 1; i <= 4 * S; i++) img.set(px, by + i, i % 2 ? goldHi : goldD) // chain
+    img.ellipse(px, by + 6 * S, 3.6 * S, 1.5 * S, goldD) // pan bowl
+    img.ellipse(px, by + 5.4 * S, 3 * S, 1.1 * S, gold)
+    img.set(px - S, by + 5 * S, goldHi)
+  }
+  // a shiny stamped coin
+  const coin = (x, y, r, stampFn) => {
+    img.ellipse(x, y, r, r, rim)
+    img.ellipse(x, y, r - S, r - S, goldD)
+    img.ellipse(x, y, r - 1.6 * S, r - 1.6 * S, gold)
+    img.ellipse(x - r * 0.32, y - r * 0.34, r * 0.34, r * 0.3, goldHi) // top-left sheen
+    for (let a = 0; a < 16; a++) { // milled rim ticks
+      const ang = (a / 16) * Math.PI * 2
+      img.set(x + Math.cos(ang) * (r - 0.5 * S), y + Math.sin(ang) * (r - 0.5 * S), a % 2 ? goldHi : rim)
+    }
+    if (stampFn) stampFn(x, y, r)
+  }
+  const crown = (x, y, r) => { // stamped crown on the hero coin face
+    const w = r * 1.15
+    const y0 = y + r * 0.4
+    img.rect(x - w / 2, y0, w, Math.max(1, 1.4 * S), stamp) // base band
+    for (const dx of [-w / 2, -w / 6, w / 6 - S, w / 2 - S]) for (let t = 0; t < 3 * S; t++) img.rect(x + dx, y0 - t - S, S, S, stamp)
+    img.set(x, y0 - 3 * S, goldHi) // centre jewel glint
+    img.set(x - w / 2 + S, y0 - 3 * S, goldHi)
+  }
+  coin(cx - 11 * S, cy + 9 * S, 7 * S) // back stack
+  coin(cx + 11 * S, cy + 9 * S, 7 * S)
+  coin(cx - 6 * S, cy + 14 * S, 6 * S)
+  coin(cx + 6 * S, cy + 14 * S, 6 * S)
+  coin(cx, cy + 6 * S, 11 * S, crown) // hero coin
+  for (let i = 0; i < 3 * S; i++) img.set(cx - 9 * S + Math.floor(rnd() * 18 * S), cy + 3 * S + Math.floor(rnd() * 14 * S), goldHi) // scattered glints
+}
+
+// 2) TAVERN — a foaming pewter ale tankard with a handle, drip and bubbles.
+const emblemTavern = (img, S, rnd, cx, cy) => {
+  const pew = hex('#b9bec8'), pewD = hex('#7f8593'), pewHi = hex('#e6eaf0'), pewDD = hex('#565c6c')
+  const foam = hex('#fbf7ee'), foamSh = hex('#d7d1bf')
+  const ale = hex('#d68a24'), aleHi = hex('#f0b048')
+  const bx = cx - 9 * S, bw = 18 * S, top = cy - 5 * S, bot = cy + 15 * S
+  // mug body — vertical cylindrical shading
+  for (let y = top; y < bot; y++)
+    for (let x = bx; x < bx + bw; x++) {
+      const t = (x - bx) / bw
+      let c = pew
+      if (t < 0.12) c = pewHi
+      else if (t < 0.3) c = pew
+      else if (t > 0.82) c = pewDD
+      else if (t > 0.62) c = pewD
+      img.set(x, y, c)
+    }
+  img.ellipse(cx - S, bot - S, bw / 2, 3 * S, pewD) // rounded base
+  img.ellipse(cx - S, bot - S, bw / 2 - 2 * S, 2 * S, pewDD)
+  for (const yb of [top + 4 * S, cy + 5 * S, bot - 3 * S]) { // riveted metal bands
+    img.rect(bx, yb, bw, Math.max(1, 1.4 * S), pewDD)
+    img.rect(bx, yb - S, bw, S, pewHi)
+    if (S >= 2) for (let x = bx + S; x < bx + bw; x += 4 * S) img.set(x, yb, [30, 32, 38, 255]) // rivets
+  }
+  // handle — C-loop on the right
+  const hx = bx + bw - S
+  img.rect(hx, cy - S, 4 * S, 2 * S, pewD)
+  img.rect(hx, cy + 8 * S, 4 * S, 2 * S, pewDD)
+  img.rect(hx + 4 * S, cy - S, 2 * S, 11 * S, pew)
+  img.set(hx + 4 * S, cy - S, pewHi)
+  // ale line just under the foam
+  img.rect(bx + S, top, bw - 2 * S, 2 * S, ale)
+  img.rect(bx + S, top, 3 * S, 2 * S, aleHi)
+  // foam head — overflowing frothy dome
+  img.ellipse(cx - S, top - S, 10 * S, 4 * S, foam)
+  for (const [ox, oy, r] of [[-8, -1, 3], [-3, -3, 4], [3, -3, 4], [8, -2, 3], [0, -5, 3]]) {
+    img.ellipse(cx + ox * S, top + oy * S, r * S, r * 0.85 * S, foam)
+    img.ellipse(cx + ox * S, top + (oy + 0.6) * S, r * 0.6 * S, r * 0.4 * S, foamSh) // underside shade
+  }
+  img.ellipse(cx - 5 * S, top - 3 * S, 2 * S, 1.4 * S, [255, 255, 255, 255]) // foam sheen
+  // a foam drip running down the side
+  for (let i = 0; i < 5 * S; i++) img.set(bx + 2 * S, top + 4 * S + i, i > 3 * S ? foamSh : foam)
+  img.ellipse(bx + 2 * S, top + 9 * S, 1.4 * S, 1.6 * S, foam)
+  // rising bubbles above the head
+  for (let i = 0; i < 6; i++) img.ellipse(cx + (rnd() - 0.5) * 18 * S, top - (5 + rnd() * 5) * S, S, S, foam)
+}
+
+// 3) SMITHY — a glowing anvil with a crossed hammer and flying sparks.
+const emblemSmithy = (img, S, rnd, cx, cy) => {
+  const iron = hex('#3c4048'), ironD = hex('#24272d'), ironHi = hex('#5a5f69')
+  const hot1 = hex('#ffe27a'), hot2 = hex('#ff9a2e'), hot3 = hex('#ff5a1a')
+  const wood = hex('#7a4e26'), woodD = hex('#4a2e14')
+  const steel = hex('#c8ccd4'), steelD = hex('#868c9a'), steelHi = hex('#eef1f6')
+  const ay = cy + 3 * S
+  // anvil
+  img.rect(cx - 11 * S, ay, 22 * S, 4 * S, iron) // top plate
+  for (let i = 0; i < 6 * S; i++) img.rect(cx - 11 * S - i, ay + i * 0.4, S, Math.max(S, (4 - i * 0.5) * S), iron) // horn
+  img.rect(cx - 11 * S, ay, 22 * S, S, ironHi) // top-lit edge
+  img.rect(cx - 8 * S, ay + 4 * S, 15 * S, 2 * S, ironD) // step
+  img.rect(cx - 4 * S, ay + 6 * S, 8 * S, 6 * S, iron) // waist
+  img.rect(cx - 4 * S, ay + 6 * S, S, 6 * S, ironHi)
+  img.rect(cx - 9 * S, ay + 12 * S, 18 * S, 4 * S, iron) // base
+  img.rect(cx - 9 * S, ay + 15 * S, 18 * S, S, ironD)
+  img.rect(cx - 9 * S, ay + 12 * S, 18 * S, S, ironHi)
+  // glowing hot billet on the face
+  img.rect(cx - 6 * S, ay - 2 * S, 11 * S, 2 * S, hot3)
+  img.rect(cx - 5 * S, ay - 3 * S, 9 * S, S, hot2)
+  img.rect(cx - 4 * S, ay - 4 * S, 6 * S, S, hot1)
+  img.set(cx - S, ay - 4 * S, [255, 255, 240, 255])
+  // crossed hammer
+  const hhx = cx + 7 * S, hhy = cy - 9 * S
+  for (let i = 0; i < 15 * S; i++) { // wooden handle down-left
+    const x = hhx - i * 0.7, y = hhy + 3 * S + i * 0.7
+    img.rect(x - S, y, 2 * S, 2 * S, i > 11 * S ? woodD : wood)
+    if (i % 3 === 0) img.set(x, y, shade(wood, 1.2))
+  }
+  img.rect(hhx - 5 * S, hhy - 3 * S, 10 * S, 6 * S, steelD) // head
+  img.rect(hhx - 5 * S, hhy - 3 * S, 10 * S, 2 * S, steel) // top light
+  img.rect(hhx - 5 * S, hhy - 3 * S, 2 * S, 6 * S, steelHi) // striking-face shine
+  img.rect(hhx + 3 * S, hhy - 3 * S, 2 * S, 6 * S, ironD) // far face shadow
+  // sparks flying up off the hot billet
+  for (let i = 0; i < 20 * S; i++) {
+    const ang = -Math.PI / 2 + (rnd() - 0.5) * 2.2
+    const d = (2 + rnd() * 11) * S
+    img.set(cx - S + Math.cos(ang) * d, ay - 2 * S + Math.sin(ang) * d, rnd() < 0.5 ? hot1 : hot2)
+  }
+}
+
+// 4) ARMOURY — a knight's great helm resting on a riveted heraldic shield.
+const emblemArmoury = (img, S, rnd, cx, cy) => {
+  const steel = hex('#aeb6c4'), steelD = hex('#767e8e'), steelHi = hex('#dde3ec'), steelDD = hex('#4c5364')
+  const blue = hex('#3f6f9e'), blueL = hex('#5f8fbe'), blueD = hex('#2b4d70')
+  const gold = hex('#e8b23a'), goldD = hex('#a87818')
+  const sy = cy - 2 * S, halfTop = 13 * S, H = 26 * S
+  // heater shield
+  const halfAt = (dy) => {
+    const ty = dy / H
+    return ty < 0.5 ? halfTop : Math.max(0, halfTop * (1 - (ty - 0.5) / 0.5))
+  }
+  for (let dy = 0; dy < H; dy++) {
+    const half = halfAt(dy)
+    const y = sy + dy
+    for (let x = cx - half; x <= cx + half; x++) {
+      const t = (x - (cx - half)) / (2 * half + 1)
+      let c = blue
+      if (t < 0.14) c = blueL
+      else if (t < 0.3) c = shade(blue, 1.08)
+      else if (t > 0.84) c = blueD
+      else if (t > 0.66) c = shade(blue, 0.9)
+      img.set(x, y, c)
+    }
+  }
+  // heraldic cross device
+  img.rect(cx - 2 * S, sy + S, 4 * S, 20 * S, gold)
+  img.rect(cx - 2 * S, sy + S, 2 * S, 20 * S, shade(gold, 1.15))
+  for (let dy = 0; dy < H; dy++) { // horizontal arm, clipped to the shield taper
+    if (dy < 7 * S || dy > 11 * S) continue
+    const half = halfAt(dy) - S
+    for (let x = cx - half; x <= cx + half; x++) img.set(x, sy + dy, x < cx ? shade(gold, 1.12) : gold)
+  }
+  // rivet studs marching around the rim
+  for (let dy = 1; dy < H - S; dy += 3 * S) {
+    const half = halfAt(dy)
+    if (half < 2 * S) continue
+    img.set(cx - half + S, sy + dy, steelHi)
+    img.set(cx - half + S, sy + dy + 1, steelDD)
+    img.set(cx + half - S, sy + dy, steelHi)
+    img.set(cx + half - S, sy + dy + 1, steelDD)
+  }
+  // great helm resting on the shield top
+  const hy = cy - 13 * S
+  img.rect(cx - 7 * S, hy + S, 14 * S, 11 * S, steelD) // body
+  img.ellipse(cx, hy + 2 * S, 7 * S, 3 * S, steel) // rounded crown
+  img.rect(cx - 7 * S, hy + S, 14 * S, S, steelHi)
+  img.rect(cx - 5 * S, hy + 2 * S, 2 * S, 9 * S, steelHi) // vertical highlight
+  img.rect(cx + 5 * S, hy + 2 * S, 2 * S, 9 * S, steelDD) // right shadow
+  img.rect(cx - 6 * S, hy + 5 * S, 12 * S, 2 * S, [12, 12, 16, 255]) // eye slit
+  img.rect(cx - S, hy + S, 2 * S, 10 * S, steelDD) // centre reinforcement rib
+  for (let dx = -4; dx <= 4; dx += 2) img.set(cx + dx * S, hy + 9 * S, [20, 20, 26, 255]) // breath holes
+  img.set(cx - 4 * S, hy + 3 * S, [255, 255, 255, 255]) // helm glint
+}
+
+// 5) ALCHEMIST — a glowing round-bottom potion flask with a cork and bubbles.
+const emblemAlchemist = (img, S, rnd, cx, cy) => {
+  const glass = hex('#cfe6ea'), glassD = hex('#8fb2b9')
+  const liq1 = hex('#3fe0a0'), liq2 = hex('#1fa8c8'), liqHi = hex('#c6ffe6'), liqGlow = hex('#5affc0')
+  const cork = hex('#b07838'), corkD = hex('#7a4e20')
+  const by = cy + 5 * S, br = 11 * S
+  // soft green glow halo bleeding onto the plaster
+  for (let yy = by - br - 8 * S; yy <= by + br + 8 * S; yy++)
+    for (let xx = cx - br - 8 * S; xx <= cx + br + 8 * S; xx++) {
+      const d = Math.hypot(xx - cx, yy - by) / S
+      if (d > br / S + 7 || d < br / S - 1) continue
+      const f = Math.max(0, 1 - (d - (br / S - 1)) / 8) * 0.5
+      const cur = img.get(xx, yy)
+      if (f <= 0 || cur[3] === 0) continue
+      img.set(xx, yy, mix(cur, liqGlow, f))
+    }
+  // round bulb
+  img.ellipse(cx, by, br, br, glassD)
+  img.ellipse(cx, by, br - S, br - S, glass)
+  // glowing liquid fill (lower part of the bulb)
+  const liqTop = by - br * 0.35
+  for (let dy = -br; dy <= br; dy++)
+    for (let dx = -br; dx <= br; dx++) {
+      if (dx * dx + dy * dy > (br - 1.5 * S) * (br - 1.5 * S)) continue
+      const y = by + dy
+      if (y < liqTop) continue
+      const t = (y - liqTop) / (by + br - liqTop)
+      img.set(cx + dx, y, mix(liq1, liq2, Math.min(1, t)))
+    }
+  for (let x = cx - br + 2 * S; x <= cx + br - 2 * S; x++) if ((x - cx) ** 2 < (br - 1.5 * S) ** 2) img.set(x, liqTop, liqHi) // meniscus
+  // bubbles rising through the liquid
+  for (let i = 0; i < 7; i++) {
+    const bxx = cx + (rnd() - 0.5) * br * 1.2
+    const byy = liqTop + rnd() * (br + 3 * S)
+    img.ellipse(bxx, byy, (0.6 + rnd()) * S, (0.6 + rnd()) * S, liqHi)
+  }
+  // glass highlights
+  img.ellipse(cx - br * 0.45, by - br * 0.35, 1.6 * S, 3 * S, [240, 255, 255, 255])
+  img.set(cx + br * 0.4, by + br * 0.3, liqHi)
+  // neck + cork
+  const nTop = by - br - 8 * S
+  img.rect(cx - 2.5 * S, nTop, 5 * S, 9 * S, glass)
+  img.rect(cx - 2.5 * S, nTop, S, 9 * S, [240, 255, 255, 255])
+  img.rect(cx + 1.5 * S, nTop, S, 9 * S, glassD)
+  img.rect(cx - 3 * S, nTop - 3 * S, 6 * S, 3 * S, cork) // cork
+  img.rect(cx - 3 * S, nTop - 3 * S, 6 * S, S, shade(cork, 1.25))
+  img.rect(cx - 3 * S, nTop, 6 * S, S, corkD)
+  // a couple of bubbles escaping the neck
+  for (let i = 0; i < 3; i++) img.ellipse(cx + (rnd() - 0.5) * 4 * S, nTop - (4 + i * 3) * S, S, S, liqGlow)
+}
+
+// 6) FINE GOODS — a faceted violet gemstone in a gold setting on a gold ring.
+const emblemFinegoods = (img, S, rnd, cx, cy) => {
+  const gem = hex('#b048d8'), gemD = hex('#7a2ca0'), gemHi = hex('#e6a8ff'), gemDD = hex('#4e1870'), gemBright = hex('#f6e0ff')
+  const gold = hex('#e8b23a'), goldD = hex('#a87818'), goldHi = hex('#ffe9a0')
+  // gold ring band (annulus, top-lit)
+  const ry = cy + 9 * S, ro = 11 * S, rio = 7 * S
+  for (let yy = ry - 9 * S; yy <= ry + 9 * S; yy++)
+    for (let xx = cx - ro; xx <= cx + ro; xx++) {
+      const ox = (xx - cx) / ro, oy = (yy - ry) / (9 * S)
+      const ix = (xx - cx) / rio, iy = (yy - ry) / (5 * S)
+      if (ox * ox + oy * oy > 1 || ix * ix + iy * iy < 1) continue
+      let c = gold
+      if (oy < -0.35) c = goldHi
+      else if (oy > 0.45) c = goldD
+      else if (ox > 0.5) c = shade(gold, 0.9)
+      img.set(xx, yy, c)
+    }
+  // setting collar under the gem
+  img.ellipse(cx, cy + 3 * S, 8 * S, 4 * S, goldD)
+  img.ellipse(cx, cy + 2 * S, 6 * S, 3 * S, gold)
+  for (const dx of [-6, -2, 2, 6]) img.rect(cx + dx * S, cy - 2 * S, S, 4 * S, goldHi) // prongs
+  // faceted brilliant-cut gem
+  const gy = cy - 4 * S, gw = 9 * S
+  for (let dy = -8 * S; dy <= 9 * S; dy++) {
+    const half = dy < 0 ? gw * (1 + dy / (8 * S)) : gw * (1 - dy / (9 * S))
+    for (let x = -half; x <= half; x++) {
+      const fx = half > 0 ? x / half : 0
+      let c
+      if (dy < -5 * S) c = x < 0 ? gemBright : gemHi // table / top crown facets
+      else if (dy < 0) c = fx < -0.2 ? gemHi : fx > 0.3 ? gemD : gem // crown
+      else c = Math.abs(fx) < 0.35 ? gemD : gemDD // pavilion (darker toward the point)
+      img.set(cx + x, gy + dy, c)
+    }
+  }
+  // facet edge lines from the girdle to the table corners
+  for (let i = 0; i < 8 * S; i++) {
+    img.set(cx - i * 0.5, gy - 5 * S + i * 0.6, gemBright)
+    img.set(cx + i * 0.5, gy - 5 * S + i * 0.6, shade(gemHi, 0.9))
+    img.set(cx - gw * 0.4 + i * (gw * 0.4 / (8 * S)), gy - i * 0.1, gemDD) // girdle line
+  }
+  img.rect(cx - 3 * S, gy - 8 * S, 6 * S, 2 * S, gemBright) // flat table top
+  img.set(cx, gy + 8 * S, gemHi) // culet glint
+  // sparkles
+  for (const [px, py] of [[-5, -6], [4, -5], [0, -2], [-3, 2]]) img.set(cx + px * S, gy + py * S, [255, 255, 255, 255])
+}
+
+saveLod('sign-trader.png', true, signPlaque(6001, { ground: hex('#7a1f22'), groundLo: hex('#40100f'), frame: hex('#4a2f18'), frameHi: hex('#7a5230'), frameLo: hex('#34200e'), accent: hex('#e8b23a') }, emblemTrader))
+saveLod('sign-tavern.png', true, signPlaque(6002, { ground: hex('#a6641f'), groundLo: hex('#5e3510'), frame: hex('#4a2f18'), frameHi: hex('#7a5230'), frameLo: hex('#34200e'), accent: hex('#f0dca0') }, emblemTavern))
+saveLod('sign-smithy.png', true, signPlaque(6003, { ground: hex('#3d4048'), groundLo: hex('#202227'), frame: hex('#2e2f34'), frameHi: hex('#52545c'), frameLo: hex('#1c1d21'), accent: hex('#c8ccd4') }, emblemSmithy))
+saveLod('sign-armoury.png', true, signPlaque(6004, { ground: hex('#2f4a63'), groundLo: hex('#182838'), frame: hex('#2a3644'), frameHi: hex('#4a5f76'), frameLo: hex('#18222c'), accent: hex('#c0cad8') }, emblemArmoury))
+saveLod('sign-alchemist.png', true, signPlaque(6005, { ground: hex('#2a2456'), groundLo: hex('#14102e'), frame: hex('#2a2340'), frameHi: hex('#47406a'), frameLo: hex('#16112a'), accent: hex('#7ce8b8') }, emblemAlchemist))
+saveLod('sign-finegoods.png', true, signPlaque(6006, { ground: hex('#4a2470'), groundLo: hex('#281044'), frame: hex('#3a2450'), frameHi: hex('#5e3a80'), frameLo: hex('#201038'), accent: hex('#e8b23a') }, emblemFinegoods))
+
 for (let n = 0; n < 14; n++) saveLod(`sign-${n}.png`, false, drawSign(n))
 saveLod('lantern.png', false, drawLantern)
 saveLod('dummy.png', false, drawDummy)

@@ -79,7 +79,7 @@ const doConfirm = (): void => {
           div.flex.flex-col.min-h-0
             div.tr-col-title {{ t('dream.trade.merchantGoods') }}
             div.flex-1.overflow-y-auto.pr-1
-              button.tr-row(v-for="e in merchantOffer" :key="e.id" @click="addToBuy(e.id, 1)")
+              button.tr-row(v-for="e in merchantOffer" :key="e.id" @click="addToBuy(e.id, $event.shiftKey ? e.count : 1)")
                 img.tr-icon(:src="iconSrc(e.id)" :alt="nameOf(e.id)")
                 span.tr-row-name {{ nameOf(e.id) }}
                   span.opacity-60(v-if="e.count > 1")  ×{{ e.count }}
@@ -92,7 +92,7 @@ const doConfirm = (): void => {
                 v-for="e in playerOffer"
                 :key="e.id"
                 :disabled="!isSellable(e.id)"
-                @click="addToSell(e.id, 1)"
+                @click="addToSell(e.id, $event.shiftKey ? e.count : 1)"
               )
                 img.tr-icon(:src="iconSrc(e.id)" :alt="nameOf(e.id)")
                 span.tr-row-name {{ nameOf(e.id) }}
@@ -103,11 +103,11 @@ const doConfirm = (): void => {
         div.grid.grid-cols-2.gap-2.px-3.pt-1
           div
             div.tr-cart-title(v-if="buyCartRows.length") {{ t('dream.trade.buying') }} ({{ buyValue }})
-            button.tr-cart-row(v-for="e in buyCartRows" :key="e.id" @click="removeFromBuy(e.id, 1)")
+            button.tr-cart-row(v-for="e in buyCartRows" :key="e.id" @click="removeFromBuy(e.id, $event.shiftKey ? e.count : 1)")
               span.tr-row-name ↩ {{ nameOf(e.id) }} ×{{ e.count }}
           div
             div.tr-cart-title(v-if="sellCartRows.length") {{ t('dream.trade.selling') }} ({{ sellValue }})
-            button.tr-cart-row(v-for="e in sellCartRows" :key="e.id" @click="removeFromSell(e.id, 1)")
+            button.tr-cart-row(v-for="e in sellCartRows" :key="e.id" @click="removeFromSell(e.id, $event.shiftKey ? e.count : 1)")
               span.tr-row-name ↩ {{ nameOf(e.id) }} ×{{ e.count }}
 
         //- balance + actions

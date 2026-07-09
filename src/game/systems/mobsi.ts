@@ -51,10 +51,13 @@ const persist = (): void => {
 }
 
 /** Register (or re-register on scene mount) a MOBSI definition. Existing
- *  persisted state wins; otherwise the initial state comes from the def. */
-export const defineMobsi = (def: MobsiDef): void => {
+ *  persisted state wins; otherwise the initial state comes from the def.
+ *  Pass `fresh` for EPHEMERAL mobsis (e.g. monster corpses) whose id is reused
+ *  across visits — they must reset their loot each time rather than inherit a
+ *  previously-looted empty state. */
+export const defineMobsi = (def: MobsiDef, fresh = false): void => {
   defs.set(def.id, def)
-  if (!mobsiStore.value[def.id]) {
+  if (fresh || !mobsiStore.value[def.id]) {
     mobsiStore.value = {
       ...mobsiStore.value,
       [def.id]: {

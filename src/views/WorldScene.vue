@@ -32,7 +32,7 @@ import { rangedDamage, spellDamage } from '@/game/systems/combat'
 import { spellDef } from '@/game/data/spells'
 import { fightManager, TACTICS } from '@/game/ai/fightManager'
 import { debugMode, installCheatListener } from '@/game/systems/debug'
-import { editorMode, installEditorListener, bindEditor, placeSelected, clearEditor } from '@/game/systems/levelEditor'
+import { editorMode, installEditorListener, bindEditor, placeSelected, clearEditor, tickEditorPreview, rotatePreview, restorePlacements } from '@/game/systems/levelEditor'
 import LevelEditorPanel from '@/components/game/LevelEditorPanel.vue'
 import { validateWorld, makeColliderOverlay } from '@/dream/validateWorld'
 import { separateBodies } from '@/game/ai/separation'
@@ -749,6 +749,10 @@ const onGameKey = (e: KeyboardEvent): void => {
   if (e.code === 'KeyX' && currentFocusId.startsWith('poi-')) { e.preventDefault(); deleteFocusedPoi(); return }
   // level editor: G places the selected object at the crosshair
   if (editorMode.value && e.code === 'KeyG') { e.preventDefault(); const n = placeSelected(); toast(n ? `Placed ${n}` : 'Pick an object from the palette'); return }
+  if (editorMode.value && (e.code === 'KeyQ' || e.code === 'KeyE')) { e.preventDefault(); rotatePreview(e.code === 'KeyE' ? 90 : -90); return }
+  // editor: swallow keys whose normal action (sneak on Ctrl, torch on F, …) would
+  // disrupt placement — Ctrl+Click placement still works (it reads e.ctrlKey directly)
+  if (editorMode.value && (e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyF')) { e.preventDefault(); return }
   const action = actionForEvent(e)
   if (!action) return
   if (action === 'camera' || action === 'sprint' || action === 'lookBack') return // engine handles these
@@ -795,6 +799,7 @@ onMounted(() => {
       agentManager.tick(dt, { x: engine!.player.x, z: engine!.player.z, sneaking: false, loud: engine!.player.speed > 6 })
       tickFires(dt)
       tickPortals(dt)
+      tickEditorPreview()
       fightManager.tick(dt) // the town militia, once provoked, closes + attacks
       tickTownArms(dt)
       // keep townsfolk from stacking on the same tile (plane-overlap flicker)
@@ -869,7 +874,8 @@ onMounted(() => {
   }
   startGameplay()
   cheatDispose = installCheatListener((on) => toast(on ? 'Cheat mode ON — focus shows object names' : 'Cheat mode OFF'))
-  bindEditor(engine)
+  bindEditor(engine, 'world')
+  restorePlacements() // re-spawn any editor-placed objects saved for this world
   editorDispose = installEditorListener((on) => { toast(on ? 'Level editor ON — pick an object, aim, press G' : 'Level editor OFF'); if (on && document.pointerLockElement) document.exitPointerLock() })
   document.addEventListener('pointerlockchange', onPointerLockChange)
   window.addEventListener('keydown', onGameKey, { capture: true })

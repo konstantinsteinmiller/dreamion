@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { tiledMaterial, cutoutMaterial } from './textures'
 import { buildChest3D } from './chestMesh'
 import { ALL_G2_PROPS } from './g2props'
+import { groundShadow } from './decals'
 import type { G2Prop } from './g2props/kit'
 
 import {
@@ -150,6 +151,7 @@ export const buildGauntletWorld = (): GauntletWorld => {
     node.userData.g2name = prop.id
     group.add(node)
     box(group, null, s.x, 0.08, s.z, 2.0, 0.16, 2.0, pedMat) // display pedestal (visual)
+    groundShadow(group, s.x, s.z, Math.min(0.95, Math.max(0.45, prop.footprint)), 0.4, 0.165) // grounds the prop on its slab
     if (prop.id === 'ladder') {
       // a ladder is CLIMBABLE: a THIN collider to press against inside a larger
       // climb volume — walk up to it and hold forward to ascend
