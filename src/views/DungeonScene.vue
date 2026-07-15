@@ -18,7 +18,7 @@ import { registerInteractable, unregisterInteractable, clearInteractables, getIn
 import { playerStats, setSkill } from '@/game/stats'
 import { grantXp } from '@/game/systems/progression'
 import { effectiveStat, equipItem } from '@/game/systems/equipment'
-import { goldCount, addItem } from '@/game/systems/inventory'
+import { goldCount, addItem, countOf } from '@/game/systems/inventory'
 import { itemDef } from '@/game/data/items'
 import { createPlayerCombat, type PlayerCombat, type ProjectileSpawn } from '@/game/usePlayerCombat'
 import { registerTarget, getTarget, allTargets, applyHit, clearTargets, type TargetState, type HitOutcome } from '@/game/combat/targets'
@@ -34,8 +34,10 @@ import { spawnForage, forageItemId } from '@/game/systems/forage'
 import { NpcAgent } from '@/game/ai/agent'
 import { Waynet } from '@/game/ai/waynet'
 import { AgentSpriteSet } from '@/game/ai/agentSprites'
-import { defineMobsi, tryOpenMobsi, mobsiState } from '@/game/systems/mobsi'
+import { defineMobsi, tryOpenMobsi, mobsiState, mobsiDef, unlockMobsi } from '@/game/systems/mobsi'
 import type { InvEntry } from '@/game/systems/inventory'
+import LockpickPanel from '@/components/game/LockpickPanel.vue'
+import { createHarpyBolt, type HarpyBolt } from '@/dream/harpyBoltMesh'
 import { useHotbarSlot, hotbarItem, hotbarCount } from '@/game/systems/hotbar'
 import { actionForEvent, bindToken, keybinds } from '@/game/systems/keybinds'
 import { quickSave, quickLoad } from '@/game/systems/persistence'
@@ -71,10 +73,10 @@ const isChallenge = chType0 === 'labyrinth' || chType0 === 'bandit' || chType0 =
 const chType = (isChallenge ? chType0 : 'labyrinth') as ChallengeType
 const chTier = Math.max(1, Number(chTier0) || 1)
 const chNameKey = chType === 'beast' ? 'dream.guild.chBeast' : chType === 'bandit' ? (chTier >= 3 ? 'dream.guild.chWarlord' : chTier === 2 ? 'dream.guild.chBanditCamp' : 'dream.guild.chBandit') : 'dream.guild.chLabyrinth'
-const theme = isChallenge ? (chType === 'beast' ? 'cave' : 'crypt') : floor === 2 ? 'mountain' : floor === 3 ? 'forest' : floor === 4 ? 'crypt' : floor === 5 ? 'depths' : floor === 6 ? 'fungal' : floor === 7 ? 'volcano' : floor === 8 ? 'glacier' : 'cave'
+const theme = isChallenge ? (chType === 'beast' ? 'cave' : 'crypt') : floor === 2 ? 'mountain' : floor === 3 ? 'forest' : floor === 4 ? 'crypt' : floor === 5 ? 'depths' : floor === 6 ? 'fungal' : floor === 7 ? 'volcano' : floor === 8 ? 'glacier' : floor === 9 ? 'swamp' : 'cave'
 // enclosed floors (cave/crypt/abyss/fungal/volcano) get the dark, glow-lit treatment
 const themeCave = theme === 'cave' || theme === 'crypt' || theme === 'depths' || theme === 'fungal' || theme === 'volcano'
-const THEME_NAME: Record<string, string> = { cave: 'dream.dungeon.themeCave', mountain: 'dream.dungeon.themeMountain', forest: 'dream.dungeon.themeForest', crypt: 'dream.dungeon.themeCrypt', depths: 'dream.dungeon.themeDepths', fungal: 'dream.dungeon.themeFungal', volcano: 'dream.dungeon.themeVolcano', glacier: 'dream.dungeon.themeGlacier' }
+const THEME_NAME: Record<string, string> = { cave: 'dream.dungeon.themeCave', mountain: 'dream.dungeon.themeMountain', forest: 'dream.dungeon.themeForest', crypt: 'dream.dungeon.themeCrypt', depths: 'dream.dungeon.themeDepths', fungal: 'dream.dungeon.themeFungal', volcano: 'dream.dungeon.themeVolcano', glacier: 'dream.dungeon.themeGlacier', swamp: 'dream.dungeon.themeSwamp' }
 const floorTitle = computed(() => isChallenge ? `⚜ ${t(chNameKey)}` : `${t('dream.dungeon.floorLabel')} ${floor} · ${t(THEME_NAME[theme] ?? 'dream.dungeon.themeCave')}`)
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
@@ -94,6 +96,14 @@ const showSettings = ref(false)
 const showContainer = ref(false)
 const containerTarget = ref<string | null>(null)
 const dead = ref(false)
+// lockpicking (floors 4/6/7/9 have pickable chests; 5/8 have key chests)
+const showLockpick = ref(false)
+const lockpickSequence = ref('')
+const lockpickTarget = ref<string | null>(null)
+// bog-snare trap state (floor 9): while trapped, movement is locked but the
+// player can still look + fight; struggling (mashing WASD) works it loose
+const trapped = ref(false)
+const trapProgress = ref(0) // 0→1 struggle meter (frees at 1)
 
 const focusName = ref('')
 const focusPrompt = ref('')
@@ -248,8 +258,8 @@ const LEASH_RANGE = 30 // max distance from spawn before it checks whether to gi
 const CHECK_TIME = 1.1 // seconds it pauses to see if the player is really fleeing
 const RETREAT_HEAL = 2 // HP/sec regained while walking home + resting
 const WARN_GAP = 1.25 // seconds between warning shouts
-const BEAST_KINDS = new Set<MonsterKind>(['crawler', 'lurker', 'guardian', 'warg', 'ogre', 'stalker', 'wight', 'revenant', 'hellhound', 'abyssalTitan', 'sporeling', 'myconid', 'sporeColossus', 'magmaHound', 'emberWraith', 'moltenColossus', 'iceWolf', 'iceBear', 'iceGolem', 'goblin', 'gnome', 'molerat', 'orc', 'thornyBear', 'shadowBear', 'dragonfly'])
-const BIG_BEASTS = new Set<MonsterKind>(['ogre', 'guardian', 'revenant', 'abyssalTitan', 'myconid', 'sporeColossus', 'emberWraith', 'moltenColossus', 'iceBear', 'iceGolem', 'orc', 'thornyBear', 'shadowBear', 'dragonfly'])
+const BEAST_KINDS = new Set<MonsterKind>(['crawler', 'lurker', 'guardian', 'warg', 'ogre', 'stalker', 'wight', 'revenant', 'hellhound', 'abyssalTitan', 'sporeling', 'myconid', 'sporeColossus', 'magmaHound', 'emberWraith', 'moltenColossus', 'iceWolf', 'iceBear', 'iceGolem', 'goblin', 'gnome', 'molerat', 'orc', 'thornyBear', 'shadowBear', 'dragonfly', 'swamprat', 'harpy', 'swampGolem'])
+const BIG_BEASTS = new Set<MonsterKind>(['ogre', 'guardian', 'revenant', 'abyssalTitan', 'myconid', 'sporeColossus', 'emberWraith', 'moltenColossus', 'iceBear', 'iceGolem', 'orc', 'thornyBear', 'shadowBear', 'dragonfly', 'swampGolem'])
 const HORNED_KINDS = new Set<MonsterKind>(['ogre', 'guardian', 'revenant', 'abyssalTitan', 'sporeColossus', 'moltenColossus', 'orc', 'thornyBear'])
 const BOSS_KINDS = new Set<MonsterKind>(['abyssalTitan', 'sporeColossus', 'moltenColossus', 'iceGolem'])
 const MONSTER: Record<MonsterKind, { hp: number; dmg: number; species: 'wolf' | 'beast' | 'human'; tactic: keyof typeof TACTICS; nameKey: string }> = {
@@ -290,7 +300,11 @@ const MONSTER: Record<MonsterKind, { hp: number; dmg: number; species: 'wolf' | 
   orc: { hp: 145, dmg: 26, species: 'beast', tactic: 'fighter', nameKey: 'monOrc' },
   thornyBear: { hp: 120, dmg: 22, species: 'beast', tactic: 'fighter', nameKey: 'monThornyBear' },
   shadowBear: { hp: 185, dmg: 30, species: 'beast', tactic: 'master', nameKey: 'monShadowBear' },
-  dragonfly: { hp: 58, dmg: 18, species: 'beast', tactic: 'wolf', nameKey: 'monDragonfly' }
+  dragonfly: { hp: 58, dmg: 18, species: 'beast', tactic: 'wolf', nameKey: 'monDragonfly' },
+  // floor 9 — the rotting mire
+  swamprat: { hp: 34, dmg: 10, species: 'beast', tactic: 'wolf', nameKey: 'monSwamprat' },
+  harpy: { hp: 74, dmg: 16, species: 'beast', tactic: 'wolf', nameKey: 'monHarpy' }, // ranged — shoots bio-arcane bolts
+  swampGolem: { hp: 330, dmg: 34, species: 'beast', tactic: 'fighter', nameKey: 'monSwampGolem' }
 }
 /** Per-kind sprite override (dedicated art) — falls back to the species sprite.
  *  w/h are the world-space slab size in metres (aspect ≈ the sprite's). */
@@ -304,7 +318,10 @@ const MONSTER_SPRITE: Partial<Record<MonsterKind, { tex: string; walk: string; b
   orc: { tex: 'monster-orc', walk: 'monster-orc-walk', w: 1.8, h: 2.5 },
   thornyBear: { tex: 'monster-thornybear', walk: 'monster-thornybear-walk', back: 'monster-thornybear-back', w: 2.4, h: 1.65 },
   shadowBear: { tex: 'monster-shadowbear', walk: 'monster-shadowbear-walk', back: 'monster-shadowbear-back', w: 2.4, h: 1.65 },
-  dragonfly: { tex: 'monster-dragonfly', walk: 'monster-dragonfly-walk', back: 'monster-dragonfly-back', w: 2.6, h: 1.8 }
+  dragonfly: { tex: 'monster-dragonfly', walk: 'monster-dragonfly-walk', back: 'monster-dragonfly-back', w: 2.6, h: 1.8 },
+  swamprat: { tex: 'monster-swamprat', walk: 'monster-swamprat-walk', back: 'monster-swamprat-back', w: 1.5, h: 1.0 },
+  harpy: { tex: 'monster-harpy', walk: 'monster-harpy-walk', back: 'monster-harpy-back', w: 1.9, h: 1.75 },
+  swampGolem: { tex: 'monster-swampgolem', walk: 'monster-swampgolem-walk', back: 'monster-swampgolem-back', w: 2.7, h: 2.2 }
 }
 const xpCredited = new Set<string>() // guard: award a kill's XP exactly once
 const applyMonsterVisual = (id: string, state: TargetState): void => {
@@ -371,6 +388,10 @@ const rollCorpseLoot = (id: string): InvEntry[] => {
     if (rng() < 0.35) out.push({ id: 'potionHp', count: 1 }) // a healing potion
     if (rng() < 0.12) out.push({ id: 'dagger', count: 1 }) // occasionally a spare blade
   }
+  // a floor-vault KEY carried "in the stomach" of its holder (floors 5 + 8):
+  // slaying it yields the key that opens this floor's key-locked chest
+  const drop = world?.keyDrops.find((k) => k.monsterId === id)
+  if (drop) out.push({ id: drop.itemId, count: 1 })
   return out
 }
 const onContainerClose = (): void => {
@@ -394,6 +415,7 @@ const chargeMonster = (id: string): void => {
   const agent = monsterAgents.get(id)
   const kind = monsterKind.get(id)
   if (!agent || !kind) return
+  if (kind === 'harpy') return // harpies stay airborne artillery — they never melee-charge (see tickHarpies)
   a.state = 'charge'
   const def = MONSTER[kind]
   fightManager.add({ agent, targetId: id, tactic: TACTICS[def.tactic] ?? TACTICS.wolf!, damage: def.dmg, enemy: 'player', side: 'a' })
@@ -608,15 +630,55 @@ const openChestLid = (id: string): void => {
   playSound('level-up', 0.04, 1.2)
 }
 
+// open a chest's container UI (already unlocked/opened)
+const showChestContents = (id: string): void => {
+  openChestLid(id)
+  containerTarget.value = id
+  showContainer.value = true
+  if (document.pointerLockElement) document.exitPointerLock()
+}
+// try to open a (possibly locked) chest: unlocked → open; key held → auto-unlock;
+// pickable → start the lockpick minigame (needs a lockpick); else it needs a key
+const interactChest = (id: string): void => {
+  const st = mobsiState(id)
+  if (st?.open || st?.unlocked) { tryOpenMobsi(id); showChestContents(id); return }
+  const res = tryOpenMobsi(id)
+  if (res.kind === 'opened' || res.kind === 'unlockedWithKey') {
+    if (res.kind === 'unlockedWithKey') toast(t('dream.mobsi.keyUsed'))
+    showChestContents(id)
+  } else if (res.kind === 'lockedPickable') {
+    if (countOf('lockpick') > 0) {
+      lockpickTarget.value = id
+      lockpickSequence.value = mobsiDef(id)?.lock?.sequence ?? 'LRRL'
+      showLockpick.value = true
+      if (document.pointerLockElement) document.exitPointerLock()
+    } else toast(t('dream.mobsi.noLockpicks'))
+  } else {
+    toast(t('dream.mobsi.needKey')) // key-locked — find the key on this floor
+  }
+}
+const onLockpickUnlocked = (): void => {
+  showLockpick.value = false
+  const id = lockpickTarget.value
+  lockpickTarget.value = null
+  if (!id) return
+  unlockMobsi(id)
+  toast(t('dream.mobsi.unlockedToast'))
+  showChestContents(id)
+}
 const setupContentEntities = (w: DungeonWorld): void => {
   for (const c of w.chests) {
-    defineMobsi({ id: c.id, kind: 'chest', loot: rollDungeonLoot(c.id, c.valuable) })
+    defineMobsi({ id: c.id, kind: 'chest', lock: c.lock, loot: rollDungeonLoot(c.id, c.valuable) })
     buildChestMeshAt(c.id, c.x, c.z, c.valuable)
     registerInteractable({
       id: c.id, kind: 'mobsi', x: c.x, z: c.z + 0.6, labelY: 1, radius: 2,
       focusName: () => t('dream.mobsi.chest'),
-      prompt: () => t('dream.actions.open'),
-      onInteract: () => { openChestLid(c.id); tryOpenMobsi(c.id); containerTarget.value = c.id; showContainer.value = true; if (document.pointerLockElement) document.exitPointerLock() }
+      prompt: () => {
+        const st = mobsiState(c.id)
+        if (st?.unlocked || st?.open) return `[E] ${t('dream.actions.open')}`
+        return c.lock?.sequence ? `[E] ${t('dream.actions.pickLock')}` : `[E] ${t('dream.mobsi.locked')}`
+      },
+      onInteract: () => interactChest(c.id)
     })
   }
   registerInteractable({
@@ -690,7 +752,7 @@ const projectEnemyBars = (): void => {
   enemyBars.value = p.visible ? [{ id: tid, hp: tg.hp, hpMax: tg.hpMax, x: p.xPct, y: p.yPct }] : []
 }
 
-const anyPanelOpen = computed(() => showInventory.value || showSheet.value || showJournal.value || showSettings.value || showContainer.value || dead.value)
+const anyPanelOpen = computed(() => showInventory.value || showSheet.value || showJournal.value || showSettings.value || showContainer.value || showLockpick.value || dead.value)
 const onCanvasClick = (): void => {
   if (isTouch || anyPanelOpen.value) return
   if (document.pointerLockElement !== canvasRef.value) canvasRef.value?.requestPointerLock()
@@ -726,9 +788,114 @@ const tickLavaBurn = (dt: number): void => {
   if (now - burnWarnAt > 900) { burnWarnAt = now; toast(t(world?.theme === 'glacier' ? 'dream.dungeon.freezing' : 'dream.dungeon.burning')) }
 }
 
+// ── SWAMP SLOW: wading a bog lake drags the player to a crawl (floor 9) ──
+const SWAMP_SLOW = 0.42
+const tickSwampSlow = (): void => {
+  if (!engine || !world) return
+  const sz = world.slowZones
+  if (!sz || sz.length === 0) return
+  const px = engine.player.x, pz = engine.player.z
+  const wading = sz.some((z) => px > z.x0 && px < z.x1 && pz > z.z0 && pz < z.z1)
+  engine.player.moveScale = wading ? SWAMP_SLOW : 1
+}
+
+// ── BOG SNARES (floor 9): stepping in traps the player. Movement is locked
+//    (they can still look + fight); mashing WASD works it loose over ~3 s. ──
+const TRAP_ESCAPE_TIME = 3 // seconds of steady struggling to break free
+let lastStruggleAt = 0 // set by onGameKey on any movement-key press (incl. repeats)
+let trapAnchorX = 0, trapAnchorZ = 0, trapImmuneUntil = 0
+const tickTraps = (dt: number): void => {
+  if (!engine || !world) return
+  const traps = world.traps
+  if (!traps || traps.length === 0) return
+  const p = engine.player
+  if (!trapped.value) {
+    if (performance.now() < trapImmuneUntil) return
+    for (const tr of traps) {
+      if ((p.x - tr.x) ** 2 + (p.z - tr.z) ** 2 < tr.r * tr.r) {
+        trapped.value = true; trapProgress.value = 0; trapAnchorX = p.x; trapAnchorZ = p.z
+        playSound('clash-3', 0.05, 0.55); toast(t('dream.dungeon.trapped'))
+        break
+      }
+    }
+    return
+  }
+  // TRAPPED — hold position + keep movement disabled (look + attack still work)
+  engine.lockControls(120) // re-armed every frame so the player can't just walk out
+  p.x = trapAnchorX; p.z = trapAnchorZ
+  const struggling = performance.now() - lastStruggleAt < 170
+  trapProgress.value = Math.max(0, Math.min(1, trapProgress.value + (struggling ? dt / TRAP_ESCAPE_TIME : -dt * 0.3)))
+  if (trapProgress.value >= 1) {
+    trapped.value = false; trapProgress.value = 0; trapImmuneUntil = performance.now() + 1600
+    p.x = trapAnchorX - Math.sin(p.yaw) * 1.8; p.z = trapAnchorZ - Math.cos(p.yaw) * 1.8 // heave forward, clear of the snare
+    toast(t('dream.dungeon.freed'))
+  }
+}
+
+// ── HARPY RANGED ATTACK + enemy projectiles (floor 9). Harpies hover and loose
+//    ultra-HF bio-arcane bolts at the player; a bolt that connects deals damage. ──
+const HARPY_RANGE = 24, HARPY_COOLDOWN = 2.4, HARPY_BOLT_SPEED = 15
+const harpyTimers = new Map<string, number>()
+interface EnemyBolt { vfx: HarpyBolt; x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number }
+const enemyBolts: EnemyBolt[] = []
+const spawnHarpyBolt = (fx: number, fy: number, fz: number, tx: number, ty: number, tz: number): void => {
+  if (!world) return
+  const dx = tx - fx, dy = ty - fy, dz = tz - fz, d = Math.hypot(dx, dy, dz) || 1
+  const vfx = createHarpyBolt()
+  vfx.mesh.position.set(fx, fy, fz)
+  world.group.add(vfx.mesh)
+  enemyBolts.push({ vfx, x: fx, y: fy, z: fz, vx: dx / d * HARPY_BOLT_SPEED, vy: dy / d * HARPY_BOLT_SPEED, vz: dz / d * HARPY_BOLT_SPEED, life: 3.5 })
+}
+const removeEnemyBolt = (i: number): void => { const b = enemyBolts[i]; if (!b || !world) return; world.group.remove(b.vfx.mesh); b.vfx.dispose(); enemyBolts.splice(i, 1) }
+const _boltDir = new THREE.Vector3()
+const updateEnemyBolts = (dt: number): void => {
+  if (!engine) return
+  const p = engine.player
+  for (let i = enemyBolts.length - 1; i >= 0; i--) {
+    const b = enemyBolts[i]!
+    b.life -= dt
+    if (b.life <= 0) { removeEnemyBolt(i); continue }
+    b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt
+    b.vfx.mesh.position.set(b.x, b.y, b.z)
+    b.vfx.update(dt, _boltDir.set(b.vx, b.vy, b.vz).normalize())
+    if (b.y <= 0.12) { removeEnemyBolt(i); continue } // splashed into the mire
+    const hx = p.x - b.x, hy = (p.y + 1.2) - b.y, hz = p.z - b.z
+    if (hx * hx + hy * hy + hz * hz < 0.85) {
+      if (!godMode) combat?.damagePlayer(MONSTER.harpy.dmg)
+      playSound('clash-1', 0.05, 1.5)
+      removeEnemyBolt(i)
+    }
+  }
+}
+const tickHarpies = (dt: number): void => {
+  if (!engine || !world) return
+  const p = engine.player
+  for (const id of monsterIds) {
+    if (monsterKind.get(id) !== 'harpy') continue
+    const tg = getTarget(id), agent = monsterAgents.get(id)
+    if (!tg || tg.state !== 'alive' || !agent) continue
+    const dx = p.x - agent.x, dz = p.z - agent.z, dist = Math.hypot(dx, dz)
+    if (dist >= HARPY_RANGE) continue
+    agent.yaw = Math.atan2(-dx, -dz) // fix the player in its sights
+    let cd = harpyTimers.get(id)
+    if (cd === undefined) cd = 1 + Math.random() * HARPY_COOLDOWN // stagger first shots
+    cd -= dt
+    if (cd <= 0 && dist > 3 && tg.state === 'alive') {
+      cd = HARPY_COOLDOWN + Math.random() * 0.9
+      agentSprites?.react(id, 'attack')
+      spawnHarpyBolt(agent.x, 1.7, agent.z, p.x, p.y + 1.2, p.z)
+      playSound('clash-2', 0.045, 1.5)
+    }
+    harpyTimers.set(id, cd)
+  }
+}
+
+const MOVE_CODES = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'])
 const onGameKey = (e: KeyboardEvent): void => {
   const tgt = e.target
   if (tgt instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tgt.tagName)) return
+  // struggling out of a bog snare: every movement-key press (incl. auto-repeat) counts
+  if (trapped.value && MOVE_CODES.has(e.code)) { lastStruggleAt = performance.now(); return }
   const action = actionForEvent(e)
   if (!action || action === 'camera' || action === 'sprint' || action === 'lookBack') return
   const exitLock = (v: boolean): void => { if (v && document.pointerLockElement) document.exitPointerLock() }
@@ -786,9 +953,13 @@ onMounted(() => {
         torchPhase += dt * 9
         world!.torches.forEach((fl, i) => { (fl.material as THREE.MeshBasicMaterial).opacity = 0.8 + 0.2 * Math.sin(torchPhase + i) })
       } else {
-        setSkyTime(th === 'mountain' ? 0.55 : 0.12) // dusk in the peaks, day in the forest
+        setSkyTime(th === 'mountain' ? 0.55 : th === 'swamp' ? 0.7 : 0.12) // dusk in the peaks, gloomy murk over the mire, day in the forest
       }
       tickLavaBurn(dt) // standing in a lava sea sears the player
+      tickSwampSlow() // wading a bog lake drags the player to a crawl
+      tickTraps(dt) // bog snares hold the player until they struggle free
+      tickHarpies(dt) // harpies loose bio-arcane bolts at the player
+      updateEnemyBolts(dt) // fly + collide enemy projectiles
     },
     onFocusChange,
     onFocusScreen,
@@ -884,6 +1055,9 @@ onUnmounted(() => {
   clearInteractables()
   clearTargets()
   for (let i = projectiles.length - 1; i >= 0; i--) removeProjectile(i)
+  for (let i = enemyBolts.length - 1; i >= 0; i--) enemyBolts[i]!.vfx.dispose()
+  enemyBolts.length = 0
+  harpyTimers.clear()
   engine?.dispose()
   engine = null
   world = null
@@ -950,6 +1124,13 @@ void mobsiState
           div.dg-rune-ring(v-if="charging" :style="{ background: `conic-gradient(#ffe27a ${chargeProgress * 360}deg, rgba(18,14,8,0.6) 0deg)` }")
           img.dg-rune-img(v-if="weaponIconSrc" :src="weaponIconSrc" alt="")
 
+      //- bog-snare struggle meter (floor 9): mash WASD to break free
+      Transition(name="dg-fade")
+        div.dg-trap.absolute.left-0.right-0.flex.flex-col.items-center.gap-2(v-if="trapped" class="top-[44%]")
+          div.dg-trap-label {{ t('dream.dungeon.struggle') }}
+          div.dg-trap-bar
+            div.dg-trap-fill(:style="{ width: `${Math.round(trapProgress * 100)}%` }")
+
       //- toasts
       div.absolute.left-0.right-0.flex.flex-col.items-center.gap-1(class="top-[62%]")
         div.dg-bubble(v-for="tst in toasts" :key="tst.id" class="!text-xs") {{ tst.text }}
@@ -968,6 +1149,7 @@ void mobsiState
     JournalPanel(:open="showJournal" @close="showJournal = false")
     SettingsMenu(:open="showSettings" @close="showSettings = false" @exit="onExitGame")
     ContainerPanel(:open="showContainer" :mobsi-id="containerTarget" :title-key="containerTarget && containerTarget.startsWith('corpse-') ? 'dream.dungeon.plunder' : 'dream.mobsi.chest'" @close="onContainerClose" @taken="toast")
+    LockpickPanel(:open="showLockpick" :sequence="lockpickSequence" @close="showLockpick = false" @unlocked="onLockpickUnlocked" @feedback="toast")
 
     Transition(name="dg-fade")
       div.fixed.inset-0.flex.items-center.justify-center.pointer-events-auto(v-if="dead" class="z-[130] bg-black/85")
@@ -1278,6 +1460,31 @@ void mobsiState
   border: 1px solid rgba(232,178,58,0.4)
   border-radius: 0.4rem
   padding: 0.15rem 0.6rem
+.dg-trap-label
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 1.1rem
+  letter-spacing: 0.08em
+  color: #b7f06a
+  text-shadow: 2px 2px 0 #000, 0 0 12px rgba(120,220,90,0.6)
+  animation: dg-trap-pulse 0.5s ease-in-out infinite
+.dg-trap-bar
+  width: min(22rem, 60vw)
+  height: 0.85rem
+  border-radius: 0.45rem
+  background: rgba(10,16,8,0.8)
+  border: 1px solid rgba(140,200,90,0.6)
+  overflow: hidden
+.dg-trap-fill
+  height: 100%
+  background: linear-gradient(90deg, #4a7a2a, #9fe06a)
+  box-shadow: 0 0 10px rgba(150,230,100,0.7)
+  transition: width 0.08s linear
+@keyframes dg-trap-pulse
+  0%, 100%
+    opacity: 0.7
+  50%
+    opacity: 1
 .hotbar-slot
   position: relative
   width: 2.6rem

@@ -65,6 +65,13 @@ export const DIFFICULTY_KEY = 'spinner_user_difficulty'
 // Which background-music track plays during a run. 'trance' (Trance Tunnel)
 // is the default; 'cozy' maps to the original bg-cozy.ogg (Cozy Harmony).
 export const MUSIC_TRACK_KEY = 'spinner_user_music_track'
+// Dialogue reading speed in characters/second — drives the subtitle typewriter
+// AND the no-voice auto-advance time. Default ~26 c/s; the player may set it
+// 13–60. Changing it from the default drops the extra reading slack (see below).
+export const READ_SPEED_KEY = 'spinner_user_read_speed'
+export const DEFAULT_READ_SPEED = 26
+export const MIN_READ_SPEED = 13
+export const MAX_READ_SPEED = 60
 
 // Background-music track id → audio filename (under public/audio/music/).
 export type MusicTrack = 'trance' | 'cozy'
@@ -95,6 +102,7 @@ export const DEFAULT_VOICE_VOLUME = 0.9 // NPC dialogue voice-over (prominent by
 const userSoundVolume: Ref<number> = ref(readNumber(SOUND_KEY, DEFAULT_SOUND_VOLUME))
 const userMusicVolume: Ref<number> = ref(readNumber(MUSIC_KEY, DEFAULT_MUSIC_VOLUME))
 const userVoiceVolume: Ref<number> = ref(readNumber(VOICE_KEY, DEFAULT_VOICE_VOLUME))
+const userReadSpeed: Ref<number> = ref(readNumber(READ_SPEED_KEY, DEFAULT_READ_SPEED))
 const userLanguage: Ref<string> = ref(readString(LANGUAGE_KEY, 'en'))
 // Difficulty defaults to MEDIUM; Easy slows travel speed −20%, Hard +10%
 // (applied in useEpicGame's per-frame speed calc via `difficultySpeedFactor`).
@@ -126,6 +134,7 @@ watch(saveDataVersion, () => {
   userSoundVolume.value = readNumber(SOUND_KEY, userSoundVolume.value)
   userMusicVolume.value = readNumber(MUSIC_KEY, userMusicVolume.value)
   userVoiceVolume.value = readNumber(VOICE_KEY, userVoiceVolume.value)
+  userReadSpeed.value = readNumber(READ_SPEED_KEY, userReadSpeed.value)
   userLanguage.value = readString(LANGUAGE_KEY, userLanguage.value)
   userDifficulty.value = readString<Difficulties>(DIFFICULTY_KEY, userDifficulty.value)
   userMusicTrack.value = readString<MusicTrack>(MUSIC_TRACK_KEY, userMusicTrack.value)
@@ -209,6 +218,10 @@ const useUser = () => {
         userVoiceVolume.value = +(value as number)
         setState(VOICE_KEY, userVoiceVolume.value)
         break
+      case 'readSpeed':
+        userReadSpeed.value = Math.max(MIN_READ_SPEED, Math.min(MAX_READ_SPEED, Math.round(+(value as number))))
+        setState(READ_SPEED_KEY, userReadSpeed.value)
+        break
       case 'language':
         userLanguage.value = value as string
         setState(LANGUAGE_KEY, userLanguage.value)
@@ -228,6 +241,7 @@ const useUser = () => {
     userSoundVolume,
     userMusicVolume,
     userVoiceVolume,
+    userReadSpeed,
     userLanguage,
     userDifficulty,
     userMusicTrack,

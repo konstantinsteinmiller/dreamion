@@ -398,6 +398,14 @@ export const buildDreamisWorld = (): DreamisWorld => {
   const buildingRects: Array<{ x: number; z: number; w: number; d: number }> = []
   const inBuilding = (x: number, z: number, margin = 0.8): boolean =>
     buildingRects.some((b) => Math.abs(x - b.x) < b.w / 2 + margin && Math.abs(z - b.z) < b.d / 2 + margin)
+  // each house flies a tall profession banner (generated flag-* textures) so its
+  // trade is readable from the fountain square
+  const PROFESSION_FLAG: Record<string, string> = {
+    Tavern: 'flag-tavern', Smithy: 'flag-smithy', Armoury: 'flag-armory', Alchemist: 'flag-alchemist',
+    'Fine Goods': 'flag-jeweler', Trader: 'flag-trader', Courthouse: 'flag-courthouse',
+    Barracks: 'flag-barracks', 'Mayor Manor': 'flag-mayor', Farmhouse: 'flag-farm',
+    Estate: 'flag-estate', Prison: 'flag-prison'
+  }
   const building = (
     cx: number, cz: number, w: number, d: number, h: number,
     label: string, opts: { stone?: boolean; door?: number } = {}
@@ -545,6 +553,26 @@ export const buildDreamisWorld = (): DreamisWorld => {
     colliders.push(aabb)
     doors.push({ id: `door-${doors.length}`, x: cx, z: frontZ + dir * 0.5, hinge, dir, label, aabb })
     labels.push({ x: cx, z: frontZ + dir * 0.02, text: label })
+
+    // ── PROFESSION FLAG: a tall banner on the front, rising above the roofline
+    //    (mounted near the front-left corner, clear of the door) so the trade is
+    //    recognizable from across the fountain square ──
+    const flagTex = PROFESSION_FLAG[label]
+    if (flagTex) {
+      const fmat = tiledMaterial(flagTex, 1, 1); fmat.side = THREE.DoubleSide
+      const bw = 1.3, bh = 2.0
+      const mx = cx - w * 0.28 // front-left, away from the central door
+      const poleBaseY = h * 0.7
+      const topY = h + roofH + 1.9 // proud of the ridge, readable from afar
+      const outZ = frontZ + dir * 0.36
+      box(group, null, mx, (poleBaseY + topY) / 2, frontZ + dir * 0.16, 0.12, topY - poleBaseY, 0.12, flat(0x3a2a1a)) // pole up the front face
+      box(group, null, mx, topY, (frontZ + outZ) / 2, 0.12, 0.12, Math.abs(outZ - frontZ) + 0.2, flat(0x3a2a1a)) // cross-arm holding it proud
+      box(group, null, mx, topY + 0.14, frontZ + dir * 0.16, 0.2, 0.26, 0.2, flat(0xc9a63a)) // gold finial
+      const banner = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), fmat)
+      banner.position.set(mx, topY - bh / 2 - 0.12, outZ)
+      banner.rotation.y = dir > 0 ? 0 : Math.PI // face out toward the street/square
+      group.add(banner)
+    }
   }
 
   // ══ TRADING DISTRICT (near the Harbour Gate, z ~ 10..24) ══
@@ -1141,6 +1169,9 @@ export const buildDreamisWorld = (): DreamisWorld => {
   buildPortal(group, colliders, dungeonPortal.x, dungeonPortal.z, 0x3aa0ff)
   npcSpots.push(
     { id: 'dungeon-guide', kind: 'noble', x: dungeonPortal.x - 3.5, z: dungeonPortal.z + 1.5, name: 'Warden Ksenia', dialogue: 'dungeon-guide' },
+    // the HERALD — a mage-priest who preaches (SVM only) about the evil in the
+    // dungeon, standing WEST of the fountain (0,-24), opposite the east portal
+    { id: 'herald', kind: 'noble', x: -4.5, z: -23.5, name: 'Herald Mordecai' },
     { id: 'guard-upper-1', kind: 'guard', x: -2, z: -63.5, name: 'Gate Guard', routine: guardRoutine('GATE_N', 13) },
     { id: 'guard-upper-2', kind: 'guard', x: 2, z: -63.5, name: 'Gate Guard', routine: guardRoutine('GATE_N', 20) },
     // the Guild Receptionist — hands out bounties + handles the rank ladder

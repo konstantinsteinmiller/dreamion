@@ -1,28 +1,46 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { detailLevel, setDetailLevel, DETAIL_LEVELS } from '@/use/useDetailLevel'
 import type { DetailLevel } from '@/dream/textures'
-import useUser from '@/use/useUser'
+import { setI18nLocale } from '@/i18n'
+import useUser, { MIN_READ_SPEED, MAX_READ_SPEED } from '@/use/useUser'
 import {
   keybinds, BIND_ORDER, rebind, resetBinds, tokenLabel, type BindAction
 } from '@/game/systems/keybinds'
 
 /**
- * Settings menu — the ESC modal. A main list (Continue / Graphics / Audio /
- * Keyboard / Other / Exit) drills into panels. The game is paused by the
- * parent while this is open. Key rebinding captures the next keypress.
+ * Settings menu — the ESC modal. The main list (Continue / Settings / Exit)
+ * opens a Settings submenu that drills into Graphics / Audio / Keyboard /
+ * Gameplay / Language / Other. The game is paused by the parent while this is
+ * open. Key rebinding captures the next keypress.
  */
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: []; exit: [] }>()
 const { t } = useI18n()
-const { userSoundVolume, userMusicVolume, userVoiceVolume, setSettingValue } = useUser()
+const { userSoundVolume, userMusicVolume, userVoiceVolume, userReadSpeed, userLanguage, setSettingValue } = useUser()
 
-type Panel = 'main' | 'graphics' | 'audio' | 'keyboard' | 'other'
+type Panel = 'main' | 'settings' | 'graphics' | 'audio' | 'keyboard' | 'gameplay' | 'language' | 'other'
 const panel = ref<Panel>('main')
 
-const detailKeys: Record<DetailLevel, string> = { low: 'low', medium: 'medium', high: 'high' }
+const detailKeys: Record<DetailLevel, string> = { low: 'low', medium: 'med', high: 'high' }
+
+// ── dialogue reading speed (chars/second) ──
+const readSpeed = computed({
+  get: () => userReadSpeed.value,
+  set: (v: number) => setSettingValue('readSpeed', v)
+})
+
+// ── language (en / de for now) — switch the persisted setting AND the live
+//    i18n locale (mirrors OptionsModal) ──
+const LANGS = ['en', 'de'] as const
+const setLanguage = async (lang: string): Promise<void> => {
+  setSettingValue('language', lang)
+  // mirror OptionsModal: switch the live i18n locale (loads the bundle if needed)
+  const appI18n = (window as unknown as { __i18n?: unknown }).__i18n
+  if (appI18n) await setI18nLocale(appI18n as never, lang)
+}
 
 const soundPct = computed({
   get: () => Math.round(userSoundVolume.value * 100),
@@ -52,6 +70,8 @@ const onRebindKey = (e: KeyboardEvent): void => {
 }
 onMounted(() => window.addEventListener('keydown', onRebindKey, { capture: true }))
 onUnmounted(() => window.removeEventListener('keydown', onRebindKey, { capture: true }))
+// always reopen at the top-level list
+watch(() => props.open, (o) => { if (o) { panel.value = 'main'; rebinding.value = null } })
 
 // reuse existing translated names where they already exist; only the rest
 // get dedicated settings keys
@@ -90,11 +110,18 @@ const bindLabel = (a: BindAction): string => {
         //- MAIN
         template(v-if="panel === 'main'")
           button.set-btn(@click="emit('close')") {{ t('dream.settings.continue') }}
+          button.set-btn(@click="panel = 'settings'") {{ t('dream.settings.title') }}
+          button.set-btn.set-btn-danger(@click="emit('exit')") {{ t('dream.settings.exit') }}
+
+        //- SETTINGS submenu
+        template(v-else-if="panel === 'settings'")
           button.set-btn(@click="panel = 'graphics'") {{ t('dream.settings.graphics') }}
           button.set-btn(@click="panel = 'audio'") {{ t('dream.settings.audio') }}
           button.set-btn(@click="panel = 'keyboard'") {{ t('dream.settings.keyboard') }}
+          button.set-btn(@click="panel = 'gameplay'") {{ t('dream.settings.gameplay') }}
+          button.set-btn(@click="panel = 'language'") {{ t('dream.settings.language') }}
           button.set-btn(@click="panel = 'other'") {{ t('dream.settings.other') }}
-          button.set-btn.set-btn-danger(@click="emit('exit')") {{ t('dream.settings.exit') }}
+          button.set-btn.mt-2(@click="panel = 'main'") {{ t('dream.settings.back') }}
 
         //- GRAPHICS
         template(v-else-if="panel === 'graphics'")
@@ -107,7 +134,7 @@ const bindLabel = (a: BindAction): string => {
                 :class="{ 'set-chip-on': detailLevel === lvl }"
                 @click="setDetailLevel(lvl)"
               ) {{ t(`dream.settings.detail_${detailKeys[lvl]}`) }}
-          button.set-btn.mt-2(@click="panel = 'main'") {{ t('dream.settings.back') }}
+          button.set-btn.mt-2(@click="panel = 'settings'") {{ t('dream.settings.back') }}
 
         //- AUDIO
         template(v-else-if="panel === 'audio'")
@@ -123,7 +150,7 @@ const bindLabel = (a: BindAction): string => {
             span.set-label {{ t('dream.settings.voice') }}
             input.set-slider(type="range" min="0" max="100" v-model.number="voicePct")
             span.set-val {{ voicePct }}
-          button.set-btn.mt-2(@click="panel = 'main'") {{ t('dream.settings.back') }}
+          button.set-btn.mt-2(@click="panel = 'settings'") {{ t('dream.settings.back') }}
 
         //- KEYBOARD
         template(v-else-if="panel === 'keyboard'")
@@ -136,12 +163,34 @@ const bindLabel = (a: BindAction): string => {
               ) {{ rebinding === a ? t('dream.settings.pressKey') : tokenLabel(keybinds[a]) }}
           div.flex.gap-2.mt-2
             button.set-btn.flex-1(@click="resetBinds()") {{ t('dream.settings.reset') }}
-            button.set-btn.flex-1(@click="panel = 'main'; rebinding = null") {{ t('dream.settings.back') }}
+            button.set-btn.flex-1(@click="panel = 'settings'; rebinding = null") {{ t('dream.settings.back') }}
+
+        //- GAMEPLAY
+        template(v-else-if="panel === 'gameplay'")
+          div.set-row
+            span.set-label {{ t('dream.settings.readSpeed') }}
+            input.set-slider(type="range" :min="MIN_READ_SPEED" :max="MAX_READ_SPEED" v-model.number="readSpeed")
+            span.set-val {{ readSpeed }}
+          div.set-note {{ t('dream.settings.readSpeedNote') }}
+          button.set-btn.mt-2(@click="panel = 'settings'") {{ t('dream.settings.back') }}
+
+        //- LANGUAGE
+        template(v-else-if="panel === 'language'")
+          div.set-row
+            span.set-label {{ t('dream.settings.language') }}
+            div.flex.gap-1
+              button.set-chip(
+                v-for="lng in LANGS"
+                :key="lng"
+                :class="{ 'set-chip-on': userLanguage === lng }"
+                @click="setLanguage(lng)"
+              ) {{ t(`dream.settings.lang_${lng}`) }}
+          button.set-btn.mt-2(@click="panel = 'settings'") {{ t('dream.settings.back') }}
 
         //- OTHER
         template(v-else)
           div.set-note {{ t('dream.settings.otherNote') }}
-          button.set-btn.mt-2(@click="panel = 'main'") {{ t('dream.settings.back') }}
+          button.set-btn.mt-2(@click="panel = 'settings'") {{ t('dream.settings.back') }}
 </template>
 
 <style scoped lang="sass">

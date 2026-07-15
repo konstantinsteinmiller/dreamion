@@ -55,6 +55,8 @@ import { agentManager } from '@/game/ai/manager'
 import { AgentSpriteSet } from '@/game/ai/agentSprites'
 import { registerTarget, getTarget, clearTargets, type TargetState } from '@/game/combat/targets'
 import { emitBark, tickBarks, activeBarks, clearBarks } from '@/game/systems/barks'
+import { playSvm, clearSvm } from '@/game/systems/svm'
+import { HERALD_SVM_IDS } from '@/game/data/svmLines'
 import { useHotbarSlot, hotbarItem, hotbarCount } from '@/game/systems/hotbar'
 import { npcLookVariant, npcLookTextures, MILITIA_TEXTURES } from '@/game/systems/npcLooks'
 import { defineMobsi, tryOpenMobsi, mobsiState } from '@/game/systems/mobsi'
@@ -471,6 +473,7 @@ const spawnTownNpc = (spot: NpcSpot): string => {
     const isReceptionist = spot.id === 'guild-receptionist'
     agentSprites?.add(agent, idle, walkTex, isReceptionist ? 1.05 : 0.95, isReceptionist ? 1.75 : 1.55, backTex, npcWeapon)
     if (isReceptionist) agentSprites?.setTint(spot.id, 0xe8b24a) // warm gold — unmistakable from afar
+    if (spot.id === 'herald') agentSprites?.setTint(spot.id, 0x9a6ad8) // the mage-priest's violet robes
 
     // guild membership drives the town-arms reaction (guild-less player ≠ them)
     const guild = spot.guild ?? guildForKind(spot.kind)
@@ -667,6 +670,23 @@ const tickBoardRefresh = (): void => {
   const far = dx * dx + dz * dz > BOARD_FAR_SQ
   if (!far) { boardArmed = true } // within 50 m → arm the next departure
   else if (boardArmed) { boardArmed = false; refreshSomeBounties(2 + Math.floor(Math.random() * 2)) } // just left → refresh 2–3
+}
+// the HERALD preaches (SVM only) on a cadence: a fresh sermon line every ~8-12 s,
+// facing the fountain square. He speaks no dialogue — only these ambient barks.
+let heraldTimer = 4 // first sermon a few seconds after arrival
+let heraldIdx = 0
+const tickHerald = (dt: number): void => {
+  if (!engine) return
+  const herald = npcAgents.find((a) => a.id === 'herald')
+  if (!herald) return
+  herald.yaw = Math.atan2(-(0 - herald.x), -(-24 - herald.z)) // face the fountain (0,-24)
+  heraldTimer -= dt
+  if (heraldTimer <= 0) {
+    heraldTimer = 8 + Math.random() * 4
+    const id = HERALD_SVM_IDS[heraldIdx % HERALD_SVM_IDS.length]
+    heraldIdx++
+    if (id) playSvm(id, { speaker: npcName.get('herald') ?? 'Herald', throttleMs: 0 })
+  }
 }
 const onGuildChallenge = (type: string, tier: number): void => {
   if (document.pointerLockElement) document.exitPointerLock()
@@ -917,6 +937,7 @@ onMounted(() => {
       agentSprites?.update(dt)
       tickDoors()
       tickBarks()
+      tickHerald(dt) // the fountain herald preaches about the evil in the dungeon
       tickBoardRefresh() // roam >50 m from the notice board → new quests appear
       if (world?.waterTexture) { world.waterTexture.offset.x = performance.now() * 0.00002 }
     },
@@ -1021,6 +1042,7 @@ onUnmounted(() => {
   clearDialogues()
   clearTargets()
   clearBarks()
+  clearSvm()
   closeTrade()
   offTravel()
   offGuild()

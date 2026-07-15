@@ -94,7 +94,10 @@ run: (d) => {
   d.say('DIA_X_HELLO_04 // > A hero line, shorthand.')
 
   // sub-choices (Info_AddChoice): a menu shown after these lines play
-  d.choice('I accept.', (a) => { a.hero('DIA_X_YES', 'I accept.'); a.setFlag('x_done', true) })
+  d.choice('I accept.', (a) => { 
+    a.hero('DIA_X_YES', 'I accept.'); 
+    a.setFlag('x_done', true)
+  })
   d.choice('No thanks.', (a) => a.hero('DIA_X_NO', 'No thanks.'))
 
   d.end()   // optional: hang up after this info

@@ -328,6 +328,22 @@ const defs: ItemDef[] = [
     icon: 'key-rusty'
   },
   {
+    // Floor 5 vault key — carried by the abyss boss (its "stomach" loot)
+    id: 'keyAbyssVault',
+    nameKey: 'keyAbyssVault',
+    category: 'misc',
+    value: 1,
+    icon: 'key-rusty'
+  },
+  {
+    // Floor 8 vault key — carried by the ice golem boss
+    id: 'keyGlacierVault',
+    nameKey: 'keyGlacierVault',
+    category: 'misc',
+    value: 1,
+    icon: 'key-rusty'
+  },
+  {
     id: 'lockpick',
     nameKey: 'lockpick',
     category: 'misc',

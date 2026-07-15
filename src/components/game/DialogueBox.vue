@@ -16,6 +16,7 @@ import type { DialogueChoice } from '@/game/systems/dialogue'
 import type { DialogueLine } from '@/game/defs/DialogueDef'
 import { playDialogSpeech, stopDialogSpeech } from '@/game/systems/speech'
 import { translateDialogText } from '@/game/systems/dialogueLang'
+import useUser, { DEFAULT_READ_SPEED } from '@/use/useUser'
 
 /**
  * Dialogue overlay — Gothic 2's conversation UI: black letterbox bars, a
@@ -27,6 +28,7 @@ import { translateDialogText } from '@/game/systems/dialogueLang'
  */
 
 const { t, te, locale } = useI18n()
+const { userReadSpeed } = useUser()
 
 // light `{key}` interpolation for registry strings (vue-i18n does this for
 // message keys; the translation registry stores raw strings, so we do it here)
@@ -68,13 +70,20 @@ const clearTimers = (): void => {
   if (advanceTimer != null) { window.clearTimeout(advanceTimer); advanceTimer = null }
 }
 
-const TYPE_MS = 18 // per-character reveal
-// No-voice auto-advance = the time a normally-fast reader needs for the line
-// (~26 chars/s + a small base), then held ~30% LONGER so it never rushes.
-const READ_BASE = 450
-const READ_PER_CHAR = 36
-const READ_SLACK = 1.3
-const readingMs = (text: string): number => Math.round((READ_BASE + text.length * READ_PER_CHAR) * READ_SLACK)
+// Reading pace is player-adjustable (Settings → Gameplay): `userReadSpeed`
+// characters/second, default 26 (13–60). It drives BOTH the typewriter reveal
+// and the no-voice auto-advance time.
+const READ_BASE = 450 // a small fixed pause on top of the per-character time
+// typewriter reveal: type ~1.8× the reading pace so a line is fully shown well
+// before it auto-advances
+const typeMs = (): number => Math.max(6, Math.round(1000 / (userReadSpeed.value * 1.8)))
+// No-voice auto-advance = base + per-character time at the chosen speed. The
+// extra 30% reading slack is applied ONLY at the DEFAULT speed; a player who
+// deliberately picked a speed gets exactly that pace (no hidden slowdown).
+const readingMs = (text: string): number => {
+  const slack = userReadSpeed.value === DEFAULT_READ_SPEED ? 1.3 : 1
+  return Math.round((READ_BASE + (text.length * 1000) / userReadSpeed.value) * slack)
+}
 
 // re-run on `locale` too, so switching language mid-conversation re-renders the
 // current line's text (and reloads its localised voice-over)
@@ -88,10 +97,11 @@ watch([currentLine, locale], ([line]) => {
   revealed.value = ''
   // typewriter
   let i = 0
+  const step = typeMs()
   typeTimer = window.setInterval(() => {
     if (i >= full.length) { if (typeTimer != null) { window.clearInterval(typeTimer); typeTimer = null } return }
     revealed.value += full[i++]
-  }, TYPE_MS)
+  }, step)
 
   const advance = (): void => { if (token === lineToken && currentLine.value === line) advanceDialogue() }
   // start the voice-over. If a clip is PLAYING → advance only when it FINISHES

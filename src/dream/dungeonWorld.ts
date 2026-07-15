@@ -40,16 +40,24 @@ export type MonsterKind =
   | 'moltenColossus' // floor 7 BOSS
   | 'iceWolf' | 'iceBear' // floor 8 (frozen waste)
   | 'iceGolem' // floor 8 BOSS
+  | 'swamprat' | 'harpy' // floor 9 (the rotting mire)
+  | 'swampGolem' // floor 9 BOSS
   // ── new bestiary (distinct sprites; sprinkled across the fitting floors) ──
   | 'goblin' | 'gnome' | 'molerat' | 'orc' | 'thornyBear' | 'shadowBear' | 'dragonfly'
 export interface MonsterSpawn { id: string; x: number; z: number; kind: MonsterKind }
-export interface DungeonChest { id: string; x: number; z: number; valuable: boolean }
+/** A chest lock. `sequence` = a Left/Right lockpick pattern (needs picks/DEX);
+ *  `keyId` = an item that opens it (found elsewhere on the floor). */
+export interface ChestLock { sequence?: string; keyId?: string }
+export interface DungeonChest { id: string; x: number; z: number; valuable: boolean; lock?: ChestLock }
 export interface DungeonPortal { x: number; z: number }
 export interface DungeonPoi { x: number; z: number; name: string }
+/** A bog snare (floor 9): stepping inside its radius traps the player until they
+ *  struggle free (mash the movement keys) — see the scene's trap handler. */
+export interface DungeonTrap { x: number; z: number; r: number }
 
 export interface DungeonWorld extends DreamWorld {
   floor: number
-  theme: 'cave' | 'mountain' | 'forest' | 'crypt' | 'depths' | 'fungal' | 'volcano' | 'glacier'
+  theme: 'cave' | 'mountain' | 'forest' | 'crypt' | 'depths' | 'fungal' | 'volcano' | 'glacier' | 'swamp'
   entrance: DungeonPortal
   exit: DungeonPortal
   monsters: MonsterSpawn[]
@@ -60,6 +68,12 @@ export interface DungeonWorld extends DreamWorld {
   forage: Array<{ kind: 'mushroomBrown' | 'mushroomRed' | 'mushroomCave' | 'herb'; x: number; z: number }>
   /** Damage zones (lava seas) — standing in one deals high repeating burn damage. */
   hazards: Aabb[]
+  /** Slow zones (swamp water) — moving through one drags the player to a crawl. */
+  slowZones: Aabb[]
+  /** Bog snares (floor 9) — stepping in traps the player until they struggle free. */
+  traps: DungeonTrap[]
+  /** Keys that drop from a named monster on this floor (for key-locked chests). */
+  keyDrops: Array<{ monsterId: string; itemId: string }>
 }
 
 const flat = (c: number): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color: c })
@@ -74,6 +88,9 @@ interface Ctx {
   chests: DungeonChest[]
   forage: DungeonWorld['forage']
   hazards: Aabb[]
+  slowZones: Aabb[]
+  traps: DungeonTrap[]
+  keyDrops: DungeonWorld['keyDrops']
   bounds: Aabb
   rnd: () => number
   wall: (x0: number, z0: number, x1: number, z1: number, h?: number, mat?: THREE.Material) => void
@@ -105,6 +122,20 @@ const magmaFloorMat = tiledMaterial('magma-floor', 14, 14) // cracked crater cru
 const iceRockMat = tiledMaterial('ice-rock', 1, 1) // rimed blue crag (floor 8 bergs/ridges/boulders)
 const iceFloorMat = tiledMaterial('ice-floor', 16, 16) // wind-packed glacial snow (floor 8 ground)
 const frozenSeaMat = tiledMaterial('frozen-sea', 6, 6) // glassy cracked ice sheet (floor 8 seas)
+const swampFloorMat = ((): THREE.MeshBasicMaterial => {
+  const m = (tiledMaterial('floor-dirt', 16, 16) as THREE.MeshBasicMaterial).clone()
+  m.color.setHex(0x5a6540) // damp mossy mud (floor 9 ground)
+  return m
+})()
+const swampRockMat = ((): THREE.MeshBasicMaterial => {
+  const m = (tiledMaterial('moss-rock', 1, 1) as THREE.MeshBasicMaterial).clone()
+  m.color.setHex(0x6e7a54) // mossy bog boulders / banks (floor 9)
+  return m
+})()
+const swampWaterMat = ((): THREE.MeshBasicMaterial => {
+  const m = new THREE.MeshBasicMaterial({ color: 0x2f3d2a, transparent: true, opacity: 0.82, depthWrite: false })
+  return m
+})() // murky green bog water (floor 9 slow-lakes)
 
 // ─── craggy rock geometry (real 3D relief for the unlit look — form comes from
 //     the silhouette, so smooth cones/spheres are replaced by noise-displaced,
@@ -162,6 +193,7 @@ const makeCtx = (seed: number): Ctx => {
   const rnd = makeRng(seed)
   const c: Ctx = {
     group, colliders, billboards, torches, pois: [], monsters: [], chests: [], forage: [], hazards: [],
+    slowZones: [], traps: [], keyDrops: [],
     bounds: { x0: -40, z0: -70, x1: 40, z1: 8 }, rnd,
     wall: (x0, z0, x1, z1, h = CEIL_H, mat = rock) => {
       const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2
@@ -1118,7 +1150,144 @@ export const buildChallenge = (type: ChallengeType, tier: number): DungeonWorld 
     group: c.group, colliders: c.colliders, billboards: c.billboards, shardSpots: [],
     npcPos: new THREE.Vector3(0, 0, 0), waterTexture: null, bounds: c.bounds,
     floor: 0, theme: d.theme, entrance: ends.entrance, exit: ends.exit,
-    monsters: c.monsters, chests: c.chests, torches: c.torches, pois: c.pois, forage: c.forage, hazards: c.hazards
+    monsters: c.monsters, chests: c.chests, torches: c.torches, pois: c.pois, forage: c.forage,
+    hazards: c.hazards, slowZones: c.slowZones, traps: c.traps, keyDrops: c.keyDrops
+  }
+}
+
+// ══ FLOOR 9 — the ROTTING MIRE ═══════════════════════════════════════════════
+/** An old, half-rotten swamp tree: a gnarled leaning mossy trunk crowned by a
+ *  bare dead canopy — or, sometimes, a fallen mossy log across the ground. */
+const addRottenTree = (c: Ctx, x: number, z: number, s = 1): void => {
+  if (c.rnd() < 0.16) {
+    const len = (3 + c.rnd() * 3) * s, a = c.rnd() * Math.PI
+    const log = box(c.group, null, x, 0.34 * s, z, len, 0.7 * s, 0.7 * s, swampRockMat)
+    log.rotation.y = a
+    c.colliders.push({ x0: x - len * 0.4, z0: z - len * 0.4, x1: x + len * 0.4, z1: z + len * 0.4 })
+    groundShadow(c.group, x, z, len * 0.45, 0.4)
+    return
+  }
+  const h = (3.4 + c.rnd() * 2.6) * s
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2 * s, 0.44 * s, h, 7), swampRockMat)
+  trunk.position.set(x, h / 2, z)
+  trunk.rotation.z = (c.rnd() - 0.5) * 0.5 // it leans, half-toppled
+  trunk.rotation.y = c.rnd() * Math.PI
+  c.group.add(trunk)
+  crossSprite(c.group, 'dead-tree', x, z, (2.6 + c.rnd()) * s, (3.6 + c.rnd()) * s, c.rnd() * Math.PI)
+  c.colliders.push({ x0: x - 0.4 * s, z0: z - 0.4 * s, x1: x + 0.4 * s, z1: z + 0.4 * s })
+  groundShadow(c.group, x, z, 1.1 * s, 0.5)
+}
+/** A stagnant BOG LAKE: murky green water laid on the mud + a sickly sheen, and a
+ *  SLOW ZONE — wading through drags the player to a crawl. Non-colliding (you can
+ *  cross at the cost of speed, monsters closing in while you slog). */
+const swampLake = (c: Ctx, x0: number, z0: number, x1: number, z1: number): void => {
+  const lx0 = Math.min(x0, x1), lz0 = Math.min(z0, z1), lx1 = Math.max(x0, x1), lz1 = Math.max(z0, z1)
+  const cx = (lx0 + lx1) / 2, cz = (lz0 + lz1) / 2, w = lx1 - lx0, d = lz1 - lz0
+  c.floorPatch(cx, cz, w, d, swampWaterMat, 0.05) // murky water, a hair above the mud
+  c.slowZones.push({ x0: lx0, z0: lz0, x1: lx1, z1: lz1 })
+  const cols = Math.max(1, Math.round(w / 8)), rows = Math.max(1, Math.round(d / 8))
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++)
+    lightPool(c.group, lx0 + w * ((i + 0.5) / cols), lz0 + d * ((j + 0.5) / rows), 4.0, 0x3f6a2a, 0.3)
+  const snags = 1 + Math.floor((w * d) / 120)
+  for (let i = 0; i < snags; i++) addBoulder(c, lx0 + c.rnd() * w, lz0 + c.rnd() * d, 0.3 + c.rnd() * 0.4, false)
+}
+/** A hidden bog SNARE: a scummy quickmud pool — stepping inside traps the player
+ *  until they struggle free (see the scene's trap handler). A faint green rim
+ *  gives a wary player a chance to spot and skirt it. */
+const addBogTrap = (c: Ctx, x: number, z: number): void => {
+  const r = 1.5
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 16), new THREE.MeshBasicMaterial({ color: 0x231d13, transparent: true, opacity: 0.9, depthWrite: false }))
+  disc.rotation.x = -Math.PI / 2
+  disc.position.set(x, 0.06, z)
+  c.group.add(disc)
+  lightPool(c.group, x, z, r * 1.25, 0x5a7a33, 0.22)
+  c.traps.push({ x, z, r })
+}
+const buildFloor9Swamp = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPortal } => {
+  const X = 37, ZS = 4, ZN = -73 // basin ~20% larger than the frozen waste (X 34→37, depth 70→77)
+  const czAll = (ZS + ZN) / 2, w = X * 2, d = ZS - ZN
+  c.floorPatch(0, czAll, w + 4, d + 4, swampFloorMat) // wet mossy mud
+  const bank = (x0: number, z0: number, x1: number, z1: number, h = 7): void => {
+    const len = Math.hypot(x1 - x0, z1 - z0) + 1
+    const m = (tiledMaterial('moss-rock', Math.max(1, Math.round(len / 5)), Math.max(1, Math.round(h / 5))) as THREE.MeshBasicMaterial).clone()
+    m.color.setHex(0x515a3a)
+    c.wall(x0, z0, x1, z1, h, m)
+  }
+  bank(-X, ZS, X, ZS); bank(-X, ZN, X, ZN); bank(-X, ZN, -X, ZS); bank(X, ZN, X, ZS)
+
+  // murky bog lakes shaping a winding path (wading them drags you to a crawl)
+  swampLake(c, -X + 1, -26, -6, -6)
+  swampLake(c, 18, -24, X - 1, -6)
+  swampLake(c, -8, -48, 20, -32)
+  swampLake(c, -X + 1, -64, -14, -46)
+  swampLake(c, 10, -70, X - 1, -52)
+
+  // two rotten-tree ridges with offset gaps force the path to wind
+  const treeRidge = (rx0: number, rx1: number, rz: number): void => {
+    const n = Math.max(3, Math.round((rx1 - rx0) / 3))
+    for (let i = 0; i <= n; i++) addRottenTree(c, rx0 + ((rx1 - rx0) * i) / n, rz + (c.rnd() - 0.5) * 1.6, 1.1 + c.rnd() * 0.5)
+  }
+  treeRidge(-X, 12, -26) // gap on the east (x[12,20])
+  treeRidge(20, X, -26)
+  treeRidge(-8, X, -46) // gap on the west (x[-X,-8])
+
+  // a LOT of old rotten trees scattered across the mire (clear of the portals)
+  for (let k = 0; k < 34; k++) {
+    const x = -X + 2 + c.rnd() * (w - 4), z = ZN + 3 + c.rnd() * (d - 6)
+    if (Math.hypot(x, z - 2) < 6 || Math.hypot(x + 24, z + 66) < 6) continue
+    addRottenTree(c, x, z, 0.9 + c.rnd() * 0.7)
+  }
+
+  // hidden bog snares on the walking lanes between the lakes
+  for (const [tx, tz] of [[6, -14], [-2, -10], [14, -18], [-14, -34], [4, -38], [-20, -52], [-6, -58], [12, -42], [-12, -20]] as const) addBogTrap(c, tx, tz)
+
+  // mossy boulders for cover + texture
+  for (const [bx, bz, br] of [[-16, -14, 1.3], [10, -18, 1.1], [24, -12, 1.4], [-20, -34, 1.2], [6, -36, 1.0], [-14, -50, 1.3], [-28, -56, 1.1], [4, -56, 1.2]] as const) addBoulder(c, bx, bz, br)
+
+  // sickly will-o'-the-wisp braziers lighting the safe route
+  for (const [tx, tz] of [[0, -3], [13, -16], [16, -30], [-8, -40], [-20, -54]] as const) addBrazier(c, tx, tz)
+
+  const entrance = { x: 0, z: 2 }, exit = { x: -24, z: -66 }
+  c.portal(entrance.x, entrance.z, 0x66aa3a) // sickly swamp-green
+  c.portal(exit.x, exit.z, 0x9fe08a)
+
+  // monsters — swamprats swarm the shallows, harpies harry from above, swamp
+  // golems lurk mid-mire, and the BOSS golem holds the hidden exit cove
+  const mobSpots: Array<[number, number, MonsterKind]> = [
+    [-12, -8, 'swamprat'], [12, -10, 'swamprat'], [4, -16, 'swamprat'], [-18, -12, 'swamprat'],
+    [17, -27, 'harpy'], [-16, -30, 'swamprat'], [2, -30, 'swampGolem'],
+    [2, -40, 'swamprat'], [-18, -44, 'harpy'], [-8, -50, 'swamprat'], [-26, -48, 'swamprat'],
+    [8, -44, 'swamprat'], [-14, -58, 'harpy'], [16, -40, 'swamprat']
+  ]
+  mobSpots.forEach(([mx, mz, mk], k) => c.monsters.push({ id: `m${k + 1}`, x: mx, z: mz, kind: mk }))
+  c.monsters.push({ id: 'boss', x: -24, z: -61, kind: 'swampGolem' })
+  addBrazier(c, -27, -60.6); addBrazier(c, -21, -60.6)
+
+  // chests — the valuable ones become pickable locks (see applyFloorLocks)
+  c.chests.push({ id: 'dchest-9-boss', x: -28, z: -69, valuable: true }) // hoard behind the gate
+  c.chests.push({ id: 'dchest-9-h0', x: 30, z: -40, valuable: true }) // hidden east pocket
+  c.chests.push({ id: 'dchest-9-r0', x: 30, z: -14, valuable: false })
+  c.chests.push({ id: 'dchest-9-a', x: -30, z: -2, valuable: false })
+
+  c.forage.push({ kind: 'mushroomBrown', x: -20, z: -4 }, { kind: 'herb', x: 22, z: -40 }, { kind: 'mushroomRed', x: -6, z: -30 })
+  c.bounds = { x0: -X + 0.8, z0: ZN + 0.8, x1: X - 0.8, z1: ZS - 0.8 }
+  return { entrance, exit }
+}
+
+/** Post-build: turn a subset of a floor's chests into LOCKED chests. Floors
+ *  4/6/7/9 → pickable (an LR lockpick pattern); 5/8 → key-locked, with the key
+ *  dropped by a monster on the SAME floor (`keyDrops`, resolved by the scene). */
+const applyFloorLocks = (c: Ctx, floor: number): void => {
+  const seq = (len: number): string => Array.from({ length: len }, () => (c.rnd() < 0.5 ? 'L' : 'R')).join('')
+  if (floor === 4 || floor === 6 || floor === 7 || floor === 9) {
+    let n = 0
+    for (const ch of c.chests) if (ch.valuable && !ch.lock) ch.lock = { sequence: seq(3 + (n++ % 3)) }
+  } else if (floor === 5) {
+    const vault = c.chests.find((ch) => ch.id.endsWith('-h0')) ?? c.chests.find((ch) => ch.valuable)
+    if (vault) { vault.lock = { keyId: 'keyAbyssVault' }; c.keyDrops.push({ monsterId: 'boss', itemId: 'keyAbyssVault' }) }
+  } else if (floor === 8) {
+    const vault = c.chests.find((ch) => ch.id.includes('-boss'))
+    if (vault) { vault.lock = { keyId: 'keyGlacierVault' }; c.keyDrops.push({ monsterId: 'boss', itemId: 'keyGlacierVault' }) }
   }
 }
 
@@ -1133,8 +1302,10 @@ export const buildDungeonWorld = (floor = 1): DungeonWorld => {
   else if (floor === 6) { theme = 'fungal'; ends = buildFloor6Fungal(c) }
   else if (floor === 7) { theme = 'volcano'; ends = buildFloor7Volcano(c) }
   else if (floor === 8) { theme = 'glacier'; ends = buildFloor8Glacier(c) }
+  else if (floor === 9) { theme = 'swamp'; ends = buildFloor9Swamp(c) }
   else { theme = 'cave'; ends = buildFloor1Cave(c) }
-  if (theme === 'mountain' || theme === 'forest' || theme === 'glacier') buildNightSky(c.group) // open-air floors get a sky
+  applyFloorLocks(c, floor) // lock a subset of chests (pick / key) per the floor rules
+  if (theme === 'mountain' || theme === 'forest' || theme === 'glacier' || theme === 'swamp') buildNightSky(c.group) // open-air floors get a sky
   return {
     group: c.group,
     colliders: c.colliders,
@@ -1152,6 +1323,9 @@ export const buildDungeonWorld = (floor = 1): DungeonWorld => {
     torches: c.torches,
     pois: c.pois,
     forage: c.forage,
-    hazards: c.hazards
+    hazards: c.hazards,
+    slowZones: c.slowZones,
+    traps: c.traps,
+    keyDrops: c.keyDrops
   }
 }

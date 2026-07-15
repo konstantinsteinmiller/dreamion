@@ -42,6 +42,9 @@ export class PlayerController {
   private onGround = true
   private bobPhase = 0
   bobOffset = 0
+  /** External movement-speed multiplier (1 = normal). Scenes drop it below 1 to
+   *  bog the player down (e.g. wading a swamp lake). */
+  moveScale = 1
 
   /** Ground speed, used by the scene for footstep/bob cues. */
   get speed(): number {
@@ -73,7 +76,7 @@ export class PlayerController {
       wishZ /= wishLen
     }
     // sneaking → half walk speed (watching your step); overrides run
-    const baseSpeed = input.sneak ? WALK_SPEED * 0.5 : input.run ? RUN_SPEED : WALK_SPEED
+    const baseSpeed = (input.sneak ? WALK_SPEED * 0.5 : input.run ? RUN_SPEED : WALK_SPEED) * this.moveScale
     const targetSpeed = baseSpeed * Math.min(1, wishLen)
 
     if (wishLen > 0.01) {

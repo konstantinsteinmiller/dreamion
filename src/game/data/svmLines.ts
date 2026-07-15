@@ -9,7 +9,7 @@
  * you drop the matching .ogg in. `category` only groups the todo list.
  */
 
-export type SvmCategory = 'greeting' | 'combat' | 'idle' | 'monster'
+export type SvmCategory = 'greeting' | 'combat' | 'idle' | 'monster' | 'preach'
 
 export interface SvmLine {
   /** LINE_ID — the voice-over file base name (…/svm/<id>.ogg). */
@@ -42,5 +42,19 @@ export const SVM_LINES: SvmLine[] = [
   { id: 'SVM_MONSTER_AGGRO', text: '*a hungry snarl*', category: 'monster' },
   { id: 'SVM_WOLF_HOWL', text: '*a rising howl*', category: 'monster' },
   { id: 'SVM_ICEGOLEM_AGGRO', text: '*the ice groans and cracks as it wakes*', category: 'monster' },
-  { id: 'SVM_ICEBEAR_ROAR', text: '*a frost-throated roar*', category: 'monster' }
+  { id: 'SVM_ICEBEAR_ROAR', text: '*a frost-throated roar*', category: 'monster' },
+
+  // ── the HERALD (mage-priest) — an SVM-only preacher by the fountain who warns
+  //    the town of the evil festering in the dungeon below (a test character) ──
+  { id: 'SVM_HERALD_01', text: 'Hear me, people of Dreamis! A darkness stirs in the depths below!', category: 'preach' },
+  { id: 'SVM_HERALD_02', text: 'The portals bleed with corruption — the dungeon is a wound in the world!', category: 'preach' },
+  { id: 'SVM_HERALD_03', text: 'Each floor descends nearer the heart of evil. Turn back, ye who would delve!', category: 'preach' },
+  { id: 'SVM_HERALD_04', text: 'The ice, the fire, the rot — all masks of the one Shadow that hungers below!', category: 'preach' },
+  { id: 'SVM_HERALD_05', text: 'Repent! Gold won in the dark is but a chain forged around the soul!', category: 'preach' },
+  { id: 'SVM_HERALD_06', text: 'I have gazed into the abyss, and the abyss has whispered my name!', category: 'preach' },
+  { id: 'SVM_HERALD_07', text: 'Guard your hearts, adventurers — the deeper you go, the less of you returns.', category: 'preach' },
+  { id: 'SVM_HERALD_08', text: 'Only vigilance holds back the tide. Do not sleep! Do not forget the evil below!', category: 'preach' }
 ]
+
+/** The herald's sermon lines, cycled by the town scene's preaching tick. */
+export const HERALD_SVM_IDS: string[] = SVM_LINES.filter((l) => l.category === 'preach').map((l) => l.id)
