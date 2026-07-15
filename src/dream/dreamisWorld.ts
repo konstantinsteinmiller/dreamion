@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { tiledMaterial } from './textures'
-import { box, crossSprite, makeRng, buildNightSky, type DreamWorld, type Aabb } from './worldKit'
+import { box, crossSprite, makeRng, buildNightSky, type DreamWorld, type Aabb, type WalkSurface } from './worldKit'
 import { buildFire } from './fireMesh'
 import { buildPortal } from './portalMesh'
 import { groundShadow, lightPool } from './decals'
@@ -33,6 +33,11 @@ export interface NpcSpot {
   merchant?: string
   /** dialogue npcId, if this NPC talks. */
   dialogue?: string
+  /** guild-trainer id (systems trainer table), if this NPC teaches stats/skills. */
+  trainer?: string
+  /** Spawn floor height (feet y) — e.g. 3.9 for the guildmaster in the upstairs
+   *  office. Defaults to the ground (0). */
+  y?: number
   /** Gothic-style daily routine (work → meals → social → sleep by hour). */
   routine?: RoutineEntry[]
   /** Guild membership. Drawing a weapon near an NPC of a DIFFERENT guild than
@@ -78,13 +83,21 @@ export interface DreamisWorld extends DreamWorld {
   forage: Array<{ kind: 'mushroomBrown' | 'mushroomRed' | 'mushroomCave' | 'herb'; x: number; z: number }>
   /** The dungeon portal's spot (the scene wires it to the /dungeon route). */
   dungeonPortal: { x: number; z: number }
+  guildBoard: { x: number; z: number }
 }
 
 // ── named waypoints: the street network the townsfolk walk between ──
 const WP: Record<string, [number, number]> = {
   DOCK: [0, 34], GATE_S: [0, 24], MARKET: [0, 15], CROSS_T: [0, 8],
   FORGE_JCT: [0, 2], ART: [0, -4], CROSS_A: [0, -10], PLAZA: [0, -20],
-  HIGH: [0, -30], GATE_N: [0, -42],
+  HIGH: [0, -30], GUILD_SQ: [0, -44], GATE_N: [0, -62],
+  // Guild Quarter (the extended north end) — the Adventurers' Guild hall
+  GUILD: [14, -43], GUILD_YARD: [-14, -47],
+  // guild INTERIOR vertical route: door → up the east staircase → across the
+  // mezzanine's clear south lane (in front of the dining tables) → through the
+  // archway to the guildmaster's upstairs office (lets NPCs climb to floor 2)
+  GUILD_DOOR: [14, -40], GD_STAIR_B: [21, -41], GD_STAIR_T: [21, -49],
+  GD_MEZZ2: [21, -50.5], GD_MEZZ: [14, -50.5], GD_ARCH: [14, -57], GD_OFFICE: [14, -60],
   // trading district spurs — building nodes sit OUTSIDE the door so agents
   // approach from the street and enter through the doorway (never a wall)
   TRADER: [-24, 21.5], TAVERN: [12, 19], STALL_W: [-8, 16.8], STALL_E: [8, 16.8],
@@ -135,7 +148,16 @@ const FREEPOINTS: Fp[] = [
   // courthouse (door x-24, z-17.5): inside via (-24,-20)
   ['SIT', -24, -23, 0, 'COURT', [[-24, -20]]], ['SLEEP', -27, -23, 0, 'COURT', [[-24, -20]]],
   // prison cell — the inmate is placed inside; no door transit needed
-  ['SIT', 24, 24, 0, 'PRISON']
+  ['SIT', 24, 24, 0, 'PRISON'],
+  // Adventurers' Guild hall (door x14, z−38): inside via (14,−40). The
+  // receptionist stands behind the bar; adventurers dine at the ground tables.
+  ['STAND', 13.5, -56.3, 0, 'GUILD', [[14, -40]]],
+  ['EAT', 9.5, -45.4, 0, 'GUILD', [[14, -40]]], ['EAT', 9.5, -42.6, Math.PI, 'GUILD', [[14, -40]]],
+  ['EAT', 16, -45.4, 0, 'GUILD', [[14, -40]]], ['EAT', 16, -42.6, Math.PI, 'GUILD', [[14, -40]]],
+  ['SIT', 8, -49, 0, 'GUILD', [[14, -40]]], ['STAND', 20, -46, Math.PI, 'GUILD', [[14, -40]]],
+  // the guildmaster's UPSTAIRS office — the GD_* waynet chain climbs the stairs
+  // to reach it, so no via list is needed here
+  ['STAND', 14, -61, Math.PI, 'GD_OFFICE']
 ]
 
 /** Build the shared town waynet: a connected street graph + freepoints. */
@@ -143,7 +165,7 @@ export const buildDreamisWaynet = (): Waynet => {
   const net = new Waynet()
   for (const [name, [x, z]] of Object.entries(WP)) net.addWaypoint(name, x, z)
   // main street spine (harbour → upper gate)
-  const spine = ['DOCK', 'GATE_S', 'MARKET', 'CROSS_T', 'FORGE_JCT', 'ART', 'CROSS_A', 'PLAZA', 'HIGH', 'GATE_N']
+  const spine = ['DOCK', 'GATE_S', 'MARKET', 'CROSS_T', 'FORGE_JCT', 'ART', 'CROSS_A', 'PLAZA', 'HIGH', 'GUILD_SQ', 'GATE_N']
   for (let i = 0; i < spine.length - 1; i++) net.connect(spine[i]!, spine[i + 1]!)
   // district spurs off the spine
   const spurs: Array<[string, string]> = [
@@ -152,7 +174,11 @@ export const buildDreamisWaynet = (): Waynet => {
     ['FORGE_JCT', 'SMITHY'], ['ART', 'ARMOURY'], ['CROSS_A', 'ALCHEMY'],
     ['PLAZA', 'COURT'], ['PLAZA', 'FINEGOODS'], ['PLAZA', 'FOUNTAIN'],
     ['HIGH', 'MAYOR'], ['HIGH', 'ESTATE_W'], ['HIGH', 'ESTATE_E'],
-    ['ART', 'FIELD'], ['ART', 'MINE']
+    ['GUILD_SQ', 'GUILD'], ['GUILD_SQ', 'GUILD_YARD'],
+    ['ART', 'FIELD'], ['ART', 'MINE'],
+    // guild vertical route (chained: hall → stairs → mezzanine south lane → office)
+    ['GUILD', 'GUILD_DOOR'], ['GUILD_DOOR', 'GD_STAIR_B'], ['GD_STAIR_B', 'GD_STAIR_T'],
+    ['GD_STAIR_T', 'GD_MEZZ2'], ['GD_MEZZ2', 'GD_MEZZ'], ['GD_MEZZ', 'GD_ARCH'], ['GD_ARCH', 'GD_OFFICE']
   ]
   for (const [a, b] of spurs) net.connect(a, b)
   let fpN = 0
@@ -217,7 +243,7 @@ const labourRoutine = (siteWp: string, workFp: string): RoutineEntry[] => [
 const X0 = -38
 const X1 = 38
 const ZS = 26 // south wall (Harbour Gate)
-const ZN = -46 // north wall (Upper Gate)
+const ZN = -66 // north wall (Upper Gate) — extended north to clear the Guild Hall's back wall (z−58)
 const WALL_H = 5
 
 const flat = (color: number): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color })
@@ -225,6 +251,7 @@ const flat = (color: number): THREE.MeshBasicMaterial => new THREE.MeshBasicMate
 export const buildDreamisWorld = (): DreamisWorld => {
   const group = new THREE.Group()
   const colliders: Aabb[] = []
+  const surfaces: WalkSurface[] = [] // walkable elevated floors (the guild mezzanine)
   const billboards: THREE.Mesh[] = []
   const props = new Map<string, THREE.Object3D>()
   const npcSpots: NpcSpot[] = []
@@ -262,7 +289,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
   paveMain.rotation.x = -Math.PI / 2
   paveMain.position.set(0, 0.03, (ZS + ZN) / 2)
   group.add(paveMain)
-  for (const cz of [16, -2, -22]) {
+  for (const cz of [16, -2, -22, -48]) {
     const cross = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0 - 6, 5), tiledMaterial('cobble', 18, 4))
     cross.rotation.x = -Math.PI / 2
     cross.position.set(0, 0.04, cz)
@@ -404,7 +431,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
     const segW = (w - doorW) / 2
     box(group, colliders, cx - (doorW / 2 + segW / 2), h / 2, frontZ, segW, h, t, mat)
     box(group, colliders, cx + (doorW / 2 + segW / 2), h / 2, frontZ, segW, h, t, mat)
-    box(group, null, cx, h - 0.5, frontZ, doorW, 1, t, mat) // door lintel
+    box(group, null, cx, (2.3 + h) / 2, frontZ, doorW, h - 2.3, t, mat) // masonry filling the wall ABOVE the door (same wall material → matching texture scale)
     // optional half-timber accents on wood houses (corner posts + a mid rail)
     if (!stone && rng() < 0.55) {
       const beam = flat(0x3a2a1a)
@@ -465,7 +492,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
       }
       // open wooden shutters flanking the window — depth + character
       const shW = ww * 0.5, shH = ww + 0.24, shutter = flat(0x5a3e20)
-      const plank = (px: number, py: number, pz: number, sx: number, sy: number, sz: number): void => box(group, null, px, py, pz, sx, sy, sz, shutter)
+      const plank = (px: number, py: number, pz: number, sx: number, sy: number, sz: number): void => { box(group, null, px, py, pz, sx, sy, sz, shutter) }
       if (axis === 'z') { for (const s of [-1, 1]) plank(x + s * (half + shW / 2), y, z, shW, shH, 0.05) }
       else { for (const s of [-1, 1]) plank(x, y, z + s * (half + shW / 2), 0.05, shH, shW) }
     }
@@ -570,15 +597,12 @@ export const buildDreamisWorld = (): DreamisWorld => {
 
   // (the old street-side serving counters were removed — the shops now have
   //  furnished interiors and the market stalls cover the open-air trading)
-  // The Anchor — tavern/inn; tables + beds are non-colliders so diners/sleepers
-  // settle at them instead of being shoved away
+  // The Anchor — tavern/inn. The interior furniture (bar, beds, dining tables,
+  // kegs, spit) is seeded as MOVABLE level-editor placements — see
+  // worldFurnishings.ts / registerSceneDefaults('world', …) in WorldScene — so
+  // it can be rearranged in editor mode. Only the shell + functional oven are
+  // built here; the old solid tables that blocked the room are gone.
   building(12, 13, 9, 8, 4.2, 'Tavern')
-  for (const [tx, tz] of [[10, 12.5], [14, 12.5]] as const) {
-    box(group, colliders, tx, 0.5, tz, 1.3, 0.9, 1.3, woodMat) // table (solid)
-    for (const [bx, bz] of [[0, -1], [0, 1]] as const) box(group, colliders, tx + bx, 0.28, tz + bz, 1.1, 0.28, 0.4, woodMat) // benches (solid)
-  }
-  // hanging tavern sign
-  box(group, null, 8.4, 2.6, 12, 0.1, 0.9, 1.3, flat(0x8a2f24))
 
   npcSpots.push(
     { id: 'guard-harbour-1', kind: 'guard', x: -3.7, z: 22.4, name: 'Gate Guard', routine: guardRoutine('GATE_S', 12) },
@@ -617,12 +641,21 @@ export const buildDreamisWorld = (): DreamisWorld => {
   )
 
   // ══ HIGH DISTRICT (upper town, z ~ -40..-12) ══
+  building(-13, -52, 10, 8, 4.2, "Hunter's Lodge") // furrier + game-trader, west of the Guild
   building(-24, -22, 12, 9, 5, 'Courthouse', { stone: true })
   // manor moved off the central corridor so the upper gate is not walled off
   building(-15, -39, 13, 9, 6, 'Mayor Manor', { stone: true })
   building(24, -22, 11, 8, 4.6, 'Fine Goods', { stone: true })
   building(-30, -32, 9, 7, 4.2, 'Estate', { stone: true })
   building(22, -34, 9, 7, 4.2, 'Estate', { stone: true })
+
+  // ══ GUILD QUARTER (the extended north end) — the grand two-storey ADVENTURERS'
+  // GUILD HALL (built below, after the furniture materials are ready). Reserve its
+  // footprint now so stalls/trees never spawn inside it. ══
+  const guildC = { x: 14, z: -48 }
+  buildingRects.push({ x: guildC.x, z: guildC.z, w: 22, d: 20 }) // main hall
+  buildingRects.push({ x: 29.5, z: -50.5, w: 9, d: 9 }) // east companions' wing
+  buildingRects.push({ x: 29.5, z: -42.2, w: 8, d: 5 }) // east store wing
 
   // ══ INTERIOR FURNISHINGS (textured, detailed — all solid colliders) ══
   // real wood/linen/iron textures so furniture stops reading as flat blocks
@@ -636,20 +669,9 @@ export const buildDreamisWorld = (): DreamisWorld => {
   // worn leather book spines (Gothic 2 palette: browns, reds, mage-blue, tan)
   const bookMats = [0x6a3a1e, 0x7a4a24, 0x8a2f24, 0x5a1f18, 0x2a2420, 0xa8823a, 0x2f4a7a, 0x2f5a34, 0x7a6a2a].map(flat)
   const goldTrim = flat(0xcaa23a)
-  const addTable = (x: number, z: number, w = 1.5, d = 0.9): void => {
-    box(group, colliders, x, 0.68, z, w, 0.12, d, furnMid) // plank top
-    box(group, null, x, 0.6, z, w - 0.06, 0.06, d - 0.06, furnDark) // apron under the top
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(group, null, x + sx * (w / 2 - 0.14), 0.3, z + sz * (d / 2 - 0.14), 0.12, 0.6, 0.12, furnDark) // turned legs
-  }
-  const addChair = (x: number, z: number, face: 'n' | 's' | 'e' | 'w'): void => {
-    for (const lx of [-0.17, 0.17]) for (const lz of [-0.17, 0.17]) box(group, null, x + lx, 0.2, z + lz, 0.07, 0.4, 0.07, furnDark) // four legs
-    box(group, colliders, x, 0.45, z, 0.46, 0.08, 0.46, furnMid) // seat
-    const vert = face === 'e' || face === 'w'
-    const bx = face === 'e' ? -0.2 : face === 'w' ? 0.2 : 0
-    const bz = face === 's' ? -0.2 : face === 'n' ? 0.2 : 0
-    box(group, null, x + bx, 0.86, z + bz, vert ? 0.07 : 0.46, 0.82, vert ? 0.46 : 0.07, furnDark) // back frame (up from a back leg)
-    box(group, null, x + bx * 0.85, 0.74, z + bz * 0.85, vert ? 0.05 : 0.38, 0.42, vert ? 0.38 : 0.05, furnMid) // back panel
-  }
+  // (addTable/addChair/addBookshelf/addCrateProp/addWeaponRack/addArmorStand/
+  //  addPotionShelf/addBanner were removed — that interior DECOR is now seeded as
+  //  movable editor placements; see worldFurnishings.ts / WORLD_PLACEMENTS.)
   const addBed = (id: string, owner: string, x: number, z: number, axis: 'x' | 'z', head: -1 | 1): void => {
     const w = axis === 'x' ? 2.0 : 1.1
     const d = axis === 'x' ? 1.1 : 2.0
@@ -669,78 +691,6 @@ export const buildDreamisWorld = (): DreamisWorld => {
     else box(group, null, x, 0.6, z + head * (d / 2 - 0.34), w - 0.3, 0.14, 0.44, linenMat) // pillow at head
     beds.push({ id, x, z, owner })
   }
-  // A detailed Gothic-2-style bookcase: dark timber frame (back, sides, cornice,
-  // plinth), four shelves crammed with worn leather books of varied height/
-  // width — some upright, some leaning, the odd flat stack — plus a candle atop.
-  // `axis` is the long face direction; the open side faces +x (z-axis) / +z
-  // (x-axis), i.e. into the room (all town shelves stand on a west/… wall).
-  const addBookshelf = (x: number, z: number, axis: 'x' | 'z', len = 1.8): void => {
-    const alongZ = axis === 'z'
-    const H = 2.15
-    const D = 0.44 // shelf depth (into the wall)
-    const cw = alongZ ? D : len
-    const cd = alongZ ? len : D
-    // whole-case footprint collider
-    colliders.push({ x0: x - cw / 2, z0: z - cd / 2, x1: x + cw / 2, z1: z + cd / 2 })
-    const board = (cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, m: THREE.Material): void => {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m)
-      b.position.set(cx, cy, cz)
-      group.add(b)
-    }
-    const outSign = 1 // room side (+x for z-axis, +z for x-axis)
-    const backX = alongZ ? x - outSign * (D / 2 - 0.03) : x
-    const backZ = alongZ ? z : z - outSign * (D / 2 - 0.03)
-    board(backX, H / 2, backZ, alongZ ? 0.06 : len, H, alongZ ? len : 0.06, shelfWood) // back panel
-    // side panels
-    for (const e of [-1, 1]) {
-      const sx = alongZ ? x : x + e * len / 2
-      const sz = alongZ ? z + e * len / 2 : z
-      board(sx, H / 2, sz, alongZ ? D : 0.06, H, alongZ ? 0.06 : D, furnDark)
-    }
-    board(x, H - 0.06, z, cw + 0.12, 0.14, cd + 0.12, furnDark) // cornice (overhang)
-    board(x, 0.08, z, cw, 0.16, cd, furnDark) // plinth
-    const shelfY = [0.22, 0.72, 1.24, 1.76]
-    for (const sy of shelfY) board(x, sy, z, alongZ ? D - 0.05 : len - 0.08, 0.05, alongZ ? len - 0.08 : D - 0.05, shelfWood)
-    // books on each shelf level (a book row sits on top of its shelf board)
-    const outPos = (alongZ ? x : z) + outSign * (D / 2 - 0.17)
-    for (let s = 0; s < 4; s++) {
-      const baseY = shelfY[s]! + 0.025
-      let p = -len / 2 + 0.1
-      while (p < len / 2 - 0.14) {
-        if (rnd() < 0.12) { p += 0.05 + rnd() * 0.08; continue } // a gap
-        if (rnd() < 0.14) { // a flat stack of 2–3 tomes lying down
-          const th = 0.06 + rnd() * 0.04
-          const bw = 0.24 + rnd() * 0.12
-          const stack = 1 + Math.floor(rnd() * 3)
-          for (let k = 0; k < stack; k++) {
-            const along = (alongZ ? z : x) + p + bw / 2
-            const g = new THREE.BoxGeometry(alongZ ? 0.3 : bw, th, alongZ ? bw : 0.3)
-            const m = new THREE.Mesh(g, bookMats[Math.floor(rnd() * bookMats.length)]!)
-            if (alongZ) m.position.set(outPos, baseY + th / 2 + k * th, along)
-            else m.position.set(along, baseY + th / 2 + k * th, outPos)
-            group.add(m)
-          }
-          p += bw + 0.02
-          continue
-        }
-        // an upright book (clamped to fit under the next shelf / cornice)
-        const bw = 0.05 + rnd() * 0.09 // spine thickness
-        if (p + bw > len / 2 - 0.1) break
-        const ceilY = (s < 3 ? shelfY[s + 1]! - 0.04 : H - 0.16)
-        const bh = Math.min(0.34 + rnd() * 0.14, ceilY - baseY)
-        const along = (alongZ ? z : x) + p + bw / 2
-        const g = new THREE.BoxGeometry(alongZ ? 0.3 : bw, bh, alongZ ? bw : 0.3)
-        const m = new THREE.Mesh(g, bookMats[Math.floor(rnd() * bookMats.length)]!)
-        if (alongZ) m.position.set(outPos, baseY + bh / 2, along)
-        else m.position.set(along, baseY + bh / 2, outPos)
-        if (rnd() < 0.16) { const lean = (rnd() - 0.5) * 0.34; if (alongZ) m.rotation.x = lean; else m.rotation.z = lean } // leaning tome
-        group.add(m)
-        p += bw + 0.004
-      }
-    }
-    // a gilt band along the cornice for a touch of finery
-    board(x, H - 0.02, z, cw + 0.13, 0.03, cd + 0.13, goldTrim)
-  }
   const addStove = (id: string, x: number, z: number, front: -1 | 1): void => {
     box(group, colliders, x, 0.5, z, 1.1, 1.0, 0.9, stoneMat) // masonry body
     box(group, null, x, 1.02, z, 1.2, 0.09, 1.0, flat(0x2a2a2e)) // iron cooktop
@@ -755,45 +705,6 @@ export const buildDreamisWorld = (): DreamisWorld => {
     const b = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.9, 10), woodMat); b.position.set(x, 0.45, z); group.add(b)
     for (const by of [0.2, 0.7]) { const band = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.07, 10), bandMat); band.position.set(x, by, z); group.add(band) }
     colliders.push({ x0: x - 0.4, z0: z - 0.4, x1: x + 0.4, z1: z + 0.4 })
-  }
-  const addCrateProp = (x: number, z: number, s = 0.9): void => {
-    box(group, colliders, x, s / 2, z, s, s, s, tiledMaterial('crate-a'))
-    box(group, null, x, s + 0.03, z, s + 0.04, 0.06, s + 0.04, flat(0x6a4a28))
-  }
-  const addWeaponRack = (x: number, z: number, axis: 'x' | 'z', len = 1.8): void => {
-    const alongZ = axis === 'z'
-    box(group, colliders, x, 1.05, z, alongZ ? 0.18 : len, 2.1, alongZ ? len : 0.18, furnDark) // back board
-    box(group, null, x + (alongZ ? 0.14 : 0), 1.7, z + (alongZ ? 0 : 0.14), alongZ ? 0.1 : len, 0.08, alongZ ? len : 0.1, furnMid) // upper rail
-    const n = Math.max(2, Math.floor(len / 0.4))
-    for (let i = 0; i < n; i++) {
-      const off = -len / 2 + 0.28 + i * (len / n)
-      const wx = alongZ ? x + 0.2 : x + off, wz = alongZ ? z + off : z + 0.2
-      const lean = (i % 2 ? 1 : -1) * 0.05
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.5, 0.05), flat(0xbcc2cc)); blade.position.set(wx, 0.95, wz); blade.rotation.z = alongZ ? 0 : lean; blade.rotation.x = alongZ ? lean : 0; group.add(blade)
-      const hilt = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.08), flat(0x7a5a2a)); hilt.position.set(wx, 0.28, wz); group.add(hilt)
-    }
-  }
-  const addArmorStand = (x: number, z: number): void => {
-    box(group, null, x, 0.2, z, 0.5, 0.1, 0.5, furnDark) // base
-    box(group, null, x, 0.75, z, 0.09, 1.2, 0.09, furnDark) // pole
-    box(group, colliders, x, 1.3, z, 0.66, 0.55, 0.34, flat(0x8a8e98)) // cuirass
-    box(group, null, x, 1.05, z, 0.5, 0.12, 0.28, flat(0x9aa0a8)) // belt line
-    box(group, null, x, 1.72, z, 0.3, 0.3, 0.3, flat(0x9aa0a8)) // helm
-  }
-  const addPotionShelf = (x: number, z: number, axis: 'x' | 'z', len = 1.8): void => {
-    const alongZ = axis === 'z'
-    const cw = alongZ ? 0.42 : len, cd = alongZ ? len : 0.42
-    colliders.push({ x0: x - cw / 2, z0: z - cd / 2, x1: x + cw / 2, z1: z + cd / 2 })
-    box(group, null, x - (alongZ ? 0.18 : 0), 1.05, z - (alongZ ? 0 : 0.18), alongZ ? 0.06 : len, 2.1, alongZ ? len : 0.06, shelfWood) // back
-    for (const sy of [0.5, 1.05, 1.6]) {
-      box(group, null, x, sy, z, alongZ ? 0.36 : len - 0.05, 0.05, alongZ ? len - 0.05 : 0.36, shelfWood)
-      const n = Math.floor(len / 0.24)
-      for (let i = 0; i < n; i++) {
-        const off = -len / 2 + 0.14 + i * 0.24
-        const fx = alongZ ? x + 0.12 : x + off, fz = alongZ ? z + off : z + 0.12
-        const fl = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.2, 6), bookMats[(i * 2 + Math.round(sy)) % bookMats.length]!); fl.position.set(fx, sy + 0.13, fz); group.add(fl)
-      }
-    }
   }
   // ── interactable craft stations (register into world.stations) ──
   const addForge = (id: string, x: number, z: number, front: -1 | 1 = 1): void => {
@@ -854,7 +765,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
     box(group, null, x, 2.2, z, W + 0.16, 0.14, D + 0.16, furnDark) // cornice
     box(group, null, x, 0.16, z, W + 0.06, 0.24, D + 0.06, furnDark) // plinth
     // door detail on BOTH room-facing long sides so whichever faces in looks right
-    const faces = alongZ ? [[1, 0], [-1, 0]] : [[0, 1], [0, -1]]
+    const faces: [number, number][] = alongZ ? [[1, 0], [-1, 0]] : [[0, 1], [0, -1]]
     for (const [fx, fz] of faces) {
       const px = x + fx * (W / 2 + 0.015), pz = z + fz * (D / 2 + 0.015)
       const spanW = alongZ ? 0.06 : D - 0.12, spanD = alongZ ? D - 0.12 : 0.06 // along the door width
@@ -868,131 +779,318 @@ export const buildDreamisWorld = (): DreamisWorld => {
       box(group, null, px, 1.2, pz, alongZ ? 0.04 : 0.06, 1.7, alongZ ? 0.06 : 0.04, furnDark) // central stile
     }
   }
-  const addBarCounter = (x: number, z: number, w: number): void => {
-    box(group, colliders, x, 0.55, z, w, 1.1, 0.8, furnMid) // planked front
-    box(group, null, x, 0.5, z, w - 0.06, 0.9, 0.06, furnDark) // shadow-line trim
-    box(group, null, x, 1.12, z, w + 0.12, 0.12, 0.94, furnDark) // worn oak top
-  }
-  const addBanner = (x: number, y: number, z: number, axis: 'x' | 'z', color: number): void => {
-    const alongZ = axis === 'z'
-    box(group, null, x, y, z, alongZ ? 0.06 : 0.9, 1.8, alongZ ? 0.9 : 0.06, flat(color))
-    box(group, null, x, y + 1.0, z, alongZ ? 0.08 : 1.0, 0.1, alongZ ? 1.0 : 0.08, goldTrim) // rod
-  }
-  const addStall = (sx: number, sz: number, tint: number): void => {
-    if (inBuilding(sx, sz, 1.9)) return // never drop a stall inside a house
-    groundShadow(group, sx, sz, 1.7, 0.42) // ground shadow under the stall
-    box(group, colliders, sx, 0.5, sz, 2.6, 1.0, 1.4, tiledMaterial('crate-a')) // counter
-    box(group, null, sx, 1.04, sz, 2.7, 0.08, 1.5, flat(0x8a6a3c)) // counter top
-    for (const [px, pz] of [[-1.2, -0.55], [1.2, -0.55], [-1.2, 0.55], [1.2, 0.55]] as const) box(group, colliders, sx + px, 1.35, sz + pz, 0.13, 2.7, 0.13, furnDark) // corner posts
-    const awnMat = (tiledMaterial('awning', 3, 2) as THREE.MeshBasicMaterial).clone(); awnMat.color.setHex(tint); awnMat.side = THREE.DoubleSide
-    const awn = new THREE.Mesh(new THREE.ConeGeometry(1.75, 0.72, 4), awnMat) // a striped pyramid awning
-    awn.position.set(sx, 2.72, sz); awn.rotation.y = Math.PI / 4; awn.scale.set(1.16, 1, 0.78)
-    group.add(awn)
-    // a little scalloped valance hanging off the front eaves
-    box(group, null, sx, 2.34, sz + 0.95, 2.9, 0.22, 0.04, awnMat)
-    box(group, null, sx, 2.34, sz - 0.95, 2.9, 0.22, 0.04, awnMat)
-    // WARES on the counter so it plainly reads as a market stall (not an
-    // abstract tinted block): a wicker basket of produce, a small crate, pots
-    const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.34, 10), tiledMaterial('basket-wicker', 1, 1))
-    basket.position.set(sx - 0.85, 1.28, sz); group.add(basket)
-    for (const [ox, oz, c] of [[-0.85, 0, 0xb0402c], [-0.72, 0.14, 0xc86a2a], [-0.98, -0.12, 0x8a9a3a]] as const) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), flat(c)); f.position.set(sx + ox, 1.5, sz + oz); group.add(f) } // fruit/veg
-    box(group, colliders, sx + 0.7, 1.32, sz, 0.6, 0.56, 0.6, tiledMaterial('crate-b')) // a crate of goods
-    for (const [ox, oz] of [[0.15, 0.3], [0.35, -0.2]] as const) { const jug = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.3, 8), tiledMaterial('ceramic-jug', 1, 1)); jug.position.set(sx + ox, 1.23, sz + oz); group.add(jug) } // pots
-  }
-  // a carved shop sign on an iron bracket, hung beside a +z-facing shop door
-  const iron2 = flat(0x241f1a)
-  const hangingSign = (cx: number, fz: number, signTex: string): void => {
-    const sx = cx + 1.9, armY = 3.0, outZ = fz + 0.72
-    box(group, null, sx, armY, fz + 0.36, 0.08, 0.08, 0.8, iron2) // wall bracket arm
-    box(group, null, sx, armY + 0.18, fz + 0.36, 0.5, 0.08, 0.08, iron2) // brace
-    for (const dz of [-0.3, 0.3]) box(group, null, sx, armY - 0.28, outZ + dz, 0.05, 0.5, 0.05, iron2) // hangers
-    box(group, null, sx, armY - 0.58, outZ, 0.98, 0.66, 0.07, flat(0x2e2012)) // carved dark-oak frame
-    // the PAINTED PROFESSION EMBLEM on both faces so it reads from either side
-    const emblemMat = (tiledMaterial(signTex, 1, 1) as THREE.MeshBasicMaterial).clone()
-    emblemMat.side = THREE.DoubleSide
-    for (const s of [1, -1]) {
-      const emblem = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.54), emblemMat)
-      emblem.position.set(sx, armY - 0.57, outZ + s * 0.041)
-      if (s < 0) emblem.rotation.y = Math.PI
-      group.add(emblem)
-    }
-  }
-  // a wooden hand-cart with spoked wheels + a few wares (market flavour)
-  const addCart = (x: number, z: number): void => {
-    box(group, colliders, x, 0.62, z, 1.4, 0.42, 2.2, woodMat) // bed
-    box(group, null, x, 0.86, z, 1.5, 0.1, 2.3, flat(0x6a4a28)) // rim
-    for (const [wx, wz] of [[-0.82, 0.7], [0.82, 0.7], [-0.82, -0.7], [0.82, -0.7]] as const) {
-      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.13, 12), flat(0x3a2a1a))
-      wheel.position.set(x + wx, 0.42, z + wz); wheel.rotation.z = Math.PI / 2; group.add(wheel)
-    }
-    for (const s of [-1, 1]) box(group, null, x + s * 0.62, 1.05, z - 1.35, 0.09, 0.09, 0.9, woodMat) // handles
-    box(group, colliders, x - 0.3, 1.05, z + 0.4, 0.7, 0.7, 0.7, tiledMaterial('crate-a')) // a crate of wares
-  }
+  // (market stalls, hand-carts + hanging shop signs are now movable editor
+  //  placements — see worldFurnishings.ts STREET; their builders live in the
+  //  g2props catalog as `marketStall`, `handCart` and `shopSign-*`.)
 
   // Barracks (24,16) stone, door faces south (−z): bunks along the back wall,
   // a mess table with benches, a weapons shelf and a cooking stove
+  // NOTE: interior DECOR (tables, seating, shelves, racks, barrels, crates,
+  // banners) is now seeded as MOVABLE editor placements — see worldFurnishings.ts
+  // (WORLD_PLACEMENTS) + registerSceneDefaults('world', …) in WorldScene. Only
+  // FUNCTIONAL fixtures are built here: openable beds, cooking stoves, craft
+  // stations, wardrobes and the tavern oven.
   addBed('bed-barracks-1', 'recruit-1', 20, 18.6, 'z', 1); addBed('bed-barracks-2', 'recruit-2', 24, 18.6, 'z', 1); addBed('bed-barracks-3', 'barracks-officer', 28, 18.6, 'z', 1)
-  addTable(24, 15.5, 1.8, 0.9)
-  addChair(22.4, 15.5, 'e'); addChair(25.6, 15.5, 'w')
-  addBookshelf(18.7, 16.5, 'z', 1.8) // weapons/records shelf on the west wall
   addStove('stove-barracks', 28.6, 13.6, -1)
-
-  // Trader house (−24,16) wood, door faces north (+z): a work table, shelves of
-  // wares, a bed in the corner and a stove
-  addTable(-24, 14.4, 1.6, 0.9)
-  addChair(-25.4, 14.4, 'e'); addChair(-22.6, 14.4, 'w')
-  addBookshelf(-27.6, 15.5, 'z', 2.0)
+  // Trader house (−24,16): bed in the corner + a stove
   addBed('bed-trader', 'merchant-trader', -21, 13.4, 'x', 1)
   addStove('stove-trader', -20.4, 17.6, 1)
-
-  // Mayor Manor (−15,−39) stone, door faces north (+z): a grand table, chairs,
-  // a wall of books, a fine bed and a stove
-  addTable(-15, -39, 2.0, 1.0)
-  addChair(-16.7, -39, 'e'); addChair(-13.3, -39, 'w'); addChair(-15, -37.6, 's')
-  addBookshelf(-19.6, -39, 'z', 2.4)
+  // Mayor Manor (−15,−39): a fine bed + a stove
   addBed('bed-mayor', 'mayor', -11, -41.6, 'x', -1)
   addStove('stove-mayor', -11, -35.6, 1)
-
-  // Smithy (−22,0) — INTERACTABLE forge + anvil + grindstone, workbench, rack
+  // Smithy (−22,0) — INTERACTABLE forge + anvil + grindstone
   addForge('st-forge', -25, -2, 1); addAnvil('st-anvil', -23, -1.9); addGrindstone('st-grind', -19.5, -1.9)
-  addTable(-17.6, -1.9, 1.1, 0.85); addWeaponRack(-26.6, 1.4, 'z', 2.0)
-  addBarrel(-19, 2.6); addCrateProp(-25, 2.6, 0.8)
-  // Armoury (22,0) — armour stands, weapon racks, a fitting table
-  addArmorStand(18.5, -2); addArmorStand(19.8, -2); addWeaponRack(26.6, 0, 'z', 2.6)
-  addTable(24, -2, 1.5, 0.9); addBarrel(18, 2); addCrateProp(25, 2, 0.8)
-  // Alchemist (−22,−11) — potion shelves + an INTERACTABLE alchemy bench
-  addPotionShelf(-26.3, -11, 'z', 2.4)
+  // Alchemist (−22,−11) — INTERACTABLE alchemy bench
   addAlchemyTable('st-alchemy', -22, -12.6)
-  addBarrel(-25.5, -8.6)
-  // Tavern (12,13) — bar counter, kegs, stools + an INTERACTABLE brick oven
-  addBarCounter(12, 16.1, 5); addBarrel(10, 16.4); addBarrel(14, 16.4)
-  addChair(10.4, 15.2, 'n'); addChair(13.6, 15.2, 'n')
-  addOven('st-oven', 15.5, 15.7, -1)
-  // Courthouse (−24,−22) — judge's bench, gavel, spectator pews, guild banners
-  addTable(-24, -24.6, 2.6, 1.0); addChair(-24, -25.4, 'n')
-  box(group, colliders, -24, 0.35, -20.4, 4.0, 0.5, 0.5, furnMid); box(group, colliders, -24, 0.35, -19.2, 4.0, 0.5, 0.5, furnMid) // two pews
-  addBanner(-28.8, 2.6, -23, 'z', 0x8a2f24); addBanner(-19.2, 2.6, -23, 'z', 0x2f4a7a)
-  // Fine Goods (24,−22) — display shelves, a counter, wares in crates
-  // potion shelf on the WEST wall so its flasks face into the room, not the wall
-  addPotionShelf(19.2, -22, 'z', 2.4); addTable(24, -22, 1.6, 0.9)
-  addArmorStand(20, -24); addCrateProp(20.5, -20, 0.8); addCrateProp(27, -24, 0.8)
-  // the two Estates — furnished noble lodgings
-  addBed('bed-estate-w', 'noble-1', -32, -33, 'z', 1); addTable(-29.5, -31, 1.4, 0.9); addChair(-28.4, -31, 'w'); addWardrobe('wardrobe-estate-w', -26.3, -33.5, 'z'); addBookshelf(-26.4, -30.5, 'z', 1.6)
-  addBed('bed-estate-e', 'noble-1', 24.4, -35, 'x', -1); addTable(21.5, -33, 1.4, 0.9); addChair(20.4, -33, 'w'); addWardrobe('wardrobe-estate-e', 18.2, -34.5, 'z'); addBookshelf(18.2, -31.6, 'z', 1.6)
+  // Tavern (12,13) — the functional brick oven, tucked into the NE kitchen corner
+  addOven('st-oven', 15.0, 10.6, 1)
+  // Adventurers' Guild (14,−48) — a workshop nook in the SW of the hall: an
+  // alchemy bench for brewing + a kitchen hearth for cooking between quests
+  addAlchemyTable('st-guild-alchemy', 5.4, -42.6)
+  addStove('stove-guild', 8.4, -40.9, 1)
+  // the two Estates — the noble bed + wardrobe (openable) stay built
+  addBed('bed-estate-w', 'noble-1', -32, -33, 'z', 1); addWardrobe('wardrobe-estate-w', -26.3, -33.5, 'z')
+  addBed('bed-estate-e', 'noble-1', 24.4, -35, 'x', -1); addWardrobe('wardrobe-estate-e', 18.2, -34.5, 'z')
 
-  // market stalls flanking the trading-district street (footprints now all
-  // known → inBuilding() guarantees none land inside a house)
-  for (const [sx, sz, tint] of [[-8, 13, 0x2f6bb2], [-8, 19, 0xb2452f], [8, 19, 0x2f6bb2], [8, 22, 0xb2452f], [-8, 7, 0x3d8a4a], [8, 13, 0xc8a83a]] as const) addStall(sx, sz, tint)
+  // market stalls + hand-carts + carved hanging shop signs are now MOVABLE
+  // editor placements (see worldFurnishings.ts → STREET) so the player can
+  // rearrange/remove them like the rest of the town furniture.
 
-  // carved hanging shop signs (all shop doors face +z) — Khorinis wayfinding
-  hangingSign(-24, 19.5, 'sign-trader')
-  hangingSign(12, 17, 'sign-tavern')
-  hangingSign(-22, 4, 'sign-smithy')
-  hangingSign(22, 4, 'sign-armoury')
-  hangingSign(-22, -7.5, 'sign-alchemist')
-  hangingSign(24, -18, 'sign-finegoods')
+  // ── the grand two-storey ADVENTURERS' GUILD HALL: an open, double-height hall
+  //    with a walkable MEZZANINE gallery of dining tables reached by a staircase,
+  //    two side wings, a tall gabled roof, and a columned stone portico. All the
+  //    furniture is seeded as MOVABLE editor placements (worldFurnishings.ts). ──
+  const guildBoard = ((): { x: number; z: number } => {
+    const cx = guildC.x, cz = guildC.z, t = 0.4
+    const W = 22, D = 20, H = 8.6, YM = 3.9 // hall + mezzanine height
+    const x0 = cx - W / 2, x1 = cx + W / 2, zB = cz - D / 2, zF = cz + D / 2 // x[3,25], z[-58,-38]
+    const doorW = 2.6
+    const tint = (name: string, rx: number, ry: number, hex: number): THREE.MeshBasicMaterial => { const m = (tiledMaterial(name, rx, ry) as THREE.MeshBasicMaterial).clone(); m.color.setHex(hex); return m }
+    const wallMat = tiledMaterial('wall-stone', 3, 4)
+    const railWood = tiledMaterial('wood-dark', 2, 1)
+    const slabMat = tiledMaterial('floor-wood', 8, 6)
+    // apron + ground floor
+    const apron = new THREE.Mesh(new THREE.PlaneGeometry(W + 3, D + 3), tiledMaterial('cobble', 16, 15)); apron.rotation.x = -Math.PI / 2; apron.position.set(cx, 0.02, cz); group.add(apron)
+    const gfloor = new THREE.Mesh(new THREE.PlaneGeometry(W - 2 * t, D - 2 * t), tiledMaterial('floor-wood', 11, 10)); gfloor.rotation.x = -Math.PI / 2; gfloor.position.set(cx, 0.05, cz); group.add(gfloor)
+    // outer walls (two storeys), front split for a wide door
+    // ── back (north) wall — SPLIT to leave an arched GUILDMASTER'S-OFFICE DOORWAY
+    //    at mezzanine height (the office is an annex projecting north; see below) ──
+    const oW = 10, oD = 6 // office footprint (x-span north of the back wall)
+    const ox0 = cx - oW / 2, ox1 = cx + oW / 2 // x[9,19] — inside the hall's x-span, clear of the gate
+    const ozF = zB, ozB = zB - oD // office south = the guild back wall (−58); north wall at −64 (clears town wall −66)
+    const ozC = (ozF + ozB) / 2 // −61
+    const doorWo = 3.2, dHi = YM + 2.4 // arched doorway span + head height (6.3)
+    const dx0 = cx - doorWo / 2, dx1 = cx + doorWo / 2 // x[12.4,15.6]
+    const oCeil = YM + 2.8, oTop = YM + 3.0 // office ceiling (6.7) + outer-wall/eave height (6.9)
+    box(group, colliders, (x0 + dx0) / 2, H / 2, zB, dx0 - x0, H, t, wallMat) // back wall, WEST of the door
+    box(group, colliders, (dx1 + x1) / 2, H / 2, zB, x1 - dx1, H, t, wallMat) // back wall, EAST of the door
+    // GROUND-floor doorway into the guildmaster's BACKROOM (the office's base):
+    // a gap x[dx0,dx1] y[0,2.6], with masonry filling up to the office archway
+    box(group, null, cx, (2.6 + YM) / 2, zB, doorWo, YM - 2.6, t, wallMat) // masonry between the two stacked doorways
+    box(group, null, cx, 0.09, zB, doorWo, 0.18, t + 0.34, flat(0x5a5a62)) // stone threshold
+    for (const jx of [dx0, dx1]) box(group, null, jx, 1.3, zB, 0.2, 2.6, t + 0.18, frameMat) // doorway jambs
+    box(group, null, cx, 2.62, zB, doorWo + 0.4, 0.24, t + 0.18, frameMat) // doorway lintel
+    box(group, null, cx, (dHi + H) / 2, zB, doorWo, H - dHi, t, wallMat) // masonry ABOVE the doorway head
+    box(group, colliders, x0, H / 2, cz, t, H, D, wallMat) // west
+    // east wall — split to leave DOORWAY gaps into the two side wings (z −50.5, −42.3)
+    for (const [ez0, ez1] of [[zB, -51.6], [-49.4, -43.4], [-41.2, zF]] as const)
+      box(group, colliders, x1, H / 2, (ez0 + ez1) / 2, t, H, ez1 - ez0, wallMat)
+    for (const dz of [-50.5, -42.3]) {
+      box(group, null, x1, (2.6 + H) / 2, dz, t, H - 2.6, 2.2, wallMat) // masonry above each doorway
+      // …with an upper-band collider so the walkable MEZZANINE (y≈YM) can't walk
+      // out through the doorway HEAD and fall into the single-storey wing. Only the
+      // ground passage (y[0,2.6]) stays open — a ground player's head never reaches 2.6.
+      colliders.push({ x0: x1 - t / 2, z0: dz - 1.1, x1: x1 + t / 2, z1: dz + 1.1, y0: 2.6, y1: H })
+      // a proper timbered doorway: a lintel beam over the opening + side jambs, so
+      // the head of the door reads as finished joinery, not a raw stone cutout
+      box(group, null, x1, 2.62, dz, t + 0.24, 0.28, 2.5, frameMat) // lintel
+      for (const jz of [-1, 1]) box(group, null, x1, 1.3, dz + jz * 1.12, t + 0.2, 2.6, 0.22, frameMat) // jambs
+      box(group, null, x1, 0.09, dz, t + 0.34, 0.18, 2.6, flat(0x5a5a62)) // stone threshold
+    }
+    const segW = (W - doorW) / 2
+    box(group, colliders, cx - (doorW / 2 + segW / 2), H / 2, zF, segW, H, t, wallMat)
+    box(group, colliders, cx + (doorW / 2 + segW / 2), H / 2, zF, segW, H, t, wallMat)
+    box(group, null, cx, (2.85 + H) / 2, zF, doorW, H - 2.85, t, wallMat) // over-door masonry (fills above the leaf)
+    // plinth + corner quoins + a string-course band marking the upper storey
+    box(group, null, cx, 0.26, zB, W + 0.3, 0.52, t + 0.3, tint('wall-stone', 3, 1, 0xa6a29a))
+    for (const sx of [-1, 1]) box(group, null, cx + sx * W / 2, 0.26, cz, t + 0.3, 0.52, D + 0.3, tint('wall-stone', 3, 1, 0xa6a29a))
+    for (const ex of [x0, x1]) for (const ez of [zB, zF]) box(group, null, ex, H / 2, ez, 0.52, H, 0.52, tint('wall-stone', 1, 4, 0xb6b2a8))
+    for (const sx of [-1, 1]) box(group, null, cx + sx * W / 2, YM + 0.3, cz, t + 0.16, 0.22, D, tint('wall-stone', 4, 1, 0xb0aca2)) // string course
+    // tall framed windows on both long sides, both storeys
+    const windowMat = new THREE.MeshBasicMaterial({ color: 0x2a3f5c, side: THREE.DoubleSide })
+    for (const sx of [-1, 1]) for (const wz of [cz - 5.5, cz + 1.5]) for (const wy of [1.9, YM + 1.9]) {
+      const gpane = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.0), windowMat); gpane.position.set(cx + sx * (W / 2 + 0.02), wy, wz); gpane.rotation.y = Math.PI / 2; group.add(gpane)
+      box(group, null, cx + sx * (W / 2 + 0.05), wy + 1.1, wz, 0.2, 0.18, 1.4, frameMat); box(group, null, cx + sx * (W / 2 + 0.05), wy - 1.1, wz, 0.24, 0.2, 1.4, frameMat) // head/sill
+      for (const jz of [-1, 1]) box(group, null, cx + sx * (W / 2 + 0.05), wy, wz + jz * 0.65, 0.2, 2.3, 0.18, frameMat) // jambs
+      box(group, null, cx + sx * (W / 2 + 0.05), wy, wz, 0.22, 2.0, 0.06, frameMat) // mullion
+    }
+    // ── MEZZANINE gallery along the back (a balcony overlooking the open hall) ──
+    const GLz = -49 // the gallery's open (south) edge
+    box(group, null, cx, YM - 0.1, (zB + t + GLz) / 2, W - 2 * t, 0.2, GLz - (zB + t), slabMat) // gallery floor slab
+    surfaces.push({ x0: x0 + t, z0: zB + t, x1: x1 - t, z1: GLz, yAt0: YM, yAt1: YM, axis: 'x' }) // walkable
+    // ── STAIRCASE up the east side — HALF-width (x[20,22]) so the east wing
+    //    doorways beside it stay visible + reachable via the x[22,25] corridor.
+    //    Solid STEPPED STRINGERS fill each flank (no hollow step-backs on show)
+    //    and thin full-height flank colliders stop you walking into the stair. ──
+    const sX0 = 20, sX1 = 22, sZ0 = -40, sZ1 = -49.5 // ramp: y0 at +z (front), YM at −z (back)
+    surfaces.push({ x0: sX0, z0: sZ1, x1: sX1, z1: sZ0, yAt0: YM, yAt1: 0, axis: 'z' })
+    const STEPS = 12, run = sZ0 - sZ1, dep = run / STEPS
+    for (let i = 0; i < STEPS; i++) {
+      const h = (YM * (i + 1)) / STEPS, sz = sZ0 - dep * (i + 0.5)
+      box(group, null, (sX0 + sX1) / 2, h / 2, sz, sX1 - sX0, h, dep + 0.04, slabMat) // tread + riser
+      // stepped stringer skirt on each flank, filling the triangle below the tread
+      for (const sx of [sX0 - 0.07, sX1 + 0.07]) box(group, null, sx, h / 2, sz, 0.14, h, dep + 0.04, railWood)
+    }
+    colliders.push({ x0: sX0 - 0.16, z0: sZ1, x1: sX0 + 0.02, z1: sZ0, y0: 0, y1: YM }) // west flank wall
+    colliders.push({ x0: sX1 - 0.02, z0: sZ1, x1: sX1 + 0.16, z1: sZ0, y0: 0, y1: YM }) // east flank wall
+    // railings along the gallery's open edge (turned balusters), leaving the stair gap
+    const railing = (rx0: number, rz0: number, rx1: number, rz1: number): void => {
+      const horiz = Math.abs(rx1 - rx0) >= Math.abs(rz1 - rz0), len = Math.hypot(rx1 - rx0, rz1 - rz0), mx = (rx0 + rx1) / 2, mz = (rz0 + rz1) / 2
+      box(group, null, mx, YM + 1.0, mz, horiz ? len : 0.12, 0.13, horiz ? 0.12 : len, railWood) // top rail
+      box(group, null, mx, YM + 0.14, mz, horiz ? len : 0.09, 0.1, horiz ? 0.09 : len, railWood) // bottom rail
+      const n = Math.max(2, Math.round(len / 0.55)); for (let i = 0; i <= n; i++) { const tt = i / n; box(group, null, rx0 + (rx1 - rx0) * tt, YM + 0.57, rz0 + (rz1 - rz0) * tt, 0.07, 0.86, 0.07, railWood) }
+      colliders.push({ x0: Math.min(rx0, rx1) - 0.09, z0: Math.min(rz0, rz1) - 0.09, x1: Math.max(rx0, rx1) + 0.09, z1: Math.max(rz0, rz1) + 0.09, y0: YM, y1: YM + 1.06 })
+    }
+    railing(x0 + t, GLz, sX0 - 0.2, GLz) // gallery front rail, WEST of the stairwell
+    railing(sX1 + 0.2, GLz, x1 - t, GLz) // gallery front rail, EAST of the stairwell (over the corridor)
+    // (no rail down the stairwell side — the solid stepped stringer already walls
+    //  that flank; a level rail there would float over the descending steps)
+    // high ceiling (hides the roof underside) + exposed tie-beams over the open hall
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W - 2 * t, D - 2 * t), flat(0x3a2c1e)); ceil.rotation.x = Math.PI / 2; ceil.position.set(cx, H - 0.08, cz); group.add(ceil)
+    for (let i = 1; i <= 4; i++) box(group, null, cx, H - 0.32, zB + (i * D) / 5, W - 2 * t, 0.3, 0.34, flat(0x2e2216))
+    // ── SIDE WINGS (two smaller rooms off the east wall, via interior doorways) ──
+    const wing = (wx0: number, wz0: number, wx1: number, wz1: number, wh: number, doorZ: number): void => {
+      const wcx = (wx0 + wx1) / 2, wcz = (wz0 + wz1) / 2, ww = wx1 - wx0, wd = wz1 - wz0
+      const apr = new THREE.Mesh(new THREE.PlaneGeometry(ww + 1.5, wd + 1.5), tiledMaterial('cobble', 8, 6)); apr.rotation.x = -Math.PI / 2; apr.position.set(wcx, 0.03, wcz); group.add(apr)
+      const wfl = new THREE.Mesh(new THREE.PlaneGeometry(ww, wd), tiledMaterial('floor-wood', 6, 5)); wfl.rotation.x = -Math.PI / 2; wfl.position.set(wcx, 0.06, wcz); group.add(wfl)
+      box(group, colliders, wcx, wh / 2, wz0, ww, wh, t, wallMat); box(group, colliders, wcx, wh / 2, wz1, ww, wh, t, wallMat) // z walls
+      box(group, colliders, wx1, wh / 2, wcz, t, wh, wd, wallMat) // outer (east) wall
+      void doorZ // the doorway is the gap in the shared hall east wall (built above)
+      const wceil = new THREE.Mesh(new THREE.PlaneGeometry(ww, wd), flat(0x33302a)); wceil.rotation.x = Math.PI / 2; wceil.position.set(wcx, wh - 0.06, wcz); group.add(wceil)
+      // exposed ceiling beams + a shed roof sloping down to the east
+      for (let i = 1; i <= 2; i++) box(group, null, wcx, wh - 0.14, wz0 + (i * wd) / 3, ww, 0.12, 0.16, flat(0x3a2a1a))
+      const rs = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.6, 0.2, wd + 0.6), tint('roof-shingle', 3, 3, 0xd0c0b4)); rs.position.set(wcx + 0.3, wh + 0.5, wcz); rs.rotation.z = 0.24; group.add(rs)
+    }
+    wing(x1, -55, 34, -46, 4.6, -50.5) // east companions' bunkroom
+    wing(x1, -44.5, 33, -40, 4.0, -42.3) // east store / spare bunk
+    // bunk BEDS for travelling adventurers — a paid inn (owner 'inn' → the sleep
+    // flow charges 20g/night or 200g for a permanent stay)
+    addBed('bed-inn-1', 'inn', 31.5, -53, 'x', 1)
+    addBed('bed-inn-2', 'inn', 31.5, -49, 'x', 1)
+    addBed('bed-inn-3', 'inn', 30, -42, 'x', 1)
+    // ── tall gabled roof over the main hall ──
+    const roofH = 2.2, eave = 0.5, rrun = D / 2 + eave
+    const rs2 = new THREE.Shape(); rs2.moveTo(-rrun, 0); rs2.lineTo(rrun, 0); rs2.lineTo(0, roofH); rs2.closePath()
+    const rgeo = new THREE.ExtrudeGeometry(rs2, { depth: W + 2 * eave, bevelEnabled: false }); rgeo.translate(0, 0, -(W + 2 * eave) / 2); rgeo.rotateY(Math.PI / 2)
+    const roof = new THREE.Mesh(rgeo, tint('roof-shingle', 0.5, 0.5, 0xd8c8bc)); roof.position.set(cx, H, cz); group.add(roof)
+    box(group, null, cx, H + roofH, cz, W + 2 * eave + 0.1, 0.16, 0.24, flat(0x3a2a22)) // ridge
+    for (const sz of [-1, 1]) box(group, null, cx, H + 0.03, cz + sz * rrun, W + 0.16, 0.22, 0.14, flat(0x3a2a22)) // eaves
+    box(group, null, cx - W * 0.32, H + 1.3, cz - D * 0.2, 0.8, 2.8, 0.8, tiledMaterial('wall-stone', 1, 1)) // chimney
+    box(group, null, cx - W * 0.32, H + 2.7, cz - D * 0.2, 0.98, 0.24, 0.98, flat(0x241f1a))
+    // ── grand columned PORTICO + carved guild crest + banners at the entrance ──
+    for (const sx of [-2.4, 2.4]) {
+      box(group, colliders, cx + sx, 2.9, zF + 1.3, 0.95, 5.8, 0.95, stoneMat); box(group, null, cx + sx, 0.32, zF + 1.3, 1.3, 0.64, 1.3, stoneMat); box(group, null, cx + sx, 5.75, zF + 1.3, 1.35, 0.42, 1.35, stoneMat)
+    }
+    box(group, null, cx, 6.3, zF + 1.4, 6.6, 0.6, 0.9, stoneMat) // architrave
+    for (let i = 0; i < 4; i++) box(group, null, cx, 6.7 + i * 0.36, zF + 1.4, 6.0 - i * 1.5, 0.36, 0.76, stoneMat) // pediment
+    // the GUILD EMBLEM — crossed adventurer's swords over a heraldic shield —
+    //    built from real geometry so it reads sharp from across the plaza
+    const gold = goldTrim, steel = flat(0xd2d8e0), steelDk = flat(0x8a929e), gule = flat(0x7a1f26)
+    const emblem = (px: number, py: number, pz: number, s: number): void => {
+      // shield: a heater blazon (field + border + lower point)
+      box(group, null, px, py + 0.05 * s, pz + 0.02, 1.5 * s, 1.7 * s, 0.05, gule)
+      box(group, null, px, py - 0.95 * s, pz + 0.03, 0.7 * s, 0.7 * s, 0.05, gule) // rounded point
+      box(group, null, px, py + 0.9 * s, pz + 0.05, 1.62 * s, 0.14 * s, 0.04, gold) // chief border
+      for (const bx of [-1, 1]) box(group, null, px + bx * 0.78 * s, py + 0.05 * s, pz + 0.05, 0.12 * s, 1.75 * s, 0.04, gold)
+      // two crossed swords, hilts down
+      for (const sgn of [-1, 1]) {
+        const blade = box(group, null, px, py + 0.15 * s, pz + 0.08, 0.11 * s, 1.9 * s, 0.05, steel); blade.rotation.z = sgn * 0.62
+        const edge = box(group, null, px, py + 0.15 * s, pz + 0.075, 0.04 * s, 1.9 * s, 0.05, steelDk); edge.rotation.z = sgn * 0.62
+        const guard = box(group, null, px + sgn * 0.5 * s, py - 0.62 * s, pz + 0.1, 0.5 * s, 0.12 * s, 0.05, gold); guard.rotation.z = sgn * 0.62
+        const grip = box(group, null, px + sgn * 0.62 * s, py - 0.78 * s, pz + 0.1, 0.1 * s, 0.34 * s, 0.05, flat(0x3a2718)); grip.rotation.z = sgn * 0.62
+        const pommel = box(group, null, px + sgn * 0.74 * s, py - 0.95 * s, pz + 0.1, 0.16 * s, 0.16 * s, 0.06, gold); pommel.rotation.z = sgn * 0.62
+        void edge; void guard; void grip; void pommel
+      }
+    }
+    // carved crest above the door (kept as stonework; now bears the real emblem)
+    box(group, null, cx, H - 1.9, zF + 0.22, 3.6, 2.0, 0.14, furnDark)
+    box(group, null, cx, H - 1.9, zF + 0.28, 3.3, 1.75, 0.05, flat(0x1c2c52)) // blazon field
+    emblem(cx, H - 1.85, zF + 0.34, 0.7)
+    // ── the GUILD FLAG: a tall swallow-tailed banner on the LEFT of the facade,
+    //    well clear of the portico columns, so it's recognizable from afar ──
+    {
+      const fx = x0 + 3.2, fy = 5.4, fz = zF + 0.36 // west end of the front wall, proud of the face
+      const cloth = tint('linen', 1, 3, 0x35539e); cloth.side = THREE.DoubleSide
+      const clothDk = tint('linen', 1, 1, 0x243a72); clothDk.side = THREE.DoubleSide
+      box(group, null, fx, fy + 2.35, fz + 0.02, 2.9, 0.18, 0.18, flat(0x3a2a1a)) // cross-pole
+      for (const sgn of [-1, 1]) box(group, null, fx + sgn * 1.5, fy + 2.35, fz + 0.02, 0.22, 0.26, 0.26, gold) // finials
+      box(group, null, fx, fy + 2.35, fz - 0.16, 0.26, 0.28, 0.36, flat(0x2a1e12)) // wall bracket
+      const field = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 4.4), cloth); field.position.set(fx, fy, fz); group.add(field)
+      // swallow-tail: notch the bottom with a wall-coloured wedge between two tails
+      const notch = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.1), clothDk); notch.position.set(fx, fy - 2.2, fz + 0.005); notch.rotation.z = Math.PI / 4; group.add(notch)
+      for (const [oy, ln] of [[2.2, 2.5], [-2.05, 2.5]] as const) box(group, null, fx, fy + oy, fz + 0.03, ln, 0.13, 0.03, gold) // top/bottom bands
+      for (const ox of [-1.25, 1.25]) box(group, null, fx + ox, fy + 0.15, fz + 0.03, 0.12, 4.1, 0.03, gold) // side bands
+      emblem(fx, fy + 0.35, fz + 0.05, 0.92)
+    }
+    // ── the openable grand door (single wide leaf, hinged left; scene swings it) ──
+    const fz = zF + 0.07
+    for (const jx of [-(doorW / 2 + 0.14), doorW / 2 + 0.14]) box(group, null, cx + jx, 1.3, fz, 0.2, 2.7, 0.24, frameMat)
+    box(group, null, cx, 2.75, fz, doorW + 0.7, 0.24, 0.24, frameMat)
+    box(group, null, cx, 0.08, fz, doorW + 0.3, 0.14, 0.42, flat(0x5a5a62)) // stone step
+    const hinge = new THREE.Group(); hinge.position.set(cx - (doorW / 2 - 0.05), 0, fz)
+    const leaf = new THREE.Group()
+    box(leaf, null, (doorW - 0.1) / 2, 1.28, 0, doorW - 0.1, 2.55, 0.1, flat(0x5a3e20))
+    for (const by of [0.55, 1.28, 2.0]) box(leaf, null, (doorW - 0.1) / 2, by, 0.06, doorW - 0.24, 0.16, 0.05, flat(0x3a2718)) // iron bands
+    box(leaf, null, doorW - 0.24, 1.28, 0.09, 0.09, 0.42, 0.06, goldTrim) // handle
+    hinge.add(leaf); group.add(hinge)
+    const aabb: Aabb = { x0: cx - doorW / 2 - 0.1, z0: zF - 0.24, x1: cx + doorW / 2 + 0.1, z1: zF + 0.24 }
+    colliders.push(aabb)
+    doors.push({ id: `door-${doors.length}`, x: cx, z: zF + 0.6, hinge, dir: 1, label: 'Adventurers Guild', aabb })
+    labels.push({ x: cx, z: zF + 0.02, text: 'Adventurers Guild' })
+    // a glowing GUILD BEACON hovering over the reception, so the Guildmistress is
+    // easy to spot from across the hall (a gilt diamond crest + a warm light pool)
+    const beacon = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), flat(0xffd24a)); beacon.position.set(13.5, 3.5, -56.5); beacon.rotation.z = Math.PI / 4; group.add(beacon); billboards.push(beacon)
+    const beaconGem = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), flat(0x6a90ff)); beaconGem.position.set(13.5, 3.5, -56.46); beaconGem.rotation.z = Math.PI / 4; group.add(beaconGem); billboards.push(beaconGem)
+    lightPool(group, 13.5, -56.5, 3.2, 0xffd24a, 0.5)
+    // ══ GUILDMASTER'S OFFICE — a 2nd-floor annex projecting NORTH off the mezzanine,
+    //    reached through the arched doorway cut into the back wall (above). Its OUTER
+    //    WALLS run ground-to-roof so the room rests on a solid masonry base, not air. ══
+    {
+      const oWood = tiledMaterial('wood-dark', 2, 1)
+      // outer walls (ground → eave) — enclose the base tower + the office above it
+      box(group, colliders, ox0, oTop / 2, ozC, t, oTop, oD, wallMat) // west
+      box(group, colliders, ox1, oTop / 2, ozC, t, oTop, oD, wallMat) // east
+      box(group, colliders, cx, oTop / 2, ozB, oW + t, oTop, t, wallMat) // north
+      // plinth band around the annex base
+      box(group, null, cx, 0.26, ozB, oW + 0.3, 0.52, t + 0.3, tint('wall-stone', 3, 1, 0xa6a29a))
+      for (const sx of [ox0, ox1]) box(group, null, sx, 0.26, ozC, t + 0.3, 0.52, oD, tint('wall-stone', 1, 1, 0xa6a29a))
+      // FLOOR SLAB at mezzanine height + a walkable surface (overlaps the mezzanine
+      // so there is no gap across the doorway threshold)
+      box(group, null, cx, YM - 0.1, ozC - 0.3, oW - 0.2, 0.2, oD + 0.8, slabMat)
+      surfaces.push({ x0: ox0 + t, z0: ozB + t, x1: ox1 - t, z1: zB + 0.4, yAt0: YM, yAt1: YM, axis: 'x' })
+      // ceiling + exposed tie-beams
+      const oceil = new THREE.Mesh(new THREE.PlaneGeometry(oW - 0.2, oD - 0.2), flat(0x33302a)); oceil.rotation.x = Math.PI / 2; oceil.position.set(cx, oCeil, ozC); group.add(oceil)
+      for (let i = 1; i <= 2; i++) box(group, null, cx, oCeil - 0.14, ozB + (i * oD) / 3, oW - 0.2, 0.12, 0.16, flat(0x3a2a1a))
+      // small pitched shed roof outside above the office (south eave meets the tall
+      // guild wall; the north eave overhangs the annex, still south of the town wall)
+      const orH = 1.3, oe = 0.4, orun = oD / 2 + oe, oRoofC = ozF - orun
+      const osh = new THREE.Shape(); osh.moveTo(-orun, 0); osh.lineTo(orun, 0); osh.lineTo(0, orH); osh.closePath()
+      const ogeo = new THREE.ExtrudeGeometry(osh, { depth: oW + 2 * oe, bevelEnabled: false }); ogeo.translate(0, 0, -(oW + 2 * oe) / 2); ogeo.rotateY(Math.PI / 2)
+      const oroof = new THREE.Mesh(ogeo, tint('roof-shingle', 0.5, 0.5, 0xd0c0b4)); oroof.position.set(cx, oTop, oRoofC); group.add(oroof)
+      box(group, null, cx, oTop + orH, oRoofC, oW + 2 * oe + 0.1, 0.16, 0.2, flat(0x3a2a22)) // ridge
+      for (const sz of [-1, 1]) box(group, null, cx, oTop + 0.03, oRoofC + sz * orun, oW + 0.12, 0.2, 0.12, flat(0x3a2a22)) // eaves
+      // ── arched doorway joinery in the back wall + an open door leaf ──
+      for (const jx of [dx0, dx1]) box(group, null, jx, YM + 1.2, zB, 0.22, 2.4, t + 0.22, frameMat) // jambs
+      box(group, null, cx, dHi + 0.05, zB, doorWo + 0.5, 0.28, t + 0.24, frameMat) // lintel
+      box(group, null, cx, YM + 0.09, zB, doorWo, 0.18, t + 0.34, flat(0x5a5a62)) // stone threshold
+      box(group, null, cx, dHi + 0.34, zB, doorWo + 0.1, 0.4, t + 0.1, tint('wall-stone', 2, 1, 0xb6b2a8)) // relieving-arch voussoir band
+      const oHinge = new THREE.Group(); oHinge.position.set(dx0 + 0.12, YM, zB - 0.1)
+      const oLeaf = new THREE.Group()
+      box(oLeaf, null, (doorWo - 0.2) / 2, 1.16, 0, doorWo - 0.2, 2.32, 0.09, flat(0x5a3e20))
+      for (const by of [0.5, 1.16, 1.82]) box(oLeaf, null, (doorWo - 0.2) / 2, by, 0.06, doorWo - 0.36, 0.14, 0.05, flat(0x3a2718)) // iron bands
+      box(oLeaf, null, doorWo - 0.34, 1.16, 0.09, 0.08, 0.38, 0.05, goldTrim) // handle
+      oHinge.add(oLeaf); oHinge.rotation.y = -2.0; group.add(oHinge) // swung open into the office
+      // ── light built-in FURNISHINGS: a rug, a writing desk + chair, records shelves ──
+      box(group, null, cx, YM + 0.02, ozC + 0.4, 4.2, 0.04, 3.0, flat(0x6a2620)) // deep-red rug
+      box(group, colliders, cx, YM + 0.74, ozB + 0.7, 2.8, 0.14, 1.1, oWood) // desk top
+      for (const lx of [-1.2, 1.2]) for (const lz of [-0.45, 0.45]) box(group, null, cx + lx, YM + 0.36, ozB + 0.7 + lz, 0.12, 0.72, 0.12, furnDark) // desk legs
+      box(group, null, cx, YM + 0.9, ozB + 0.38, 2.4, 0.18, 0.14, flat(0x2a1e12)) // inkstand back-ledge
+      box(group, null, cx, YM + 0.44, ozB + 1.85, 0.72, 0.1, 0.72, oWood) // chair seat
+      for (const [lx, lz] of [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]] as const) box(group, null, cx + lx, YM + 0.22, ozB + 1.85 + lz, 0.08, 0.44, 0.08, furnDark) // chair legs
+      box(group, null, cx, YM + 0.92, ozB + 1.55, 0.72, 0.86, 0.1, oWood) // chair back
+      box(group, colliders, ox1 - 0.35, YM + 1.15, ozC + 0.2, 0.4, 2.3, 2.4, oWood) // east records shelf
+      for (let i = 0; i < 3; i++) box(group, null, ox1 - 0.35, YM + 0.5 + i * 0.7, ozC + 0.2, 0.5, 0.06, 2.2, flat(0x2a1e12)) // shelf boards
+      box(group, colliders, ox0 + 0.35, YM + 1.0, ozC - 1.0, 0.4, 2.0, 1.6, oWood) // west cabinet
+      const ocloth = tint('linen', 1, 2, 0x35539e); ocloth.side = THREE.DoubleSide
+      const obanner = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.6), ocloth); obanner.position.set(cx, YM + 1.5, ozB + 0.12); group.add(obanner) // guild banner on the north wall
+      const oglow = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.7), flat(0xffcf7a)); oglow.position.set(ox0 + 0.5, YM + 1.6, ozC); group.add(oglow); billboards.push(oglow) // warm wall-sconce glow
+      // ── BACKROOM (GROUND floor, below the office): the guild storeroom, entered
+      //    from behind the bar through the ground doorway cut in the back wall ──
+      const bkWood = tiledMaterial('furniture-wood', 1, 1)
+      const bkFloor = new THREE.Mesh(new THREE.PlaneGeometry(oW - 2 * t, oD - 2 * t), tiledMaterial('floor-wood', 5, 3))
+      bkFloor.rotation.x = -Math.PI / 2; bkFloor.position.set(cx, 0.06, ozC); group.add(bkFloor)
+      // stacked storage crates in the NW corner
+      for (const [bx, by, bz] of [[ox0 + 1.0, 0.45, ozB + 1.0], [ox0 + 1.95, 0.45, ozB + 1.0], [ox0 + 1.0, 0.45, ozB + 1.95], [ox0 + 1.0, 1.35, ozB + 1.0]] as const)
+        box(group, colliders, bx, by, bz, 0.9, 0.9, 0.9, bkWood)
+      // brewing barrels in the NE corner
+      for (const bx of [ox1 - 1.0, ox1 - 1.85]) {
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.9, 10), bkWood); bar.position.set(bx, 0.45, ozB + 1.2); group.add(bar)
+        for (const hy of [0.2, 0.7]) { const hoop = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.06, 10), flat(0x3a2a1a)); hoop.position.set(bx, hy, ozB + 1.2); group.add(hoop) }
+        colliders.push({ x0: bx - 0.4, z0: ozB + 0.8, x1: bx + 0.4, z1: ozB + 1.6 })
+      }
+      // a long records shelf against the north wall
+      box(group, colliders, cx, 1.1, ozB + 0.32, oW - 2.6, 2.1, 0.4, oWood)
+      for (let i = 0; i < 3; i++) box(group, null, cx, 0.55 + i * 0.62, ozB + 0.55, oW - 2.7, 0.06, 0.34, flat(0x2a1e12)) // shelf boards
+      // a warm sconce + light pool so the enclosed storeroom isn't pitch dark
+      const bkGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.7), flat(0xffcf7a)); bkGlow.position.set(ox1 - 0.4, 1.7, ozC); group.add(bkGlow); billboards.push(bkGlow)
+      lightPool(group, cx, ozC, 2.6, 0xffc878, 0.32)
+    }
+    buildingRects.push({ x: cx, z: ozC, w: oW, d: oD }) // reserve the office footprint so stalls/props never spawn beneath it
+    // the QUEST BOARD stands against the WEST wall facing east into the hall (its
+    // stand is a movable placement; this is where the player reads it)
+    return { x: x0 + 1.9, z: cz + 3 }
+  })()
   // a couple of hand-carts + a barrel group for market bustle
-  addCart(-4, 24); addCart(5, 10)
   for (const [bx, bz] of [[-11, 22], [-11.7, 22.6], [-11, 23.3]] as const) addBarrel(bx, bz)
 
   // a proper stone fountain in the high plaza: a hollow rimmed basin holding a
@@ -1023,11 +1121,26 @@ export const buildDreamisWorld = (): DreamisWorld => {
   buildPortal(group, colliders, dungeonPortal.x, dungeonPortal.z, 0x3aa0ff)
   npcSpots.push(
     { id: 'dungeon-guide', kind: 'noble', x: dungeonPortal.x - 3.5, z: dungeonPortal.z + 1.5, name: 'Warden Ksenia', dialogue: 'dungeon-guide' },
-    { id: 'guard-upper-1', kind: 'guard', x: -3.7, z: -40.4, name: 'Gate Guard', routine: guardRoutine('GATE_N', 13) },
-    { id: 'guard-upper-2', kind: 'guard', x: 3.7, z: -40.4, name: 'Gate Guard', routine: guardRoutine('GATE_N', 20) },
+    { id: 'guard-upper-1', kind: 'guard', x: -2, z: -63.5, name: 'Gate Guard', routine: guardRoutine('GATE_N', 13) },
+    { id: 'guard-upper-2', kind: 'guard', x: 2, z: -63.5, name: 'Gate Guard', routine: guardRoutine('GATE_N', 20) },
+    // the Guild Receptionist — hands out bounties + handles the rank ladder
+    // the receptionist stands BEHIND the bar counter all day (isekai-guild style)
+    { id: 'guild-receptionist', kind: 'noble', x: 13.5, z: -56.6, name: 'Guildmistress Aria', dialogue: 'guild-receptionist', routine: [r(0, 24, STAND, 'GUILD', 'STAND')] },
+    // adventurers dining + drinking at the ground-floor tables
+    { id: 'adventurer-1', kind: 'citizen', x: 9.5, z: -45.4, name: 'Adventurer', dialogue: 'town-citizen', routine: [r(0, 24, SIT, 'GUILD', 'EAT')] },
+    { id: 'adventurer-2', kind: 'recruit', x: 16, z: -42.6, name: 'Adventurer', routine: [r(0, 24, SIT, 'GUILD', 'EAT')] },
+    { id: 'adventurer-3', kind: 'citizen', x: 8, z: -49, name: 'Adventurer', dialogue: 'town-citizen', routine: [r(0, 24, SIT, 'GUILD', 'SIT')] },
+    // ── the GUILDMASTER — presides from the upstairs office (spawns on the 2nd
+    //    floor at y=3.9; comes DOWN the stairs to dine at midday, then back up) ──
+    { id: 'guildmaster', kind: 'noble', x: 14, z: -61, y: 3.9, name: 'Guildmaster Aldwin', dialogue: 'town-noble', routine: [r(0, 11, STAND, 'GD_OFFICE', 'STAND'), r(11, 12, SIT, 'GUILD', 'EAT'), r(12, 24, STAND, 'GD_OFFICE', 'STAND')] },
+    // ── guild TEACHERS — train attributes, weapon skills + magic for Learning Points ──
+    { id: 'teacher-str', kind: 'noble', x: 6, z: -47, name: 'Theodor', trainer: 'theodor' },
+    { id: 'teacher-bow', kind: 'noble', x: 11.5, z: -47, name: 'Leoniras', trainer: 'leoniras' },
+    { id: 'teacher-mag', kind: 'noble', x: 16.5, z: -47, name: 'Konstantin', trainer: 'konstantin' },
     { id: 'judge', kind: 'noble', x: -24, z: -20, name: 'Judge Halvard', dialogue: 'town-noble', routine: nobleRoutine('COURT', 'SIT', 'COURT') },
     { id: 'mayor', kind: 'noble', x: -15, z: -35, name: 'Mayor Aldric', dialogue: 'town-mayor', routine: nobleRoutine('MAYOR', 'SIT', 'MAYOR') },
     { id: 'fine-trader', kind: 'merchant', x: 24, z: -18, name: 'Isolde', merchant: 'edgar', dialogue: 'town-merchant', routine: shopRoutine('FINEGOODS', STAND, 'STAND') },
+    { id: 'furrier', kind: 'merchant', x: -13, z: -51.3, name: 'Furrier Rurik', merchant: 'edgar', dialogue: 'town-merchant' }, // Hunter's Lodge — stands behind the counter
     { id: 'noble-1', kind: 'noble', x: 3, z: -22, name: 'Noblewoman', dialogue: 'town-noble', routine: nobleRoutine('FOUNTAIN', 'SIT', 'TAVERN') },
     { id: 'guard-patrol', kind: 'guard', x: 0, z: -20, name: 'Town Guard', routine: [r(0, 12, STAND, 'MARKET', 'STAND'), r(12, 13, SIT, 'TAVERN', 'EAT'), r(13, 24, STAND, 'PLAZA', 'SIT')] },
     { id: 'farmer', kind: 'citizen', x: 46, z: -6, name: 'Farmhand', routine: labourRoutine('FIELD', 'RAKE') },
@@ -1071,8 +1184,9 @@ export const buildDreamisWorld = (): DreamisWorld => {
     box(group, null, sx, 4.85, sz - 0.6, 0.2, 0.2, 0.2, flat(0x8a2f24)) // mast-head pennant knob
     const cargo = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.82, 10), hullMat); cargo.position.set(sx - 0.6, 1.72, sz - 1.6); group.add(cargo) // deck cargo barrel
   }
-  // spawn on the main dock, facing the harbour gate (north)
-  const spawn = { x: 0, z: 42, yaw: 0 }
+  // spawn in the heart of town — the central crossroads (CROSS_A), facing up
+  // the main street toward the plaza + fountain
+  const spawn = { x: 0, z: -10, yaw: 0 }
 
   // ── street props: lanterns, barrels, crates, a few trees ──
   const barrel = tiledMaterial('crate-b')
@@ -1086,21 +1200,10 @@ export const buildDreamisWorld = (): DreamisWorld => {
     else if (r < 0.7) box(group, colliders, px, 0.35, pz, 1.0, 0.7, 0.7, tiledMaterial('crate-a'))
     else crossSprite(group, 'pine', px, pz, 2.2, 3.2, rnd() * Math.PI)
   }
-  // wrought-iron street lanterns along the main street (dark oiled post + a
-  // caged lantern with a warm glowing flame — no more maroon plank poles)
-  const lampIron = flat(0x18140f)
-  for (let z = ZS - 4; z > ZN; z -= 8) {
-    for (const sx of [-3.4, 3.4]) {
-      box(group, colliders, sx, 1.5, z, 0.18, 3.0, 0.18, flat(0x241c14)) // post
-      box(group, null, sx, 2.44, z, 0.42, 0.08, 0.42, lampIron) // lantern floor
-      for (const [cx, cz] of [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]] as const) box(group, null, sx + cx, 2.74, z, 0.05, 0.52, 0.05, lampIron) // corner bars
-      box(group, null, sx, 3.06, z, 0.5, 0.16, 0.5, lampIron) // peaked cap
-      const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.46), flat(0xffd27a)) // warm flame
-      glow.position.set(sx, 2.72, z); glow.renderOrder = 2
-      group.add(glow); billboards.push(glow)
-      lightPool(group, sx, z, 2.2, 0xffc878, 0.32) // warm pool cast on the cobbles
-    }
-  }
+  // wrought-iron street lanterns are now MOVABLE editor placements ('streetLantern',
+  // seeded in worldFurnishings.ts / STREETLAMPS) — hand-picked street positions that
+  // skip every spot inside a building (the old inline x=+3.4 loop buried lanterns in
+  // the Guild's west wall). See WORLD_PLACEMENTS.
 
   // ── lootable containers, stashed INSIDE the houses — chests beside the beds
   //    (folk keep valuables near where they sleep), barrels in storage corners ──
@@ -1187,11 +1290,9 @@ export const buildDreamisWorld = (): DreamisWorld => {
   {
     const fhx = X1 + 34, fhz = -6
     building(fhx, fhz, 10, 8, 4, 'Farmhouse')
-    addBed('bed-farmhouse', 'farmer', fhx - 3, fhz + 2.4, 'x', 1)
-    addTable(fhx + 2, fhz - 0.4, 1.5, 0.9); addChair(fhx + 0.8, fhz - 0.4, 'e'); addChair(fhx + 3.2, fhz - 0.4, 'w')
-    addStove('stove-farmhouse', fhx + 3.4, fhz - 3, 1)
-    addBookshelf(fhx - 4.4, fhz - 0.5, 'z', 1.6)
-    addBarrel(fhx - 3, fhz - 3); addCrateProp(fhx - 1.4, fhz - 3, 0.8)
+    addBed('bed-farmhouse', 'farmer', fhx - 3, fhz + 2.4, 'x', 1) // functional (kept)
+    addStove('stove-farmhouse', fhx + 3.4, fhz - 3, 1) // functional (kept)
+    // the table/chairs/shelf/storage are movable placements (WORLD_PLACEMENTS)
   }
   // mine head to the west (stone frame + a dark adit)
   box(group, colliders, X0 - 34, 2.2, -6, 6, 4.4, 5, stoneMat)
@@ -1207,6 +1308,8 @@ export const buildDreamisWorld = (): DreamisWorld => {
     const rad = 52 + rnd() * 30
     const px = Math.cos(ang) * rad
     const pz = Math.sin(ang) * rad * 0.85 - 10
+    // never inside the walled town (the ring must stay OUTSIDE the walls)
+    if (px > X0 - 1 && px < X1 + 1 && pz > ZN - 1 && pz < ZS + 1) continue
     // skip near the three roads + the harbour front
     if (Math.abs(px) < 5 && pz < ZN) continue
     if (Math.abs(pz + 8) < 5 && Math.abs(px) > X1) continue
@@ -1222,6 +1325,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
     const rad = 44 + rnd() * 12
     const px = Math.cos(ang) * rad
     const pz = Math.sin(ang) * rad * 0.85 - 10
+    if (px > X0 && px < X1 && pz > ZN && pz < ZS) continue // not inside the walls
     if (Math.abs(px) < 6 && pz < ZN) continue
     if (pz > 22) continue
     const r = rnd()
@@ -1251,7 +1355,9 @@ export const buildDreamisWorld = (): DreamisWorld => {
     stations,
     beds,
     forage,
-    dungeonPortal
+    dungeonPortal,
+    guildBoard,
+    surfaces
   }
 }
 

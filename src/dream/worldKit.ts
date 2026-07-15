@@ -12,11 +12,91 @@ import { tiledMaterial, cutoutMaterial, loadPixelTexture } from './textures'
  * types the engine consumes.
  */
 
-export interface Aabb { x0: number; z0: number; x1: number; z1: number }
+/** A collision box. Optional `y0`/`y1` make it HEIGHT-AWARE: it only blocks the
+ *  player when their body overlaps [y0,y1] (so a 2nd-floor wall doesn't block the
+ *  ground floor). Omit both = full-height (blocks at any elevation — the default
+ *  for every existing collider). */
+export interface Aabb { x0: number; z0: number; x1: number; z1: number; y0?: number; y1?: number }
 
 /** A ladder/climb volume: standing inside it, the player ascends/descends
  *  instead of falling (capped at `top` metres). */
 export interface ClimbZone extends Aabb { top: number }
+
+/** A walkable elevated surface — a flat platform (yAt0===yAt1) or a ramp/stair
+ *  whose height interpolates yAt0→yAt1 along `axis`. The player rests on the
+ *  highest surface reachable within a step of their feet (base ground = 0). */
+export interface WalkSurface {
+  x0: number; z0: number; x1: number; z1: number
+  yAt0: number; yAt1: number
+  axis: 'x' | 'z'
+}
+
+/** Height of the highest walkable surface under (x,z) reachable within `stepUp`
+ *  of the player's feet; falls back to the base ground plane (0). */
+export const surfaceHeightAt = (
+  surfaces: WalkSurface[] | undefined,
+  x: number,
+  z: number,
+  feetY: number,
+  stepUp = 0.45
+): number => {
+  let best = 0
+  if (!surfaces) return best
+  for (const s of surfaces) {
+    if (x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1) continue
+    const span = s.axis === 'x' ? s.x1 - s.x0 : s.z1 - s.z0
+    const t = span > 1e-6 ? Math.max(0, Math.min(1, (s.axis === 'x' ? x - s.x0 : z - s.z0) / span)) : 0
+    const h = s.yAt0 + t * (s.yAt1 - s.yAt0)
+    if (h <= feetY + stepUp && h > best) best = h
+  }
+  return best
+}
+
+/** Height of the lowest surface ABOVE the player (a ceiling / floor overhead),
+ *  or Infinity if none — used to stop the head clipping up through a floor. */
+export const ceilingHeightAt = (
+  surfaces: WalkSurface[] | undefined,
+  x: number,
+  z: number,
+  feetY: number
+): number => {
+  let best = Infinity
+  if (!surfaces) return best
+  for (const s of surfaces) {
+    if (x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1) continue
+    const span = s.axis === 'x' ? s.x1 - s.x0 : s.z1 - s.z0
+    const t = span > 1e-6 ? Math.max(0, Math.min(1, (s.axis === 'x' ? x - s.x0 : z - s.z0) / span)) : 0
+    const h = s.yAt0 + t * (s.yAt1 - s.yAt0)
+    if (h > feetY + 0.6 && h < best) best = h // a real overhead surface, not the floor underfoot
+  }
+  return best
+}
+
+/** Does the straight segment (ax,az)→(bx,bz) cross any solid collider? Used for
+ *  COMBAT line-of-sight so you can't hit — or be hit — through a wall. Colliders
+ *  are inset slightly so merely grazing a corner doesn't block; overhead-only
+ *  colliders (upper-floor rails, y0 > ~2) are ignored. */
+export const segmentBlocked = (ax: number, az: number, bx: number, bz: number, colliders: Aabb[]): boolean => {
+  const dx = bx - ax, dz = bz - az
+  const IN = 0.08
+  for (const c of colliders) {
+    if (c.y0 !== undefined && c.y0 > 2) continue // overhead only — not at combat height
+    // Liang–Barsky: clip the segment against the (slightly inset) AABB
+    let t0 = 0, t1 = 1, ok = true
+    const e: Array<[number, number]> = [
+      [-dx, ax - (c.x0 + IN)], [dx, (c.x1 - IN) - ax],
+      [-dz, az - (c.z0 + IN)], [dz, (c.z1 - IN) - az]
+    ]
+    for (const [p, q] of e) {
+      if (p === 0) { if (q < 0) { ok = false; break } continue }
+      const r = q / p
+      if (p < 0) { if (r > t1) { ok = false; break } if (r > t0) t0 = r }
+      else { if (r < t0) { ok = false; break } if (r < t1) t1 = r }
+    }
+    if (ok && t0 <= t1) return true
+  }
+  return false
+}
 
 export interface ShardSpot { id: string; x: number; z: number }
 
@@ -30,6 +110,8 @@ export interface DreamWorld {
   bounds: Aabb
   /** Optional ladder climb volumes (scenes without ladders omit this). */
   climbZones?: ClimbZone[]
+  /** Optional walkable elevated surfaces — ramps/stairs + platform floors. */
+  surfaces?: WalkSurface[]
 }
 
 /** Deterministic LCG — same generator the Dream Garden has always used, so

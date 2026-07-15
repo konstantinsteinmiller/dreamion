@@ -12,7 +12,7 @@ import {
   DOOR_PEN_COLLIDER,
   stationX
 } from '@/dream/gauntletWorld'
-import { debugMode, installCheatListener } from '@/game/systems/debug'
+import { debugMode, showColliders, installCheatListener } from '@/game/systems/debug'
 import { editorMode, installEditorListener, bindEditor, placeSelected, clearEditor, tickEditorPreview, rotatePreview, restorePlacements } from '@/game/systems/levelEditor'
 import LevelEditorPanel from '@/components/game/LevelEditorPanel.vue'
 import { validateWorld, makeColliderOverlay } from '@/dream/validateWorld'
@@ -120,7 +120,7 @@ const focusLabelEl = ref<HTMLElement | null>(null)
 let cheatDispose: (() => void) | null = null
 let editorDispose: (() => void) | null = null
 let colliderOverlay: THREE.Group | null = null
-watch(debugMode, (v) => { if (colliderOverlay) colliderOverlay.visible = v })
+watch(showColliders, (v) => { if (colliderOverlay) colliderOverlay.visible = v })
 const showStats = ref(!isTouch)
 const toasts = ref<Array<{ id: number; text: string }>>([])
 let toastSeq = 0
@@ -1174,6 +1174,7 @@ const setupStation8 = (world: GauntletWorld): void => {
   const waynet = new Waynet()
   setStatesWaynet(waynet)
   agentSprites = new AgentSpriteSet(world.group, world.billboards)
+  agentSprites.setSurfaces(world.surfaces ?? []) // NPCs stand on raised floors
 
   // ── village waypoints: bed (west), cauldron (center), bench (east) ──
   waynet.addChain([
@@ -1664,7 +1665,8 @@ const setupStation9 = (world: GauntletWorld): void => {
     damagePlayer: (raw) => combat?.damagePlayer(raw),
     playerAttacking: () => combatRef.value?.attacking ?? false,
     onFighterAttack: (id) => agentSprites?.react(id, 'attack'),
-    playSound: (n, r, p) => playSound(n, r, p)
+    playSound: (n, r, p) => playSound(n, r, p),
+    worldColliders: () => engine?.getWorld()?.colliders ?? [] // no hitting through walls
   })
 }
 
@@ -1916,7 +1918,7 @@ onMounted(() => {
   const world = engine.getWorld() as GauntletWorld
   if (import.meta.env.DEV) validateWorld('gauntlet', world.colliders)
   colliderOverlay = makeColliderOverlay(world.colliders)
-  colliderOverlay.visible = debugMode.value
+  colliderOverlay.visible = showColliders.value
   world.group.add(colliderOverlay)
   engine.player.x = stationX(0)
   engine.player.z = 3

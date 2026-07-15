@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { activeQuests, finishedQuests, noteTopics, type QuestTopic } from '@/game/systems/quests'
+import { guildRank, activeBounties, bountyProgress, bountyName, type Bounty } from '@/game/systems/guild'
 
 /**
  * Journal — Gothic's log book. Tabs (Active / Done / Notes) list quest
@@ -26,6 +27,8 @@ const topics = computed<QuestTopic[]>(() => {
 const current = computed(() => topics.value.find((q) => q.id === selected.value) ?? topics.value[0] ?? null)
 
 const setTab = (n: Tab): void => { tab.value = n; selected.value = null }
+const bountyLabel = (b: Bounty): string =>
+  t(b.type === 'kill' ? 'dream.guild.bountyKill' : 'dream.guild.bountyGather', { n: b.need, name: t(bountyName(b)) })
 </script>
 
 <template lang="pug">
@@ -33,6 +36,12 @@ const setTab = (n: Tab): void => { tab.value = n; selected.value = null }
     div.fixed.inset-0.flex.items-center.justify-center.p-4(v-if="open" class="z-[104] bg-black/55")
       div.jr-panel.flex.flex-col.gap-2.px-4.py-3(class="w-full max-w-lg max-h-[90vh]")
         div.jr-title {{ t('dream.journal.title') }}
+        //- live Guild bounties + rank (tracked from the guild system)
+        div.jr-guild(v-if="activeBounties.length")
+          div.jr-guild-head ⚜ {{ t('dream.guild.title') }} · {{ t('dream.guild.rank') }} {{ guildRank }}
+          div.jr-guild-b(v-for="b in activeBounties" :key="b.id")
+            span.jr-guild-name {{ bountyLabel(b) }}
+            span.jr-guild-p(:class="{ 'jr-badge': bountyProgress(b).done }") {{ bountyProgress(b).have }}/{{ bountyProgress(b).need }}
         //- tabs
         div.flex.gap-1
           button.jr-tab(:class="{ 'jr-tab-on': tab === 'active' }" @click="setTab('active')") {{ t('dream.journal.active') }} ({{ activeQuests.length }})
@@ -75,6 +84,26 @@ const setTab = (n: Tab): void => { tab.value = n; selected.value = null }
   font-size: 1rem
   text-shadow: 1px 1px 0 #000
 
+.jr-guild
+  font-family: 'Courier New', ui-monospace, monospace
+  background: rgba(40, 34, 18, 0.5)
+  border: 1px solid rgba(202, 162, 58, 0.35)
+  border-radius: 0.35rem
+  padding: 0.3rem 0.5rem
+.jr-guild-head
+  font-size: 0.72rem
+  font-weight: 700
+  color: #e8b23a
+  margin-bottom: 0.15rem
+.jr-guild-b
+  display: flex
+  justify-content: space-between
+  gap: 0.5rem
+  font-size: 0.72rem
+  color: #e8e2d0
+.jr-guild-p
+  color: #caa23a
+  font-weight: 700
 .jr-tab
   font-family: 'Courier New', ui-monospace, monospace
   font-weight: 700

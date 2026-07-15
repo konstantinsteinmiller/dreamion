@@ -1,4 +1,5 @@
-import type { Aabb, ClimbZone } from './world'
+import type { Aabb, ClimbZone, WalkSurface } from './world'
+import { surfaceHeightAt, ceilingHeightAt } from './world'
 
 /**
  * First-person character controller for the Dream Garden.
@@ -27,6 +28,7 @@ const JUMP_VELOCITY = 6
 const CLIMB_SPEED = 2.6
 const PLAYER_RADIUS = 0.38
 export const EYE_HEIGHT = 1.62
+const PLAYER_HEIGHT = 1.8 // body height, for height-aware wall collision
 
 export class PlayerController {
   x = 0
@@ -58,7 +60,7 @@ export class PlayerController {
     if (this.pitch < -maxPitch) this.pitch = -maxPitch
   }
 
-  update(dt: number, input: MoveInput, colliders: Aabb[], bounds: Aabb, climbZones: ClimbZone[] = []): void {
+  update(dt: number, input: MoveInput, colliders: Aabb[], bounds: Aabb, climbZones: ClimbZone[] = [], surfaces: WalkSurface[] = []): void {
     // ── horizontal movement (yaw-relative wish direction) ──
     const sin = Math.sin(this.yaw)
     const cos = Math.cos(this.yaw)
@@ -113,8 +115,16 @@ export class PlayerController {
       }
       this.vy -= GRAVITY * dt
       this.y += this.vy * dt
-      if (this.y <= 0) {
-        this.y = 0
+      // head clearance: don't clip up through a floor overhead
+      if (this.vy > 0) {
+        const ceil = ceilingHeightAt(surfaces, this.x, this.z, this.y)
+        if (this.y + PLAYER_HEIGHT > ceil) { this.y = ceil - PLAYER_HEIGHT; this.vy = 0 }
+      }
+      // rest on the highest walkable surface under us (ramps/stairs + platform
+      // floors); the base ground plane is 0
+      const ground = surfaceHeightAt(surfaces, this.x, this.z, this.y)
+      if (this.y <= ground) {
+        this.y = ground
         this.vy = 0
         this.onGround = true
       }
@@ -123,7 +133,7 @@ export class PlayerController {
     // ── integrate + collide ──
     this.x += this.vx * dt
     this.z += this.vz * dt
-    this.resolveCollisions(colliders)
+    this.resolveCollisions(colliders, this.y)
     // hard world bounds (inside the perimeter walls)
     this.x = Math.min(bounds.x1, Math.max(bounds.x0, this.x))
     this.z = Math.min(bounds.z1, Math.max(bounds.z0, this.z))
@@ -138,11 +148,14 @@ export class PlayerController {
     }
   }
 
-  private resolveCollisions(colliders: Aabb[]): void {
-    // player only collides below prop height while airborne we still block
-    // (all colliders are full-height in the prototype)
+  private resolveCollisions(colliders: Aabb[], feetY = 0): void {
+    const headY = feetY + PLAYER_HEIGHT
     for (let pass = 0; pass < 2; pass++) {
       for (const c of colliders) {
+        // height-aware: a collider with a y-range only blocks when the player's
+        // body overlaps it (2nd-floor walls don't block the ground floor). Full-
+        // height colliders (no y0/y1) always block.
+        if (c.y0 !== undefined && c.y1 !== undefined && (c.y1 <= feetY + 0.05 || c.y0 >= headY)) continue
         const nx = Math.min(c.x1, Math.max(c.x0, this.x))
         const nz = Math.min(c.z1, Math.max(c.z0, this.z))
         const dx = this.x - nx

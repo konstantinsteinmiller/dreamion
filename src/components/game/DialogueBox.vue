@@ -67,7 +67,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
             @click="selectChoice(i)"
           )
             span.dlg-choice-nr {{ i + 1 }}
-            span {{ t(`dream.${choice.descriptionKey}`) }}
+            span {{ t(`dream.${choice.descriptionKey}`, choice.params || {}) }}
 
       //- bottom letterbox bar
       div.dlg-bar(class="h-[16vh]")

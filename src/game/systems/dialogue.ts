@@ -43,7 +43,7 @@ const persist = (): void => setState(G2_DIALOGUE_KEY, store.value)
 
 // ─── reactive UI state ─────────────────────────────────────────────────────
 export interface DialogueLine { speaker: 'npc' | 'hero'; textKey: string; params?: Record<string, unknown> }
-export interface DialogueChoice { descriptionKey: string; handler: (api: DialogueApi) => void; nr: number; infoId: string }
+export interface DialogueChoice { descriptionKey: string; handler: (api: DialogueApi) => void; nr: number; infoId: string; params?: Record<string, unknown> }
 
 export const dialogueActive = ref(false)
 export const dialogueNpcName = ref('')
@@ -57,15 +57,18 @@ let lineQueue: DialogueLine[] = []
 let pendingChoices: DialogueChoice[] = []
 let pendingEnd = false
 let pendingTrade = false
+let pendingTravel: number | null = null
 let onTradeRequested: (() => void) | null = null
+let onTravelRequested: ((floor: number) => void) | null = null
 let onClosed: (() => void) | null = null
 
 // ─── the API handed to condition/run ───────────────────────────────────────
 const makeApi = (infoId: string): DialogueApi => ({
   say: (speaker, textKey, params) => lineQueue.push({ speaker, textKey, params }),
-  choice: (descriptionKey, handler) => pendingChoices.push({ descriptionKey, handler, nr: 0, infoId }),
+  choice: (descriptionKey, handler, params) => pendingChoices.push({ descriptionKey, handler, nr: 0, infoId, params }),
   end: () => { pendingEnd = true },
   trade: () => { pendingTrade = true },
+  travel: (floor) => { pendingTravel = floor },
   setFlag: (key, value) => { store.value = { ...store.value, flags: { ...store.value.flags, [key]: value } }; persist() },
   getFlag: (key, fallback) => (key in store.value.flags ? (store.value.flags[key] as never) : fallback),
   giveItem: (id, count = 1) => addItem(id, count),
@@ -110,6 +113,7 @@ const runInfo = (def: DialogueDef): void => {
   pendingChoices = []
   pendingEnd = false
   pendingTrade = false
+  pendingTravel = null
   if (!def.permanent) markTold(def.id)
   def.run(makeApi(def.id))
   playNextLine()
@@ -120,6 +124,7 @@ const runSubChoice = (choice: DialogueChoice): void => {
   pendingChoices = []
   pendingEnd = false
   pendingTrade = false
+  pendingTravel = null
   choice.handler(makeApi(choice.infoId))
   playNextLine()
 }
@@ -138,6 +143,14 @@ const playNextLine = (): void => {
     const trade = onTradeRequested
     closeDialogue()
     trade?.()
+    return
+  }
+  if (pendingTravel != null) {
+    const floor = pendingTravel
+    pendingTravel = null
+    const travel = onTravelRequested
+    closeDialogue()
+    travel?.(floor)
     return
   }
   if (pendingEnd) {
@@ -170,6 +183,7 @@ export interface StartDialogueOpts {
   npcId: string
   npcName: string
   onTrade?: () => void
+  onTravel?: (floor: number) => void
   onClose?: () => void
 }
 
@@ -180,6 +194,7 @@ export const startDialogue = (opts: StartDialogueOpts): boolean => {
   activeNpcId = opts.npcId
   dialogueNpcName.value = opts.npcName
   onTradeRequested = opts.onTrade ?? null
+  onTravelRequested = opts.onTravel ?? null
   onClosed = opts.onClose ?? null
   dialogueActive.value = true
 
@@ -200,6 +215,7 @@ export const closeDialogue = (): void => {
   const cb = onClosed
   onClosed = null
   onTradeRequested = null
+  onTravelRequested = null
   cb?.()
 }
 

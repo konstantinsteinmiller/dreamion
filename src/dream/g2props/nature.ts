@@ -56,7 +56,7 @@ function addMushroom(g: THREE.Object3D, cx: number, cz: number, s: number, capCo
 // ─────────────────────────────────────────────────────────────────────────
 
 const youngPine: G2Prop = {
-  id: 'youngPine', name: 'Young Pine', usage: 'A small pine sapling tree.', kind: 'decor', footprint: 0.3,
+  id: 'youngPine', name: 'Young Pine', usage: 'A small pine sapling tree.', kind: 'decor', category: 'nature', footprint: 0.3,
   build: () => {
     const g = grp()
     addTrunk(g, 0, 0, 0.12, 0.08, 1.0)
@@ -70,7 +70,7 @@ const youngPine: G2Prop = {
 }
 
 const tallPine: G2Prop = {
-  id: 'tallPine', name: 'Tall Pine', usage: 'A towering pine tree.', kind: 'decor', footprint: 0.4,
+  id: 'tallPine', name: 'Tall Pine', usage: 'A towering pine tree.', kind: 'decor', category: 'nature', footprint: 0.4,
   build: () => {
     const g = grp()
     addTrunk(g, 0, 0, 0.24, 0.12, 2.4)
@@ -85,7 +85,7 @@ const tallPine: G2Prop = {
 }
 
 const broadOak: G2Prop = {
-  id: 'broadOak', name: 'Broad Oak', usage: 'A wide, ancient oak tree.', kind: 'decor', footprint: 0.5,
+  id: 'broadOak', name: 'Broad Oak', usage: 'A wide, ancient oak tree.', kind: 'decor', category: 'nature', footprint: 0.5,
   build: () => {
     const g = grp()
     const h = addTrunk(g, 0, 0, 0.34, 0.24, 2.3)
@@ -105,7 +105,7 @@ const broadOak: G2Prop = {
 }
 
 const birch: G2Prop = {
-  id: 'birch', name: 'Birch Tree', usage: 'A slim, pale-barked birch.', kind: 'decor', footprint: 0.3,
+  id: 'birch', name: 'Birch Tree', usage: 'A slim, pale-barked birch.', kind: 'decor', category: 'nature', footprint: 0.3,
   build: () => {
     const g = grp()
     // pale slender trunk (bark tinted lighter via a thin overlay-free basic)
@@ -124,7 +124,7 @@ const birch: G2Prop = {
 }
 
 const gnarledTree: G2Prop = {
-  id: 'gnarledTree', name: 'Gnarled Old Tree', usage: 'A twisted, weathered old tree.', kind: 'decor', footprint: 0.5,
+  id: 'gnarledTree', name: 'Gnarled Old Tree', usage: 'A twisted, weathered old tree.', kind: 'decor', category: 'nature', footprint: 0.5,
   build: () => {
     const g = grp()
     // leaning, twisting trunk built from stacked tilted segments
@@ -144,7 +144,7 @@ const gnarledTree: G2Prop = {
 }
 
 const deadTree: G2Prop = {
-  id: 'deadTree', name: 'Dead Tree', usage: 'A bare, lifeless tree.', kind: 'decor', footprint: 0.4,
+  id: 'deadTree', name: 'Dead Tree', usage: 'A bare, lifeless tree.', kind: 'decor', category: 'nature', footprint: 0.4,
   build: () => {
     const g = grp()
     const h = addTrunk(g, 0, 0, 0.26, 0.1, 3.0)
@@ -169,7 +169,7 @@ const deadTree: G2Prop = {
 }
 
 const fallenLog: G2Prop = {
-  id: 'fallenLog', name: 'Fallen Log', usage: 'A toppled, rotting log.', kind: 'decor', footprint: 0.7,
+  id: 'fallenLog', name: 'Fallen Log', usage: 'A toppled, rotting log.', kind: 'decor', category: 'nature', footprint: 0.7,
   build: () => {
     const g = grp()
     // trunk lying along z
@@ -188,7 +188,7 @@ const fallenLog: G2Prop = {
 }
 
 const treeStump: G2Prop = {
-  id: 'treeStump', name: 'Tree Stump', usage: 'The stump of a felled tree.', kind: 'decor', footprint: 0.4,
+  id: 'treeStump', name: 'Tree Stump', usage: 'The stump of a felled tree.', kind: 'decor', category: 'nature', footprint: 0.4,
   build: () => {
     const g = grp()
     cyl(g, 0, 0.24, 0, 0.34, 0.4, 0.48, 12, bark(1, 1))
@@ -207,7 +207,7 @@ const treeStump: G2Prop = {
 }
 
 const treeRoots: G2Prop = {
-  id: 'treeRoots', name: 'Exposed Roots', usage: 'Big roots clawing from the earth.', kind: 'decor', footprint: 0.6,
+  id: 'treeRoots', name: 'Exposed Roots', usage: 'Big roots clawing from the earth.', kind: 'decor', category: 'nature', footprint: 0.6,
   build: () => {
     const g = grp()
     const bm = bark(1, 2)
@@ -228,7 +228,7 @@ const treeRoots: G2Prop = {
 }
 
 const smallBush: G2Prop = {
-  id: 'smallBush', name: 'Small Bush', usage: 'A small round shrub.', kind: 'decor', footprint: 0.4,
+  id: 'smallBush', name: 'Small Bush', usage: 'A small round shrub.', kind: 'decor', category: 'nature', footprint: 0.4,
   build: () => {
     const g = grp()
     const cm = leaf(2, 2)
@@ -241,7 +241,7 @@ const smallBush: G2Prop = {
 }
 
 const largeBush: G2Prop = {
-  id: 'largeBush', name: 'Large Bush', usage: 'A big, dense shrub.', kind: 'decor', footprint: 0.6,
+  id: 'largeBush', name: 'Large Bush', usage: 'A big, dense shrub.', kind: 'decor', category: 'nature', footprint: 0.6,
   build: () => {
     const g = grp()
     const cm = leaf(2, 2)
@@ -256,7 +256,7 @@ const largeBush: G2Prop = {
 }
 
 const floweringBush: G2Prop = {
-  id: 'floweringBush', name: 'Flowering Bush', usage: 'A shrub speckled with blossoms.', kind: 'decor', footprint: 0.5,
+  id: 'floweringBush', name: 'Flowering Bush', usage: 'A shrub speckled with blossoms.', kind: 'decor', category: 'nature', footprint: 0.5,
   build: () => {
     const g = grp()
     const cm = leaf(2, 2)
@@ -268,14 +268,14 @@ const floweringBush: G2Prop = {
     for (let k = 0; k < petals.length; k++) {
       const a = (k / petals.length) * Math.PI * 2 + 0.4
       const rr = 0.5 + (k % 2) * 0.06
-      sphere(g, Math.cos(a) * rr, 0.55 + Math.sin(a * 1.7) * 0.2, Math.sin(a) * rr * 0.8, 0.06, flat(petals[k]), 6, 5)
+      sphere(g, Math.cos(a) * rr, 0.55 + Math.sin(a * 1.7) * 0.2, Math.sin(a) * rr * 0.8, 0.06, flat(petals[k]!), 6, 5)
     }
     return g
   }
 }
 
 const reedClump: G2Prop = {
-  id: 'reedClump', name: 'Reed Clump', usage: 'Tall, thin marsh reeds.', kind: 'decor', footprint: 0.4,
+  id: 'reedClump', name: 'Reed Clump', usage: 'Tall, thin marsh reeds.', kind: 'decor', category: 'nature', footprint: 0.4,
   build: () => {
     const g = grp()
     const bm = leaf(1, 3)
@@ -293,7 +293,7 @@ const reedClump: G2Prop = {
 }
 
 const cattail: G2Prop = {
-  id: 'cattail', name: 'Cattail Reeds', usage: 'Marsh reeds with brown seed heads.', kind: 'decor', footprint: 0.4,
+  id: 'cattail', name: 'Cattail Reeds', usage: 'Marsh reeds with brown seed heads.', kind: 'decor', category: 'nature', footprint: 0.4,
   build: () => {
     const g = grp()
     const bladeM = leaf(1, 3)
@@ -320,7 +320,7 @@ const cattail: G2Prop = {
 }
 
 const fern: G2Prop = {
-  id: 'fern', name: 'Fern', usage: 'A spreading forest fern.', kind: 'decor', footprint: 0.5,
+  id: 'fern', name: 'Fern', usage: 'A spreading forest fern.', kind: 'decor', category: 'nature', footprint: 0.5,
   build: () => {
     const g = grp()
     const fm = leaf(2, 1)
@@ -339,7 +339,7 @@ const fern: G2Prop = {
 }
 
 const tallGrass: G2Prop = {
-  id: 'tallGrass', name: 'Tall Grass Tuft', usage: 'A cluster of tall grass.', kind: 'decor', footprint: 0.45,
+  id: 'tallGrass', name: 'Tall Grass Tuft', usage: 'A cluster of tall grass.', kind: 'decor', category: 'nature', footprint: 0.45,
   build: () => {
     const g = grp()
     // several crossed grass-tuft sprites at varied heights/positions
@@ -354,7 +354,7 @@ const tallGrass: G2Prop = {
 }
 
 const brownMushrooms: G2Prop = {
-  id: 'brownMushrooms', name: 'Brown Mushrooms', usage: 'A cluster of edible brown mushrooms.', kind: 'decor', footprint: 0.35,
+  id: 'brownMushrooms', name: 'Brown Mushrooms', usage: 'A cluster of edible brown mushrooms.', kind: 'decor', category: 'nature', footprint: 0.35,
   build: () => {
     const g = grp()
     // sprite billboards for detail + a few 3D caps
@@ -368,7 +368,7 @@ const brownMushrooms: G2Prop = {
 }
 
 const toadstoolRing: G2Prop = {
-  id: 'toadstoolRing', name: 'Toadstool Ring', usage: 'A fairy ring of red toadstools.', kind: 'decor', footprint: 0.6,
+  id: 'toadstoolRing', name: 'Toadstool Ring', usage: 'A fairy ring of red toadstools.', kind: 'decor', category: 'nature', footprint: 0.6,
   build: () => {
     const g = grp()
     const n = 7
@@ -389,7 +389,7 @@ const toadstoolRing: G2Prop = {
 }
 
 const berryBush: G2Prop = {
-  id: 'berryBush', name: 'Berry Bush', usage: 'A shrub laden with dark berries.', kind: 'decor', footprint: 0.45,
+  id: 'berryBush', name: 'Berry Bush', usage: 'A shrub laden with dark berries.', kind: 'decor', category: 'nature', footprint: 0.45,
   build: () => {
     const g = grp()
     const cm = leaf(2, 2)
@@ -408,7 +408,7 @@ const berryBush: G2Prop = {
 }
 
 const mossDeadTree: G2Prop = {
-  id: 'mossDeadTree', name: 'Hanging-Moss Tree', usage: 'A dead tree draped in hanging moss.', kind: 'decor', footprint: 0.4,
+  id: 'mossDeadTree', name: 'Hanging-Moss Tree', usage: 'A dead tree draped in hanging moss.', kind: 'decor', category: 'nature', footprint: 0.4,
   build: () => {
     const g = grp()
     const h = addTrunk(g, 0, 0, 0.24, 0.12, 2.8)
@@ -433,7 +433,7 @@ const mossDeadTree: G2Prop = {
 }
 
 const sapling: G2Prop = {
-  id: 'sapling', name: 'Sapling', usage: 'A tiny young tree.', kind: 'decor', footprint: 0.2,
+  id: 'sapling', name: 'Sapling', usage: 'A tiny young tree.', kind: 'decor', category: 'nature', footprint: 0.2,
   build: () => {
     const g = grp()
     cyl(g, 0, 0.35, 0, 0.03, 0.05, 0.7, 7, bark(1, 2))
@@ -449,7 +449,7 @@ const sapling: G2Prop = {
 }
 
 const mossyBoulder: G2Prop = {
-  id: 'mossyBoulder', name: 'Mossy Boulder', usage: 'A boulder overgrown with plants.', kind: 'decor', footprint: 0.7,
+  id: 'mossyBoulder', name: 'Mossy Boulder', usage: 'A boulder overgrown with plants.', kind: 'decor', category: 'nature', footprint: 0.7,
   build: () => {
     const g = grp()
     const rockM = tex('moss-rock', 2, 2)

@@ -1,4 +1,5 @@
 import type { Waynet, Waypoint } from './waynet'
+import { surfaceHeightAt, type WalkSurface, type Aabb } from '@/dream/worldKit'
 
 /**
  * NPC AI agent — the TS port of Gothic's per-NPC finite state machine +
@@ -53,6 +54,9 @@ export interface AgentOpts {
   routine?: RoutineEntry[]
   /** Base sight radius (m) in daylight. */
   sightRadius?: number
+  /** Initial floor height (feet y) — e.g. 3.9 for an NPC spawned on the guild
+   *  mezzanine/office, so it starts on the upper floor instead of the ground. */
+  y?: number
 }
 
 export interface Perception {
@@ -67,6 +71,9 @@ export class NpcAgent {
   id: string
   x: number
   z: number
+  /** Feet height. Tracks the walkable surface under the agent (ramps/mezzanine),
+   *  so NPCs can climb stairs onto upper floors. Base ground = 0. */
+  y = 0
   yaw = 0
   species: AgentOpts['species']
   walkSpeed: number
@@ -93,13 +100,18 @@ export class NpcAgent {
   routineWp: string | undefined
   routineFp: string | undefined
   /** World AABB colliders — the agent slides along them so it can't walk
-   *  through walls (the scene assigns this from the world). */
-  colliders: Array<{ x0: number; z0: number; x1: number; z1: number }> = []
+   *  through walls (the scene assigns this from the world). Height-aware: a
+   *  collider with a y-range only blocks when the agent's body overlaps it. */
+  colliders: Aabb[] = []
+  /** Walkable elevated surfaces (mezzanine/stairs). The scene assigns this so
+   *  the agent's `y` tracks the floor it walks on. */
+  surfaces: WalkSurface[] = []
 
   constructor(opts: AgentOpts) {
     this.id = opts.id
     this.x = opts.x
     this.z = opts.z
+    this.y = opts.y ?? 0
     this.species = opts.species
     this.walkSpeed = opts.walkSpeed ?? (opts.species === 'human' ? 1.6 : 2.4)
     this.runSpeed = opts.runSpeed ?? (opts.species === 'human' ? 3.4 : 4.5)
@@ -174,6 +186,9 @@ export class NpcAgent {
       const res = this.state.loop(this, dt)
       if (res === 'end') this.suspendedRoutineStateId = null
     }
+    // track the floor under us (climbs ramps/stairs a step at a time) so upper
+    // floors are reachable + the collider height-test uses the right level
+    if (this.surfaces.length) this.y = surfaceHeightAt(this.surfaces, this.x, this.z, this.y + 0.45)
     if (this.anim === 'walk') this.animPhase += dt * 6
   }
 
@@ -261,7 +276,12 @@ export class NpcAgent {
    *  axis), so it slides along walls and passes through open doorways. */
   private resolveCollision(): void {
     const R = 0.3
+    const head = this.y + 1.7
     for (const c of this.colliders) {
+      // height-aware: a y-ranged collider only blocks when the agent's body
+      // overlaps it — so a ground NPC ignores the mezzanine railings overhead,
+      // and an NPC up on the mezzanine walks over the ground-floor wall stubs.
+      if (c.y0 !== undefined && c.y1 !== undefined && (c.y1 <= this.y + 0.05 || c.y0 >= head)) continue
       const cx = Math.max(c.x0, Math.min(this.x, c.x1))
       const cz = Math.max(c.z0, Math.min(this.z, c.z1))
       const dx = this.x - cx

@@ -4,10 +4,11 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
 import { DreamEngine } from '@/dream/engine'
-import { buildDungeonWorld, type DungeonWorld, type MonsterSpawn, type MonsterKind } from '@/dream/dungeonWorld'
+import { buildDungeonWorld, buildChallenge, type DungeonWorld, type MonsterSpawn, type MonsterKind, type ChallengeType } from '@/dream/dungeonWorld'
 import { buildChest3D } from '@/dream/chestMesh'
 import { setSkyTime } from '@/dream/worldKit'
 import { deepestFloor, recordFloor, MAX_FLOOR } from '@/game/systems/dungeonProgress'
+import { recordKill, completeRankup, rankupInProgress } from '@/game/systems/guild'
 import { isGamePaused } from '@/use/useGamePause'
 import { startGameplay, stopGameplay } from '@/use/useCrazyGames'
 import useSounds from '@/use/useSound'
@@ -15,6 +16,7 @@ import { mobileCheck, prependBaseUrl } from '@/utils/function'
 import { detailLevel, detailAssetSuffix } from '@/use/useDetailLevel'
 import { registerInteractable, unregisterInteractable, clearInteractables, getInteractable, type Interactable } from '@/game/interactables'
 import { playerStats, setSkill } from '@/game/stats'
+import { grantXp } from '@/game/systems/progression'
 import { effectiveStat, equipItem } from '@/game/systems/equipment'
 import { goldCount, addItem } from '@/game/systems/inventory'
 import { itemDef } from '@/game/data/items'
@@ -23,7 +25,7 @@ import { registerTarget, getTarget, allTargets, applyHit, clearTargets, type Tar
 import { rangedDamage, spellDamage } from '@/game/systems/combat'
 import { spellDef } from '@/game/data/spells'
 import { fightManager, TACTICS } from '@/game/ai/fightManager'
-import { debugMode, installCheatListener } from '@/game/systems/debug'
+import { debugMode, showColliders, installCheatListener } from '@/game/systems/debug'
 import { validateWorld, makeColliderOverlay } from '@/dream/validateWorld'
 import { separateBodies } from '@/game/ai/separation'
 import { tickFires, clearFires } from '@/dream/fireMesh'
@@ -58,16 +60,24 @@ const { playSound } = useSounds()
 const router = useRouter()
 const route = useRoute()
 const floor = Math.min(MAX_FLOOR, Math.max(1, Number(route.query.f) || 1))
-const theme = floor === 2 ? 'mountain' : floor === 3 ? 'forest' : 'cave'
-const themeCave = theme === 'cave'
-const THEME_NAME: Record<string, string> = { cave: 'dream.dungeon.themeCave', mountain: 'dream.dungeon.themeMountain', forest: 'dream.dungeon.themeForest' }
-const floorTitle = computed(() => `${t('dream.dungeon.floorLabel')} ${floor} · ${t(THEME_NAME[theme] ?? 'dream.dungeon.themeCave')}`)
+// a guild rank-up CHALLENGE instance (?ch=<type>-<tier>) instead of a normal floor
+const [chType0, chTier0] = String(route.query.ch || '').split('-')
+const isChallenge = chType0 === 'labyrinth' || chType0 === 'bandit' || chType0 === 'beast'
+const chType = (isChallenge ? chType0 : 'labyrinth') as ChallengeType
+const chTier = Math.max(1, Number(chTier0) || 1)
+const chNameKey = chType === 'beast' ? 'dream.guild.chBeast' : chType === 'bandit' ? (chTier >= 3 ? 'dream.guild.chWarlord' : chTier === 2 ? 'dream.guild.chBanditCamp' : 'dream.guild.chBandit') : 'dream.guild.chLabyrinth'
+const theme = isChallenge ? (chType === 'beast' ? 'cave' : 'crypt') : floor === 2 ? 'mountain' : floor === 3 ? 'forest' : floor === 4 ? 'crypt' : floor === 5 ? 'depths' : floor === 6 ? 'fungal' : floor === 7 ? 'volcano' : floor === 8 ? 'glacier' : 'cave'
+// enclosed floors (cave/crypt/abyss/fungal/volcano) get the dark, glow-lit treatment
+const themeCave = theme === 'cave' || theme === 'crypt' || theme === 'depths' || theme === 'fungal' || theme === 'volcano'
+const THEME_NAME: Record<string, string> = { cave: 'dream.dungeon.themeCave', mountain: 'dream.dungeon.themeMountain', forest: 'dream.dungeon.themeForest', crypt: 'dream.dungeon.themeCrypt', depths: 'dream.dungeon.themeDepths', fungal: 'dream.dungeon.themeFungal', volcano: 'dream.dungeon.themeVolcano', glacier: 'dream.dungeon.themeGlacier' }
+const floorTitle = computed(() => isChallenge ? `⚜ ${t(chNameKey)}` : `${t('dream.dungeon.floorLabel')} ${floor} · ${t(THEME_NAME[theme] ?? 'dream.dungeon.themeCave')}`)
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 let engine: DreamEngine | null = null
 let world: DungeonWorld | null = null
 let agentSprites: AgentSpriteSet | null = null
 let combat: PlayerCombat | null = null
+let godMode = false // debug: __dungeon.god() — player takes no damage (for scripted navigation/verification)
 const combatRef = ref<PlayerCombat | null>(null)
 
 const isTouch = mobileCheck() || (typeof window !== 'undefined' && 'ontouchstart' in window)
@@ -87,7 +97,7 @@ const focusDebugName = ref('')
 const enemyBars = ref<Array<{ id: string; hp: number; hpMax: number; x: number; y: number }>>([])
 let cheatDispose: (() => void) | null = null
 let colliderOverlay: THREE.Group | null = null
-watch(debugMode, (v) => { if (colliderOverlay) colliderOverlay.visible = v })
+watch(showColliders, (v) => { if (colliderOverlay) colliderOverlay.visible = v })
 
 const toasts = ref<{ id: number; text: string }[]>([])
 let toastSeq = 0
@@ -218,14 +228,25 @@ const monsterAgents = new Map<string, NpcAgent>()
 // Gothic monster aggro: a beast does not charge on sight — it holds ground and
 // bellows up to three warnings; it only charges once the player closes inside
 // CHARGE_RANGE, the third warning lands, or it is struck.
-interface MonAggro { state: 'idle' | 'warn' | 'charge'; warns: number; timer: number }
+interface MonAggro {
+  state: 'idle' | 'warn' | 'charge' | 'checkRetreat' | 'retreat'
+  warns: number; timer: number
+  sx: number; sz: number // spawn point — the leash anchor it returns to
+  lastPDist: number // player distance last frame (flee detection)
+  fleeTimer: number // seconds the player has been running away
+  reengaged: boolean // came back to fight after a leash check
+}
 const monAggro = new Map<string, MonAggro>()
 const PERCEPTION_RANGE = 28 // notices the player and starts warning
 const CHARGE_RANGE = 15 // "too close" — charges regardless of warnings
+const LEASH_RANGE = 30 // max distance from spawn before it checks whether to give up the chase
+const CHECK_TIME = 1.1 // seconds it pauses to see if the player is really fleeing
+const RETREAT_HEAL = 2 // HP/sec regained while walking home + resting
 const WARN_GAP = 1.25 // seconds between warning shouts
-const BEAST_KINDS = new Set<MonsterKind>(['crawler', 'lurker', 'guardian', 'warg', 'ogre', 'stalker'])
-const BIG_BEASTS = new Set<MonsterKind>(['ogre', 'guardian'])
-const HORNED_KINDS = new Set<MonsterKind>(['ogre', 'guardian'])
+const BEAST_KINDS = new Set<MonsterKind>(['crawler', 'lurker', 'guardian', 'warg', 'ogre', 'stalker', 'wight', 'revenant', 'hellhound', 'abyssalTitan', 'sporeling', 'myconid', 'sporeColossus', 'magmaHound', 'emberWraith', 'moltenColossus', 'iceWolf', 'iceBear', 'iceGolem'])
+const BIG_BEASTS = new Set<MonsterKind>(['ogre', 'guardian', 'revenant', 'abyssalTitan', 'myconid', 'sporeColossus', 'emberWraith', 'moltenColossus', 'iceBear', 'iceGolem'])
+const HORNED_KINDS = new Set<MonsterKind>(['ogre', 'guardian', 'revenant', 'abyssalTitan', 'sporeColossus', 'moltenColossus'])
+const BOSS_KINDS = new Set<MonsterKind>(['abyssalTitan', 'sporeColossus', 'moltenColossus', 'iceGolem'])
 const MONSTER: Record<MonsterKind, { hp: number; dmg: number; species: 'wolf' | 'beast' | 'human'; tactic: keyof typeof TACTICS; nameKey: string }> = {
   // floor 1 — weak cave beasts
   crawler: { hp: 16, dmg: 5, species: 'wolf', tactic: 'wolf', nameKey: 'monCrawler' },
@@ -237,10 +258,41 @@ const MONSTER: Record<MonsterKind, { hp: number; dmg: number; species: 'wolf' | 
   // floor 3 — forest, smarter (human bandits use fighter/master tactics)
   stalker: { hp: 55, dmg: 14, species: 'wolf', tactic: 'wolf', nameKey: 'monStalker' },
   bandit: { hp: 65, dmg: 16, species: 'human', tactic: 'fighter', nameKey: 'monBandit' },
-  marauder: { hp: 110, dmg: 22, species: 'human', tactic: 'master', nameKey: 'monMarauder' }
+  marauder: { hp: 110, dmg: 22, species: 'human', tactic: 'master', nameKey: 'monMarauder' },
+  // floor 4 — crypt undead
+  wight: { hp: 70, dmg: 16, species: 'beast', tactic: 'fighter', nameKey: 'monWight' },
+  revenant: { hp: 130, dmg: 24, species: 'beast', tactic: 'fighter', nameKey: 'monRevenant' },
+  // floor 5 — the abyss + its BOSS
+  hellhound: { hp: 95, dmg: 20, species: 'wolf', tactic: 'wolf', nameKey: 'monHellhound' },
+  dreadKnight: { hp: 150, dmg: 28, species: 'human', tactic: 'master', nameKey: 'monDreadKnight' },
+  abyssalTitan: { hp: 620, dmg: 42, species: 'beast', tactic: 'master', nameKey: 'monAbyssalTitan' },
+  // floor 6 — the Mycelium Deeps + its spore BOSS
+  sporeling: { hp: 90, dmg: 20, species: 'wolf', tactic: 'wolf', nameKey: 'monSporeling' },
+  myconid: { hp: 175, dmg: 30, species: 'beast', tactic: 'fighter', nameKey: 'monMyconid' },
+  sporeColossus: { hp: 800, dmg: 50, species: 'beast', tactic: 'master', nameKey: 'monSporeColossus' },
+  // floor 7 — the Caldera + its molten BOSS
+  magmaHound: { hp: 120, dmg: 26, species: 'wolf', tactic: 'wolf', nameKey: 'monMagmaHound' },
+  emberWraith: { hp: 200, dmg: 34, species: 'beast', tactic: 'master', nameKey: 'monEmberWraith' },
+  moltenColossus: { hp: 1000, dmg: 60, species: 'beast', tactic: 'master', nameKey: 'monMoltenColossus' },
+  // floor 8 — the Frozen Waste + its Ice Golem BOSS
+  iceWolf: { hp: 150, dmg: 30, species: 'wolf', tactic: 'wolf', nameKey: 'monIceWolf' },
+  iceBear: { hp: 260, dmg: 40, species: 'beast', tactic: 'fighter', nameKey: 'monIceBear' },
+  iceGolem: { hp: 1250, dmg: 70, species: 'beast', tactic: 'master', nameKey: 'monIceGolem' }
 }
+const xpCredited = new Set<string>() // guard: award a kill's XP exactly once
 const applyMonsterVisual = (id: string, state: TargetState): void => {
   if (state !== 'dead') return
+  const mkind = monsterKind.get(id)
+  recordKill(mkind ?? '') // credit the kill to any matching guild bounty
+  // XP is the main progression currency — grant it once per kill, scaled to the
+  // monster's toughness (a boss ≈ a full level's worth)
+  if (mkind && !xpCredited.has(id)) {
+    xpCredited.add(id)
+    const md = MONSTER[mkind]
+    const xp = Math.max(15, Math.round(md.hp * 0.8 + md.dmg * 3))
+    const levels = grantXp(xp)
+    toast(levels > 0 ? t('dream.progress.levelUp') : t('dream.progress.xpGain', { n: xp }))
+  }
   agentSprites?.setDead(id) // fall to the ground (the manager skips dead fighters)
   agentSprites?.setTint(id, 0x8a8a8a) // corpse pallor
   // drop the live "Cave Crawler" focus label — its wide focus radius (for the HP
@@ -309,7 +361,9 @@ const reactTarget = (id: string, outcome: HitOutcome): void => {
 // commit a monster to the attack: hand it to the fight manager to pursue + hit
 const chargeMonster = (id: string): void => {
   const a = monAggro.get(id)
-  if (!a || a.state === 'charge') return
+  // a monster committed to a leash-retreat won't be dragged back into the fight
+  // (it flees home to heal); already-charging ones don't re-add
+  if (!a || a.state === 'charge' || a.state === 'retreat' || a.state === 'checkRetreat') return
   const agent = monsterAgents.get(id)
   const kind = monsterKind.get(id)
   if (!agent || !kind) return
@@ -324,7 +378,8 @@ const tickMonsterAggro = (dt: number): void => {
   if (!engine) return
   const p = engine.player
   for (const [id, a] of monAggro) {
-    if (a.state === 'charge') continue
+    // charging + leash states are driven elsewhere (fight manager / tickLeash)
+    if (a.state === 'charge' || a.state === 'checkRetreat' || a.state === 'retreat') continue
     const tg = getTarget(id)
     const agent = monsterAgents.get(id)
     if (!tg || tg.state !== 'alive' || !agent) continue
@@ -347,31 +402,88 @@ const tickMonsterAggro = (dt: number): void => {
     if (dist <= CHARGE_RANGE || a.warns >= 3) chargeMonster(id)
   }
 }
+// LEASH — a monster that gets dragged > LEASH_RANGE from its spawn breaks off the
+// chase: it pauses to check if the player is fleeing. Fleeing → walk home + heal.
+// Standing your ground → close in once more; flee again → retreat for good. Keeps
+// enemies from being towed across the labyrinth and glitching far from home.
+const beginRetreat = (a: MonAggro, id: string): void => {
+  fightManager.remove(id)
+  a.state = 'retreat'; a.warns = 0; a.reengaged = false; a.fleeTimer = 0
+  agentSprites?.setWeaponDrawn(id, false)
+}
+const tickLeash = (dt: number): void => {
+  if (!engine) return
+  const p = engine.player
+  for (const [id, a] of monAggro) {
+    const tg = getTarget(id), agent = monsterAgents.get(id)
+    if (!tg || tg.state !== 'alive' || !agent) continue
+    const dSpawn = Math.hypot(agent.x - a.sx, agent.z - a.sz)
+    const dPlayer = Math.hypot(agent.x - p.x, agent.z - p.z)
+    const fleeing = dPlayer > a.lastPDist + 0.01 && p.speed > 1.5 // player pulling away, on the move
+    a.lastPDist = dPlayer
+    a.fleeTimer = Math.max(0, Math.min(1.4, a.fleeTimer + (fleeing ? dt : -dt * 1.5)))
+
+    if (a.state === 'charge' && dSpawn > LEASH_RANGE) {
+      // dragged too far → stop and watch the player
+      fightManager.remove(id)
+      a.state = 'checkRetreat'; a.timer = 0
+      agent.setAnim('idle')
+    } else if (a.state === 'checkRetreat') {
+      a.timer += dt
+      agent.yaw = Math.atan2(-(p.x - agent.x), -(p.z - agent.z)) // keep eyes on the intruder
+      agent.setAnim('idle')
+      if (a.timer >= CHECK_TIME) {
+        if (a.fleeTimer > 0.4) beginRetreat(a, id) // still running → give up, head home
+        else { a.reengaged = true; a.state = 'idle'; chargeMonster(id) } // holding ground → close in again
+      }
+    } else if (a.state === 'charge' && a.reengaged && a.fleeTimer > 0.7 && dSpawn > LEASH_RANGE * 0.75) {
+      beginRetreat(a, id) // re-engaged, but the player bolted again → retreat for good
+    } else if (a.state === 'retreat') {
+      // walk straight home, healing on the way; ignore the player until back
+      const dx = a.sx - agent.x, dz = a.sz - agent.z, d = Math.hypot(dx, dz) || 1
+      const spd = BIG_BEASTS.has(monsterKind.get(id)!) ? 2.6 : 3.4
+      agent.x += (dx / d) * Math.min(d, spd * dt)
+      agent.z += (dz / d) * Math.min(d, spd * dt)
+      agent.yaw = Math.atan2(-dx, -dz)
+      agent.animPhase += dt * 6
+      agent.setAnim('walk')
+      tg.x = agent.x; tg.z = agent.z
+      tg.hp = Math.min(tg.hpMax, tg.hp + RETREAT_HEAL * dt)
+      if (d < 1.5) { agent.x = a.sx; agent.z = a.sz; tg.x = a.sx; tg.z = a.sz; tg.hp = tg.hpMax; a.state = 'idle'; a.warns = 0; a.timer = 0; agent.setAnim('idle') }
+    }
+  }
+}
 const spawnMonsters = (w: DungeonWorld): void => {
   fightManager.init({
     playerPos: () => ({ x: engine?.player.x ?? 0, z: engine?.player.z ?? 0 }),
-    damagePlayer: (raw) => combat?.damagePlayer(raw),
+    damagePlayer: (raw) => { if (godMode) return; combat?.damagePlayer(raw) },
     playerAttacking: () => combatRef.value?.attacking ?? false,
     onFighterAttack: (id) => agentSprites?.react(id, 'attack'),
-    playSound: (n, r, p) => playSound(n, r, p)
+    playSound: (n, r, p) => playSound(n, r, p),
+    worldColliders: () => w.colliders // no hitting through walls
   })
   for (const m of w.monsters) {
     const def = MONSTER[m.kind]
-    const agent = new NpcAgent({ id: m.id, x: m.x, z: m.z, waynet: new Waynet(), species: def.species })
+    // dungeon raiders are threats — the default human speed (run 3.4) let a
+    // walking player (4) escape; give them enough legs to press an attack
+    const agent = new NpcAgent({ id: m.id, x: m.x, z: m.z, waynet: new Waynet(), species: def.species, ...(def.species === 'human' ? { walkSpeed: 2.6, runSpeed: 5.0 } : {}) })
+    const boss = BOSS_KINDS.has(m.kind)
     const cfg = def.species === 'wolf'
       ? { tex: 'wolf', walk: 'wolf-walk', w: 1.3, h: 0.85, back: undefined as string | undefined }
       : def.species === 'beast'
-        ? { tex: 'beast', walk: 'beast', w: 2.0, h: 1.3, back: undefined }
+        ? { tex: 'beast', walk: 'beast', w: boss ? 4.0 : 2.0, h: boss ? 2.8 : 1.3, back: undefined } // the boss looms huge
         : { tex: 'npc', walk: 'npc-walk', w: 0.95, h: 1.55, back: 'npc-back' }
     // human raiders (bandits/marauders) carry a real sword that swings on attack
     agentSprites?.add(agent, cfg.tex, cfg.walk, cfg.w, cfg.h, cfg.back, def.species === 'human' ? 'weapon-sword' : undefined)
+    // the Frozen Waste's beasts are wreathed in rime — tint them icy pale-blue
+    if (theme === 'glacier') agentSprites?.setTint(m.id, m.kind === 'iceGolem' ? 0x9fd8ff : 0xbfe6ff)
     // dungeon enemies DIE at 0 HP (not the town's non-lethal knock-out rule) —
     // otherwise human-species bandits go 'ko' and stay standing until hit again
     registerTarget({ id: m.id, x: m.x, z: m.z, hpMax: def.hp, hp: def.hp, armor: 2, isHuman: false, state: 'alive', onStateChange: (s) => applyMonsterVisual(m.id, s) })
     // NOT handed to the fight manager yet — it holds ground and warns until the
     // aggro FSM (tickMonsterAggro) decides it's time to charge
     monsterAgents.set(m.id, agent)
-    monAggro.set(m.id, { state: 'idle', warns: 0, timer: 0 })
+    monAggro.set(m.id, { state: 'idle', warns: 0, timer: 0, sx: m.x, sz: m.z, lastPDist: 0, fleeTimer: 0, reengaged: false })
     // generous focus radius so AIMING at a monster focuses it (→ name + HP bar);
     // the ~40° view cone still restricts it to the one under the crosshair
     registerInteractable({ id: `mob-${m.id}`, kind: 'npc', x: m.x, z: m.z, labelY: cfg.h, radius: 16, focusName: () => t(`dream.dungeon.${def.nameKey}`) })
@@ -384,10 +496,34 @@ const spawnMonsters = (w: DungeonWorld): void => {
 const rng32 = (seed: number): (() => number) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
 const rollDungeonLoot = (id: string, valuable: boolean): InvEntry[] => {
   const rng = rng32(id.split('').reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261))
+  // BOSS reward (floor 5, guarded by the Abyssal Titan): the permanent stat elixir
+  // + a rare rune + a real hoard
+  if (id.includes('-boss')) {
+    const f8 = id.includes('-8-') // the Frozen Waste boss (Ice Golem) — the deepest of all
+    const f7 = id.includes('-7-') // the Caldera boss (Molten Colossus)
+    const f6 = id.includes('-6-') // the Mycelium Deeps boss
+    const deep = f7 || f8 // the two deepest bosses yield BOTH permanent stat rewards
+    // the deepest bosses yield BOTH permanent stat rewards; shallower ones give one
+    const stat: InvEntry[] = deep ? [{ id: 'tabletDex', count: 1 }, { id: 'elixirStr', count: 1 }] : [{ id: f6 ? 'tabletDex' : 'elixirStr', count: 1 }]
+    return [
+      ...stat,
+      { id: 'runeFireStorm', count: 1 },
+      { id: 'gold', count: (f8 ? 600 : f7 ? 480 : f6 ? 360 : 240) + Math.floor(rng() * 200) },
+      { id: 'potionHp', count: f8 ? 5 : f7 ? 4 : f6 ? 3 : 2 },
+      { id: 'scrollReturn', count: 1 }
+    ]
+  }
   const out: InvEntry[] = [{ id: 'gold', count: (valuable ? 60 : 20) + Math.floor(rng() * (valuable ? 80 : 40)) }]
   out.push({ id: rng() < 0.5 ? 'potionHp' : 'potionMana', count: 1 + (valuable ? 1 : 0) })
-  if (rng() < 0.6) out.push({ id: rng() < 0.5 ? 'arrow' : 'bolt', count: 5 + Math.floor(rng() * 8) })
-  if (valuable) out.push({ id: rng() < 0.5 ? 'swordShort' : 'scrollReturn', count: 1 })
+  if (rng() < 0.6) out.push({ id: rng() < 0.5 ? 'arrow' : 'bolt', count: 5 + Math.floor(rng() * 10) }) // random arrows/bolts
+  // HIDDEN chests tucked in the deepest dead-ends reward exploration with a rune or scroll
+  if (id.includes('-h')) {
+    const goodies = ['runeFire', 'runeIce', 'scrollFireball', 'scrollFireStorm', 'runeFireStorm']
+    out.push({ id: goodies[Math.floor(rng() * goodies.length)]!, count: 1 })
+    if (rng() < 0.5) out.push({ id: 'lockpick', count: 2 + Math.floor(rng() * 3) })
+  } else if (valuable) {
+    out.push({ id: rng() < 0.5 ? 'swordShort' : 'scrollReturn', count: 1 })
+  }
   return out
 }
 // chest lids (per id) so we can swing them open on first loot and keep them
@@ -462,6 +598,13 @@ const setupContentEntities = (w: DungeonWorld): void => {
 }
 
 const descend = (): void => {
+  // clearing a rank-up CHALLENGE (reaching its exit) ranks the adventurer up
+  if (isChallenge) {
+    const ok = rankupInProgress.value > 0 && completeRankup()
+    toast(ok ? t('dream.guild.trialCleared') : t('dream.dungeon.deepest'))
+    travelTo('town')
+    return
+  }
   if (floor >= MAX_FLOOR) { toast(t('dream.dungeon.deepest')); return }
   if (document.pointerLockElement) document.exitPointerLock()
   void router.push({ path: '/dungeon', query: { f: floor + 1 } })
@@ -515,6 +658,28 @@ const onPlayerDeath = (): void => {
   window.setTimeout(() => { playerStats.value.hp = effectiveStat('hpMax'); void router.push('/world') }, 2600)
 }
 
+// ── environmental hazard: standing in a hazard zone sears (lava, floor 7) or
+//    freezes (a frozen sea, floor 8) the player for high, fast, repeating damage
+//    — you must dash back onto the safe rock / snow ──
+const BURN_INTERVAL = 0.3 // seconds between damage ticks
+const BURN_DAMAGE = 22 // damage per tick (~73/s — lingering is lethal)
+let burnTimer = 0
+let burnWarnAt = 0
+const tickLavaBurn = (dt: number): void => {
+  const hz = world?.hazards
+  if (!engine || !combat || !hz || hz.length === 0) return
+  const px = engine.player.x, pz = engine.player.z
+  const inHazard = hz.some((h) => px > h.x0 && px < h.x1 && pz > h.z0 && pz < h.z1)
+  if (!inHazard) { burnTimer = 0; return }
+  burnTimer += dt
+  while (burnTimer >= BURN_INTERVAL) {
+    burnTimer -= BURN_INTERVAL
+    if (!godMode) combat.damagePlayer(BURN_DAMAGE)
+  }
+  const now = performance.now()
+  if (now - burnWarnAt > 900) { burnWarnAt = now; toast(t(world?.theme === 'glacier' ? 'dream.dungeon.freezing' : 'dream.dungeon.burning')) }
+}
+
 const onGameKey = (e: KeyboardEvent): void => {
   const tgt = e.target
   if (tgt instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tgt.tagName)) return
@@ -561,36 +726,43 @@ onMounted(() => {
       tickPortals(dt)
       tickMonsterAggro(dt) // warn-then-charge before the fight manager takes over
       fightManager.tick(dt)
+      tickLeash(dt) // break off + retreat home if dragged too far from spawn
       // stop monsters from piling onto the same spot (plane-overlap flicker)
       separateBodies([...monsterAgents.entries()].filter(([id]) => getTarget(id)?.state === 'alive').map(([id, agent]) => ({ body: agent, r: BIG_BEASTS.has(monsterKind.get(id)!) ? 0.9 : 0.55 })))
       for (const f of fightManager.all()) { const tg = getTarget(f.targetId); if (tg && tg.state !== 'dead') { tg.x = f.agent.x; tg.z = f.agent.z } }
       // keep monster focus interactables on their agents
-      for (const id of monsterIds) { const it = getInteractable(`mob-${id}`); const f = fightManager.get(id); if (it && f) { it.x = f.agent.x; it.z = f.agent.z } }
+      for (const id of monsterIds) { const it = getInteractable(`mob-${id}`); const agent = monsterAgents.get(id); if (it && agent) { it.x = agent.x; it.z = agent.z } }
       agentSprites?.setCamera(engine!.player.x, engine!.player.z)
       agentSprites?.update(dt)
       thirdPersonView.value = engine!.isThirdPerson()
-      if (world?.theme === 'cave') {
+      const th = world?.theme
+      if (th === 'cave' || th === 'crypt' || th === 'depths' || th === 'fungal' || th === 'volcano') {
         torchPhase += dt * 9
-        world.torches.forEach((fl, i) => { (fl.material as THREE.MeshBasicMaterial).opacity = 0.8 + 0.2 * Math.sin(torchPhase + i) })
+        world!.torches.forEach((fl, i) => { (fl.material as THREE.MeshBasicMaterial).opacity = 0.8 + 0.2 * Math.sin(torchPhase + i) })
       } else {
-        setSkyTime(world?.theme === 'mountain' ? 0.55 : 0.12) // dusk in the peaks, day in the forest
+        setSkyTime(th === 'mountain' ? 0.55 : 0.12) // dusk in the peaks, day in the forest
       }
+      tickLavaBurn(dt) // standing in a lava sea sears the player
     },
     onFocusChange,
     onFocusScreen,
     onAfterRender: projectEnemyBars
-  }, () => buildDungeonWorld(floor))
+  }, () => (isChallenge ? buildChallenge(chType, chTier) : buildDungeonWorld(floor)))
   world = engine.getWorld() as DungeonWorld
   if (import.meta.env.DEV) validateWorld(`dungeon-f${floor}`, world.colliders)
   colliderOverlay = makeColliderOverlay(world.colliders)
-  colliderOverlay.visible = debugMode.value
+  colliderOverlay.visible = showColliders.value
   world.group.add(colliderOverlay)
-  recordFloor(floor)
+  if (!isChallenge) recordFloor(floor)
   agentSprites = new AgentSpriteSet(world.group, world.billboards)
-  // arrive just inside the entrance, facing into the cave
-  engine.player.x = world.entrance.x
-  engine.player.z = world.entrance.z - 2
-  engine.player.yaw = Math.PI
+  agentSprites.setSurfaces(world.surfaces ?? []) // NPCs stand on raised floors
+  // arrive INSIDE the level, facing AWAY from the portal into the new area.
+  // Labyrinths open to +X (a lit entry corridor is carved there); biome floors
+  // open to −Z. Spawn a couple of metres in along the facing direction.
+  const lab = theme === 'crypt' || theme === 'depths' || theme === 'fungal' || isChallenge
+  engine.player.yaw = lab ? -Math.PI / 2 : 0
+  engine.player.x = world.entrance.x + -Math.sin(engine.player.yaw) * 2.5
+  engine.player.z = world.entrance.z + -Math.cos(engine.player.yaw) * 2.5
   combat = createPlayerCombat({
     engine: () => engine,
     playSound: (n, r, p) => playSound(n, r, p),
@@ -620,7 +792,14 @@ onMounted(() => {
     give: (id: string, n = 1) => addItem(id, n),
     equip: (id: string) => equipItem(id),
     learn: (skill: 'skinning' | 'hornCutting', v = 1) => setSkill(skill, v),
-    previewLoot: (id: string) => rollCorpseLoot(id)
+    previewLoot: (id: string) => rollCorpseLoot(id),
+    // leash-test debug hooks
+    aggro: () => [...monAggro.entries()].map(([id, a]) => ({ id, state: a.state, sx: Math.round(a.sx), sz: Math.round(a.sz), fleeTimer: +a.fleeTimer.toFixed(2) })),
+    moveAgent: (id: string, x: number, z: number) => { const ag = monsterAgents.get(id); if (ag) { ag.x = x; ag.z = z } },
+    forceCharge: (id: string) => chargeMonster(id),
+    hurt: (id: string, n: number) => { const tg = getTarget(id); if (tg) tg.hp = Math.max(1, tg.hp - n) },
+    heal: () => { playerStats.value.hp = effectiveStat('hpMax') },
+    god: (on = true) => { godMode = on }
   }
   startGameplay()
   cheatDispose = installCheatListener((on) => toast(on ? 'Cheat mode ON — focus shows object names' : 'Cheat mode OFF'))
@@ -658,8 +837,8 @@ void mobsiState
     //- cave darkness + torch-warm vignette (cave floor only). A lit torch (T)
     //- lifts the gloom and casts a warm pool of light.
     template(v-if="themeCave")
-      div.absolute.inset-0.pointer-events-none.dg-dark(:class="{ 'dg-lit': torchDrawn }")
-      div.absolute.inset-0.pointer-events-none.dg-vignette
+      div.absolute.inset-0.pointer-events-none.dg-dark(:class="{ 'dg-lit': torchDrawn, 'dg-masonry': theme !== 'cave', 'dg-volcano': theme === 'volcano' }")
+      div.absolute.inset-0.pointer-events-none.dg-vignette(:class="{ 'dg-vig-soft': theme !== 'cave', 'dg-vig-volcano': theme === 'volcano' }")
       div.absolute.inset-0.pointer-events-none.dg-torchglow(v-if="torchDrawn")
 
     //- off-hand torch viewmodel (left hand), shown while a torch is lit
@@ -746,10 +925,25 @@ void mobsiState
   mix-blend-mode: multiply
   opacity: 0.55
   transition: opacity 0.3s ease
+// masonry labyrinths (crypt/abyss) are dressed-stone corridors, not pitch-black
+// caves — keep them dim but navigable so walls read clearly
+.dg-dark.dg-masonry
+  opacity: 0.34
 .dg-dark.dg-lit
   opacity: 0.28 // torchlight lifts the gloom
+// the caldera: a warm ember-dark tint (not cold cave black); lava lights it
+.dg-dark.dg-volcano
+  background: #1a0704
+  opacity: 0.4
 .dg-vignette
   background: radial-gradient(ellipse 60% 55% at 50% 55%, rgba(255,150,60,0.14) 0%, transparent 60%), radial-gradient(ellipse 120% 120% at 50% 50%, transparent 45%, rgba(0,0,0,0.7) 100%)
+// masonry labyrinths: much gentler edge-darkening so walls you turn toward stay
+// readable instead of being crushed to black
+.dg-vignette.dg-vig-soft
+  background: radial-gradient(ellipse 72% 66% at 50% 55%, rgba(255,175,85,0.10) 0%, transparent 66%), radial-gradient(ellipse 135% 135% at 50% 50%, transparent 58%, rgba(0,0,0,0.32) 100%)
+// the caldera glows warm from the lava seas — a molten-orange centre + ember edge
+.dg-vignette.dg-vig-volcano
+  background: radial-gradient(ellipse 82% 72% at 50% 60%, rgba(255,110,30,0.16) 0%, transparent 68%), radial-gradient(ellipse 130% 130% at 50% 50%, transparent 52%, rgba(40,6,0,0.5) 100%)
 // warm pool of torchlight cast from the off-hand, brightening the near view
 .dg-torchglow
   background: radial-gradient(ellipse 55% 60% at 42% 62%, rgba(255,176,90,0.4) 0%, rgba(255,150,60,0.16) 35%, transparent 70%)

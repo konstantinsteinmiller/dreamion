@@ -19,8 +19,10 @@ import { setTextureDetailLevel, detailSuffixOf, type DetailLevel } from '@/dream
 const VALID: ReadonlyArray<DetailLevel> = ['low', 'medium', 'high']
 
 const load = (): DetailLevel => {
-  const raw = getState<string>(DREAM_DETAIL_KEY, 'low')
-  return VALID.includes(raw as DetailLevel) ? (raw as DetailLevel) : 'low'
+  // default to HIGH so the game looks crisp out of the box; players can drop it
+  // for performance from the settings menu (low/medium load smaller texture LODs)
+  const raw = getState<string>(DREAM_DETAIL_KEY, 'high')
+  return VALID.includes(raw as DetailLevel) ? (raw as DetailLevel) : 'high'
 }
 
 export const detailLevel = ref<DetailLevel>(load())

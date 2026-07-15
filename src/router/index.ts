@@ -1,7 +1,9 @@
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
 
 const routes: RouteRecordRaw[] = [
-  { path: '/', name: 'main', component: () => import('@/views/DreamScene.vue') },
+  // land straight in the town
+  { path: '/', redirect: '/world' },
+  { path: '/dream', name: 'main', component: () => import('@/views/DreamScene.vue') },
   // Feature Gauntlet — the Gothic-mechanics test scene. The component
   // self-gates (dev builds always; production only with the debug flag),
   // so shipping the route is safe: normal players get redirected to '/'.

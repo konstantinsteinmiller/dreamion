@@ -7,6 +7,7 @@ import { playerStats, setAttribute } from './stats'
 import { meleeDamage, fistDamage } from './systems/combat'
 import { countOf, removeItem } from './systems/inventory'
 import { applyHit, findTargetsInArc, type HitOutcome } from './combat/targets'
+import { segmentBlocked } from '@/dream/worldKit'
 import { activeSpellId, registerSpellSelectHandler } from './systems/spellbook'
 
 /**
@@ -166,7 +167,9 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
       const def = meleeDef.value
       const reach = (def?.range ?? 40) / 100 + 1.1
       const p = engine.player
-      const targets = findTargetsInArc(p.x, p.z, p.yaw, reach)
+      const cols = engine.getWorld()?.colliders ?? []
+      // can't swing through a wall — drop any target behind solid geometry
+      const targets = findTargetsInArc(p.x, p.z, p.yaw, reach).filter((tg) => !segmentBlocked(p.x, p.z, tg.x, tg.z, cols))
       if (targets.length === 0) opts.playSound?.('clash-2', 0.012, 0.7)
       for (const target of targets) {
         const result = def

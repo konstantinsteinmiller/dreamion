@@ -19,6 +19,8 @@ export interface GameEventMap {
   'toast': { text: string }
   /** Request a scene change (portals / the return scroll). */
   'travel': { dest: 'dungeon' | 'town' | 'floor2' }
+  /** Open the Adventurers' Guild board (from the receptionist dialogue). */
+  'guild:open': Record<string, never>
 }
 
 type Handler<K extends keyof GameEventMap> = (payload: GameEventMap[K]) => void

@@ -10,6 +10,7 @@ import {
   type FighterVars
 } from './fightAi'
 import { getTarget, applyHit, type CombatTarget } from '../combat/targets'
+import { segmentBlocked, type Aabb } from '@/dream/worldKit'
 
 /**
  * Fight manager — drives NPC fighters through Gothic's combat decision
@@ -57,6 +58,9 @@ export interface FightManagerHooks {
    *  sprite so the incoming strike is readable. */
   onFighterAttack?: (targetId: string, move: FightMove) => void
   playSound?: (name: string, ratio?: number, pitch?: number) => void
+  /** Solid world colliders — a strike is negated if a wall is between the
+   *  attacker and its target (no hitting through walls). */
+  worldColliders?: () => Aabb[]
 }
 
 class FightManager {
@@ -249,6 +253,9 @@ class FightManager {
     if (!ep) return
     const dist = Math.hypot(ep.x - f.agent.x, ep.z - f.agent.z)
     if (dist > fighterReach(f.agent) + 0.4) { this.releaseToken(f); return }
+    // no swinging through a wall — a solid collider between us negates the strike
+    const cols = this.hooks?.worldColliders?.()
+    if (cols && segmentBlocked(f.agent.x, f.agent.z, ep.x, ep.z, cols)) { this.releaseToken(f); return }
     const dmg = Math.round(f.damage * moveDamageMult(move))
     if (f.enemy === 'player') {
       this.hooks?.damagePlayer(dmg)

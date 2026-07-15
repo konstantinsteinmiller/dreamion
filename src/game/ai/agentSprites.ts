@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 import { cutoutMaterial } from '@/dream/textures'
+import { surfaceHeightAt } from '@/dream/world'
+import type { WalkSurface } from '@/dream/world'
 import type { NpcAgent } from './agent'
 
 const FLASH_RED = new THREE.Color(0xff4030)
@@ -39,11 +41,18 @@ interface AgentSprite {
   swing: number
   /** True while the weapon is drawn (shown resting between swings). */
   weaponDrawn: boolean
+  /** Tracked walkable-surface height under the agent (so NPCs stand on floors
+   *  they are on; step-gated so they don't snap onto an overhead platform). */
+  groundY?: number
 }
 
 export class AgentSpriteSet {
   private sprites: AgentSprite[] = []
+  private surfaces: WalkSurface[] = []
   private _c = new THREE.Color()
+
+  /** Give the set the world's walkable surfaces so NPCs stand on raised floors. */
+  setSurfaces(surfaces: WalkSurface[]): void { this.surfaces = surfaces }
   // `billboards` kept for signature compatibility (extruded sprites are
   // yaw-oriented, so they are NOT registered for camera billboarding)
   constructor(private group: THREE.Group, private _billboards: THREE.Mesh[]) { void _billboards }
@@ -57,8 +66,8 @@ export class AgentSpriteSet {
       // back art), the 180° flip alone reverses the silhouette (head ends up on
       // the wrong side). Mirroring the UVs cancels that so the rear lines up
       // with the front's facing.
-      if (opts.mirror) {
-        const uv = geo.attributes.uv
+      const uv = geo.attributes.uv
+      if (opts.mirror && uv) {
         for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i))
         uv.needsUpdate = true
       }
@@ -99,10 +108,12 @@ export class AgentSpriteSet {
       group.add(pivot)
       weapon = pivot
     }
-    group.position.set(agent.x, 0, agent.z)
+    group.position.set(agent.x, agent.y, agent.z)
     this.group.add(group)
     const all = [front, walk, back, ...cores]
-    this.sprites.push({ agent, group, front, walk, back, cores, all, h, flash: 0, block: 0, jolt: 0, lunge: 0, tint: 0xffffff, dead: false, weapon, swing: 0, weaponDrawn: false })
+    // seed groundY from the agent's floor so an NPC spawned upstairs (mezzanine/
+    // office at y≈3.9) renders on that floor instead of snapping to the ground
+    this.sprites.push({ agent, group, front, walk, back, cores, all, h, flash: 0, block: 0, jolt: 0, lunge: 0, tint: 0xffffff, dead: false, weapon, swing: 0, weaponDrawn: false, groundY: agent.y })
   }
 
   /** Show/hide an agent's held weapon (drawn when it enters a fight). */
@@ -143,9 +154,13 @@ export class AgentSpriteSet {
 
   update(dt = 0.016): void {
     for (const s of this.sprites) {
+      // stand on the walkable surface under the agent (step-gated so they don't
+      // pop onto a floor overhead); base ground = 0
+      const gy = surfaceHeightAt(this.surfaces, s.agent.x, s.agent.z, s.groundY ?? 0)
+      s.groundY = gy
       if (s.dead) {
         // collapse flat on the ground, facing where it fell
-        s.group.position.set(s.agent.x, 0.04, s.agent.z)
+        s.group.position.set(s.agent.x, gy + 0.04, s.agent.z)
         s.group.rotation.y = s.agent.yaw + Math.PI
         s.group.rotation.z = 1.52
         continue
@@ -180,7 +195,7 @@ export class AgentSpriteSet {
       const rx = Math.sin(s.agent.yaw) * fwd
       const rz = Math.cos(s.agent.yaw) * fwd
       // orient the slab to the agent's facing (front faces forward)
-      s.group.position.set(s.agent.x + rx, BASE_Y - drop - s.flash * 0.04, s.agent.z + rz)
+      s.group.position.set(s.agent.x + rx, gy + BASE_Y - drop - s.flash * 0.04, s.agent.z + rz)
       s.group.rotation.y = s.agent.yaw + Math.PI
       // sleepers slump back against the wall rather than sinking into the floor
       s.group.rotation.z = s.agent.anim === 'sleep' ? 0.85 : s.block * -0.22

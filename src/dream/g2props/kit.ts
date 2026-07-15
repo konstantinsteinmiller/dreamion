@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { tiledMaterial, cutoutMaterial } from '@/dream/textures'
+import type { Aabb, WalkSurface } from '@/dream/worldKit'
 
 /**
  * Shared kit for the Gothic-2-inspired prop library. Each prop is a small
@@ -21,11 +22,50 @@ export interface G2Prop {
   usage: string
   /** 'mob' = an interactive station in the real game; 'decor' = scenery. */
   kind: 'mob' | 'decor'
+  /** Which palette section this prop lives in (level-editor grouping). Props
+   *  without one fall back to 'decor'. */
+  category?: PropCategory
   /** Approx footprint radius (m) — used for grid spacing + focus radius. */
   footprint: number
   /** Build the geometry (origin on the ground, front faces +z). */
   build: () => THREE.Group
+  /** Multi-level pieces (stairs/platforms): a structural piece is EXCLUDED from
+   *  the showcase grid and, when placed, emits walk-surfaces + height-aware
+   *  colliders (via `parts`) so the player can actually walk on/up it. */
+  structural?: boolean
+  /** For structural pieces: the world-space walkable surfaces + colliders this
+   *  piece contributes, given its placement origin (ox,oz) and Y-rotation. */
+  parts?: (ox: number, oz: number, rot: number) => { surfaces: WalkSurface[]; colliders: Aabb[] }
 }
+
+// ── palette categories — how the level-editor groups the catalog so the flat
+//    list becomes short, labelled sections instead of one long scroll. Chosen to
+//    fit the ACTUAL catalog (a big smithy/crafting cluster + lots of nature). ──
+export type PropCategory =
+  | 'seating' | 'tables' | 'beds' | 'storage' | 'shelving' | 'lighting'
+  | 'kitchen' | 'crafting' | 'arms' | 'decor' | 'outdoor' | 'nature'
+
+/** Display names for each category header. */
+export const PROP_CATEGORY_LABELS: Record<PropCategory, string> = {
+  seating: 'Seating',
+  tables: 'Tables & Desks',
+  beds: 'Beds',
+  storage: 'Storage',
+  shelving: 'Shelving',
+  lighting: 'Lighting',
+  kitchen: 'Kitchen',
+  crafting: 'Crafting',
+  arms: 'Arms & Armor',
+  decor: 'Decoration',
+  outdoor: 'Outdoor',
+  nature: 'Nature'
+}
+
+/** The order categories are shown in the palette (top → bottom). */
+export const PROP_CATEGORY_ORDER: PropCategory[] = [
+  'seating', 'tables', 'beds', 'storage', 'shelving', 'lighting',
+  'kitchen', 'crafting', 'arms', 'decor', 'outdoor', 'nature'
+]
 
 // ── shared proportion constants (P2 style guide) — real-world sizes so every
 //    builder uses the same dimensions instead of re-guessing per prop ──

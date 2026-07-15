@@ -423,10 +423,10 @@ export class DreamEngine {
     this.player.addLook(this.lookDx, this.lookDy)
     this.lookDx = 0
     this.lookDy = 0
-    this.player.update(dt, this.gatherInput(), this.world.colliders, this.world.bounds, this.world.climbZones ?? [])
+    this.player.update(dt, this.gatherInput(), this.world.colliders, this.world.bounds, this.world.climbZones ?? [], this.world.surfaces ?? [])
 
     // focus: nearest enabled interactable in the view cone
-    const focus = findFocus(this.player.x, this.player.z, this.player.yaw)
+    const focus = findFocus(this.player.x, this.player.z, this.player.yaw, this.player.y)
     if (focus?.id !== this.focus?.id) {
       this.focus = focus
       this.callbacks.onFocusChange?.(focus)
@@ -530,7 +530,9 @@ export class DreamEngine {
     if (this.callbacks.onFocusScreen) {
       const f = this.focus
       if (f) {
-        this.focusProject.set(f.x, f.labelY, f.z).project(this.camera)
+        // labelY is measured from the object's own floor (f.y), so a label on an
+        // upper-floor NPC hovers over its head, not down at ground level
+        this.focusProject.set(f.x, (f.y ?? 0) + f.labelY, f.z).project(this.camera)
         const v = this.focusProject
         if (v.z < 1) {
           this.callbacks.onFocusScreen((v.x + 1) * 50, (1 - v.y) * 50, true)
@@ -550,12 +552,15 @@ export class DreamEngine {
   /** The ground point (y=0) under the crosshair, for the level editor's
    *  place-where-you-look behaviour. Falls back to `maxDist` ahead when the
    *  camera isn't angled down at the floor. */
-  groundAimPoint(maxDist = 8): { x: number; z: number } {
+  /** Where the crosshair meets a horizontal plane at `planeY` (default the
+   *  ground, y=0). Pass the player's feet height to aim on the floor they stand
+   *  on — e.g. the guild mezzanine, so editor drops land upstairs, not below. */
+  groundAimPoint(maxDist = 8, planeY = 0): { x: number; z: number } {
     const dir = this.aimDir
     this.camera.getWorldDirection(dir)
     const eye = this.camera.position
     if (dir.y < -0.03) {
-      const t = Math.min(maxDist * 3, -eye.y / dir.y)
+      const t = Math.min(maxDist * 3, (planeY - eye.y) / dir.y)
       return { x: eye.x + dir.x * t, z: eye.z + dir.z * t }
     }
     const h = Math.hypot(dir.x, dir.z) || 1

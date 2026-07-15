@@ -6,18 +6,40 @@ import { buildPortal } from './portalMesh'
 import { groundShadow, lightPool } from './decals'
 
 /**
- * DUNGEON — three descending floors, each a different biome:
+ * DUNGEON — five descending floors, each a different biome, growing in danger,
+ * navigation and exploration complexity:
  *   1 · a rocky CAVE (torch-lit, near-black)
  *   2 · a MOUNTAIN pass (cliffs and switchbacks under an open sky)
  *   3 · a great FOREST with named POI landmarks
- * Each floor has an entrance portal (back to Dreamis) and an exit portal
- * (down to the next floor). Monsters grow stronger and smarter with depth.
+ *   4 · the CATACOMBS — a masonry maze (procedural labyrinth, undead)
+ *   5 · the ABYSS — a vast dark labyrinth ending in a BOSS hall (stat-elixir reward)
+ *   6 · the MYCELIUM DEEPS — a huge bioluminescent fungal grotto maze, lit by
+ *       living crystals + giant glowing mushrooms, guarded by a spore BOSS
+ *   7 · the CALDERA — an open volcano crater crossed by SEAS OF LAVA (high
+ *       repeating burn damage), lit by the molten glow, ending on a boss isle
+ *       ringed by a lava moat where the Molten Colossus waits
+ *   8 · the FROZEN WASTE — an open glacial basin under a cold sky, crossed by
+ *       FROZEN SEAS (freezing hazard) and split by icy mountain ridges. Winding
+ *       snow paths thread between the seas, around the ridge (the exit portal is
+ *       hidden behind it — never in view from the entrance), to the Ice Golem's
+ *       cove where ice wolves and bears prowl
+ * Each floor has an entrance portal (back to Dreamis) and an exit portal (down
+ * to the next). Labyrinth floors hide their best loot in the deepest dead-ends.
  */
 
 export type MonsterKind =
   | 'crawler' | 'lurker' | 'guardian' // floor 1 (weak)
   | 'warg' | 'ogre' // floor 2 (mountain)
   | 'stalker' | 'bandit' | 'marauder' // floor 3 (forest, smart)
+  | 'wight' | 'revenant' // floor 4 (crypt labyrinth)
+  | 'hellhound' | 'dreadKnight' // floor 5 (abyss labyrinth)
+  | 'abyssalTitan' // floor 5 BOSS
+  | 'sporeling' | 'myconid' // floor 6 (fungal labyrinth)
+  | 'sporeColossus' // floor 6 BOSS
+  | 'magmaHound' | 'emberWraith' // floor 7 (volcano crater)
+  | 'moltenColossus' // floor 7 BOSS
+  | 'iceWolf' | 'iceBear' // floor 8 (frozen waste)
+  | 'iceGolem' // floor 8 BOSS
 export interface MonsterSpawn { id: string; x: number; z: number; kind: MonsterKind }
 export interface DungeonChest { id: string; x: number; z: number; valuable: boolean }
 export interface DungeonPortal { x: number; z: number }
@@ -25,7 +47,7 @@ export interface DungeonPoi { x: number; z: number; name: string }
 
 export interface DungeonWorld extends DreamWorld {
   floor: number
-  theme: 'cave' | 'mountain' | 'forest'
+  theme: 'cave' | 'mountain' | 'forest' | 'crypt' | 'depths' | 'fungal' | 'volcano' | 'glacier'
   entrance: DungeonPortal
   exit: DungeonPortal
   monsters: MonsterSpawn[]
@@ -34,6 +56,8 @@ export interface DungeonWorld extends DreamWorld {
   pois: DungeonPoi[]
   /** Forageable plants (the scene spawns pickupable sprites at these spots). */
   forage: Array<{ kind: 'mushroomBrown' | 'mushroomRed' | 'mushroomCave' | 'herb'; x: number; z: number }>
+  /** Damage zones (lava seas) — standing in one deals high repeating burn damage. */
+  hazards: Aabb[]
 }
 
 const flat = (c: number): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color: c })
@@ -47,6 +71,7 @@ interface Ctx {
   monsters: MonsterSpawn[]
   chests: DungeonChest[]
   forage: DungeonWorld['forage']
+  hazards: Aabb[]
   bounds: Aabb
   rnd: () => number
   wall: (x0: number, z0: number, x1: number, z1: number, h?: number, mat?: THREE.Material) => void
@@ -73,6 +98,59 @@ const oreMat = tiledMaterial('ore-vein', 1, 1)
 const woodMat = tiledMaterial('wall-planks', 1, 1)
 const mossRockMat = tiledMaterial('moss-rock', 1, 1) // damp accent floor/wall
 const snowRockMat = tiledMaterial('snow-rock', 1, 1) // snow-capped peaks
+const basaltMat = tiledMaterial('basalt-rock', 1, 1) // dark volcanic rock (floor 7 walls/spires)
+const magmaFloorMat = tiledMaterial('magma-floor', 14, 14) // cracked crater crust (floor 7 ground)
+const iceRockMat = tiledMaterial('ice-rock', 1, 1) // rimed blue crag (floor 8 bergs/ridges/boulders)
+const iceFloorMat = tiledMaterial('ice-floor', 16, 16) // wind-packed glacial snow (floor 8 ground)
+const frozenSeaMat = tiledMaterial('frozen-sea', 6, 6) // glassy cracked ice sheet (floor 8 seas)
+
+// ─── craggy rock geometry (real 3D relief for the unlit look — form comes from
+//     the silhouette, so smooth cones/spheres are replaced by noise-displaced,
+//     faceted rock shapes) ──────────────────────────────────────────────────
+const hash3 = (x: number, y: number, z: number, seed: number): number => {
+  const s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719 + seed * 0.137) * 43758.5453
+  return s - Math.floor(s)
+}
+/** A lumpy, faceted boulder: a subdivided icosahedron pushed in/out per vertex
+ *  (position-hashed so shared verts stay coherent — no cracks). */
+const craggyRockGeo = (r: number, detail: number, rough: number, seed: number): THREE.BufferGeometry => {
+  const geo = new THREE.IcosahedronGeometry(r, detail)
+  const p = geo.attributes.position!, v = new THREE.Vector3()
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i)
+    const n = hash3(v.x * 2.3, v.y * 2.1, v.z * 2.7, seed)
+    const n2 = hash3(v.x * 5.7, v.y * 6.3, v.z * 5.1, seed + 3)
+    v.multiplyScalar(1 + (n - 0.5) * rough + (n2 - 0.5) * rough * 0.4)
+    p.setXYZ(i, v.x, v.y, v.z)
+  }
+  geo.computeVertexNormals()
+  return geo
+}
+/** A jagged rock spire/peak: a cone whose sides are pushed out radially by noise
+ *  (tip stays sharp), with a little height jitter for a broken ridgeline. */
+const craggyConeGeo = (r: number, h: number, seg: number, rough: number, seed: number): THREE.BufferGeometry => {
+  const geo = new THREE.ConeGeometry(r, h, seg, 4)
+  const p = geo.attributes.position!, v = new THREE.Vector3()
+  const baseY = -h / 2
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i)
+    const radial = Math.hypot(v.x, v.z)
+    if (radial > 0.02) {
+      const f = 1 + (hash3(v.x * 3.1, v.y * 1.9, v.z * 3.3, seed) - 0.5) * rough
+      v.x *= f; v.z *= f
+      // jitter height only ABOVE the base ring, so the peak still sits flat
+      if (v.y > baseY + 0.05) v.y += (hash3(v.y * 4.2, v.x, v.z, seed + 7) - 0.5) * rough * h * 0.12
+    }
+    p.setXYZ(i, v.x, v.y, v.z)
+  }
+  geo.computeVertexNormals()
+  return geo
+}
+
+// Ceiling height for the standard (cave/maze) floors. Raised well above the
+// dungeon PORTAL (a ~5.9 m runed arch) so gates fit fully inside the room
+// instead of poking through the roof. Walls + hanging stalactites follow it.
+const CEIL_H = 6.6
 
 const makeCtx = (seed: number): Ctx => {
   const group = new THREE.Group()
@@ -81,9 +159,9 @@ const makeCtx = (seed: number): Ctx => {
   const torches: THREE.Mesh[] = []
   const rnd = makeRng(seed)
   const c: Ctx = {
-    group, colliders, billboards, torches, pois: [], monsters: [], chests: [], forage: [],
+    group, colliders, billboards, torches, pois: [], monsters: [], chests: [], forage: [], hazards: [],
     bounds: { x0: -40, z0: -70, x1: 40, z1: 8 }, rnd,
-    wall: (x0, z0, x1, z1, h = 5, mat = rock) => {
+    wall: (x0, z0, x1, z1, h = CEIL_H, mat = rock) => {
       const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2
       const horiz = Math.abs(x1 - x0) >= Math.abs(z1 - z0)
       const len = Math.hypot(x1 - x0, z1 - z0) + 1
@@ -98,7 +176,7 @@ const makeCtx = (seed: number): Ctx => {
     ceil: (cx, cz, w, d) => {
       const cm = new THREE.Mesh(new THREE.PlaneGeometry(w, d), caveCeilMat)
       cm.rotation.x = Math.PI / 2
-      cm.position.set(cx, 4.6, cz)
+      cm.position.set(cx, CEIL_H, cz)
       group.add(cm)
     },
     torch: (x, z) => {
@@ -127,12 +205,13 @@ const makeCtx = (seed: number): Ctx => {
     peak: (x, z, r, h) => {
       // a craggy textured peak: a main cone + a smaller offset spur for a
       // jagged, less-perfectly-conical silhouette
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), rockPropMat)
+      const seed = x * 3.7 + z * 8.3
+      const cone = new THREE.Mesh(craggyConeGeo(r, h, 11, 0.42, seed), rockPropMat)
       cone.position.set(x, h / 2, z)
       cone.rotation.y = rnd() * Math.PI
       cone.scale.set(1, 1, 0.8 + rnd() * 0.3)
       group.add(cone)
-      const spur = new THREE.Mesh(new THREE.ConeGeometry(r * 0.55, h * 0.7, 6), rockPropMat)
+      const spur = new THREE.Mesh(craggyConeGeo(r * 0.55, h * 0.7, 9, 0.48, seed + 5), rockPropMat)
       spur.position.set(x + (rnd() - 0.5) * r, h * 0.35, z + (rnd() - 0.5) * r)
       spur.rotation.y = rnd() * Math.PI
       group.add(spur)
@@ -145,10 +224,10 @@ const makeCtx = (seed: number): Ctx => {
 // ─── fine-grained dungeon props (textured, real 3D shapes) ────────────────────
 /** A lumpy rock boulder (low-poly icosahedron, cave-rock textured). */
 const addBoulder = (c: Ctx, x: number, z: number, r: number, collide = true): void => {
-  const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), rockPropMat)
-  m.position.set(x, r * 0.62, z)
+  const m = new THREE.Mesh(craggyRockGeo(r, 1, 0.42, x * 7.3 + z * 13.1 + r), rockPropMat)
+  m.position.set(x, r * 0.58, z)
   m.rotation.set(c.rnd() * Math.PI, c.rnd() * Math.PI, c.rnd() * Math.PI)
-  m.scale.set(1, 0.7 + c.rnd() * 0.4, 1)
+  m.scale.set(1, 0.68 + c.rnd() * 0.4, 1)
   c.group.add(m)
   if (r > 0.5) groundShadow(c.group, x, z, r * 0.95, 0.45) // ground the bigger boulders
   if (collide) c.colliders.push({ x0: x - r * 0.7, z0: z - r * 0.7, x1: x + r * 0.7, z1: z + r * 0.7 })
@@ -162,12 +241,12 @@ const addRockCluster = (c: Ctx, x: number, z: number, s = 1): void => {
     addBoulder(c, x + Math.cos(a) * d, z + Math.sin(a) * d, (0.28 + c.rnd() * 0.38) * s, false)
   }
 }
-/** A stalagmite (from the floor) or stalactite (from the 4.6 m ceiling). */
+/** A stalagmite (from the floor) or stalactite (hanging from the ceiling). */
 const addStalagmite = (c: Ctx, x: number, z: number, h: number, up = true): void => {
-  const m = new THREE.Mesh(new THREE.ConeGeometry(h * 0.3, h, 7), rockPropMat)
+  const m = new THREE.Mesh(craggyConeGeo(h * 0.32, h, 9, 0.5, x * 5.1 + z * 9.7 + h), rockPropMat)
   m.rotation.y = c.rnd() * Math.PI
   if (up) { m.position.set(x, h / 2, z); c.colliders.push({ x0: x - h * 0.22, z0: z - h * 0.22, x1: x + h * 0.22, z1: z + h * 0.22 }) }
-  else { m.position.set(x, 4.6 - h / 2, z); m.rotation.z = Math.PI }
+  else { m.position.set(x, CEIL_H - h / 2, z); m.rotation.z = Math.PI }
   c.group.add(m)
 }
 /** A dressed-stone column: stepped base, fluted shaft, flared capital. */
@@ -198,7 +277,7 @@ const addWoodSupport = (c: Ctx, x: number, z: number, span = 3): void => {
 /** A glowing crystal cluster (cutout sprite) with a matching ore boulder. */
 const addCrystals = (c: Ctx, x: number, z: number, s = 1): void => {
   crossSprite(c.group, 'crystal', x, z, 1.1 * s, 1.5 * s, c.rnd() * Math.PI)
-  const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.5 * s, 0), oreMat)
+  const m = new THREE.Mesh(craggyRockGeo(0.5 * s, 1, 0.5, x * 6.7 + z * 2.9), oreMat)
   m.position.set(x, 0.3 * s, z)
   m.rotation.set(c.rnd() * Math.PI, c.rnd() * Math.PI, c.rnd() * Math.PI)
   c.group.add(m)
@@ -248,7 +327,7 @@ const addMossPatch = (c: Ctx, x: number, z: number, w: number, d: number): void 
   m.position.set(x, 0.015, z)
   c.group.add(m)
 }
-/** A tight cluster of stalactites hanging from the 4.6 m ceiling. */
+/** A tight cluster of stalactites hanging from the ceiling. */
 const addStalactiteCluster = (c: Ctx, x: number, z: number): void => {
   const n = 2 + Math.floor(c.rnd() * 3)
   for (let i = 0; i < n; i++) addStalagmite(c, x + (c.rnd() - 0.5) * 1.6, z + (c.rnd() - 0.5) * 1.6, 0.6 + c.rnd() * 1.1, false)
@@ -262,13 +341,14 @@ const addDeadTree = (c: Ctx, x: number, z: number, s = 1): void => {
 const addSnowyPeak = (c: Ctx, x: number, z: number, r: number, h: number): void => {
   const yaw = c.rnd() * Math.PI
   const sc = 0.8 + c.rnd() * 0.3
-  const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), rockPropMat)
+  const seed = x * 4.3 + z * 6.1 + h
+  const cone = new THREE.Mesh(craggyConeGeo(r, h, 12, 0.4, seed), rockPropMat)
   cone.position.set(x, h / 2, z)
   cone.rotation.y = yaw
   cone.scale.set(1, 1, sc)
   c.group.add(cone)
-  const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.5, h * 0.4, 7), snowRockMat)
-  cap.position.set(x, h - (h * 0.4) / 2, z)
+  const cap = new THREE.Mesh(craggyConeGeo(r * 0.52, h * 0.42, 12, 0.3, seed + 11), snowRockMat)
+  cap.position.set(x, h - (h * 0.42) / 2, z)
   cap.rotation.y = yaw
   cap.scale.set(1, 1, sc)
   c.group.add(cap)
@@ -563,14 +643,476 @@ const buildFloor3Forest = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPort
   return { entrance: { x: 0, z: 4 }, exit: { x: 0, z: -62 } }
 }
 
+// ═══ LABYRINTH FLOORS (4-5) — procedural mazes; complexity grows with depth ═══
+interface MazeCell { n: boolean; e: boolean; s: boolean; w: boolean; d: number }
+/** Recursive-backtracker perfect maze + BFS depth from the entrance (0,0). */
+const genMaze = (cols: number, rows: number, rnd: () => number): MazeCell[] => {
+  const cell: MazeCell[] = Array.from({ length: cols * rows }, () => ({ n: true, e: true, s: true, w: true, d: 0 }))
+  const idx = (x: number, y: number): number => y * cols + x
+  const seen = new Array(cols * rows).fill(false)
+  const stack: Array<[number, number]> = [[0, 0]]
+  seen[0] = true
+  const OPP = { n: 's', e: 'w', s: 'n', w: 'e' } as const
+  while (stack.length) {
+    const [x, y] = stack[stack.length - 1]!
+    const nb: Array<['n' | 'e' | 's' | 'w', number, number]> = []
+    if (y > 0 && !seen[idx(x, y - 1)]) nb.push(['n', x, y - 1])
+    if (x < cols - 1 && !seen[idx(x + 1, y)]) nb.push(['e', x + 1, y])
+    if (y < rows - 1 && !seen[idx(x, y + 1)]) nb.push(['s', x, y + 1])
+    if (x > 0 && !seen[idx(x - 1, y)]) nb.push(['w', x - 1, y])
+    if (!nb.length) { stack.pop(); continue }
+    const [dir, nx, ny] = nb[Math.floor(rnd() * nb.length)]!
+    cell[idx(x, y)]![dir] = false
+    cell[idx(nx, ny)]![OPP[dir]] = false
+    seen[idx(nx, ny)] = true
+    stack.push([nx, ny])
+  }
+  // BFS depth from (0,0)
+  const q: number[] = [0]
+  const vis = new Array(cols * rows).fill(false); vis[0] = true
+  while (q.length) {
+    const ci = q.shift()!, cx = ci % cols, cy = (ci / cols) | 0, m = cell[ci]!
+    const steps: Array<[boolean, number, number]> = [[!m.n, cx, cy - 1], [!m.e, cx + 1, cy], [!m.s, cx, cy + 1], [!m.w, cx - 1, cy]]
+    for (const [open, nx, ny] of steps) {
+      if (!open || nx < 0 || nx >= cols || ny < 0 || ny >= rows) continue
+      const ni = idx(nx, ny)
+      if (vis[ni]) continue
+      vis[ni] = true; cell[ni]!.d = m.d + 1; q.push(ni)
+    }
+  }
+  return cell
+}
+
+interface LabyrinthOpts {
+  cols: number; rows: number
+  wallMat: THREE.Material; floorMat: THREE.Material
+  chambers: Array<[number, number, number, number]> // gx,gy,w,h opened into rooms
+  chestPrefix: string
+  mobKinds: MonsterKind[]; mobCount: number
+  bossKind?: MonsterKind
+  /** 'torch' (fire cressets) or 'crystal' (bioluminescent fungal glow). */
+  lightMode?: 'torch' | 'crystal'
+}
+const CELL = 6
+
+/** A giant glowing cave mushroom — a pale stalk crowned by a luminous cap, with
+ *  a teal light-pool at its foot. A landmark for the fungal deeps. */
+const bigMushroom = (c: Ctx, x: number, z: number): void => {
+  const s = 1.5 + c.rnd() * 1.3
+  const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * s, 0.26 * s, 1.3 * s, 8), flat(0xd9d2bf))
+  stalk.position.set(x, 0.65 * s, z)
+  c.group.add(stalk)
+  crossSprite(c.group, 'cave-mushroom', x, z + 0.02, 1.7 * s, 1.9 * s, c.rnd() * Math.PI) // glowing cap sprite
+  lightPool(c.group, x, z, 1.9 * s, 0x5affd0, 0.4)
+  c.colliders.push({ x0: x - 0.3 * s, z0: z - 0.3 * s, x1: x + 0.3 * s, z1: z + 0.3 * s })
+}
+/** A bioluminescent light node: a glowing crystal cluster + a teal floor-pool,
+ *  and sometimes a giant mushroom nearby — the fungal grotto's cool light. */
+const placeBioLight = (c: Ctx, x: number, z: number): void => {
+  addCrystals(c, x, z, 1.0 + c.rnd() * 0.5)
+  lightPool(c.group, x, z, 3.2, 0x46e0c0, 0.5)
+  if (c.rnd() < 0.4) bigMushroom(c, x + (c.rnd() - 0.5) * 2.4, z + (c.rnd() - 0.5) * 2.4)
+}
+const buildLabyrinth = (c: Ctx, opts: LabyrinthOpts): { entrance: DungeonPortal; exit: DungeonPortal } => {
+  const { cols, rows, wallMat, floorMat } = opts
+  const maze = genMaze(cols, rows, c.rnd)
+  const idx = (x: number, y: number): number => y * cols + x
+  const WX = (gx: number): number => (gx - (cols - 1) / 2) * CELL
+  const WZ = (gy: number): number => -gy * CELL
+  const H = CELL / 2
+  // knock out internal walls to open chambers (combat arenas / boss hall)
+  for (const [ox, oy, ow, oh] of opts.chambers) {
+    for (let y = oy; y < oy + oh; y++) for (let x = ox; x < ox + ow; x++) {
+      if (x + 1 < ox + ow) { maze[idx(x, y)]!.e = false; maze[idx(x + 1, y)]!.w = false }
+      if (y + 1 < oy + oh) { maze[idx(x, y)]!.s = false; maze[idx(x, y + 1)]!.n = false }
+    }
+  }
+  // carve a straight entry corridor a few cells into the maze (+X) so the player
+  // never spawns nose-to-a-wall / into a dark pocket (they face +X on these floors)
+  for (let x = 0; x < Math.min(3, cols - 1); x++) { maze[idx(x, 0)]!.e = false; maze[idx(x + 1, 0)]!.w = false }
+  // one big floor + ceiling over the whole grid
+  const minX = WX(0) - H, maxX = WX(cols - 1) + H, maxZ = WZ(0) + H, minZ = WZ(rows - 1) - H
+  const cxAll = (minX + maxX) / 2, czAll = (minZ + maxZ) / 2
+  c.floorPatch(cxAll, czAll, maxX - minX, maxZ - minZ, floorMat)
+  c.ceil(cxAll, czAll, maxX - minX, maxZ - minZ)
+  // walls: render N + W per cell + the far boundary (dedupes shared walls)
+  const seg = (x0: number, z0: number, x1: number, z1: number): void => c.wall(x0, z0, x1, z1, CEIL_H, wallMat)
+  // NOTE: 'n' (y−1) maps to +Z because WZ = −gy·CELL, so the N wall sits at
+  // wz+H and the S boundary at wz−H. (Getting these backwards left the +Z grid
+  // edge unwalled → a black void looking out of the maze.)
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const m = maze[idx(x, y)]!, wx = WX(x), wz = WZ(y)
+    if (m.n) seg(wx - H, wz + H, wx + H, wz + H) // north = +Z
+    if (m.w) seg(wx - H, wz - H, wx - H, wz + H) // west = −X
+    if (y === rows - 1 && m.s) seg(wx - H, wz - H, wx + H, wz - H) // south boundary = −Z
+    if (x === cols - 1 && m.e) seg(wx + H, wz - H, wx + H, wz + H) // east boundary = +X
+  }
+  // entrance = (0,0), exit = the opposite corner (naturally far through the maze)
+  const exitI = idx(cols - 1, rows - 1)
+  const entrance = { x: WX(0), z: WZ(0) }, exit = { x: WX(cols - 1), z: WZ(rows - 1) }
+  c.portal(entrance.x, entrance.z, 0x3aa0ff)
+  c.portal(exit.x, exit.z, 0x9a4aff)
+  // lights on an EVEN spatial grid (every other cell) so no corridor is left in
+  // the dark — either fire cressets or bioluminescent crystals per the theme
+  for (let gy = 1; gy < rows; gy += 2) for (let gx = 1; gx < cols; gx += 2) {
+    const lx = WX(gx) + 1.7, lz = WZ(gy)
+    if (opts.lightMode === 'crystal') placeBioLight(c, lx, lz)
+    else c.torch(lx, lz)
+  }
+  // the light grid skips row 0 — explicitly light the entry corridor so the
+  // player never arrives to a black wall
+  if (opts.lightMode === 'crystal') placeBioLight(c, WX(1) + 1.7, WZ(0))
+  else c.torch(WX(1) + 1.7, WZ(0))
+  const pos = (i: number): [number, number] => [WX(i % cols), WZ((i / cols) | 0)]
+  // dead-ends (3 walls closed), deepest first → hide the best loot far away
+  const dead = maze.map((m, i) => ({ i, w: (m.n ? 1 : 0) + (m.e ? 1 : 0) + (m.s ? 1 : 0) + (m.w ? 1 : 0), d: m.d }))
+    .filter((e) => e.w === 3 && e.i !== 0 && e.i !== exitI).sort((a, b) => b.d - a.d)
+  const hidden = Math.min(2, dead.length)
+  for (let h = 0; h < hidden; h++) { const [x, z] = pos(dead[h]!.i); c.chests.push({ id: `${opts.chestPrefix}-h${h}`, x, z, valuable: true }) }
+  for (let r = 0; r < Math.min(2, dead.length - hidden); r++) { const [x, z] = pos(dead[hidden + r]!.i); c.chests.push({ id: `${opts.chestPrefix}-r${r}`, x, z, valuable: false }) }
+  for (let f = 0; f < Math.min(4, Math.max(0, dead.length - hidden - 2)); f++) { const [x, z] = pos(dead[hidden + 2 + f]!.i); c.forage.push({ kind: f % 2 ? 'mushroomRed' : 'mushroomCave', x: x + 1.2, z }) }
+  // monsters spread through the deeper corridors
+  const spots = maze.map((m, i) => ({ i, d: m.d })).filter((e) => e.d > 2 && e.i !== exitI).sort((a, b) => a.d - b.d)
+  for (let k = 0; k < opts.mobCount && spots.length; k++) {
+    const [x, z] = pos(spots[Math.floor((k / opts.mobCount) * spots.length)]!.i)
+    c.monsters.push({ id: `m${k + 1}`, x: x + (c.rnd() - 0.5) * 2, z: z + (c.rnd() - 0.5) * 2, kind: opts.mobKinds[k % opts.mobKinds.length]! })
+  }
+  // BOSS + stat-elixir reward guarding the exit chamber
+  if (opts.bossKind) {
+    c.monsters.push({ id: 'boss', x: exit.x, z: exit.z + 3.5, kind: opts.bossKind })
+    for (const [bx, bz] of [[exit.x - 2.4, exit.z], [exit.x + 2.4, exit.z]] as const) addBrazier(c, bx, bz)
+    c.chests.push({ id: `${opts.chestPrefix}-boss`, x: exit.x, z: exit.z - 2.2, valuable: true })
+  }
+  for (const [ox, oy] of opts.chambers) addCrystals(c, WX(ox) + 2, WZ(oy) + 2, 1.0)
+  c.bounds = { x0: minX + 0.6, z0: minZ + 0.6, x1: maxX - 0.6, z1: maxZ - 0.6 }
+  return { entrance, exit }
+}
+
+// ══ FLOOR 4 — the CRYPT: a masonry catacomb labyrinth (moderate complexity) ══
+const buildFloor4Crypt = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPortal } => {
+  return buildLabyrinth(c, {
+    cols: 7, rows: 7,
+    wallMat: tiledMaterial('wall-stone', 3, 2),
+    floorMat: tiledMaterial('cave-floor', 12, 12),
+    chambers: [[2, 2, 2, 2], [4, 4, 3, 3]],
+    chestPrefix: 'dchest-4',
+    mobKinds: ['wight', 'wight', 'revenant'], mobCount: 9
+  })
+}
+
+// ══ FLOOR 5 — the ABYSS: a vast dark labyrinth ending in a BOSS hall ══
+const buildFloor5Depths = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPortal } => {
+  const wall = (tiledMaterial('cave-rock', 3, 2) as THREE.MeshBasicMaterial).clone(); wall.color.setHex(0x8a5a52) // ember-lit dark rock
+  const floor = (tiledMaterial('cave-floor', 16, 16) as THREE.MeshBasicMaterial).clone(); floor.color.setHex(0x9a7060)
+  return buildLabyrinth(c, {
+    cols: 9, rows: 9,
+    wallMat: wall, floorMat: floor,
+    chambers: [[1, 1, 2, 2], [5, 2, 2, 2], [2, 5, 2, 2], [6, 6, 3, 3]], // the last is the boss hall (far corner)
+    chestPrefix: 'dchest-5',
+    mobKinds: ['hellhound', 'hellhound', 'dreadKnight'], mobCount: 14,
+    bossKind: 'abyssalTitan'
+  })
+}
+
+// ══ FLOOR 6 — the MYCELIUM DEEPS: a vast bioluminescent fungal grotto maze ══
+const buildFloor6Fungal = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPortal } => {
+  const wall = (tiledMaterial('cave-rock', 3, 2) as THREE.MeshBasicMaterial).clone(); wall.color.setHex(0x5c5a7c) // cool violet-grey living stone
+  const floor = (tiledMaterial('cave-floor', 18, 18) as THREE.MeshBasicMaterial).clone(); floor.color.setHex(0x566e66) // damp teal loam
+  return buildLabyrinth(c, {
+    cols: 11, rows: 11, // the biggest, most tangled maze yet
+    wallMat: wall, floorMat: floor,
+    lightMode: 'crystal', // lit by living crystals + glowing mushrooms, not fire
+    chambers: [[1, 1, 2, 2], [7, 2, 3, 2], [2, 7, 2, 3], [5, 5, 2, 2], [8, 8, 3, 3]], // last = boss hall
+    chestPrefix: 'dchest-6',
+    mobKinds: ['sporeling', 'sporeling', 'myconid'], mobCount: 22,
+    bossKind: 'sporeColossus'
+  })
+}
+
+// ══ FLOOR 7 — the CALDERA: an open volcano crater crossed by seas of lava ══
+/** A raised obsidian spire (dark craggy cone) — cover + landmark in the crater. */
+const addObsidianSpire = (c: Ctx, x: number, z: number, h: number): void => {
+  const seed = x * 4.1 + z * 7.7 + h
+  const cone = new THREE.Mesh(craggyConeGeo(h * 0.34, h, 9, 0.5, seed), basaltMat)
+  cone.position.set(x, h / 2, z)
+  cone.rotation.y = c.rnd() * Math.PI
+  cone.scale.set(1, 1, 0.85 + c.rnd() * 0.25)
+  c.group.add(cone)
+  groundShadow(c.group, x, z, h * 0.3, 0.5)
+  c.colliders.push({ x0: x - h * 0.24, z0: z - h * 0.24, x1: x + h * 0.24, z1: z + h * 0.24 })
+}
+/** A sea of molten lava: a self-luminous surface + warm glow pools + rising
+ *  flames, and a DAMAGE HAZARD (standing in it burns for high repeating damage).
+ *  Non-colliding — the player can dash across at their peril. */
+const lavaSea = (c: Ctx, x0: number, z0: number, x1: number, z1: number): void => {
+  const lx0 = Math.min(x0, x1), lz0 = Math.min(z0, z1), lx1 = Math.max(x0, x1), lz1 = Math.max(z0, z1)
+  const cx = (lx0 + lx1) / 2, cz = (lz0 + lz1) / 2, w = lx1 - lx0, d = lz1 - lz0
+  const mat = tiledMaterial('lava', Math.max(1, w / 5), Math.max(1, d / 5))
+  c.floorPatch(cx, cz, w, d, mat, 0.06) // molten surface, just above the crater floor
+  c.hazards.push({ x0: lx0, z0: lz0, x1: lx1, z1: lz1 })
+  // warm light pools so the lava lights the surrounding rock (it's the level's light)
+  const cols = Math.max(1, Math.round(w / 6)), rows = Math.max(1, Math.round(d / 6))
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++)
+    lightPool(c.group, lx0 + w * ((i + 0.5) / cols), lz0 + d * ((j + 0.5) / rows), 4.6, 0xff7a1e, 0.62)
+  // flames + bubbling embers licking off the surface
+  const flames = 1 + Math.floor((w * d) / 70)
+  for (let i = 0; i < flames; i++) {
+    const f = buildFire(c.group, lx0 + c.rnd() * w, lz0 + c.rnd() * d, 0.5 + c.rnd() * 0.6)
+    f.position.y = 0.12
+  }
+}
+const buildFloor7Volcano = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPortal } => {
+  const S = 1.42 // ≈ DOUBLE the crater area vs the original (each axis × √2)
+  const P = (v: number): number => v * S // scale a layout coordinate to the enlarged crater
+  const X = 30 * S, ZN = -60 * S, ZS = 2 // crater extents (entrance south at +z, boss north at −z)
+  const cxAll = 0, czAll = (ZN + ZS) / 2, w = X * 2, d = ZS - ZN
+  // the crater floor (cooled basalt crust) + a tall dark magma-chamber ceiling
+  c.floorPatch(cxAll, czAll, w + 4, d + 4, magmaFloorMat)
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(w + 4, d + 4), (basaltMat as THREE.MeshBasicMaterial).clone())
+  ;(ceil.material as THREE.MeshBasicMaterial).color.setHex(0x1a1210)
+  ceil.rotation.x = Math.PI / 2; ceil.position.set(cxAll, 9, czAll); c.group.add(ceil)
+  // craggy crater walls all round (tall basalt cliffs)
+  c.wall(-X, ZS, X, ZS, 7, basaltMat) // south
+  c.wall(-X, ZN, X, ZN, 7, basaltMat) // north
+  c.wall(-X, ZN, -X, ZS, 7, basaltMat) // west
+  c.wall(X, ZN, X, ZS, 7, basaltMat) // east
+  // ── the SEAS OF LAVA: broad molten lakes leaving winding rock isthmuses ──
+  lavaSea(c, -X + 1, P(-6), P(6), P(-20)) // west lake near the entrance
+  lavaSea(c, P(12), P(-4), X - 1, P(-22)) // east lake, offset so a rock neck runs between
+  lavaSea(c, P(-18), P(-26), P(10), P(-38)) // a great central sea mid-crater
+  lavaSea(c, P(16), P(-30), X - 1, P(-46)) // east channel deeper in
+  lavaSea(c, -X + 1, P(-34), P(-8), P(-50)) // west channel deeper in
+  // obsidian spires + boulders as cover / navigation obstacles along the paths
+  for (const [sx, sz, h] of [[8, -3, 4.5], [-9, -22, 5], [11, -25, 3.6], [-14, -44, 4.2], [13, -48, 4.8], [0, -14, 3.4], [-20, -10, 4.2], [22, -40, 4.6]] as const) addObsidianSpire(c, P(sx), P(sz), h)
+  for (const [bx, bz] of [[-6, -3], [4, -24], [-11, -40], [9, -52], [-2, -30], [18, -16], [-22, -48]] as const) addBoulder(c, P(bx), P(bz), 0.9 + c.rnd() * 0.6)
+  // a few braziers to punctuate the safe rock paths with extra firelight
+  for (const [tx, tz] of [[-4, -2], [10, -14], [-20, -30], [2, -44], [22, -20], [-14, -52]] as const) addBrazier(c, P(tx), P(tz))
+  // ── the BOSS ISLE: a raised obsidian platform ringed by a lava moat, reached
+  //    by a single land bridge from the north. The moat is split into two lakes
+  //    so the central bridge column stays lava-free (never burns) ──
+  lavaSea(c, P(-12), P(-50), P(-4), P(-58)) // west half of the moat
+  lavaSea(c, P(4), P(-50), P(12), P(-58)) // east half of the moat
+  c.floorPatch(0, P(-56), P(12), P(8), (magmaFloorMat as THREE.MeshBasicMaterial).clone(), 0.09) // the isle itself
+  c.floorPatch(0, P(-53.5), P(9), P(10), (magmaFloorMat as THREE.MeshBasicMaterial).clone(), 0.08) // the wide land bridge
+  // portals: entrance (south, blue) + exit on the boss isle (violet). The exit
+  // sits DEEP on the isle so the screening boulders in front never overlap its
+  // arch (they'd clip into the gate if it sat any closer to the approach).
+  const entrance = { x: 0, z: 0 }, exit = { x: 0, z: P(-58.5) }
+  c.portal(entrance.x, entrance.z, 0x3aa0ff)
+  c.portal(exit.x, exit.z, 0xff5a2a) // molten-orange exit gate
+  // ── BOULDER BARRIERS screening the approach to the exit gate — set a clear
+  //    stride SOUTH of the arch so nothing pokes into the portal; you weave
+  //    between them to round the rock and reach the gate ──
+  addBoulder(c, 0, P(-55.4), 2.4) // the main screen, dead-centre on the approach
+  addBoulder(c, -4.6, P(-55.0), 1.9) // two flanks; you weave through the gaps
+  addBoulder(c, 4.6, P(-55.0), 1.9)
+  // monsters prowling the (now larger) crater, spread from shallow to deep
+  const mobKinds: MonsterKind[] = ['magmaHound', 'magmaHound', 'emberWraith']
+  const mobSpots: Array<[number, number]> = [[10, -8], [-12, -12], [4, -18], [-6, -28], [14, -34], [-16, -40], [8, -42], [-4, -46], [12, -20], [-10, -32], [-20, -18], [20, -12], [18, -44], [-22, -38]]
+  mobSpots.forEach(([mx, mz], k) => c.monsters.push({ id: `m${k + 1}`, x: P(mx), z: P(mz), kind: mobKinds[k % mobKinds.length]! }))
+  // the BOSS guarding the gate, flanked by braziers, with a valuable hoard behind
+  c.monsters.push({ id: 'boss', x: 0, z: P(-53.6), kind: 'moltenColossus' })
+  addBrazier(c, -2.7, P(-53.2)); addBrazier(c, 2.7, P(-53.2))
+  c.chests.push({ id: 'dchest-7-boss', x: 2.2, z: P(-59.4), valuable: true }) // hoard tucked behind the gate
+  // hidden hoards tucked on the deep rock isthmuses (clear of spires + lava)
+  c.chests.push({ id: 'dchest-7-h0', x: P(11), z: P(-46), valuable: true })
+  c.chests.push({ id: 'dchest-7-r0', x: P(14), z: P(-28), valuable: false })
+  c.forage.push({ kind: 'mushroomRed', x: P(-8), z: P(-3) }, { kind: 'mushroomCave', x: P(13), z: P(-42) })
+  c.bounds = { x0: -X + 0.8, z0: ZN + 0.8, x1: X - 0.8, z1: ZS - 0.8 }
+  return { entrance, exit }
+}
+
+// ══ FLOOR 8 — the FROZEN WASTE: an open glacial basin crossed by frozen seas ══
+/** A rime-glazed ice boulder / small berg (craggy block, ice-rock textured). */
+const addIceBoulder = (c: Ctx, x: number, z: number, r: number, collide = true): void => {
+  const m = new THREE.Mesh(craggyRockGeo(r, 1, 0.5, x * 5.9 + z * 11.3 + r), iceRockMat)
+  m.position.set(x, r * 0.55, z)
+  m.rotation.set(c.rnd() * Math.PI, c.rnd() * Math.PI, c.rnd() * Math.PI)
+  m.scale.set(1, 0.66 + c.rnd() * 0.4, 1)
+  c.group.add(m)
+  if (r > 0.5) groundShadow(c.group, x, z, r * 0.95, 0.4) // ground the bigger bergs
+  if (collide) c.colliders.push({ x0: x - r * 0.7, z0: z - r * 0.7, x1: x + r * 0.7, z1: z + r * 0.7 })
+}
+/** A jagged ICE SPIRE — a translucent shard rising off the ice (cover + accent). */
+const addIceSpire = (c: Ctx, x: number, z: number, h: number): void => {
+  const seed = x * 4.7 + z * 6.9 + h
+  const cone = new THREE.Mesh(craggyConeGeo(h * 0.3, h, 8, 0.44, seed), iceRockMat)
+  cone.position.set(x, h / 2, z)
+  cone.rotation.y = c.rnd() * Math.PI
+  cone.scale.set(1, 1, 0.8 + c.rnd() * 0.3)
+  c.group.add(cone)
+  const spur = new THREE.Mesh(craggyConeGeo(h * 0.17, h * 0.6, 7, 0.5, seed + 4), iceRockMat)
+  spur.position.set(x + (c.rnd() - 0.5) * h * 0.3, h * 0.3, z + (c.rnd() - 0.5) * h * 0.3)
+  spur.rotation.y = c.rnd() * Math.PI
+  c.group.add(spur)
+  groundShadow(c.group, x, z, h * 0.24, 0.4)
+  c.colliders.push({ x0: x - h * 0.2, z0: z - h * 0.2, x1: x + h * 0.2, z1: z + h * 0.2 })
+}
+/** A FROZEN SEA: a glassy ice sheet laid on the basin floor + a cold sheen glow,
+ *  and a FREEZING HAZARD (standing on the cracked ice chills the player for high
+ *  repeating damage). Non-colliding — you can dash across at your peril. */
+const frozenSea = (c: Ctx, x0: number, z0: number, x1: number, z1: number): void => {
+  const lx0 = Math.min(x0, x1), lz0 = Math.min(z0, z1), lx1 = Math.max(x0, x1), lz1 = Math.max(z0, z1)
+  const cx = (lx0 + lx1) / 2, cz = (lz0 + lz1) / 2, w = lx1 - lx0, d = lz1 - lz0
+  const mat = tiledMaterial('frozen-sea', Math.max(1, w / 6), Math.max(1, d / 6))
+  c.floorPatch(cx, cz, w, d, mat, 0.05) // glassy ice, a hair above the snow
+  c.hazards.push({ x0: lx0, z0: lz0, x1: lx1, z1: lz1 })
+  // cool sheen pools so the ice reads as luminous glass against the snow
+  const cols = Math.max(1, Math.round(w / 8)), rows = Math.max(1, Math.round(d / 8))
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++)
+    lightPool(c.group, lx0 + w * ((i + 0.5) / cols), lz0 + d * ((j + 0.5) / rows), 4.0, 0x8fc8f0, 0.32)
+  // a few small floes frozen into the surface (non-colliding — walkable ice)
+  const floes = 1 + Math.floor((w * d) / 130)
+  for (let i = 0; i < floes; i++) addIceBoulder(c, lx0 + c.rnd() * w, lz0 + c.rnd() * d, 0.28 + c.rnd() * 0.4, false)
+}
+const buildFloor8Glacier = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPortal } => {
+  const X = 34, ZS = 4, ZN = -66 // basin extents (entrance south +z, exit cove far north −z)
+  const cxAll = 0, czAll = (ZS + ZN) / 2, w = X * 2, d = ZS - ZN
+  c.floorPatch(cxAll, czAll, w + 4, d + 4, iceFloorMat) // the wind-packed glacial snow floor
+  // craggy ice cliff walls boxing the basin in on all four sides
+  c.wall(-X, ZS, X, ZS, 8, iceRockMat) // south
+  c.wall(-X, ZN, X, ZN, 8, iceRockMat) // north
+  c.wall(-X, ZN, -X, ZS, 8, iceRockMat) // west
+  c.wall(X, ZN, X, ZS, 8, iceRockMat) // east
+  // background ice mountains ringing the basin (snow-capped crags on the skyline).
+  // Kept well OUTSIDE the basin corners (~49 m out) so no peak collider ever
+  // intrudes onto the playfield — they read as a distant range over the cliffs.
+  for (let i = 0; i < 28; i++) {
+    const a = (i / 28) * Math.PI * 2
+    const px = Math.cos(a) * (54 + c.rnd() * 14), pz = czAll + Math.sin(a) * (52 + c.rnd() * 12)
+    addSnowyPeak(c, px, pz, 5 + c.rnd() * 6, 14 + c.rnd() * 11)
+  }
+  // ── ICE-MOUNTAIN RIDGES splitting the basin: a solid, view-blocking wall core
+  //    crested with snow-capped peaks so it reads as a mountain spine, not a box.
+  //    Their offset gaps force a winding path — and hide the exit cove from view ──
+  const ridge = (x0: number, x1: number, rz: number): void => {
+    c.wall(x0, rz, x1, rz, 10, iceRockMat) // solid occluding + colliding core (taller than the portal)
+    const n = Math.max(2, Math.round((x1 - x0) / 4))
+    for (let i = 0; i <= n; i++) addSnowyPeak(c, x0 + ((x1 - x0) * i) / n, rz + (c.rnd() - 0.5) * 1.6, 3.4 + c.rnd() * 2.2, 9 + c.rnd() * 4)
+  }
+  // RIDGE #1 (z=-24): seals the straight view north; the ONLY gap is on the east
+  //   (x[14,22]) — so nothing in the northern basin is visible from the entrance
+  ridge(-X, 14, -24)
+  ridge(22, X, -24)
+  // RIDGE #2 (z=-44): covers centre + east, gap on the WEST (x[-X,-10]) — the path
+  //   must double back west to reach the hidden cove
+  ridge(-10, X, -44)
+  // ── the FROZEN SEAS: freezing hazards shaping the winding snow path ──
+  frozenSea(c, -X + 1, -22, -6, -6) // south-west sea — steers you east off the entrance
+  frozenSea(c, 20, -20, X - 1, -6) // south-east sea — leaves a central lane up to the gap
+  frozenSea(c, -4, -42, 18, -28) // behind ridge #1 — steers the path west toward the cove
+  frozenSea(c, 8, -62, X - 1, -46) // north-east sea — dead water past the west path
+  // ── decorative ice: bergs, spires, frozen snags + ice-crystal clusters ──
+  for (const [bx, bz, br] of [[-16, -14, 1.3], [10, -18, 1.1], [24, -12, 1.4], [-20, -34, 1.2], [6, -36, 1.0], [-14, -50, 1.3], [-28, -56, 1.1], [4, -54, 1.2]] as const) addIceBoulder(c, bx, bz, br)
+  for (const [sx, sz, sh] of [[-8, -10, 4.4], [16, -14, 3.6], [-22, -30, 4.8], [12, -38, 4.0], [-26, -48, 4.6], [-10, -58, 3.8]] as const) addIceSpire(c, sx, sz, sh)
+  for (const [dx, dz] of [[-24, -10], [20, -30], [-6, -46], [-30, -40], [26, -52]] as const) addDeadTree(c, dx, dz, 1.0)
+  for (const [kx, kz] of [[-18, -18], [14, -32], [-24, -52], [8, -10], [-4, -40]] as const) addCrystals(c, kx, kz, 1.2)
+  // wind-packed snow drifts gathering against the ridges + the cove
+  for (const [x, z, sw, sd] of [[-4, -26, 7, 4], [6, -46, 6, 4], [-22, -60, 8, 5], [0, -2, 6, 4]] as const) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(sw, sd), snowRockMat); m.rotation.x = -Math.PI / 2; m.rotation.z = c.rnd(); m.position.set(x, 0.04, z); c.group.add(m)
+  }
+  // explorers' fires marking the safe route across the ice (also the level's warm light)
+  for (const [tx, tz] of [[0, -3], [15, -20], [17, -30], [-8, -40], [-20, -50]] as const) addBrazier(c, tx, tz)
+  // portals: entrance (south, blue) + the exit hidden in the NW cove (icy cyan)
+  const entrance = { x: 0, z: 2 }, exit = { x: -22, z: -58 }
+  c.portal(entrance.x, entrance.z, 0x3aa0ff)
+  c.portal(exit.x, exit.z, 0x8fe0ff)
+  // ice bergs framing the cove mouth (clear of the gate + the hoard behind it)
+  addIceBoulder(c, -13, -54, 1.8)
+  addIceBoulder(c, -30, -52, 1.6)
+  // monsters prowling the waste — ice wolves range wide, ice bears hold the deeper ground
+  const mobSpots: Array<[number, number, MonsterKind]> = [
+    [-14, -8, 'iceWolf'], [12, -10, 'iceWolf'], [4, -16, 'iceBear'],
+    [17, -27, 'iceWolf'], [-2, -34, 'iceBear'], [-16, -30, 'iceWolf'],
+    [2, -40, 'iceWolf'], [-18, -46, 'iceBear'], [-8, -50, 'iceWolf'],
+    [-28, -48, 'iceWolf'], [-14, -54, 'iceBear']
+  ]
+  mobSpots.forEach(([mx, mz, mk], k) => c.monsters.push({ id: `m${k + 1}`, x: mx, z: mz, kind: mk }))
+  // the ICE GOLEM guarding the cove, flanked by braziers, a rich hoard behind the gate
+  c.monsters.push({ id: 'boss', x: -22, z: -53, kind: 'iceGolem' })
+  addBrazier(c, -25, -52.6); addBrazier(c, -19, -52.6)
+  c.chests.push({ id: 'dchest-8-boss', x: -26, z: -61, valuable: true }) // hoard tucked behind the gate
+  // hidden hoard tucked in the deep east pocket behind ridge #1 (off the main path)
+  c.chests.push({ id: 'dchest-8-h0', x: 28, z: -38, valuable: true })
+  c.chests.push({ id: 'dchest-8-r0', x: 30, z: -30, valuable: false })
+  c.chests.push({ id: 'dchest-8-a', x: -30, z: -2, valuable: false })
+  c.forage.push({ kind: 'mushroomCave', x: -20, z: -4 }, { kind: 'herb', x: 22, z: -40 })
+  c.bounds = { x0: -X + 0.8, z0: ZN + 0.8, x1: X - 0.8, z1: ZS - 0.8 }
+  return { entrance, exit }
+}
+
+// ══ GUILD RANK-UP CHALLENGES — themed trials reusing the labyrinth engine:
+//    a trial LABYRINTH, a BANDIT stockade-camp, or a BEAST den. Reaching the
+//    exit portal (past the guardian) clears the trial and ranks you up. ══
+export type ChallengeType = 'labyrinth' | 'bandit' | 'beast'
+interface ChallengeDef {
+  theme: DungeonWorld['theme']; cols: number; rows: number
+  wall: THREE.Material; floor: THREE.Material
+  chambers: Array<[number, number, number, number]>
+  mobKinds: MonsterKind[]; mobCount: number; boss: MonsterKind
+}
+const challengeDef = (type: ChallengeType, tier: number): ChallengeDef => {
+  const n = Math.min(11, 6 + tier * 2) // grid grows with tier
+  if (type === 'bandit') {
+    // a stockade CAMP: a timber-walled compound (mostly open) full of bandits
+    return {
+      theme: 'crypt', cols: n, rows: n,
+      wall: tiledMaterial('wall-planks', 3, 2),
+      floor: (tiledMaterial('cave-floor', 14, 14) as THREE.MeshBasicMaterial).clone(),
+      chambers: [[0, 0, n, Math.ceil(n / 2)], [1, Math.ceil(n / 2), n - 2, Math.floor(n / 2) - 1]], // wide open compound
+      mobKinds: tier >= 3 ? ['marauder', 'marauder', 'dreadKnight'] : tier === 2 ? ['bandit', 'marauder', 'stalker'] : ['bandit', 'bandit', 'stalker'],
+      mobCount: 10 + tier * 4, boss: tier >= 3 ? 'dreadKnight' : 'marauder'
+    }
+  }
+  if (type === 'beast') {
+    // a beast DEN: a rough cave warren of wargs, ogres and hounds
+    return {
+      theme: 'cave', cols: n, rows: n,
+      wall: (tiledMaterial('cave-rock', 3, 2) as THREE.MeshBasicMaterial).clone(),
+      floor: tiledMaterial('cave-floor', 14, 14),
+      chambers: [[1, 1, 2, 2], [Math.floor(n / 2), Math.floor(n / 2), 2, 2], [n - 3, n - 3, 3, 3]],
+      mobKinds: tier >= 2 ? ['hellhound', 'warg', 'ogre'] : ['warg', 'warg', 'ogre'],
+      mobCount: 12 + tier * 4, boss: tier >= 2 ? 'hellhound' : 'ogre'
+    }
+  }
+  // a trial LABYRINTH: a tight dressed-stone maze ending at a guardian
+  return {
+    theme: 'crypt', cols: n, rows: n,
+    wall: tiledMaterial('wall-stone', 3, 2),
+    floor: tiledMaterial('cave-floor', 12, 12),
+    chambers: [[1, 1, 2, 2], [n - 3, n - 3, 3, 3]],
+    mobKinds: tier >= 2 ? ['revenant', 'wight', 'dreadKnight'] : ['wight', 'wight', 'revenant'],
+    mobCount: 8 + tier * 3, boss: tier >= 2 ? 'dreadKnight' : 'revenant'
+  }
+}
+export const buildChallenge = (type: ChallengeType, tier: number): DungeonWorld => {
+  const c = makeCtx((type.charCodeAt(0) * 977 + tier * 41 + 13) | 0)
+  const d = challengeDef(type, tier)
+  const ends = buildLabyrinth(c, {
+    cols: d.cols, rows: d.rows, wallMat: d.wall, floorMat: d.floor, chambers: d.chambers,
+    chestPrefix: `ch-${type}`, mobKinds: d.mobKinds, mobCount: d.mobCount, bossKind: d.boss
+  })
+  return {
+    group: c.group, colliders: c.colliders, billboards: c.billboards, shardSpots: [],
+    npcPos: new THREE.Vector3(0, 0, 0), waterTexture: null, bounds: c.bounds,
+    floor: 0, theme: d.theme, entrance: ends.entrance, exit: ends.exit,
+    monsters: c.monsters, chests: c.chests, torches: c.torches, pois: c.pois, forage: c.forage, hazards: c.hazards
+  }
+}
+
 export const buildDungeonWorld = (floor = 1): DungeonWorld => {
   const c = makeCtx(floor * 131 + 7)
   let theme: DungeonWorld['theme']
   let ends: { entrance: DungeonPortal; exit: DungeonPortal }
   if (floor === 2) { theme = 'mountain'; ends = buildFloor2Mountain(c) }
   else if (floor === 3) { theme = 'forest'; ends = buildFloor3Forest(c) }
+  else if (floor === 4) { theme = 'crypt'; ends = buildFloor4Crypt(c) }
+  else if (floor === 5) { theme = 'depths'; ends = buildFloor5Depths(c) }
+  else if (floor === 6) { theme = 'fungal'; ends = buildFloor6Fungal(c) }
+  else if (floor === 7) { theme = 'volcano'; ends = buildFloor7Volcano(c) }
+  else if (floor === 8) { theme = 'glacier'; ends = buildFloor8Glacier(c) }
   else { theme = 'cave'; ends = buildFloor1Cave(c) }
-  if (theme !== 'cave') buildNightSky(c.group) // open-air floors get a sky
+  if (theme === 'mountain' || theme === 'forest' || theme === 'glacier') buildNightSky(c.group) // open-air floors get a sky
   return {
     group: c.group,
     colliders: c.colliders,
@@ -587,6 +1129,7 @@ export const buildDungeonWorld = (floor = 1): DungeonWorld => {
     chests: c.chests,
     torches: c.torches,
     pois: c.pois,
-    forage: c.forage
+    forage: c.forage,
+    hazards: c.hazards
   }
 }

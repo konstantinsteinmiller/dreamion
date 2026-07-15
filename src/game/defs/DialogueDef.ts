@@ -20,10 +20,14 @@
 export interface DialogueApi {
   /** Queue a spoken line (AI_Output). `speaker` drives the name tag. */
   say(speaker: 'npc' | 'hero', textKey: string, params?: Record<string, unknown>): void
-  /** Add a sub-choice (Info_AddChoice) shown after this info's lines play. */
-  choice(descriptionKey: string, handler: (api: DialogueApi) => void): void
+  /** Add a sub-choice (Info_AddChoice) shown after this info's lines play.
+   *  `params` interpolate into the choice's i18n label (e.g. `{ floor: 3 }`). */
+  choice(descriptionKey: string, handler: (api: DialogueApi) => void, params?: Record<string, unknown>): void
   /** End the conversation (AI_StopProcessInfos). */
   end(): void
+  /** Fast-travel to a dungeon floor (the portal warden's shortcut). The scene
+   *  supplies the actual navigation via `startDialogue({ onTravel })`. */
+  travel(floor: number): void
   /** Open the merchant trade screen after the lines play (C_INFO.trade). */
   trade(): void
   /** Persistent dialogue/quest flags (stored in `g2_dialogue`). */

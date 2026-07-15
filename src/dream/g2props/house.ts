@@ -268,7 +268,7 @@ const buildBookshelf = (): THREE.Group => {
   const bookCols = [flat(0x6b2b1a), flat(0x3a4a6b), flat(0x2f5a34), flat(0x7a5a1e), flat(0x5a2a4a), flat(0x8a3a24), flat(0x33415e)]
   const shelfYs = [0.16, 0.62, 1.08, 1.54]
   for (let s = 0; s < shelfYs.length; s++) {
-    const sy = shelfYs[s]
+    const sy = shelfYs[s]!
     box(g, 0, sy, 0, w - 0.14, 0.05, d - 0.08, walnut()) // shelf board
     // row of upright books
     let x = -w / 2 + 0.14
@@ -277,15 +277,15 @@ const buildBookshelf = (): THREE.Group => {
       const bw = 0.05 + (i % 3) * 0.02
       const bh = 0.3 + ((i * 7) % 5) * 0.02
       const lean = i % 5 === 4 ? 0.16 : 0
-      const bk = box(g, x + bw / 2, sy + 0.04 + bh / 2, 0.02, bw, bh, d - 0.14, bookCols[(i + s) % bookCols.length])
+      const bk = box(g, x + bw / 2, sy + 0.04 + bh / 2, 0.02, bw, bh, d - 0.14, bookCols[(i + s) % bookCols.length]!)
       bk.rotation.z = lean
       x += bw + 0.008
       i++
     }
     // a small stack of lying books on some shelves
     if (s % 2 === 0) {
-      box(g, w / 2 - 0.26, sy + 0.07, 0.02, 0.22, 0.05, d - 0.16, bookCols[(s + 2) % bookCols.length])
-      box(g, w / 2 - 0.26, sy + 0.13, 0.02, 0.2, 0.05, d - 0.16, bookCols[(s + 4) % bookCols.length])
+      box(g, w / 2 - 0.26, sy + 0.07, 0.02, 0.22, 0.05, d - 0.16, bookCols[(s + 2) % bookCols.length]!)
+      box(g, w / 2 - 0.26, sy + 0.13, 0.02, 0.2, 0.05, d - 0.16, bookCols[(s + 4) % bookCols.length]!)
     }
   }
   return g
@@ -499,18 +499,18 @@ const buildWineRack = (): THREE.Group => {
 
 // ═══════════════════════════════════════════════════════════════════════════
 export const HOUSE_PROPS: G2Prop[] = [
-  { id: 'bed', name: 'Bed', usage: 'Rest until a chosen hour.', kind: 'mob', footprint: 1.2, build: buildBed },
-  { id: 'chair', name: 'Chair', usage: 'A simple wooden chair.', kind: 'decor', footprint: 0.4, build: buildChair },
-  { id: 'throne', name: 'Throne', usage: "A lord's carved throne.", kind: 'decor', footprint: 0.75, build: buildThrone },
-  { id: 'tablePeasant', name: 'Peasant Table', usage: 'A plain trestle table.', kind: 'decor', footprint: 1.0, build: buildTablePeasant },
-  { id: 'tableRich', name: 'Noble Table', usage: 'A fine banquet table.', kind: 'decor', footprint: 1.05, build: buildTableRich },
-  { id: 'bench', name: 'Bench', usage: 'A long wooden bench.', kind: 'decor', footprint: 1.0, build: buildBench },
-  { id: 'lectern', name: 'Lectern', usage: 'A reading stand for an open tome.', kind: 'mob', footprint: 0.5, build: buildLectern },
-  { id: 'bookshelf', name: 'Bookshelf', usage: 'Shelves crammed with tomes.', kind: 'decor', footprint: 0.85, build: buildBookshelf },
-  { id: 'wardrobe', name: 'Wardrobe', usage: 'A cupboard for clothes.', kind: 'decor', footprint: 0.8, build: buildWardrobe },
-  { id: 'chest', name: 'Chest', usage: 'A lockable storage chest.', kind: 'mob', footprint: 0.6, build: buildChest },
-  { id: 'chandelier', name: 'Chandelier', usage: 'A hanging ring of candles.', kind: 'decor', footprint: 0.6, build: buildChandelier },
-  { id: 'candleHolder', name: 'Candlestick', usage: 'A candle for light.', kind: 'decor', footprint: 0.2, build: buildCandleHolder },
-  { id: 'fireplace', name: 'Fireplace', usage: 'A hearth to warm the hall.', kind: 'mob', footprint: 1.0, build: buildFireplace },
-  { id: 'wineRack', name: 'Wine Rack', usage: 'Bottles of aged wine.', kind: 'decor', footprint: 0.6, build: buildWineRack }
+  { id: 'bed', name: 'Bed', usage: 'Rest until a chosen hour.', kind: 'mob', category: 'beds', footprint: 1.2, build: buildBed },
+  { id: 'chair', name: 'Chair', usage: 'A simple wooden chair.', kind: 'decor', category: 'seating', footprint: 0.4, build: buildChair },
+  { id: 'throne', name: 'Throne', usage: "A lord's carved throne.", kind: 'decor', category: 'seating', footprint: 0.75, build: buildThrone },
+  { id: 'tablePeasant', name: 'Peasant Table', usage: 'A plain trestle table.', kind: 'decor', category: 'tables', footprint: 1.0, build: buildTablePeasant },
+  { id: 'tableRich', name: 'Noble Table', usage: 'A fine banquet table.', kind: 'decor', category: 'tables', footprint: 1.05, build: buildTableRich },
+  { id: 'bench', name: 'Bench', usage: 'A long wooden bench.', kind: 'decor', category: 'seating', footprint: 1.0, build: buildBench },
+  { id: 'lectern', name: 'Lectern', usage: 'A reading stand for an open tome.', kind: 'mob', category: 'tables', footprint: 0.5, build: buildLectern },
+  { id: 'bookshelf', name: 'Bookshelf', usage: 'Shelves crammed with tomes.', kind: 'decor', category: 'shelving', footprint: 0.85, build: buildBookshelf },
+  { id: 'wardrobe', name: 'Wardrobe', usage: 'A cupboard for clothes.', kind: 'decor', category: 'storage', footprint: 0.8, build: buildWardrobe },
+  { id: 'chest', name: 'Chest', usage: 'A lockable storage chest.', kind: 'mob', category: 'storage', footprint: 0.6, build: buildChest },
+  { id: 'chandelier', name: 'Chandelier', usage: 'A hanging ring of candles.', kind: 'decor', category: 'lighting', footprint: 0.6, build: buildChandelier },
+  { id: 'candleHolder', name: 'Candlestick', usage: 'A candle for light.', kind: 'decor', category: 'lighting', footprint: 0.2, build: buildCandleHolder },
+  { id: 'fireplace', name: 'Fireplace', usage: 'A hearth to warm the hall.', kind: 'mob', category: 'lighting', footprint: 1.0, build: buildFireplace },
+  { id: 'wineRack', name: 'Wine Rack', usage: 'Bottles of aged wine.', kind: 'decor', category: 'shelving', footprint: 0.6, build: buildWineRack }
 ]

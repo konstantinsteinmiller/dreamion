@@ -79,12 +79,12 @@ function addWheel(g: THREE.Object3D, cx: number, cy: number, cz: number, r: numb
 // ─────────────────────────────────────────────────────────────────────────
 
 const barrel: G2Prop = {
-  id: 'barrel', name: 'Barrel', usage: 'A wooden barrel.', kind: 'decor', footprint: 0.45,
+  id: 'barrel', name: 'Barrel', usage: 'A wooden barrel.', kind: 'decor', category: 'storage', footprint: 0.45,
   build: () => { const g = grp(); addBarrel(g, 0, 0, 1); return g }
 }
 
 const barrelStack: G2Prop = {
-  id: 'barrelStack', name: 'Stacked Barrels', usage: 'A stack of barrels.', kind: 'decor', footprint: 0.7,
+  id: 'barrelStack', name: 'Stacked Barrels', usage: 'A stack of barrels.', kind: 'decor', category: 'storage', footprint: 0.7,
   build: () => {
     const g = grp()
     // two on the ground, snug against each other
@@ -101,12 +101,12 @@ const barrelStack: G2Prop = {
 }
 
 const crate: G2Prop = {
-  id: 'crate', name: 'Crate', usage: 'A wooden shipping crate.', kind: 'decor', footprint: 0.5,
+  id: 'crate', name: 'Crate', usage: 'A wooden shipping crate.', kind: 'decor', category: 'storage', footprint: 0.5,
   build: () => { const g = grp(); addCrate(g, 0, 0.4, 0, 0.8, 0.8, 0.8, 'crate-a'); return g }
 }
 
 const cratePile: G2Prop = {
-  id: 'cratePile', name: 'Crate Pile', usage: 'A pile of crates.', kind: 'decor', footprint: 0.9,
+  id: 'cratePile', name: 'Crate Pile', usage: 'A pile of crates.', kind: 'decor', category: 'storage', footprint: 0.9,
   build: () => {
     const g = grp()
     addCrate(g, -0.42, 0.45, 0.1, 0.9, 0.9, 0.9, 'crate-a')
@@ -122,7 +122,7 @@ const cratePile: G2Prop = {
 }
 
 const sack: G2Prop = {
-  id: 'sack', name: 'Grain Sack', usage: 'A sack of grain.', kind: 'decor', footprint: 0.4,
+  id: 'sack', name: 'Grain Sack', usage: 'A sack of grain.', kind: 'decor', category: 'storage', footprint: 0.4,
   build: () => {
     const g = grp()
     const bm = tex('sack-burlap', 2, 2)
@@ -141,7 +141,7 @@ const sack: G2Prop = {
 }
 
 const basket: G2Prop = {
-  id: 'basket', name: 'Basket', usage: 'A woven basket.', kind: 'decor', footprint: 0.4,
+  id: 'basket', name: 'Basket', usage: 'A woven basket.', kind: 'decor', category: 'storage', footprint: 0.4,
   build: () => {
     const g = grp()
     const wick = tex('basket-wicker', 4, 2)
@@ -161,7 +161,7 @@ const basket: G2Prop = {
 }
 
 const drawWell: G2Prop = {
-  id: 'drawWell', name: 'Draw Well', usage: 'Draw water from the well.', kind: 'mob', footprint: 1.0,
+  id: 'drawWell', name: 'Draw Well', usage: 'Draw water from the well.', kind: 'mob', category: 'outdoor', footprint: 1.0,
   build: () => {
     const g = grp()
     const stone = tex('wall-stone', 5, 2)
@@ -192,7 +192,7 @@ const drawWell: G2Prop = {
 }
 
 const gravestone: G2Prop = {
-  id: 'gravestone', name: 'Gravestone', usage: 'A weathered grave marker.', kind: 'decor', footprint: 0.6,
+  id: 'gravestone', name: 'Gravestone', usage: 'A weathered grave marker.', kind: 'decor', category: 'outdoor', footprint: 0.6,
   build: () => {
     const g = grp()
     const graveM = tex('stone-grave', 2, 3)
@@ -212,7 +212,7 @@ const gravestone: G2Prop = {
 }
 
 const fieldGrave: G2Prop = {
-  id: 'fieldGrave', name: 'Field Grave', usage: 'A simple wooden grave.', kind: 'decor', footprint: 0.5,
+  id: 'fieldGrave', name: 'Field Grave', usage: 'A simple wooden grave.', kind: 'decor', category: 'outdoor', footprint: 0.5,
   build: () => {
     const g = grp()
     // low earth mound
@@ -230,7 +230,7 @@ const fieldGrave: G2Prop = {
 }
 
 const knightStatue: G2Prop = {
-  id: 'knightStatue', name: 'Knight Statue', usage: 'A stone statue of a knight.', kind: 'decor', footprint: 0.7,
+  id: 'knightStatue', name: 'Knight Statue', usage: 'A stone statue of a knight.', kind: 'decor', category: 'outdoor', footprint: 0.7,
   build: () => {
     const g = grp()
     const marble = tex('stone-statue', 1, 2)
@@ -265,7 +265,7 @@ const knightStatue: G2Prop = {
 }
 
 const handCart: G2Prop = {
-  id: 'handCart', name: 'Hand Cart', usage: 'A two-wheeled hand cart.', kind: 'decor', footprint: 1.0,
+  id: 'handCart', name: 'Hand Cart', usage: 'A two-wheeled hand cart.', kind: 'decor', category: 'outdoor', footprint: 1.0,
   build: () => {
     const g = grp()
     const wood = tex('wood-plank', 5, 1)
@@ -289,7 +289,7 @@ const handCart: G2Prop = {
 }
 
 const plow: G2Prop = {
-  id: 'plow', name: 'Plow', usage: "A farmer's plow.", kind: 'decor', footprint: 0.8,
+  id: 'plow', name: 'Plow', usage: "A farmer's plow.", kind: 'decor', category: 'outdoor', footprint: 0.8,
   build: () => {
     const g = grp()
     const wood = tex('furniture-wood', 3, 1)
@@ -314,7 +314,7 @@ const plow: G2Prop = {
 }
 
 const haystack: G2Prop = {
-  id: 'haystack', name: 'Haystack', usage: 'A stack of hay.', kind: 'decor', footprint: 1.0,
+  id: 'haystack', name: 'Haystack', usage: 'A stack of hay.', kind: 'decor', category: 'outdoor', footprint: 1.0,
   build: () => {
     const g = grp()
     const hay = tex('straw-hay', 5, 3)
@@ -328,7 +328,7 @@ const haystack: G2Prop = {
 }
 
 const ladder: G2Prop = {
-  id: 'ladder', name: 'Ladder', usage: 'Walk into it and hold forward to climb.', kind: 'mob', footprint: 0.7,
+  id: 'ladder', name: 'Ladder', usage: 'Walk into it and hold forward to climb.', kind: 'mob', category: 'outdoor', footprint: 0.7,
   build: () => {
     const g = grp()
     const lad = grp()
@@ -346,7 +346,7 @@ const ladder: G2Prop = {
 }
 
 const guildBanner: G2Prop = {
-  id: 'guildBanner', name: 'Guild Banner', usage: 'A hanging guild banner.', kind: 'decor', footprint: 0.6,
+  id: 'guildBanner', name: 'Guild Banner', usage: 'A hanging guild banner.', kind: 'decor', category: 'decor', footprint: 0.6,
   build: () => {
     const g = grp()
     const poleM = tex('wood-dark', 1, 10)
@@ -370,7 +370,60 @@ const guildBanner: G2Prop = {
   }
 }
 
+/** A hanging shop sign: a clean iron wall-bracket (arm + diagonal brace + finial)
+ *  and a swinging oak board bearing a painted plaque emblem on both faces. The
+ *  board hangs out on +z (over the street); place against a shop's front wall. */
+const buildHangingSign = (emblemTex: string): THREE.Group => {
+  const g = grp()
+  const iron = tex('iron-forge', 3, 1)
+  const oak = tex('wood-dark', 1, 1)
+  const gold = flat(0xcaa23a)
+  const aY = 2.7, out = 0.92 // arm height + how far the board hangs from the wall
+  box(g, 0, aY, -0.02, 0.18, 0.66, 0.06, iron) // wall mount plate
+  box(g, 0, aY + 0.3, out / 2, 0.06, 0.06, out, iron) // horizontal arm over the street
+  const brace = cyl(g, 0, aY + 0.02, out * 0.46, 0.035, 0.035, 1.0, 8, iron) // diagonal support brace
+  brace.rotation.x = -Math.atan2(0.6, out - 0.1)
+  sphere(g, 0, aY + 0.34, out, 0.055, gold) // finial cap at the arm end
+  for (const dz of [-0.34, 0.34]) box(g, 0, aY + 0.12, out + dz, 0.03, 0.36, 0.03, iron) // hanger links
+  box(g, 0, aY - 0.3, out, 1.04, 0.74, 0.08, flat(0x241a0e)) // dark board frame
+  box(g, 0, aY - 0.3, out, 0.9, 0.6, 0.09, oak) // recessed oak face
+  const em = texD(emblemTex, 1, 1)
+  plane(g, 0, aY - 0.3, out + 0.05, 0.82, 0.54, em) // emblem (front)
+  plane(g, 0, aY - 0.3, out - 0.05, 0.82, 0.54, em, Math.PI) // emblem (back)
+  return g
+}
+
+const marketStall: G2Prop = {
+  id: 'marketStall', name: 'Market Stall', usage: 'A market stall with a striped awning + wares.',
+  kind: 'decor', category: 'outdoor', footprint: 1.4,
+  build: () => {
+    const g = grp()
+    const post = tex('wood-dark', 1, 2)
+    box(g, 0, 0.5, 0, 2.6, 1.0, 1.4, tex('crate-a', 1, 1)) // counter
+    box(g, 0, 1.04, 0, 2.7, 0.08, 1.5, flat(0x8a6a3c)) // counter top
+    for (const [px, pz] of [[-1.2, -0.55], [1.2, -0.55], [-1.2, 0.55], [1.2, 0.55]] as const) box(g, px, 1.35, pz, 0.13, 2.7, 0.13, post) // corner posts
+    const awnMat = texD('awning', 3, 2) // striped canvas awning (double-sided)
+    const awn = cone(g, 0, 2.72, 0, 1.75, 0.72, 4, awnMat); awn.rotation.y = Math.PI / 4; awn.scale.set(1.16, 1, 0.78)
+    box(g, 0, 2.34, 0.95, 2.9, 0.22, 0.04, awnMat); box(g, 0, 2.34, -0.95, 2.9, 0.22, 0.04, awnMat) // front/back valance
+    // wares so it reads as a stall: a wicker basket of produce, a crate, pots
+    cyl(g, -0.85, 1.28, 0, 0.28, 0.22, 0.34, 10, tex('basket-wicker', 1, 1))
+    for (const [ox, oz, c] of [[-0.85, 0, 0xb0402c], [-0.72, 0.14, 0xc86a2a], [-0.98, -0.12, 0x8a9a3a]] as const) sphere(g, ox, 1.5, oz, 0.1, flat(c), 8, 6)
+    box(g, 0.7, 1.32, 0, 0.6, 0.56, 0.6, tex('crate-b', 1, 1))
+    for (const [ox, oz] of [[0.15, 0.3], [0.35, -0.2]] as const) cyl(g, ox, 1.23, oz, 0.11, 0.14, 0.3, 8, tex('ceramic-jug', 1, 1))
+    return g
+  }
+}
+
+const SHOP_EMBLEMS: Array<[string, string]> = [
+  ['Trader', 'sign-trader'], ['Tavern', 'sign-tavern'], ['Smithy', 'sign-smithy'],
+  ['Armoury', 'sign-armoury'], ['Alchemist', 'sign-alchemist'], ['Fine Goods', 'sign-finegoods']
+]
+const shopSigns: G2Prop[] = SHOP_EMBLEMS.map(([label, texName]) => ({
+  id: `shopSign-${texName.slice(5)}`, name: `${label} Sign`, usage: 'A hanging carved shop sign.',
+  kind: 'decor', category: 'decor', footprint: 0.5, build: () => buildHangingSign(texName)
+}))
+
 export const OUTDOOR_PROPS: G2Prop[] = [
   barrel, barrelStack, crate, cratePile, sack, basket, drawWell, gravestone,
-  fieldGrave, knightStatue, handCart, plow, haystack, ladder, guildBanner
+  fieldGrave, knightStatue, handCart, plow, haystack, ladder, guildBanner, marketStall, ...shopSigns
 ]

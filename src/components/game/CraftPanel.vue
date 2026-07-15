@@ -59,9 +59,10 @@ const doCraft = (recipeId: string): void => {
           :disabled="!craftable(r.id)"
           @click="doCraft(r.id)"
         )
-          div.flex.items-center.gap-1
-            template(v-for="inp in r.inputs" :key="inp.id")
+          div.flex.items-center.gap-2
+            span.flex.items-center.gap-1(v-for="inp in r.inputs" :key="inp.id")
               img.cr-icon(:src="iconSrc(inp.id)" :alt="nameOf(inp.id)" :class="countOf(inp.id) < inp.count ? 'cr-missing' : ''")
+              span.cr-name(:class="countOf(inp.id) < inp.count ? 'cr-unmet' : ''") {{ nameOf(inp.id) }}
               span.cr-count(:class="countOf(inp.id) < inp.count ? 'cr-unmet' : ''") {{ countOf(inp.id) }}/{{ inp.count }}
           span.cr-arrow →
           div.flex.items-center.gap-1

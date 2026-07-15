@@ -44,7 +44,7 @@ function addOreGlints(g: THREE.Object3D, cx: number, cy: number, cz: number, r: 
     [-0.35, 0.5, -0.45, 0.07], [0.45, -0.05, -0.4, 0.085], [-0.1, 0.28, 0.7, 0.065]
   ]
   pts.forEach(([dx, dy, dz, rr], i) => {
-    const c = colors[i % colors.length]
+    const c = colors[i % colors.length]!
     const nug = sphere(g, cx + dx * r, cy + dy * r, cz + dz * r, rr * r, flat(c), 6, 5)
     nug.scale.set(1, 0.8, 1)
   })
@@ -55,17 +55,17 @@ function addOreGlints(g: THREE.Object3D, cx: number, cy: number, cz: number, r: 
 // ─────────────────────────────────────────────────────────────────────────
 
 const smallBoulder: G2Prop = {
-  id: 'smallBoulder', name: 'Small Boulder', usage: 'A small granite boulder.', kind: 'decor', footprint: 0.45,
+  id: 'smallBoulder', name: 'Small Boulder', usage: 'A small granite boulder.', kind: 'decor', category: 'nature', footprint: 0.45,
   build: () => { const g = grp(); addRock(g, 0, 0, 0.4, tex('granite-grey', 2, 2), 1.1, 0.72, 0.95); return g }
 }
 
 const mediumBoulder: G2Prop = {
-  id: 'mediumBoulder', name: 'Boulder', usage: 'A weathered granite boulder.', kind: 'decor', footprint: 0.75,
+  id: 'mediumBoulder', name: 'Boulder', usage: 'A weathered granite boulder.', kind: 'decor', category: 'nature', footprint: 0.75,
   build: () => { const g = grp(); addRock(g, 0, 0, 0.72, tex('granite-grey', 3, 3), 1.05, 0.8, 1.05); return g }
 }
 
 const largeBoulder: G2Prop = {
-  id: 'largeBoulder', name: 'Great Boulder', usage: 'A massive lumpy granite boulder.', kind: 'decor', footprint: 1.25,
+  id: 'largeBoulder', name: 'Great Boulder', usage: 'A massive lumpy granite boulder.', kind: 'decor', category: 'nature', footprint: 1.25,
   build: () => {
     const g = grp()
     const m = tex('granite-grey', 4, 4)
@@ -77,7 +77,7 @@ const largeBoulder: G2Prop = {
 }
 
 const rockCluster: G2Prop = {
-  id: 'rockCluster', name: 'Rock Cluster', usage: 'A cluster of scattered rocks.', kind: 'decor', footprint: 1.1,
+  id: 'rockCluster', name: 'Rock Cluster', usage: 'A cluster of scattered rocks.', kind: 'decor', category: 'nature', footprint: 1.1,
   build: () => {
     const g = grp()
     const m = tex('granite-grey', 2, 2)
@@ -93,7 +93,7 @@ const rockCluster: G2Prop = {
 }
 
 const steppingStone: G2Prop = {
-  id: 'steppingStone', name: 'Stepping Stone', usage: 'A flat stone to step on.', kind: 'decor', footprint: 0.7,
+  id: 'steppingStone', name: 'Stepping Stone', usage: 'A flat stone to step on.', kind: 'decor', category: 'nature', footprint: 0.7,
   build: () => {
     const g = grp()
     const m = tex('granite-grey', 2, 2)
@@ -110,7 +110,7 @@ const steppingStone: G2Prop = {
 // ─────────────────────────────────────────────────────────────────────────
 
 const oreChunk: G2Prop = {
-  id: 'oreChunk', name: 'Ore Chunk', usage: 'A rock studded with raw ore.', kind: 'decor', footprint: 0.7,
+  id: 'oreChunk', name: 'Ore Chunk', usage: 'A rock studded with raw ore.', kind: 'decor', category: 'nature', footprint: 0.7,
   build: () => {
     const g = grp()
     const top = addRock(g, 0, 0, 0.62, tex('granite-grey', 3, 3), 1.05, 0.85, 1.0)
@@ -121,7 +121,7 @@ const oreChunk: G2Prop = {
 }
 
 const oreVein: G2Prop = {
-  id: 'oreVein', name: 'Rich Ore Vein', usage: 'Mine the glowing ore streaks.', kind: 'mob', footprint: 0.85,
+  id: 'oreVein', name: 'Rich Ore Vein', usage: 'Mine the glowing ore streaks.', kind: 'mob', category: 'nature', footprint: 0.85,
   build: () => {
     const g = grp()
     const rock = tex('granite-grey', 3, 3)
@@ -143,7 +143,7 @@ const oreVein: G2Prop = {
 }
 
 const oreHeap: G2Prop = {
-  id: 'oreHeap', name: 'Ore Heap', usage: 'A heap of mined ore.', kind: 'decor', footprint: 0.75,
+  id: 'oreHeap', name: 'Ore Heap', usage: 'A heap of mined ore.', kind: 'decor', category: 'nature', footprint: 0.75,
   build: () => {
     const g = grp()
     const oreM = tex('ore-heap', 2, 2)
@@ -162,7 +162,7 @@ const oreHeap: G2Prop = {
 }
 
 const cobblePile: G2Prop = {
-  id: 'cobblePile', name: 'Cobblestone Pile', usage: 'A pile of loose cobblestones.', kind: 'decor', footprint: 0.85,
+  id: 'cobblePile', name: 'Cobblestone Pile', usage: 'A pile of loose cobblestones.', kind: 'decor', category: 'nature', footprint: 0.85,
   build: () => {
     const g = grp()
     const m = tex('cobble', 1, 1)
@@ -187,7 +187,7 @@ const cobblePile: G2Prop = {
 // ─────────────────────────────────────────────────────────────────────────
 
 const stonePillar: G2Prop = {
-  id: 'stonePillar', name: 'Carved Pillar', usage: 'A fluted stone column.', kind: 'decor', footprint: 0.6,
+  id: 'stonePillar', name: 'Carved Pillar', usage: 'A fluted stone column.', kind: 'decor', category: 'outdoor', footprint: 0.6,
   build: () => {
     const g = grp()
     const stone = tex('wall-stone', 2, 2)
@@ -214,7 +214,7 @@ const stonePillar: G2Prop = {
 }
 
 const brokenColumn: G2Prop = {
-  id: 'brokenColumn', name: 'Toppled Column', usage: 'A broken column, drums scattered.', kind: 'decor', footprint: 1.3,
+  id: 'brokenColumn', name: 'Toppled Column', usage: 'A broken column, drums scattered.', kind: 'decor', category: 'outdoor', footprint: 1.3,
   build: () => {
     const g = grp()
     const stone = tex('wall-stone', 2, 2)
@@ -238,7 +238,7 @@ const brokenColumn: G2Prop = {
 }
 
 const orcIdol: G2Prop = {
-  id: 'orcIdol', name: 'Orc Idol', usage: 'A menacing carved orc idol.', kind: 'decor', footprint: 0.85,
+  id: 'orcIdol', name: 'Orc Idol', usage: 'A menacing carved orc idol.', kind: 'decor', category: 'outdoor', footprint: 0.85,
   build: () => {
     const g = grp()
     const stone = tex('stone-statue', 1, 2)
@@ -274,7 +274,7 @@ const orcIdol: G2Prop = {
 }
 
 const obelisk: G2Prop = {
-  id: 'obelisk', name: 'Runed Obelisk', usage: 'A tall obelisk carved with runes.', kind: 'decor', footprint: 0.7,
+  id: 'obelisk', name: 'Runed Obelisk', usage: 'A tall obelisk carved with runes.', kind: 'decor', category: 'outdoor', footprint: 0.7,
   build: () => {
     const g = grp()
     const stone = tex('stone-grave', 2, 4)
@@ -301,7 +301,7 @@ const obelisk: G2Prop = {
 }
 
 const altarSlab: G2Prop = {
-  id: 'altarSlab', name: 'Cracked Altar', usage: 'A cracked ceremonial altar slab.', kind: 'decor', footprint: 1.0,
+  id: 'altarSlab', name: 'Cracked Altar', usage: 'A cracked ceremonial altar slab.', kind: 'decor', category: 'outdoor', footprint: 1.0,
   build: () => {
     const g = grp()
     const stone = tex('stone-statue', 2, 1)
@@ -323,7 +323,7 @@ const altarSlab: G2Prop = {
 }
 
 const cairn: G2Prop = {
-  id: 'cairn', name: 'Stone Cairn', usage: 'A stack of balanced flat stones.', kind: 'decor', footprint: 0.6,
+  id: 'cairn', name: 'Stone Cairn', usage: 'A stack of balanced flat stones.', kind: 'decor', category: 'outdoor', footprint: 0.6,
   build: () => {
     const g = grp()
     const m = tex('granite-grey', 2, 1)
@@ -348,7 +348,7 @@ const cairn: G2Prop = {
 }
 
 const menhir: G2Prop = {
-  id: 'menhir', name: 'Standing Stone', usage: 'A mossy standing stone.', kind: 'decor', footprint: 0.75,
+  id: 'menhir', name: 'Standing Stone', usage: 'A mossy standing stone.', kind: 'decor', category: 'outdoor', footprint: 0.75,
   build: () => {
     const g = grp()
     const m = tex('granite-grey', 2, 4)
@@ -376,7 +376,7 @@ const menhir: G2Prop = {
 // ─────────────────────────────────────────────────────────────────────────
 
 const trough: G2Prop = {
-  id: 'trough', name: 'Stone Trough', usage: 'A carved stone water trough.', kind: 'decor', footprint: 1.0,
+  id: 'trough', name: 'Stone Trough', usage: 'A carved stone water trough.', kind: 'decor', category: 'outdoor', footprint: 1.0,
   build: () => {
     const g = grp()
     const stone = tex('wall-stone', 3, 1)
@@ -399,7 +399,7 @@ const trough: G2Prop = {
 }
 
 const millstone: G2Prop = {
-  id: 'millstone', name: 'Millstone', usage: 'A great round grinding stone.', kind: 'decor', footprint: 1.0,
+  id: 'millstone', name: 'Millstone', usage: 'A great round grinding stone.', kind: 'decor', category: 'outdoor', footprint: 1.0,
   build: () => {
     const g = grp()
     const stone = tex('granite-grey', 3, 3)

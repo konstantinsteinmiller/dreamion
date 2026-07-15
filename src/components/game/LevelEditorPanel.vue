@@ -3,6 +3,8 @@ import { ref, computed, onMounted } from 'vue'
 import { editorCatalog, editorSelected } from '@/game/systems/levelEditor'
 import { thumbCache, ensureThumbnails } from '@/dream/thumbnails'
 import { deName } from '@/dream/g2props/deNames'
+import { PROP_CATEGORY_LABELS, PROP_CATEGORY_ORDER } from '@/dream/g2props/kit'
+import type { PropCategory } from '@/dream/g2props/kit'
 
 onMounted(() => ensureThumbnails())
 const search = ref('')
@@ -17,6 +19,26 @@ const selectedName = computed(() => {
   const p = editorCatalog().find((x) => x.id === editorSelected.value)
   return p ? deName(p.id, p.name) : '—'
 })
+
+// ── group the (already search-filtered) palette by category, in the canonical
+//    order, dropping empty sections. Uncategorised props fall back to 'decor'. ──
+const searching = computed(() => search.value.trim().length > 0)
+const groups = computed(() => {
+  const all = items.value
+  return PROP_CATEGORY_ORDER
+    .map((cat) => ({ cat, label: PROP_CATEGORY_LABELS[cat], props: all.filter((p) => (p.category ?? 'decor') === cat) }))
+    .filter((g) => g.props.length > 0)
+})
+
+// collapsible sections. While a search is active, every section is force-open so
+// matches are never hidden inside a collapsed header.
+const collapsed = ref<Set<PropCategory>>(new Set())
+const isOpen = (cat: PropCategory): boolean => searching.value || !collapsed.value.has(cat)
+const toggle = (cat: PropCategory): void => {
+  const s = new Set(collapsed.value)
+  if (s.has(cat)) s.delete(cat); else s.add(cat)
+  collapsed.value = s
+}
 </script>
 
 <template lang="pug">
@@ -27,15 +49,23 @@ const selectedName = computed(() => {
   input.ed-search(v-model="search" placeholder="Search objects…" @keydown.stop @pointerdown.stop)
   .ed-sel Selected: #[b {{ selectedName }}]
   .ed-hint
-    | #[b Ctrl]+Click place · #[b Shift]+Click remove
+    | #[b Ctrl]+Click / #[b G] place · #[b Shift]+Click remove
     br
-    | Rotate: #[b wheel] 1° · #[b Q]/#[b E] 90°  (or #[b G] to place)
+    | Aim an object: #[b F] pick up · #[b X] delete
+    br
+    | Holding: #[b G] drop · #[b X] delete · #[b wheel] / #[b Q] / #[b E] rotate
   .ed-list
-    button.ed-item(v-for="p in items" :key="p.id" :class="{ sel: p.id === editorSelected }" @click="select(p.id)")
-      img.ed-thumb(v-if="thumbCache[p.id]" :src="thumbCache[p.id]" alt="" draggable="false")
-      span.ed-thumb.ed-thumb-ph(v-else)
-      span.ed-item-name {{ deName(p.id, p.name) }}
-      span.ed-item-kind(:class="p.kind") {{ p.kind }}
+    template(v-for="g in groups" :key="g.cat")
+      button.ed-cat(@click="toggle(g.cat)")
+        span.ed-cat-caret {{ isOpen(g.cat) ? '▾' : '▸' }}
+        span.ed-cat-label {{ g.label }}
+        span.ed-cat-count {{ g.props.length }}
+      template(v-if="isOpen(g.cat)")
+        button.ed-item(v-for="p in g.props" :key="p.id" :class="{ sel: p.id === editorSelected }" @click="select(p.id)")
+          img.ed-thumb(v-if="thumbCache[p.id]" :src="thumbCache[p.id]" alt="" draggable="false")
+          span.ed-thumb.ed-thumb-ph(v-else)
+          span.ed-item-name {{ deName(p.id, p.name) }}
+          span.ed-item-kind(:class="p.kind") {{ p.kind }}
 </template>
 
 <style scoped lang="sass">
@@ -89,6 +119,41 @@ const selectedName = computed(() => {
   display: flex
   flex-direction: column
   gap: 2px
+.ed-cat
+  position: sticky
+  top: 0
+  z-index: 1
+  display: flex
+  align-items: center
+  gap: 0.35rem
+  text-align: left
+  background: #232a3a
+  border: 1px solid #384258
+  border-radius: 3px
+  color: #cfe0ff
+  font-family: inherit
+  font-size: 0.66rem
+  font-weight: 700
+  letter-spacing: 0.02em
+  text-transform: uppercase
+  padding: 0.26rem 0.4rem
+  margin-top: 2px
+  cursor: pointer
+  &:first-child
+    margin-top: 0
+  &:hover
+    background: #2b3348
+.ed-cat-caret
+  flex: 0 0 auto
+  width: 0.7rem
+  color: #8fa0c0
+.ed-cat-label
+  flex: 1 1 auto
+.ed-cat-count
+  flex: 0 0 auto
+  font-size: 0.6rem
+  font-weight: 400
+  color: #8fa0c0
 .ed-item
   display: flex
   align-items: center

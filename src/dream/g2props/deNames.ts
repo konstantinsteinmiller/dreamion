@@ -144,7 +144,10 @@ export const DE_NAMES: Record<string, string> = {
   woodpile: 'Holzstapel',
   workbench: 'Werkbank',
   writingDesk: 'Schreibpult',
-  youngPine: 'Junge Kiefer'
+  youngPine: 'Junge Kiefer',
+  stairs: 'Treppe',
+  ramp: 'Rampe',
+  platform: 'Plattform-Etage'
 }
 
 /** German name for a prop id, falling back to the given English name. */

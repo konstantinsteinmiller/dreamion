@@ -9,6 +9,7 @@ import {
   type Aabb,
   type ClimbZone,
   type DreamWorld,
+  type WalkSurface,
   makeRng,
   box,
   floorPatch,
@@ -90,7 +91,9 @@ export const GAUNTLET_PROPS = {
 // paved plaza south of the arena). Every prop is a reinterpreted G2 mob/decor
 // with a real texture + recognizable shape; the scene shows a focus label with
 // the object's name + usage. ──
-export const G2_SHOWCASE_PROPS: G2Prop[] = ALL_G2_PROPS
+// structural pieces (stairs/platforms) don't belong on a display pedestal —
+// they're editor building blocks + appear in the hand-built loft/tower
+export const G2_SHOWCASE_PROPS: G2Prop[] = ALL_G2_PROPS.filter((p) => !p.structural)
 const SHOW_COLS = 16
 const SHOW_X0 = -36
 const SHOW_XSTEP = 4.8
@@ -118,6 +121,7 @@ export const buildGauntletWorld = (): GauntletWorld => {
   const group = new THREE.Group()
   const colliders: Aabb[] = []
   const climbZones: ClimbZone[] = []
+  const surfaces: WalkSurface[] = []
   const billboards: THREE.Mesh[] = []
   const props = new Map<string, THREE.Object3D>()
 
@@ -279,6 +283,14 @@ export const buildGauntletWorld = (): GauntletWorld => {
     crossSprite(group, 'grass-tuft', px, pz, 0.55, 0.45, rnd() * Math.PI)
   }
 
+  // ── two-level loft: walk the STAIRS up to a raised platform floor (demo of
+  //    the walkable-height system: ramp surface + platform surface + height-
+  //    aware railings that only block up top) ──
+  buildLoft(group, colliders, surfaces, -16, 4)
+
+  // ── a roundish 4-level MAGE TOWER: spiral ramps carry you up floor by floor ──
+  buildMageTower(group, colliders, surfaces, 18, 2)
+
   return {
     group,
     colliders,
@@ -288,6 +300,135 @@ export const buildGauntletWorld = (): GauntletWorld => {
     waterTexture: null,
     bounds: { x0: X0 + 0.9, z0: Z0 + 0.9, x1: X1 - 0.9, z1: SHOW_ZEND - 0.9 },
     climbZones,
+    surfaces,
     props
+  }
+}
+
+/** A raised platform ("second floor") reached by a real staircase. The steps
+ *  are visual; a smooth ramp WalkSurface under them carries the player up, a
+ *  flat platform surface holds them at the top, and the railings are height-
+ *  aware colliders so they only block up on the platform. */
+const buildLoft = (
+  group: THREE.Group,
+  colliders: Aabb[],
+  surfaces: WalkSurface[],
+  cx: number,
+  cz: number
+): void => {
+  const TOP = 2.6
+  const PW = 6, PD = 6
+  const woodMat = tiledMaterial('wood-plank', 3, 3)
+  const postMat = tiledMaterial('wood-plank', 1, 2)
+  const railMat = tiledMaterial('wood-plank', 2, 1)
+
+  // platform floor slab + its flat walk surface
+  box(group, null, cx, TOP - 0.1, cz, PW, 0.2, PD, woodMat)
+  surfaces.push({ x0: cx - PW / 2, z0: cz - PD / 2, x1: cx + PW / 2, z1: cz + PD / 2, yAt0: TOP, yAt1: TOP, axis: 'x' })
+  // corner support posts (full-height — block on both floors)
+  for (const sx of [-1, 1]) for (const sz of [-1, 1])
+    box(group, colliders, cx + sx * (PW / 2 - 0.15), TOP / 2, cz + sz * (PD / 2 - 0.15), 0.24, TOP, 0.24, postMat)
+
+  // staircase up the +z side: visual steps + a smooth ramp surface beneath
+  const SW = 2.4, RUN = 4.2, STEPS = 8, zEdge = cz + PD / 2
+  const stepDepth = RUN / STEPS
+  for (let i = 0; i < STEPS; i++) {
+    const h = (TOP * (i + 1)) / STEPS
+    const zc = zEdge + RUN * (1 - (i + 0.5) / STEPS)
+    box(group, null, cx, h / 2, zc, SW, h, stepDepth + 0.03, woodMat)
+  }
+  surfaces.push({ x0: cx - SW / 2, z0: zEdge, x1: cx + SW / 2, z1: zEdge + RUN, yAt0: TOP, yAt1: 0, axis: 'z' })
+
+  // railings — visual bar + a height-aware collider that only blocks up top
+  const railH = 1.0
+  const rail = (rx0: number, rz0: number, rx1: number, rz1: number): void => {
+    box(group, null, (rx0 + rx1) / 2, TOP + railH / 2, (rz0 + rz1) / 2, Math.max(0.12, rx1 - rx0), railH, Math.max(0.12, rz1 - rz0), railMat)
+    colliders.push({ x0: rx0 - 0.06, z0: rz0 - 0.06, x1: rx1 + 0.06, z1: rz1 + 0.06, y0: TOP, y1: TOP + railH })
+  }
+  rail(cx - PW / 2, cz - PD / 2, cx + PW / 2, cz - PD / 2) // back (-z)
+  rail(cx - PW / 2, cz - PD / 2, cx - PW / 2, cz + PD / 2) // left (-x)
+  rail(cx + PW / 2, cz - PD / 2, cx + PW / 2, cz + PD / 2) // right (+x)
+  rail(cx - PW / 2, cz + PD / 2, cx - SW / 2, cz + PD / 2) // front, left of the stair gap
+  rail(cx + SW / 2, cz + PD / 2, cx + PW / 2, cz + PD / 2) // front, right of the stair gap
+}
+
+/** One tangential ramp segment of the tower's spiral (cardinal angles only, so
+ *  the WalkSurface stays axis-aligned). Rises yLo→yHi as you walk along it. */
+const spiralRamp = (
+  group: THREE.Group, surfaces: WalkSurface[],
+  cx: number, cz: number, angle: number, radius: number,
+  halfRun: number, halfW: number, yLo: number, yHi: number, mat: THREE.Material
+): void => {
+  const px = cx + Math.cos(angle) * radius, pz = cz + Math.sin(angle) * radius
+  const tx = -Math.sin(angle), tz = Math.cos(angle) // run direction (cardinal)
+  const nx = Math.cos(angle), nz = Math.sin(angle) // width direction (radial)
+  const STEPS = 8
+  for (let i = 0; i < STEPS; i++) {
+    const along = -halfRun + 2 * halfRun * ((i + 0.5) / STEPS)
+    const sx = px + tx * along, sz = pz + tz * along
+    const top = yLo + (yHi - yLo) * ((i + 1) / STEPS)
+    const step = box(group, null, sx, (yLo + top) / 2 - 0.05, sz, 2 * halfW, top - yLo + 0.1, (2 * halfRun) / STEPS + 0.06, mat)
+    step.rotation.y = Math.atan2(tx, tz)
+  }
+  // walk surface (corners → AABB; cardinal tangent → clean axis)
+  const cs: Array<[number, number]> = []
+  for (const e of [-halfRun, halfRun]) for (const w of [-halfW, halfW]) cs.push([px + tx * e + nx * w, pz + tz * e + nz * w])
+  const xs = cs.map((c) => c[0]), zs = cs.map((c) => c[1])
+  const axis: 'x' | 'z' = Math.abs(tx) >= Math.abs(tz) ? 'x' : 'z'
+  const loP: [number, number] = [px - tx * halfRun, pz - tz * halfRun]
+  const hiP: [number, number] = [px + tx * halfRun, pz + tz * halfRun]
+  const loFirst = axis === 'x' ? loP[0] <= hiP[0] : loP[1] <= hiP[1]
+  surfaces.push({
+    x0: Math.min(...xs), z0: Math.min(...zs), x1: Math.max(...xs), z1: Math.max(...zs),
+    yAt0: loFirst ? yLo : yHi, yAt1: loFirst ? yHi : yLo, axis
+  })
+}
+
+/** A round 4-storey mage tower. Each upper floor is a square deck with an OPEN
+ *  stairwell notch on the side its ramp arrives, so the spiral ramps are never
+ *  capped by the floor they climb to. Outer stone wall (with a door) + a roof. */
+const buildMageTower = (
+  group: THREE.Group, colliders: Aabb[], surfaces: WalkSurface[], cx: number, cz: number
+): void => {
+  const R = 5.5, H = 3.0, LEVELS = 4, FS = 3.8, NR = 2.7
+  const wallTopY = H * (LEVELS - 1) + 3
+  const stone = tiledMaterial('wall-stone', 2, 3)
+  const wood = tiledMaterial('wood-plank', 3, 3)
+
+  // rotate a local (x,z) by angle a around the tower centre → world
+  const rp = (lx: number, lz: number, a: number): [number, number] => [cx + lx * Math.cos(a) + lz * Math.sin(a), cz - lx * Math.sin(a) + lz * Math.cos(a)]
+  // a flat deck rect (local, rotated by a) at height y: visual slab + walk surface
+  const floorRect = (a: number, lx0: number, lz0: number, lx1: number, lz1: number, y: number): void => {
+    const pts: Array<[number, number]> = ([[lx0, lz0], [lx1, lz0], [lx1, lz1], [lx0, lz1]] as [number, number][]).map(([x, z]) => rp(x, z, a))
+    const xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1])
+    const x0 = Math.min(...xs), z0 = Math.min(...zs), x1 = Math.max(...xs), z1 = Math.max(...zs)
+    box(group, null, (x0 + x1) / 2, y - 0.1, (z0 + z1) / 2, x1 - x0, 0.2, z1 - z0, wood)
+    surfaces.push({ x0, z0, x1, z1, yAt0: y, yAt1: y, axis: 'x' })
+  }
+
+  // outer wall — a ring of stone segments (full-height colliders), doorway at i===7
+  const SIDES = 14
+  for (let i = 0; i < SIDES; i++) {
+    if (i === 7) continue // doorway on the −X side (facing the arena)
+    const a = (i / SIDES) * Math.PI * 2
+    const wx = cx + Math.cos(a) * R, wz = cz + Math.sin(a) * R
+    const seg = box(group, null, wx, wallTopY / 2, wz, 2 * R * Math.sin(Math.PI / SIDES) + 0.25, wallTopY, 0.5, stone)
+    seg.rotation.y = -a
+    colliders.push({ x0: wx - 0.55, z0: wz - 0.55, x1: wx + 0.55, z1: wz + 0.55 })
+  }
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(R + 0.6, 3.2, SIDES), tiledMaterial('roof-shingle', 3, 2))
+  roof.position.set(cx, wallTopY + 1.6, cz)
+  group.add(roof)
+
+  // upper decks (k=1..3): a square with a stairwell notch on the arrival side
+  for (let k = 1; k < LEVELS; k++) {
+    const a = ((k - 1) * Math.PI) / 2, y = k * H
+    floorRect(a, -FS, -FS, 2.6, FS, y) // main deck (notch cut from the +x edge)
+    floorRect(a, 2.6, NR, FS, FS, y) // strip beside the notch (+z)
+    floorRect(a, 2.6, -FS, FS, -NR, y) // strip beside the notch (−z)
+  }
+  // spiral ramps: storey k rises (k-1)H→kH, tangential at the deck edge, one per side
+  for (let k = 1; k < LEVELS; k++) {
+    spiralRamp(group, surfaces, cx, cz, ((k - 1) * Math.PI) / 2, 3.75, NR, 1.1, (k - 1) * H, k * H, wood)
   }
 }

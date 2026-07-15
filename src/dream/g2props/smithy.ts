@@ -322,15 +322,15 @@ const buildQuenchTrough = (): THREE.Group => {
 
 // ── registry ─────────────────────────────────────────────────────────────────
 export const SMITHY_PROPS: G2Prop[] = [
-  { id: 'anvil', name: 'Anvil', usage: 'Hammer heated steel into blades and tools.', kind: 'mob', footprint: 0.6, build: buildAnvil },
-  { id: 'forge', name: 'Forge', usage: 'Heat steel white-hot over glowing coals.', kind: 'mob', footprint: 0.9, build: buildForge },
-  { id: 'grindstone', name: 'Grindstone', usage: 'Grind a keen edge onto a blade.', kind: 'mob', footprint: 0.7, build: buildGrindstone },
-  { id: 'cauldron', name: 'Cauldron', usage: 'Cook stew and grill meat over the fire.', kind: 'mob', footprint: 0.55, build: buildCauldron },
-  { id: 'smelter', name: 'Smelting Furnace', usage: 'Smelt raw ore into ingots.', kind: 'mob', footprint: 0.9, build: buildSmelter },
-  { id: 'bellows', name: 'Bellows', usage: 'Pump air to stoke the forge fire.', kind: 'decor', footprint: 0.6, build: buildBellows },
-  { id: 'workbench', name: 'Workbench', usage: "A smith's bench of tools and clamps.", kind: 'mob', footprint: 0.9, build: buildWorkbench },
-  { id: 'oreHeap', name: 'Ore Pile', usage: 'Raw ore waiting to be smelted.', kind: 'decor', footprint: 0.7, build: buildOreHeap },
-  { id: 'weaponRack', name: 'Weapon Rack', usage: 'A rack of swords and spears.', kind: 'decor', footprint: 0.7, build: buildWeaponRack },
-  { id: 'tanningRack', name: 'Tanning Rack', usage: 'Stretch and cure hides into leather.', kind: 'decor', footprint: 0.8, build: buildTanningRack },
-  { id: 'quenchTrough', name: 'Quenching Trough', usage: 'Plunge hot steel to temper it.', kind: 'decor', footprint: 0.9, build: buildQuenchTrough }
+  { id: 'anvil', name: 'Anvil', usage: 'Hammer heated steel into blades and tools.', kind: 'mob', category: 'crafting', footprint: 0.6, build: buildAnvil },
+  { id: 'forge', name: 'Forge', usage: 'Heat steel white-hot over glowing coals.', kind: 'mob', category: 'crafting', footprint: 0.9, build: buildForge },
+  { id: 'grindstone', name: 'Grindstone', usage: 'Grind a keen edge onto a blade.', kind: 'mob', category: 'crafting', footprint: 0.7, build: buildGrindstone },
+  { id: 'cauldron', name: 'Cauldron', usage: 'Cook stew and grill meat over the fire.', kind: 'mob', category: 'kitchen', footprint: 0.55, build: buildCauldron },
+  { id: 'smelter', name: 'Smelting Furnace', usage: 'Smelt raw ore into ingots.', kind: 'mob', category: 'crafting', footprint: 0.9, build: buildSmelter },
+  { id: 'bellows', name: 'Bellows', usage: 'Pump air to stoke the forge fire.', kind: 'decor', category: 'crafting', footprint: 0.6, build: buildBellows },
+  { id: 'workbench', name: 'Workbench', usage: "A smith's bench of tools and clamps.", kind: 'mob', category: 'crafting', footprint: 0.9, build: buildWorkbench },
+  { id: 'oreHeap', name: 'Ore Pile', usage: 'Raw ore waiting to be smelted.', kind: 'decor', category: 'nature', footprint: 0.7, build: buildOreHeap },
+  { id: 'weaponRack', name: 'Weapon Rack', usage: 'A rack of swords and spears.', kind: 'decor', category: 'arms', footprint: 0.7, build: buildWeaponRack },
+  { id: 'tanningRack', name: 'Tanning Rack', usage: 'Stretch and cure hides into leather.', kind: 'decor', category: 'crafting', footprint: 0.8, build: buildTanningRack },
+  { id: 'quenchTrough', name: 'Quenching Trough', usage: 'Plunge hot steel to temper it.', kind: 'decor', category: 'crafting', footprint: 0.9, build: buildQuenchTrough }
 ]

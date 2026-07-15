@@ -553,28 +553,109 @@ const buildWashBasin = (): THREE.Group => {
   return g
 }
 
+// ── 23. Bar / Reception Counter (guild + tavern) ─────────────────────────────
+const buildBarCounter = (): THREE.Group => {
+  const g = grp()
+  const oak = tex('furniture-wood', 3, 1)
+  const dark = tex('wood-dark')
+  const plank = tex('wood-plank', 4, 1)
+  const brass = tex('gold-plate')
+  const ceramic = tex('ceramic-jug')
+  const W = 3.2, D = 0.72, H = 1.12
+  box(g, 0, (H - 0.12) / 2, -0.03, W - 0.06, H - 0.12, D - 0.16, dark) // carcass
+  box(g, 0, (H - 0.14) / 2, D / 2 - 0.02, W, H - 0.14, 0.06, plank) // planked front face
+  for (const px of [-W / 2 + 0.35, -W / 6, W / 6, W / 2 - 0.35]) box(g, px, (H - 0.14) / 2, D / 2 + 0.01, 0.07, H - 0.24, 0.03, dark) // panel stiles
+  box(g, 0, H, 0, W + 0.18, 0.1, D + 0.16, oak) // worn oak top (overhangs)
+  box(g, 0, H - 0.07, D / 2 + 0.06, W + 0.18, 0.06, 0.05, dark) // front-lip shadow line
+  box(g, 0, 0.06, D / 2 - 0.01, W - 0.1, 0.12, 0.05, dark) // kick plate
+  const rail = cyl(g, 0, 0.16, D / 2 + 0.07, 0.035, 0.035, W - 0.2, 12, brass) // brass foot rail
+  rail.rotation.z = Math.PI / 2
+  for (const bx of [-W / 2 + 0.3, 0, W / 2 - 0.3]) cyl(g, bx, 0.09, D / 2 + 0.07, 0.028, 0.028, 0.18, 8, brass) // rail feet
+  // on the bar: a guild ledger, a service bell, tankards
+  box(g, -W / 2 + 0.6, H + 0.06, 0.04, 0.36, 0.05, 0.28, oak); plane(g, -W / 2 + 0.6, H + 0.09, 0.04, 0.3, 0.22, texD('parchment')).rotation.x = -Math.PI / 2
+  cyl(g, -W / 2 + 1.2, H + 0.03, 0, 0.09, 0.1, 0.03, 14, dark); sphere(g, -W / 2 + 1.2, H + 0.11, 0, 0.075, brass).scale.set(1, 0.85, 1) // bell
+  for (const mx of [W / 2 - 0.5, W / 2 - 0.95]) { cyl(g, mx, H + 0.1, 0.06, 0.07, 0.06, 0.18, 12, ceramic); const h = cyl(g, mx + 0.1, H + 0.1, 0.06, 0.012, 0.012, 0.13, 6, ceramic); h.rotation.x = Math.PI / 2 } // tankards + handles
+  return g
+}
+
+// ── 24. Quest / Notice Board ─────────────────────────────────────────────────
+const buildNoticeBoard = (): THREE.Group => {
+  const g = grp()
+  const dark = tex('wood-dark')
+  const oak = tex('furniture-wood')
+  const W = 2.2
+  for (const sx of [-1, 1]) box(g, sx * (W / 2 - 0.12), 1.05, 0, 0.16, 2.1, 0.16, dark) // posts
+  box(g, 0, 1.72, 0, W, 1.5, 0.13, oak) // frame
+  box(g, 0, 1.72, 0.075, W - 0.26, 1.28, 0.03, tex('leather')) // cork/leather backing
+  // pinned parchment notices (varied, slightly rotated) with red wax pins
+  const notes: Array<[number, number, number, number, number]> = [[-0.6, 2.0, 0.5, 0.62, 0.08], [0.55, 2.06, 0.46, 0.58, -0.1], [-0.1, 1.72, 0.52, 0.6, 0.04], [0.6, 1.56, 0.48, 0.56, 0.12], [-0.55, 1.42, 0.5, 0.62, -0.07], [0.06, 1.34, 0.44, 0.5, 0.05]]
+  for (const [nx, ny, nw, nh, rz] of notes) {
+    plane(g, nx, ny, 0.1, nw, nh, texD('parchment')).rotation.z = rz
+    sphere(g, nx, ny + nh / 2 - 0.05, 0.12, 0.022, flat(0x8a2a2a)) // wax pin
+  }
+  box(g, 0, 2.52, 0, W + 0.34, 0.16, 0.36, dark) // little shingled cap
+  box(g, 0, 2.62, 0, W + 0.1, 0.08, 0.42, tex('wood-dark')) // ridge
+  return g
+}
+
+// ── 24. Hunting Trophy (wall-mounted stag skull + antlers on an oak shield) ───
+const buildHuntTrophy = (): THREE.Group => {
+  const g = grp()
+  const oak = tex('wood-dark')
+  const bone = tex('bone-white')
+  const brass = tex('gold-plate')
+  const my = 2.3 // mounted high on the wall
+  // heater-shaped oak shield plaque: main body + a 45°-turned lower point
+  box(g, 0, my, -0.06, 1.06, 1.15, 0.09, oak)
+  const point = box(g, 0, my - 0.72, -0.06, 0.62, 0.62, 0.09, oak); point.rotation.z = Math.PI / 4
+  box(g, 0, my + 0.02, 0.0, 0.9, 1.0, 0.03, brass) // gilt border, slightly proud
+  box(g, 0, my + 0.02, 0.02, 0.78, 0.88, 0.03, oak) // recessed inner field
+  for (const ex of [-1, 1]) for (const ey of [-1, 1]) sphere(g, ex * 0.46, my + ey * 0.5, 0.04, 0.045, brass) // rivets
+  // stag skull: cranium + snout + eye sockets + nose
+  sphere(g, 0, my + 0.12, 0.18, 0.19, bone)
+  box(g, 0, my - 0.16, 0.22, 0.22, 0.36, 0.2, bone)
+  for (const ex of [-1, 1]) sphere(g, ex * 0.085, my + 0.11, 0.3, 0.05, flat(0x140d08)) // eye sockets
+  box(g, 0, my - 0.36, 0.27, 0.11, 0.13, 0.13, flat(0x1c120a)) // nose
+  // a pair of branching antlers, built on the right then mirrored to the left
+  const ra = grp()
+  const beam = (x: number, y: number, len: number, tilt: number, r0 = 0.03, r1 = 0.05): void => {
+    const c = cyl(ra, x, y, 0.2, r0, r1, len, 6, bone); c.rotation.z = -tilt
+  }
+  beam(0.22, my + 0.42, 0.62, 0.7)   // main beam, sweeping up-out
+  beam(0.48, my + 0.86, 0.5, 0.35)   // upper continuation
+  beam(0.32, my + 0.66, 0.34, 1.15)  // brow tine
+  beam(0.5, my + 0.62, 0.36, 1.4)    // bez tine
+  beam(0.66, my + 1.02, 0.3, 0.55)   // top fork
+  g.add(ra)
+  const la = ra.clone(); la.scale.x = -1; g.add(la)
+  return g
+}
+
 // ── registry ─────────────────────────────────────────────────────────────────
 export const HOUSEHOLD_PROPS: G2Prop[] = [
-  { id: 'plankTable', name: 'Plank Table', usage: 'A rough peasant table of gapped planks.', kind: 'decor', footprint: 0.75, build: buildPlankTable },
-  { id: 'banquetTable', name: 'Banquet Table', usage: 'A heavy long table for the great hall.', kind: 'decor', footprint: 1.4, build: buildBanquetTable },
-  { id: 'roundTable', name: 'Round Table', usage: 'A pedestal table for a cosy corner.', kind: 'decor', footprint: 0.65, build: buildRoundTable },
-  { id: 'nobleTable', name: 'Noble Table', usage: 'A fine table dressed with a cloth runner and goblets.', kind: 'decor', footprint: 0.95, build: buildNobleTable },
-  { id: 'writingDesk', name: 'Writing Desk', usage: 'Pen letters at the slanted desk.', kind: 'mob', footprint: 0.6, build: buildWritingDesk },
-  { id: 'stool', name: 'Stool', usage: 'A small three-legged stool.', kind: 'decor', footprint: 0.25, build: buildStool },
-  { id: 'benchLong', name: 'Bench', usage: 'A long plank bench for many to sit.', kind: 'decor', footprint: 0.8, build: buildBench },
-  { id: 'chairSimple', name: 'Chair', usage: 'A plain slat-backed wooden chair.', kind: 'decor', footprint: 0.3, build: buildChair },
-  { id: 'armchair', name: 'Carved Armchair', usage: 'A cushioned, carved armchair of note.', kind: 'decor', footprint: 0.4, build: buildArmchair },
-  { id: 'shelfSmall', name: 'Small Shelf', usage: 'A short shelf for a few oddments.', kind: 'decor', footprint: 0.4, build: buildShelfSmall },
-  { id: 'shelfMedium', name: 'Medium Shelf', usage: 'A standing shelf of pots and books.', kind: 'decor', footprint: 0.5, build: buildShelfMedium },
-  { id: 'shelfBig', name: 'Big Shelf', usage: 'A tall shelf stocked with pots, bottles and books.', kind: 'decor', footprint: 0.7, build: buildShelfBig },
-  { id: 'dresser', name: 'Chest of Drawers', usage: 'Stow clothes and oddments in the drawers.', kind: 'mob', footprint: 0.6, build: buildDresser },
-  { id: 'roundCarpet', name: 'Round Carpet', usage: 'A woven round carpet for the floor.', kind: 'decor', footprint: 0.9, build: buildRoundCarpet },
-  { id: 'rug', name: 'Rug', usage: 'A rectangular woven rug.', kind: 'decor', footprint: 0.9, build: buildRug },
-  { id: 'tapestry', name: 'Wall Tapestry', usage: 'A hanging tapestry to warm a stone wall.', kind: 'decor', footprint: 0.8, build: buildTapestry },
-  { id: 'leatherStand', name: 'Leather-Drying Stand', usage: 'A frame for curing hides into leather.', kind: 'decor', footprint: 0.8, build: buildLeatherStand },
-  { id: 'kitchenCounter', name: 'Kitchen Counter', usage: 'Prepare food among pots, pans and knives.', kind: 'mob', footprint: 0.9, build: buildKitchenCounter },
-  { id: 'spitRoast', name: 'Spit Roast', usage: 'Turn a roast over the cook-fire.', kind: 'mob', footprint: 0.8, build: buildSpitRoast },
-  { id: 'feastTable', name: 'Feast Table', usage: 'A dining table laden with a feast.', kind: 'decor', footprint: 1.0, build: buildFeastTable },
-  { id: 'armorRack', name: 'Armor Rack', usage: 'A stand hung with armour and a cloak.', kind: 'decor', footprint: 0.5, build: buildArmorRack },
-  { id: 'washBasin', name: 'Wash Basin', usage: 'A washstand with a ceramic basin and ewer.', kind: 'decor', footprint: 0.45, build: buildWashBasin }
+  { id: 'huntTrophy', name: 'Hunting Trophy', usage: 'A mounted stag trophy on an oak shield.', kind: 'decor', category: 'decor', footprint: 0.7, build: buildHuntTrophy },
+  { id: 'plankTable', name: 'Plank Table', usage: 'A rough peasant table of gapped planks.', kind: 'decor', category: 'tables', footprint: 0.75, build: buildPlankTable },
+  { id: 'banquetTable', name: 'Banquet Table', usage: 'A heavy long table for the great hall.', kind: 'decor', category: 'tables', footprint: 1.4, build: buildBanquetTable },
+  { id: 'roundTable', name: 'Round Table', usage: 'A pedestal table for a cosy corner.', kind: 'decor', category: 'tables', footprint: 0.65, build: buildRoundTable },
+  { id: 'nobleTable', name: 'Noble Table', usage: 'A fine table dressed with a cloth runner and goblets.', kind: 'decor', category: 'tables', footprint: 0.95, build: buildNobleTable },
+  { id: 'writingDesk', name: 'Writing Desk', usage: 'Pen letters at the slanted desk.', kind: 'mob', category: 'tables', footprint: 0.6, build: buildWritingDesk },
+  { id: 'stool', name: 'Stool', usage: 'A small three-legged stool.', kind: 'decor', category: 'seating', footprint: 0.25, build: buildStool },
+  { id: 'benchLong', name: 'Bench', usage: 'A long plank bench for many to sit.', kind: 'decor', category: 'seating', footprint: 0.8, build: buildBench },
+  { id: 'chairSimple', name: 'Chair', usage: 'A plain slat-backed wooden chair.', kind: 'decor', category: 'seating', footprint: 0.3, build: buildChair },
+  { id: 'armchair', name: 'Carved Armchair', usage: 'A cushioned, carved armchair of note.', kind: 'decor', category: 'seating', footprint: 0.4, build: buildArmchair },
+  { id: 'shelfSmall', name: 'Small Shelf', usage: 'A short shelf for a few oddments.', kind: 'decor', category: 'shelving', footprint: 0.4, build: buildShelfSmall },
+  { id: 'shelfMedium', name: 'Medium Shelf', usage: 'A standing shelf of pots and books.', kind: 'decor', category: 'shelving', footprint: 0.5, build: buildShelfMedium },
+  { id: 'shelfBig', name: 'Big Shelf', usage: 'A tall shelf stocked with pots, bottles and books.', kind: 'decor', category: 'shelving', footprint: 0.7, build: buildShelfBig },
+  { id: 'dresser', name: 'Chest of Drawers', usage: 'Stow clothes and oddments in the drawers.', kind: 'mob', category: 'storage', footprint: 0.6, build: buildDresser },
+  { id: 'roundCarpet', name: 'Round Carpet', usage: 'A woven round carpet for the floor.', kind: 'decor', category: 'decor', footprint: 0.9, build: buildRoundCarpet },
+  { id: 'rug', name: 'Rug', usage: 'A rectangular woven rug.', kind: 'decor', category: 'decor', footprint: 0.9, build: buildRug },
+  { id: 'tapestry', name: 'Wall Tapestry', usage: 'A hanging tapestry to warm a stone wall.', kind: 'decor', category: 'decor', footprint: 0.8, build: buildTapestry },
+  { id: 'leatherStand', name: 'Leather-Drying Stand', usage: 'A frame for curing hides into leather.', kind: 'decor', category: 'crafting', footprint: 0.8, build: buildLeatherStand },
+  { id: 'kitchenCounter', name: 'Kitchen Counter', usage: 'Prepare food among pots, pans and knives.', kind: 'mob', category: 'kitchen', footprint: 0.9, build: buildKitchenCounter },
+  { id: 'spitRoast', name: 'Spit Roast', usage: 'Turn a roast over the cook-fire.', kind: 'mob', category: 'kitchen', footprint: 0.8, build: buildSpitRoast },
+  { id: 'feastTable', name: 'Feast Table', usage: 'A dining table laden with a feast.', kind: 'decor', category: 'tables', footprint: 1.0, build: buildFeastTable },
+  { id: 'armorRack', name: 'Armor Rack', usage: 'A stand hung with armour and a cloak.', kind: 'decor', category: 'arms', footprint: 0.5, build: buildArmorRack },
+  { id: 'washBasin', name: 'Wash Basin', usage: 'A washstand with a ceramic basin and ewer.', kind: 'decor', category: 'decor', footprint: 0.45, build: buildWashBasin },
+  { id: 'barCounter', name: 'Bar Counter', usage: 'A long bar counter with a brass foot rail — the guild reception.', kind: 'decor', category: 'kitchen', footprint: 1.6, build: buildBarCounter },
+  { id: 'noticeBoard', name: 'Quest Board', usage: 'A notice board pinned with quest parchments.', kind: 'decor', category: 'decor', footprint: 1.0, build: buildNoticeBoard }
 ]

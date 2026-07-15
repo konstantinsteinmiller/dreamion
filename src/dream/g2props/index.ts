@@ -6,6 +6,7 @@ import { CLUTTER_PROPS } from './clutter'
 import { NATURE_PROPS } from './nature'
 import { STONES_PROPS } from './stones'
 import { DECOR_PROPS } from './decor'
+import { STRUCTURE_PROPS } from './structures'
 import type { G2Prop } from './kit'
 
 /**
@@ -21,7 +22,8 @@ const RAW_PROPS: G2Prop[] = [
   ...CLUTTER_PROPS,
   ...NATURE_PROPS,
   ...STONES_PROPS,
-  ...DECOR_PROPS
+  ...DECOR_PROPS,
+  ...STRUCTURE_PROPS
 ]
 
 // a few generic ids (barrel, crate, oreHeap…) exist in more than one category —

@@ -435,7 +435,10 @@ export default defineConfig(({ mode, command }) => {
   return {
     base: '/',
     server: {
-      port: 2050
+      // pin dreamion to its own port so localStorage (saves + settings) stays on
+      // one origin — a wandering auto-incremented port silently loses the state
+      port: 2050,
+      strictPort: true
     },
     define: {
       APP_VERSION: JSON.stringify(appVersion)

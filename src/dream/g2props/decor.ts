@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { type G2Prop, flat, tex, texD, grp, box, cyl, cone, sphere, plane } from './kit'
 import { buildFire } from '../fireMesh'
+import { lightPool } from '../decals'
 
 /**
  * Gothic-2-inspired DECORATION & LIGHTING prop set — the atmosphere layer of a
@@ -127,7 +128,7 @@ const buildCandelabra = (): THREE.Group => {
   knob.position.y = 0.9; knob.rotation.x = Math.PI / 2; g.add(knob)
   // three scrolling arms; centre candle sits on the stem top
   const cups: Array<[number, number]> = [[0, 1.5], [-0.34, 1.34], [0.34, 1.34]]
-  for (const [ax] of [[-0.34], [0.34]]) {
+  for (const [ax] of [[-0.34], [0.34]] as [number][]) {
     const arm = cyl(g, ax / 2, 1.2, 0, 0.025, 0.025, 0.42, 6, iron)
     arm.rotation.z = ax > 0 ? -1.0 : 1.0
   }
@@ -589,28 +590,56 @@ const buildUrn = (): THREE.Group => {
   return g
 }
 
+// ── 23. Wrought-Iron Street Lantern ──────────────────────────────────────────
+const buildStreetLantern = (): THREE.Group => {
+  const g = grp()
+  const iron = tex('iron-forge', 1, 8) // dark oiled wrought-iron post (textured body)
+  const cage = flat(0x18140f) // near-black iron cage bars / cap (small accents)
+  // stout foot + tall octagonal post (~3 m)
+  cyl(g, 0, 0.09, 0, 0.2, 0.24, 0.18, 8, iron)
+  cyl(g, 0, 1.6, 0, 0.07, 0.1, 3.0, 8, iron)
+  // a collar where the lantern head meets the post
+  cyl(g, 0, 2.4, 0, 0.12, 0.14, 0.1, 8, cage)
+  // caged lantern head: floor slab, four corner bars, peaked cap
+  box(g, 0, 2.46, 0, 0.42, 0.08, 0.42, cage) // lantern floor
+  for (const [cx, cz] of [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]] as const)
+    box(g, cx, 2.74, cz, 0.05, 0.52, 0.05, cage) // corner bars
+  box(g, 0, 3.02, 0, 0.5, 0.1, 0.5, cage) // cap base
+  cone(g, 0, 3.2, 0, 0.4, 0.3, 4, cage) // peaked iron roof
+  sphere(g, 0, 3.4, 0, 0.05, cage, 6, 5) // finial knob
+  // warm glowing flame inside the cage: crossed double-sided glow panes + a halo
+  const pane = glow(0xffd27a, 0.85); pane.side = THREE.DoubleSide
+  plane(g, 0, 2.72, 0, 0.34, 0.46, pane, 0)
+  plane(g, 0, 2.72, 0, 0.34, 0.46, pane, Math.PI / 2)
+  sphere(g, 0, 2.72, 0, 0.13, glow(FLAME_GLOW, 0.4), 8, 6)
+  // soft warm pool cast on the cobbles at the foot (shared decal helper)
+  lightPool(g, 0, 0, 2.2, 0xffc878, 0.32)
+  return g
+}
+
 // ── registry ─────────────────────────────────────────────────────────────────
 export const DECOR_PROPS: G2Prop[] = [
-  { id: 'wallTorch', name: 'Wall Torch', usage: 'A pitch torch on an iron bracket lights the hall.', kind: 'mob', footprint: 0.4, build: buildWallTorch },
-  { id: 'cresset', name: 'Iron Cresset', usage: 'A standing brazier of open flame on iron legs.', kind: 'mob', footprint: 0.5, build: buildCresset },
-  { id: 'fireBowl', name: 'Fire Bowl', usage: 'A wide fire-bowl slung from a timber tripod.', kind: 'mob', footprint: 0.7, build: buildFireBowl },
-  { id: 'candelabra', name: 'Candelabra', usage: 'A wrought candelabra of three burning candles.', kind: 'mob', footprint: 0.4, build: buildCandelabra },
-  { id: 'lantern', name: 'Hanging Lantern', usage: 'A glazed lantern chained to an iron hook.', kind: 'mob', footprint: 0.4, build: buildLantern },
-  { id: 'pentagram', name: 'Summoning Circle', usage: 'A glowing pentagram inscribed for a ritual.', kind: 'mob', footprint: 1.1, build: buildPentagram },
-  { id: 'tapestry', name: 'Tapestry', usage: 'A woven wall-hanging telling of old deeds.', kind: 'decor', footprint: 0.8, build: buildTapestry },
-  { id: 'banner', name: 'House Banner', usage: 'A tall standing banner bearing house colours.', kind: 'decor', footprint: 0.5, build: buildBanner },
-  { id: 'pennant', name: 'Pennant Flag', usage: 'A small triangular pennant on a staff.', kind: 'decor', footprint: 0.5, build: buildPennant },
-  { id: 'shield', name: 'Heraldic Shield', usage: 'A crested shield hung over crossed spears.', kind: 'decor', footprint: 0.5, build: buildShield },
-  { id: 'signboard', name: 'Signboard', usage: 'A hanging tavern sign on a carved post.', kind: 'decor', footprint: 0.5, build: buildSignboard },
-  { id: 'gallows', name: 'Gallows', usage: 'A grim gibbet with a hanging noose.', kind: 'decor', footprint: 0.9, build: buildGallows },
-  { id: 'cage', name: 'Hanging Cage', usage: 'An iron gibbet-cage swinging from a chain.', kind: 'decor', footprint: 0.5, build: buildCage },
-  { id: 'trophy', name: 'Antler Trophy', usage: 'A deer skull and antlers mounted on a plaque.', kind: 'decor', footprint: 0.5, build: buildTrophy },
-  { id: 'skeleton', name: 'Skeleton', usage: 'The slumped bones of some forgotten wretch.', kind: 'decor', footprint: 0.6, build: buildSkeleton },
-  { id: 'bonePile', name: 'Bone Pile', usage: 'A grisly heap of skulls and scattered bones.', kind: 'decor', footprint: 0.6, build: buildBonePile },
-  { id: 'chimney', name: 'Chimney Stack', usage: 'A stone hearth-chimney venting the smoke.', kind: 'decor', footprint: 0.7, build: buildChimney },
-  { id: 'awning', name: 'Market Awning', usage: 'A canvas market canopy on four posts.', kind: 'decor', footprint: 1.0, build: buildAwning },
-  { id: 'fence', name: 'Fence Section', usage: 'A section of pointed-pale wooden fence.', kind: 'decor', footprint: 1.1, build: buildFence },
-  { id: 'hitchingPost', name: 'Hitching Post', usage: 'A rail with iron rings to tie up horses.', kind: 'decor', footprint: 0.7, build: buildHitchingPost },
-  { id: 'wellBucket', name: 'Draw Well', usage: 'A winch-and-bucket well over a stone curb.', kind: 'decor', footprint: 0.7, build: buildWellBucket },
-  { id: 'urn', name: 'Ornamental Urn', usage: 'A tall patterned urn on a stone plinth.', kind: 'decor', footprint: 0.4, build: buildUrn }
+  { id: 'wallTorch', name: 'Wall Torch', usage: 'A pitch torch on an iron bracket lights the hall.', kind: 'mob', category: 'lighting', footprint: 0.4, build: buildWallTorch },
+  { id: 'cresset', name: 'Iron Cresset', usage: 'A standing brazier of open flame on iron legs.', kind: 'mob', category: 'lighting', footprint: 0.5, build: buildCresset },
+  { id: 'fireBowl', name: 'Fire Bowl', usage: 'A wide fire-bowl slung from a timber tripod.', kind: 'mob', category: 'lighting', footprint: 0.7, build: buildFireBowl },
+  { id: 'candelabra', name: 'Candelabra', usage: 'A wrought candelabra of three burning candles.', kind: 'mob', category: 'lighting', footprint: 0.4, build: buildCandelabra },
+  { id: 'lantern', name: 'Hanging Lantern', usage: 'A glazed lantern chained to an iron hook.', kind: 'mob', category: 'lighting', footprint: 0.4, build: buildLantern },
+  { id: 'streetLantern', name: 'Street Lantern', usage: 'A wrought-iron street lamp with a caged, glowing flame.', kind: 'decor', category: 'lighting', footprint: 0.3, build: buildStreetLantern },
+  { id: 'pentagram', name: 'Summoning Circle', usage: 'A glowing pentagram inscribed for a ritual.', kind: 'mob', category: 'decor', footprint: 1.1, build: buildPentagram },
+  { id: 'tapestry', name: 'Tapestry', usage: 'A woven wall-hanging telling of old deeds.', kind: 'decor', category: 'decor', footprint: 0.8, build: buildTapestry },
+  { id: 'banner', name: 'House Banner', usage: 'A tall standing banner bearing house colours.', kind: 'decor', category: 'decor', footprint: 0.5, build: buildBanner },
+  { id: 'pennant', name: 'Pennant Flag', usage: 'A small triangular pennant on a staff.', kind: 'decor', category: 'decor', footprint: 0.5, build: buildPennant },
+  { id: 'shield', name: 'Heraldic Shield', usage: 'A crested shield hung over crossed spears.', kind: 'decor', category: 'decor', footprint: 0.5, build: buildShield },
+  { id: 'signboard', name: 'Signboard', usage: 'A hanging tavern sign on a carved post.', kind: 'decor', category: 'decor', footprint: 0.5, build: buildSignboard },
+  { id: 'gallows', name: 'Gallows', usage: 'A grim gibbet with a hanging noose.', kind: 'decor', category: 'outdoor', footprint: 0.9, build: buildGallows },
+  { id: 'cage', name: 'Hanging Cage', usage: 'An iron gibbet-cage swinging from a chain.', kind: 'decor', category: 'outdoor', footprint: 0.5, build: buildCage },
+  { id: 'trophy', name: 'Antler Trophy', usage: 'A deer skull and antlers mounted on a plaque.', kind: 'decor', category: 'decor', footprint: 0.5, build: buildTrophy },
+  { id: 'skeleton', name: 'Skeleton', usage: 'The slumped bones of some forgotten wretch.', kind: 'decor', category: 'decor', footprint: 0.6, build: buildSkeleton },
+  { id: 'bonePile', name: 'Bone Pile', usage: 'A grisly heap of skulls and scattered bones.', kind: 'decor', category: 'decor', footprint: 0.6, build: buildBonePile },
+  { id: 'chimney', name: 'Chimney Stack', usage: 'A stone hearth-chimney venting the smoke.', kind: 'decor', category: 'outdoor', footprint: 0.7, build: buildChimney },
+  { id: 'awning', name: 'Market Awning', usage: 'A canvas market canopy on four posts.', kind: 'decor', category: 'outdoor', footprint: 1.0, build: buildAwning },
+  { id: 'fence', name: 'Fence Section', usage: 'A section of pointed-pale wooden fence.', kind: 'decor', category: 'outdoor', footprint: 1.1, build: buildFence },
+  { id: 'hitchingPost', name: 'Hitching Post', usage: 'A rail with iron rings to tie up horses.', kind: 'decor', category: 'outdoor', footprint: 0.7, build: buildHitchingPost },
+  { id: 'wellBucket', name: 'Draw Well', usage: 'A winch-and-bucket well over a stone curb.', kind: 'decor', category: 'outdoor', footprint: 0.7, build: buildWellBucket },
+  { id: 'urn', name: 'Ornamental Urn', usage: 'A tall patterned urn on a stone plinth.', kind: 'decor', category: 'decor', footprint: 0.4, build: buildUrn }
 ]

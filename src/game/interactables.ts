@@ -21,6 +21,9 @@ export interface Interactable {
   z: number
   /** Height (m) at which the floating focus label anchors. */
   labelY: number
+  /** Floor height (feet y) the object sits on. When set, it can only be focused
+   *  from (roughly) the same floor — so you can't talk to an NPC one storey up. */
+  y?: number
   /** Focus display name — a closure so i18n/locale switches stay live. */
   focusName: () => string
   /** Action verb for the "[E] …" prompt; omit for look-only objects. */
@@ -57,13 +60,16 @@ const VIEW_CONE_COS = Math.cos((40 * Math.PI) / 180)
  * `yaw` (0 = -Z). Candidates must be enabled, within their radius, and
  * inside the view cone; the best-aligned one wins, distance breaks ties.
  */
-export const findFocus = (px: number, pz: number, yaw: number): Interactable | null => {
+export const findFocus = (px: number, pz: number, yaw: number, py = 0): Interactable | null => {
   const fx = -Math.sin(yaw)
   const fz = -Math.cos(yaw)
   let best: Interactable | null = null
   let bestScore = -Infinity
   for (const it of registry.values()) {
     if (it.enabled && !it.enabled()) continue
+    // floor-aware: a y-placed object (e.g. an upstairs NPC) is only reachable
+    // from the same storey — no talking to someone 3.9 m overhead
+    if (it.y !== undefined && Math.abs(it.y - py) > 1.6) continue
     const dx = it.x - px
     const dz = it.z - pz
     const dist = Math.hypot(dx, dz)

@@ -17,7 +17,8 @@ import { detailAssetSuffix } from '@/use/useDetailLevel'
 import { registerInteractable, clearInteractables, getInteractable, type Interactable } from '@/game/interactables'
 import { playerStats } from '@/game/stats'
 import { effectiveStat } from '@/game/systems/equipment'
-import { goldCount } from '@/game/systems/inventory'
+import { goldCount, addGold } from '@/game/systems/inventory'
+import { hasGuestPass, grantGuestPass, INN_NIGHT_COST, INN_PASS_COST } from '@/game/systems/guild'
 import { itemDef } from '@/game/data/items'
 import { tickFires, clearFires } from '@/dream/fireMesh'
 import { tickPortals, clearPortals } from '@/dream/portalMesh'
@@ -31,9 +32,12 @@ import { allTargets, applyHit, type HitOutcome } from '@/game/combat/targets'
 import { rangedDamage, spellDamage } from '@/game/systems/combat'
 import { spellDef } from '@/game/data/spells'
 import { fightManager, TACTICS } from '@/game/ai/fightManager'
-import { debugMode, installCheatListener } from '@/game/systems/debug'
-import { editorMode, installEditorListener, bindEditor, placeSelected, clearEditor, tickEditorPreview, rotatePreview, restorePlacements } from '@/game/systems/levelEditor'
+import { debugMode, showColliders, installCheatListener } from '@/game/systems/debug'
+import { editorMode, installEditorListener, bindEditor, placeSelected, clearEditor, tickEditorPreview, rotatePreview, restorePlacements, registerSceneDefaults, grabFocused, dropHeld, deleteHeld, isHolding, removePlaced, isPlaced } from '@/game/systems/levelEditor'
+import { WORLD_PLACEMENTS, WORLD_FURNISH_VERSION } from '@/dream/worldFurnishings'
 import LevelEditorPanel from '@/components/game/LevelEditorPanel.vue'
+import GuildBoardPanel from '@/components/game/GuildBoardPanel.vue'
+import InnPanel from '@/components/game/InnPanel.vue'
 import { validateWorld, makeColliderOverlay } from '@/dream/validateWorld'
 import { separateBodies } from '@/game/ai/separation'
 import { witnesses } from '@/game/systems/crime'
@@ -66,6 +70,7 @@ import FMuteButton from '@/components/atoms/FMuteButton.vue'
 import TouchControls from '@/components/game/TouchControls.vue'
 import InventoryPanel from '@/components/game/InventoryPanel.vue'
 import CharacterSheet from '@/components/game/CharacterSheet.vue'
+import TrainerPanel, { type TrainerInfo } from '@/components/game/TrainerPanel.vue'
 import JournalPanel from '@/components/game/JournalPanel.vue'
 import DialogueBox from '@/components/game/DialogueBox.vue'
 import TradePanel from '@/components/game/TradePanel.vue'
@@ -93,7 +98,28 @@ const isPointerLocked = ref(false)
 // panels
 const showInventory = ref(false)
 const showSheet = ref(false)
+const showTrainer = ref(false)
+const activeTrainer = ref<TrainerInfo | null>(null)
 const showJournal = ref(false)
+
+// the guild's teachers — each trains a cluster of related attributes/skills for
+// Learning Points (earned by levelling up on monster XP)
+const GUILD_TRAINERS: Record<string, TrainerInfo> = {
+  theodor: { id: 'theodor', name: 'Theodor', offers: [
+    { kind: 'attribute', what: 'strength', cap: 100 },
+    { kind: 'skill', what: 'oneHand', cap: 60 },
+    { kind: 'skill', what: 'twoHand', cap: 60 }
+  ] },
+  leoniras: { id: 'leoniras', name: 'Leoniras', offers: [
+    { kind: 'attribute', what: 'dexterity', cap: 100 },
+    { kind: 'skill', what: 'bow', cap: 60 },
+    { kind: 'skill', what: 'crossbow', cap: 60 }
+  ] },
+  konstantin: { id: 'konstantin', name: 'Konstantin', offers: [
+    { kind: 'attribute', what: 'manaMax', cap: 120 },
+    { kind: 'circle', cost: 10, maxCircle: 6 }
+  ] }
+}
 const showSettings = ref(false)
 const torchDrawn = ref(false)
 
@@ -107,7 +133,7 @@ const barkScreen = ref<Record<string, { x: number; y: number; visible: boolean }
 let cheatDispose: (() => void) | null = null
 let editorDispose: (() => void) | null = null
 let colliderOverlay: THREE.Group | null = null
-watch(debugMode, (v) => { if (colliderOverlay) colliderOverlay.visible = v })
+watch(showColliders, (v) => { if (colliderOverlay) colliderOverlay.visible = v })
 
 const toasts = ref<{ id: number; text: string }[]>([])
 let toastSeq = 0
@@ -426,8 +452,9 @@ const populate = (w: DreamisWorld): void => {
   for (const d of [...GAUNTLET_DIALOGUES, ...TOWN_DIALOGUES]) registerDialogue(d)
 
   for (const spot of w.npcSpots) {
-    const agent = new NpcAgent({ id: spot.id, x: spot.x, z: spot.z, waynet: w.waynet, species: 'human', routine: spot.routine })
+    const agent = new NpcAgent({ id: spot.id, x: spot.x, z: spot.z, waynet: w.waynet, species: 'human', routine: spot.routine, y: spot.y })
     agent.colliders = w.colliders // slide along walls, don't clip through them
+    agent.surfaces = w.surfaces ?? [] // track floors so NPCs can climb to the mezzanine/office
     agent.yaw = spot.z > 0 ? 0 : Math.PI
     // the manager seeds the routine for the current hour on add(); NPCs with
     // no routine just idle in place
@@ -438,7 +465,10 @@ const populate = (w: DreamisWorld): void => {
     // the militia also carry a sword (drawn only once they close for a fight)
     const [idle, walkTex, backTex] = spot.kind === 'guard' ? MILITIA_TEXTURES : npcLookTextures(npcLookVariant(spot.id))
     const npcWeapon = spot.kind === 'guard' || spot.kind === 'recruit' ? 'weapon-sword' : undefined
-    agentSprites?.add(agent, idle, walkTex, 0.95, 1.55, backTex, npcWeapon)
+    // the Guildmistress is a touch taller with rich gilt robes so she stands out
+    const isReceptionist = spot.id === 'guild-receptionist'
+    agentSprites?.add(agent, idle, walkTex, isReceptionist ? 1.05 : 0.95, isReceptionist ? 1.75 : 1.55, backTex, npcWeapon)
+    if (isReceptionist) agentSprites?.setTint(spot.id, 0xe8b24a) // warm gold — unmistakable from afar
 
     // guild membership drives the town-arms reaction (guild-less player ≠ them)
     const guild = spot.guild ?? guildForKind(spot.kind)
@@ -448,10 +478,12 @@ const populate = (w: DreamisWorld): void => {
     const isGuard = spot.kind === 'guard' && !isOfficer
 
     registerInteractable({
-      id: spot.id, kind: 'npc', x: spot.x, z: spot.z, labelY: 1.8, radius: 2.6,
+      // wider reach than before so you can talk across a counter/table; the
+      // Guildmistress sits behind the deep bar, so she gets extra range
+      id: spot.id, kind: 'npc', x: spot.x, z: spot.z, y: spot.y ?? 0, labelY: 1.8, radius: isReceptionist ? 4.4 : 3.6,
       focusName: () => spot.name,
-      prompt: () => (isOfficer ? `[E] ${t(townWanted.value ? 'dream.town.payFine' : 'dream.actions.talk')}` : spot.dialogue || isGuard ? `[E] ${t('dream.actions.talk')}` : undefined),
-      ...(isOfficer || spot.dialogue || isGuard
+      prompt: () => (isOfficer ? `[E] ${t(townWanted.value ? 'dream.town.payFine' : 'dream.actions.talk')}` : spot.dialogue || isGuard || spot.trainer ? `[E] ${t('dream.actions.talk')}` : ''),
+      ...(isOfficer || spot.dialogue || isGuard || spot.trainer
         ? {
             onInteract: () => {
               // the officer settles the raised-arms fine
@@ -465,6 +497,13 @@ const populate = (w: DreamisWorld): void => {
               // townsfolk refuse to deal with a drawn weapon or an unpaid fine
               if (armed.value) { emitBark(spot.id, guild === 'militia' ? 'weaponWarn1' : 'weaponsDown', agent.x, 1.9, agent.z); toast(t('dream.town.sheatheFirst')); return }
               if (townWanted.value && guild) { emitBark(spot.id, 'payFineFirst', agent.x, 1.9, agent.z); toast(t('dream.town.wantedNoTalk')); return }
+              // guild teachers open the training menu (train stats/skills for LP)
+              if (spot.trainer) {
+                if (document.pointerLockElement) document.exitPointerLock()
+                activeTrainer.value = GUILD_TRAINERS[spot.trainer] ?? null
+                showTrainer.value = true
+                return
+              }
               if (!spot.dialogue) return
               if (document.pointerLockElement) document.exitPointerLock()
               // stop + face the player while talking; resume routine on close
@@ -475,7 +514,9 @@ const populate = (w: DreamisWorld): void => {
               startDialogue({
                 npcId: spot.dialogue,
                 npcName: spot.name,
-                onTrade: spot.merchant ? () => startTrade(spot.merchant!, spot.name) : undefined
+                onTrade: spot.merchant ? () => startTrade(spot.merchant!, spot.name) : undefined,
+                // the dungeon warden's shortcut: open the portal straight to a floor
+                onTravel: (floor) => { if (document.pointerLockElement) document.exitPointerLock(); void router.push({ path: '/dungeon', query: { f: floor } }) }
               })
             }
           }
@@ -520,6 +561,14 @@ const populate = (w: DreamisWorld): void => {
     focusName: () => t('dream.dungeon.portal'),
     prompt: () => `[E] ${t('dream.dungeon.enter')}`,
     onInteract: () => { if (document.pointerLockElement) document.exitPointerLock(); void router.push({ path: '/dungeon', query: { f: 1 } }) }
+  })
+
+  // the Adventurers' Guild notice board — open the bounty + rank board
+  registerInteractable({
+    id: 'guild-board', kind: 'mobsi', x: w.guildBoard.x, z: w.guildBoard.z, labelY: 2, radius: 2.4,
+    focusName: () => t('dream.guild.board'),
+    prompt: () => `[E] ${t('dream.guild.read')}`,
+    onInteract: () => { showGuild.value = true; if (document.pointerLockElement) document.exitPointerLock() }
   })
 
   // lootable crate/barrel containers (mobsi loot persists once looted)
@@ -569,16 +618,19 @@ const populate = (w: DreamisWorld): void => {
     })
   }
 
-  // beds — pass time; if it belongs to an NPC, they grumble when you wake
+  // beds — pass time; if it belongs to an NPC, they grumble when you wake. Guild
+  // INN beds (owner 'inn') charge for the rest unless you hold a permanent pass.
   for (const b of w.beds) {
+    const isInn = b.owner === 'inn'
     registerInteractable({
       id: b.id, kind: 'mobsi', x: b.x, z: b.z, labelY: 0.8, radius: 2.2,
-      focusName: () => t('dream.craft.bed'),
-      prompt: () => `[E] ${t('dream.craft.sleep')}`,
+      focusName: () => t(isInn ? 'dream.inn.bunk' : 'dream.craft.bed'),
+      prompt: () => `[E] ${t(isInn ? 'dream.inn.rent' : 'dream.craft.sleep')}`,
       onInteract: () => {
-        sleepingBed = b
-        showSleep.value = true
         if (document.pointerLockElement) document.exitPointerLock()
+        sleepingBed = b
+        if (isInn && !hasGuestPass.value) { showInn.value = true; return }
+        showSleep.value = true
       }
     })
   }
@@ -593,8 +645,25 @@ const populate = (w: DreamisWorld): void => {
 const showCraft = ref(false)
 const craftStation = ref<StationKind | null>(null)
 const craftStationName = ref('')
+const showGuild = ref(false)
+const onGuildChallenge = (type: string, tier: number): void => {
+  if (document.pointerLockElement) document.exitPointerLock()
+  void router.push({ path: '/dungeon', query: { ch: `${type}-${tier}` } })
+}
 const showSleep = ref(false)
 let sleepingBed: DreamisWorld['beds'][number] | null = null
+// guild inn: pay per night or buy a permanent stay, then go to the sleep screen
+const showInn = ref(false)
+const onInnRest = (buyPass: boolean): void => {
+  const cost = buyPass ? INN_PASS_COST : INN_NIGHT_COST
+  if (!hasGuestPass.value) {
+    if (goldCount.value < cost) { toast(t('dream.inn.poor')); return }
+    addGold(-cost)
+    if (buyPass) { grantGuestPass(); toast(t('dream.inn.bought')) }
+  }
+  showInn.value = false
+  showSleep.value = true
+}
 const onSleep = (hour: number): void => {
   const hours = sleepUntil(hour)
   showSleep.value = false
@@ -722,7 +791,7 @@ const projectBarks = (): void => {
   const tg = fid ? getTarget(fid) : undefined
   if (tg && tg.state !== 'dead' && fightManager.hostileToPlayer(fid)) {
     const it = getInteractable(fid)
-    const headY = (it?.labelY ?? 1.8) + 0.4
+    const headY = (it?.y ?? 0) + (it?.labelY ?? 1.8) + 0.4 // floor-relative so an upstairs foe's bar sits over its head
     const p = engine.projectToScreen(tg.x, headY, tg.z)
     enemyBars.value = p.visible ? [{ id: fid, hp: tg.hp, hpMax: tg.hpMax, x: p.xPct, y: p.yPct }] : []
   } else if (enemyBars.value.length) enemyBars.value = []
@@ -731,8 +800,10 @@ const projectBarks = (): void => {
 const anyPanelOpen = computed(() =>
   showInventory.value || showSheet.value || showJournal.value || showSettings.value ||
   dialogueActive.value || tradeActive.value || chapterCard.value.visible || !!poiInput.value || showContainer.value ||
-  showCraft.value || showSleep.value
+  showCraft.value || showSleep.value || showGuild.value || showInn.value || showTrainer.value
 )
+// the receptionist's "see the board" choice opens the guild panel once dialogue closes
+const offGuild = gameEvents.on('guild:open', () => { showGuild.value = true })
 
 const onCanvasClick = (): void => {
   if (isTouch || anyPanelOpen.value) return
@@ -745,11 +816,18 @@ const onExitGame = (): void => { showSettings.value = false; window.location.rel
 const onGameKey = (e: KeyboardEvent): void => {
   const tgt = e.target
   if (tgt instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tgt.tagName)) return
+  // level editor: object manipulation (checked before the POI/X shortcut below)
+  if (editorMode.value) {
+    // G — drop a held object, else place the palette selection
+    if (e.code === 'KeyG') { e.preventDefault(); const n = isHolding() ? dropHeld() : placeSelected(); toast(n ? `Placed ${n}` : 'Pick an object from the palette'); return }
+    // F — pick up (grab) the aimed object so it follows the crosshair
+    if (e.code === 'KeyF') { e.preventDefault(); if (isHolding()) { dropHeld() } else if (grabFocused(currentFocusId)) { toast('Picked up — aim + G/Ctrl-Click to drop, X to delete') } else { toast('Aim at a placed object to pick it up') } return }
+    // X / Delete — delete a held object, else the aimed placement
+    if (e.code === 'KeyX' || e.code === 'Delete') { e.preventDefault(); if (isHolding()) { deleteHeld(); toast('Deleted') } else if (isPlaced(currentFocusId)) { removePlaced(currentFocusId); toast('Deleted') } else if (currentFocusId.startsWith('poi-')) { deleteFocusedPoi() } return }
+    if (e.code === 'KeyQ' || e.code === 'KeyE') { e.preventDefault(); rotatePreview(e.code === 'KeyE' ? 90 : -90); return }
+  }
   // delete the focused POI marker with X (not a rebindable action)
   if (e.code === 'KeyX' && currentFocusId.startsWith('poi-')) { e.preventDefault(); deleteFocusedPoi(); return }
-  // level editor: G places the selected object at the crosshair
-  if (editorMode.value && e.code === 'KeyG') { e.preventDefault(); const n = placeSelected(); toast(n ? `Placed ${n}` : 'Pick an object from the palette'); return }
-  if (editorMode.value && (e.code === 'KeyQ' || e.code === 'KeyE')) { e.preventDefault(); rotatePreview(e.code === 'KeyE' ? 90 : -90); return }
   // editor: swallow keys whose normal action (sneak on Ctrl, torch on F, …) would
   // disrupt placement — Ctrl+Click placement still works (it reads e.ctrlKey directly)
   if (editorMode.value && (e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyF')) { e.preventDefault(); return }
@@ -807,7 +885,7 @@ onMounted(() => {
       // NPCs roam their routines — keep their talk/fight anchors on the agent
       for (const a of npcAgents) {
         const it = getInteractable(a.id)
-        if (it) { it.x = a.x; it.z = a.z }
+        if (it) { it.x = a.x; it.z = a.z; if (it.y !== undefined) it.y = a.y } // y tracks the floor so an NPC stays talkable wherever it walks
         const tg = getTarget(a.id)
         if (tg) { tg.x = a.x; tg.z = a.z }
       }
@@ -826,9 +904,10 @@ onMounted(() => {
   world = engine.getWorld() as DreamisWorld
   if (import.meta.env.DEV) validateWorld('world', world.colliders)
   colliderOverlay = makeColliderOverlay(world.colliders)
-  colliderOverlay.visible = debugMode.value
+  colliderOverlay.visible = showColliders.value
   world.group.add(colliderOverlay)
   agentSprites = new AgentSpriteSet(world.group, world.billboards)
+  agentSprites.setSurfaces(world.surfaces ?? []) // NPCs stand on raised floors
   combat = createPlayerCombat({
     engine: () => engine,
     playSound: (n, r, p) => playSound(n, r, p),
@@ -847,7 +926,8 @@ onMounted(() => {
     damagePlayer: (raw) => combat?.damagePlayer(raw),
     playerAttacking: () => combatRef.value?.attacking ?? false,
     onFighterAttack: (id) => agentSprites?.react(id, 'attack'),
-    playSound: (n, r, p) => playSound(n, r, p)
+    playSound: (n, r, p) => playSound(n, r, p),
+    worldColliders: () => world?.colliders ?? [] // no hitting through walls
   })
   populate(world)
   for (const poi of poisForWorld(WORLD_ID)) addPoiMarker(poi) // restore saved markers
@@ -875,7 +955,8 @@ onMounted(() => {
   startGameplay()
   cheatDispose = installCheatListener((on) => toast(on ? 'Cheat mode ON — focus shows object names' : 'Cheat mode OFF'))
   bindEditor(engine, 'world')
-  restorePlacements() // re-spawn any editor-placed objects saved for this world
+  registerSceneDefaults('world', WORLD_FURNISH_VERSION, WORLD_PLACEMENTS) // ship interiors pre-furnished (movable)
+  restorePlacements() // re-spawn saved + seed the default tavern furniture
   editorDispose = installEditorListener((on) => { toast(on ? 'Level editor ON — pick an object, aim, press G' : 'Level editor OFF'); if (on && document.pointerLockElement) document.exitPointerLock() })
   document.addEventListener('pointerlockchange', onPointerLockChange)
   window.addEventListener('keydown', onGameKey, { capture: true })
@@ -901,6 +982,7 @@ onUnmounted(() => {
   clearBarks()
   closeTrade()
   offTravel()
+  offGuild()
   for (let i = projectiles.length - 1; i >= 0; i--) removeProjectile(i)
   engine?.dispose()
   engine = null
@@ -983,12 +1065,15 @@ onUnmounted(() => {
     //- panels
     InventoryPanel(:open="showInventory" @close="showInventory = false")
     CharacterSheet(:open="showSheet" @close="showSheet = false")
+    TrainerPanel(:open="showTrainer" :trainer="activeTrainer" @close="showTrainer = false" @feedback="toast")
     JournalPanel(:open="showJournal" @close="showJournal = false")
     SettingsMenu(:open="showSettings" @close="showSettings = false" @exit="onExitGame")
     DialogueBox
     TradePanel
     ContainerPanel(:open="showContainer" :mobsi-id="containerTarget" :title-key="containerTarget && containerTarget.includes('barrel') ? 'dream.mobsi.barrel' : 'dream.mobsi.crate'" @close="showContainer = false" @taken="toast")
     CraftPanel(:open="showCraft" :station="craftStation" :station-name="craftStationName" @close="showCraft = false" @crafted="toast")
+    GuildBoardPanel(:open="showGuild" @close="showGuild = false" @challenge="onGuildChallenge")
+    InnPanel(:open="showInn" @close="showInn = false" @night="onInnRest(false)" @pass="onInnRest(true)")
     SleepOverlay(:open="showSleep" @close="showSleep = false" @sleep="onSleep")
     LevelEditorPanel(v-if="editorMode")
 

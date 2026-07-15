@@ -332,84 +332,465 @@ const clump = (img, rnd, cx, cy, r, c) => {
     blobWrap(img, cx + ox, cy + oy, Math.max(1, Math.round(r * (0.5 + rnd() * 0.6))), c)
   }
 }
-const drawCaveRock = (S) => {
-  const rnd = mulberry32(717)
+// ── high-fidelity rock relief kit (baked lighting: key light from top-LEFT) ──
+// Since the engine is UNLIT, ALL form must be painted in. These helpers bake
+// crevice shadow / ridge highlight / layered strata straight into the texel so
+// flat rock reads as deep, craggy stone. Everything wraps → seamlessly tileable.
+
+// A raised stone plate: a lumpy blob whose top-left facets catch light and whose
+// bottom-right falls into shadow, with a darkened rim (ambient occlusion). Many
+// overlapping plates build a genuinely craggy, three-dimensional rock face.
+const stonePlate = (img, rnd, cx, cy, r, base, relief = 0.48) => {
+  const lobes = 2 + Math.floor(rnd() * 3)
+  for (let k = 0; k < lobes; k++) {
+    const ox = Math.round((rnd() - 0.5) * r * 1.3)
+    const oy = Math.round((rnd() - 0.5) * r * 1.3)
+    const rr = Math.max(1, Math.round(r * (0.55 + rnd() * 0.6)))
+    const inv = 1 / rr
+    for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) {
+      const d2 = dx * dx + dy * dy
+      if (d2 > rr * rr) continue
+      const nx = dx * inv, ny = dy * inv
+      const lit = (-nx - ny) * 0.7071 // dot(surface normal, top-left light)
+      const edge = d2 * inv * inv // 0 centre → 1 rim
+      let f = 1 + lit * relief - edge * 0.14 // lit lip + rim occlusion
+      if (rnd() < 0.16) f *= rnd() < 0.5 ? 0.88 : 1.12 // micro grain
+      img.setWrap(cx + ox + dx, cy + oy + dy, shade(base, f))
+    }
+  }
+}
+// Horizontal sedimentary strata that WRAP both axes (warp periodic in x; band
+// period divides the tile in y). Multiplies existing pixels into wavy layered
+// bands, sharpening each trough into a dark seam with a bright lip above it.
+const strata = (img, rnd, bands, amp) => {
+  const W = img.w
+  const ph = rnd() * Math.PI * 2
+  const warpF = 1 + Math.floor(rnd() * 2)
+  const warpA = W * 0.02
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+    const warp = Math.sin((x / W) * Math.PI * 2 * warpF + ph) * warpA
+    const v = Math.sin(((y + warp) / W) * Math.PI * 2 * bands + ph)
+    let f = 1 + v * amp
+    if (v < -0.88) f *= 0.84 // dark bedding seam
+    else if (v > 0.55 && v < 0.78) f *= 1.06 // lit ridge above it
+    img.setWrap(x, y, shade(img.get(x, y), f))
+  }
+}
+// Angular crevice cracks: a dark fissure with a lit upper-left lip and a deep
+// lower-right shadow, so the split reads as real relief. Colours are sampled
+// from whatever rock lies beneath, so it works for any palette.
+const reliefCracks = (img, rnd, n, dark) => {
+  const W = img.w
+  const gw = (x, y) => img.get(((x % W) + W) % W, ((y % W) + W) % W)
+  for (let ci = 0; ci < n; ci++) {
+    let cx = Math.floor(rnd() * W), cy = Math.floor(rnd() * W)
+    const len = 10 + Math.floor(rnd() * 26)
+    let dir = rnd() < 0.5 ? 1 : -1
+    for (let s = 0; s < len; s++) {
+      img.setWrap(cx - 1, cy, shade(gw(cx - 1, cy), 1.4)) // lit lip
+      img.setWrap(cx, cy - 1, shade(gw(cx, cy - 1), 1.3))
+      img.setWrap(cx, cy, dark) // crevice floor
+      if (rnd() < 0.5) img.setWrap(cx + 1, cy, shade(dark, 1.2))
+      img.setWrap(cx + 1, cy + 1, shade(gw(cx + 1, cy + 1), 0.68)) // cast shadow
+      cx += rnd() < 0.5 ? dir : rnd() < 0.5 ? 0 : -dir
+      cy += rnd() < 0.72 ? 1 : 0
+      if (rnd() < 0.12) dir = -dir // angular jog
+    }
+  }
+}
+// Fine mineral speckle: quartz glint, dark iron pits, optional tinted flecks.
+const mineralSpeckle = (img, rnd, density, glints) => {
+  const W = img.w
+  const n = Math.floor(W * W * density)
+  for (let i = 0; i < n; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W)
+    const r = rnd()
+    if (r < 0.38) img.setWrap(x, y, shade(img.get(x, y), 1.5)) // quartz glint
+    else if (r < 0.7) img.setWrap(x, y, shade(img.get(x, y), 0.6)) // dark pit
+    else if (glints && glints.length && r < 0.86) img.setWrap(x, y, glints[Math.floor(rnd() * glints.length)])
+    else img.setWrap(x, y, shade(img.get(x, y), rnd() < 0.5 ? 0.85 : 1.15))
+  }
+}
+// The shared craggy-rock engine used by cave-rock, snow-rock and ore-vein.
+const craggyRock = (S, o) => {
+  const rnd = mulberry32(o.seed)
   const W = 64 * S
   const img = new Img(W, W)
-  const bases = ['#3f3a33', '#464038', '#39342d', '#4a453c'].map(hex) // tight, low-contrast band
-  img.rect(0, 0, W, W, bases[1])
-  for (let i = 0; i < 34 * S; i++) clump(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (3 + Math.floor(rnd() * 5)) * S, bases[Math.floor(rnd() * bases.length)])
-  grain(img, rnd, 0.28)
-  cracks(img, rnd, 7 * S, hex('#211e19'))
-  for (let m = 0; m < 4 * S; m++) clump(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (2 + Math.floor(rnd() * 2)) * S, hex(rnd() < 0.5 ? '#3a4630' : '#313d28')) // sparse moss
+  const bases = o.bases.map(hex)
+  img.rect(0, 0, W, W, bases[(bases.length / 2) | 0])
+  // 1) broad tonal blotches so a tiled field never looks uniform
+  for (let i = 0; i < 6; i++)
+    stonePlate(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (9 + Math.floor(rnd() * 7)) * S, bases[Math.floor(rnd() * bases.length)], 0.16)
+  // 2) the craggy rock face itself — dense overlapping lit plates
+  for (let i = 0; i < 48 * S; i++)
+    stonePlate(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (3 + Math.floor(rnd() * 5)) * S, bases[Math.floor(rnd() * bases.length)], 0.52)
+  // 3) layered strata, 4) deep angular cracks, 5) mineral speckle
+  strata(img, rnd, o.bands ?? 3, o.strataAmp ?? 0.12)
+  reliefCracks(img, rnd, (o.crackN ?? 6) * S, hex(o.crevice))
+  mineralSpeckle(img, rnd, o.speckle ?? 0.05, (o.glints || []).map(hex))
   return img
 }
+// Hero cave rock: layered strata, deep angular crevices, lit ridges, minerals.
+const drawCaveRock = (S) => craggyRock(S, {
+  seed: 717,
+  bases: ['#3f3a32', '#4a443a', '#332f28', '#524a3f', '#2c2822', '#463f36'],
+  crevice: '#1a1712', bands: 3, strataAmp: 0.14, crackN: 7, speckle: 0.06,
+  glints: ['#6c6452', '#7a7466', '#585040']
+})
+// Rocky/gravelly cave ground: embedded lit stones over packed dirt, damp seams.
 const drawCaveFloor = (S) => {
   const rnd = mulberry32(818)
   const W = 64 * S
   const img = new Img(W, W)
-  const bases = ['#4a4238', '#413a30', '#524a3c', '#39332b', '#463d31'].map(hex)
-  img.rect(0, 0, W, W, bases[1])
-  for (let i = 0; i < 26 * S; i++) blobWrap(img, Math.floor(rnd() * W), Math.floor(rnd() * W), (2 + Math.floor(rnd() * 4)) * S, bases[Math.floor(rnd() * bases.length)])
-  // pebbles: rounded light/dark stones with a shaded rim
-  for (let i = 0; i < 34 * S; i++) {
-    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W), r = (1 + Math.floor(rnd() * 2)) * S
-    blobWrap(img, x, y, r, hex(rnd() < 0.5 ? '#5b5346' : '#332e27'))
-    if (S >= 2) blobWrap(img, x - 1, y - 1, Math.max(1, r - S), hex('#6a6152'))
+  const gw = (x, y) => img.get(((x % W) + W) % W, ((y % W) + W) % W)
+  const soils = ['#443d33', '#3c362c', '#4b4438', '#37312a', '#413a2f'].map(hex)
+  img.rect(0, 0, W, W, soils[0])
+  // packed-dirt substrate with gentle relief
+  for (let i = 0; i < 42 * S; i++)
+    stonePlate(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (3 + Math.floor(rnd() * 4)) * S, soils[Math.floor(rnd() * soils.length)], 0.2)
+  grain(img, rnd, 0.22)
+  // damp darker patches (low, wet ground)
+  for (let i = 0; i < 5; i++)
+    stonePlate(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (7 + Math.floor(rnd() * 6)) * S, hex('#2a251d'), 0.1)
+  // embedded stones & gravel — rounded, top-lit, with a contact shadow beneath
+  const pebble = ['#5b5346', '#655c4c', '#4a4339', '#6f6555', '#524a3e', '#726a58'].map(hex)
+  for (let i = 0; i < 46 * S; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W), r = (1 + Math.floor(rnd() * 3)) * S
+    const base = pebble[Math.floor(rnd() * pebble.length)]
+    const inv = 1 / r
+    for (let dx = -r; dx <= r; dx++) img.setWrap(x + dx, y + r + 1, shade(gw(x + dx, y + r + 1), 0.7)) // shadow
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      const d2 = dx * dx + dy * dy
+      if (d2 > r * r) continue
+      const lit = (-dx * inv - dy * inv) * 0.7071
+      img.setWrap(x + dx, y + dy, shade(base, 1 + lit * 0.5 - d2 * inv * inv * 0.16))
+    }
+    if (rnd() < 0.6) img.setWrap(x - Math.ceil(r * 0.4), y - Math.ceil(r * 0.4), shade(base, 1.4)) // top glint
   }
-  grain(img, rnd, 0.18)
-  cracks(img, rnd, 4 * S, hex('#26221b'))
+  reliefCracks(img, rnd, 4 * S, hex('#201c15'))
+  mineralSpeckle(img, rnd, 0.03, [hex('#6f6555')])
   return img
 }
-const drawOreVein = (S) => {
-  const img = drawCaveRock(S)
-  const rnd = mulberry32(919)
-  const W = img.w
-  const core = hex('#d6f6ff'), glow = hex('#57cfe6'), deep = hex('#2f8fb0')
-  for (let v = 0; v < 4 * S; v++) {
+// ── VOLCANO (floor 7) textures ───────────────────────────────────────────────
+// Molten lava: a glowing molten field threaded with white-hot rivers, dotted
+// with dark cooled-crust islands each rimmed by bright incandescent lava. Bright
+// by design (the engine is unlit) so it reads as self-luminous magma.
+const drawLava = (S) => {
+  const rnd = mulberry32(731)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const white = [255, 255, 255, 255]
+  const hot = hex('#ffd457'), mid = hex('#f0791c'), cool = hex('#c14212'), deep = hex('#7d1e07')
+  img.rect(0, 0, W, W, mid)
+  // 1) broad convecting flow: soft blotches of hotter / cooler molten rock
+  for (let i = 0; i < 12; i++)
+    stonePlate(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (7 + Math.floor(rnd() * 9)) * S, [hot, mid, cool, deep][Math.floor(rnd() * 4)], 0.12)
+  // 2) white-hot molten rivers threading through, glowing brightest at the core
+  for (let ci = 0; ci < 9 * S; ci++) {
     let cx = Math.floor(rnd() * W), cy = Math.floor(rnd() * W)
-    const len = 10 + Math.floor(rnd() * 20)
+    const len = 14 + Math.floor(rnd() * 30)
+    let dir = rnd() < 0.5 ? 1 : -1
     for (let s = 0; s < len; s++) {
-      blobWrap(img, cx, cy, S, deep)
-      img.setWrap(cx, cy, rnd() < 0.4 ? core : glow)
-      cx += rnd() < 0.5 ? 1 : -1
+      img.setWrap(cx, cy, mix(hot, white, 0.45)) // incandescent core
+      img.setWrap(cx + 1, cy, hot)
+      img.setWrap(cx - 1, cy, mix(mid, hot, 0.5))
+      cx += rnd() < 0.5 ? dir : rnd() < 0.5 ? 0 : -dir
       cy += rnd() < 0.6 ? 1 : 0
+      if (rnd() < 0.14) dir = -dir
     }
+  }
+  // 3) dark cooled-crust islands, each haloed by a ring of bright hot lava
+  for (let i = 0; i < 7 * S; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W), r = (3 + Math.floor(rnd() * 4)) * S
+    blobWrap(img, x, y, r + 1 * S, hot) // incandescent rim
+    clump(img, rnd, x, y, r, hex('#1b1008')) // charred basalt crust
+    if (rnd() < 0.7) img.setWrap(x + 1, y - 1, mix(mid, hot, 0.6)) // an ember crack on the crust
+  }
+  grain(img, rnd, 0.16)
+  return img
+}
+// Dark volcanic basalt wall rock, its crevices aglow with trapped ember light.
+const drawBasaltRock = (S) => craggyRock(S, {
+  seed: 733,
+  bases: ['#221d1b', '#2b2422', '#181312', '#332a26', '#141010', '#26201d'],
+  crevice: '#0a0605', bands: 2, strataAmp: 0.1, crackN: 7, speckle: 0.05,
+  glints: ['#d0521a', '#e07028', '#8a3010'] // ember flecks caught in the cracks
+})
+// The crater floor: a cooled basalt crust fractured by GLOWING magma seams.
+const drawMagmaFloor = (S) => {
+  const rnd = mulberry32(739)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const gw = (x, y) => img.get(((x % W) + W) % W, ((y % W) + W) % W)
+  const soils = ['#2a2320', '#231d1a', '#332a25', '#1d1815', '#2e2621'].map(hex)
+  img.rect(0, 0, W, W, soils[0])
+  for (let i = 0; i < 40 * S; i++)
+    stonePlate(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (3 + Math.floor(rnd() * 4)) * S, soils[Math.floor(rnd() * soils.length)], 0.34)
+  grain(img, rnd, 0.2)
+  // glowing magma seams cracking through the cooled crust (bright core + halo)
+  const hotCore = hex('#ffe07a'), hotEdge = hex('#ff9a34')
+  for (let ci = 0; ci < 5 * S; ci++) {
+    let cx = Math.floor(rnd() * W), cy = Math.floor(rnd() * W)
+    const len = 16 + Math.floor(rnd() * 28)
+    let dir = rnd() < 0.5 ? 1 : -1
+    for (let s = 0; s < len; s++) {
+      img.setWrap(cx - 1, cy, shade(gw(cx - 1, cy), 0.55)) // dark lip
+      img.setWrap(cx, cy, hotCore)
+      img.setWrap(cx + 1, cy, hotEdge)
+      img.setWrap(cx + 2, cy, shade(gw(cx + 2, cy), 0.55))
+      cx += rnd() < 0.5 ? dir : rnd() < 0.5 ? 0 : -dir
+      cy += rnd() < 0.66 ? 1 : 0
+      if (rnd() < 0.12) dir = -dir
+    }
+  }
+  reliefCracks(img, rnd, 3 * S, hex('#120c09'))
+  mineralSpeckle(img, rnd, 0.03, [hex('#c8501e')])
+  return img
+}
+// ── GLACIER (floor 8) textures ───────────────────────────────────────────────
+// Wind-packed glacial snow ground: bright drifts sculpted by top-left light, cool
+// blue shadow in the hollows, the odd patch of bare blue ice showing through, and
+// a fine dusting of sparkle. Reads as a trodden snow-field, not a flat white sheet.
+const drawIceFloor = (S) => {
+  const rnd = mulberry32(841)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const snows = ['#e9f1fb', '#dfeaf7', '#f2f7fe', '#d6e3f2', '#eaf2fc'].map(hex)
+  img.rect(0, 0, W, W, snows[0])
+  // broad wind-drift undulation so a tiled field never looks uniform
+  for (let i = 0; i < 8; i++)
+    stonePlate(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (8 + Math.floor(rnd() * 8)) * S, snows[Math.floor(rnd() * snows.length)], 0.14)
+  // sculpted sastrugi lumps — sharp lit crest, cool-blue lee shadow
+  for (let i = 0; i < 34 * S; i++)
+    stonePlate(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (2 + Math.floor(rnd() * 4)) * S, snows[Math.floor(rnd() * snows.length)], 0.34)
+  // bare glacier-ice showing through the snow — flat blue lenses
+  for (let i = 0; i < 6 * S; i++)
+    clump(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (2 + Math.floor(rnd() * 3)) * S, hex(rnd() < 0.5 ? '#b7d2ec' : '#a6c6e6'))
+  strata(img, rnd, 2, 0.07) // faint wind-ripple banding
+  reliefCracks(img, rnd, 3 * S, hex('#9fbbdd')) // hairline crevasses (cool, not black)
+  mineralSpeckle(img, rnd, 0.05, [hex('#ffffff'), hex('#dcedff'), hex('#cfe2fa')]) // frost sparkle
+  grain(img, rnd, 0.1)
+  return img
+}
+// A FROZEN SEA sheet: translucent blue ice fractured by a web of pale pressure
+// cracks, with trapped air bubbles and a bright specular glint. Deliberately
+// luminous-pale (the engine is unlit) so it reads as glassy ice, not deep water.
+const drawFrozenSea = (S) => {
+  const rnd = mulberry32(847)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const ices = ['#6fa6d8', '#7fb4e2', '#5f97cc', '#8ec1ea', '#68a0d2'].map(hex)
+  img.rect(0, 0, W, W, ices[0])
+  // broad tonal floes — sheets of slightly different thickness/clarity
+  for (let i = 0; i < 10; i++)
+    stonePlate(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (7 + Math.floor(rnd() * 9)) * S, ices[Math.floor(rnd() * ices.length)], 0.12)
+  // trapped-air bubble clusters (bright dots with a faint dark rim)
+  for (let i = 0; i < 26 * S; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W)
+    img.setWrap(x, y, hex('#dcecfb')); if (rnd() < 0.5) img.setWrap(x + 1, y + 1, shade(img.get(((x + 1) % W + W) % W, ((y + 1) % W + W) % W), 0.85))
+  }
+  // the pressure-crack web: pale fracture lines forking across the sheet
+  const pale = hex('#cfe6fb'), core = hex('#eaf5ff')
+  for (let ci = 0; ci < 7 * S; ci++) {
+    let cx = Math.floor(rnd() * W), cy = Math.floor(rnd() * W)
+    const len = 16 + Math.floor(rnd() * 30)
+    let dir = rnd() < 0.5 ? 1 : -1
+    for (let s = 0; s < len; s++) {
+      img.setWrap(cx, cy, core) // bright fracture core
+      img.setWrap(cx + 1, cy, pale)
+      img.setWrap(cx, cy + 1, shade(img.get(((cx) % W + W) % W, ((cy + 1) % W + W) % W), 0.8)) // hairline shadow
+      cx += rnd() < 0.5 ? dir : rnd() < 0.5 ? 0 : -dir
+      cy += rnd() < 0.55 ? 1 : 0
+      if (rnd() < 0.16) dir = -dir
+      if (rnd() < 0.08) { blobWrap(img, cx, cy, 1 * S, pale) } // a small star-burst spall
+    }
+  }
+  // a couple of bright specular sheens catching the sky
+  for (let i = 0; i < 4 * S; i++) blobWrap(img, Math.floor(rnd() * W), Math.floor(rnd() * W), (2 + Math.floor(rnd() * 2)) * S, hex('#bfe0fb'))
+  grain(img, rnd, 0.08)
+  return img
+}
+// Ice-crusted crag rock: cold blue-grey stone glazed with rime, its crevices a
+// deep glacial teal, lit facets frosted white — for icy boulders, bergs, ridges.
+const drawIceRock = (S) => {
+  const img = craggyRock(S, {
+    seed: 853,
+    bases: ['#8fb0cc', '#9dbdd8', '#83a5c2', '#aac6de', '#7796b2', '#a0c0da'],
+    crevice: '#2f5878', bands: 3, strataAmp: 0.13, crackN: 6, speckle: 0.04,
+    glints: ['#e6f2ff', '#c6ddf2']
+  })
+  const rnd = mulberry32(85353)
+  const W = img.w
+  // rime frost settling on up-facing facets: bright white, faint blue lee shadow
+  const rimeLit = hex('#ffffff'), rime = hex('#eaf4ff'), rimeSh = hex('#c2d8ee')
+  for (let i = 0; i < 20 * S; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W), r = (2 + Math.floor(rnd() * 5)) * S
+    const inv = 1 / r
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      const d2 = dx * dx + dy * dy
+      if (d2 > r * r) continue
+      const lit = (-dx * inv - dy * inv) * 0.7071
+      if (lit < -0.15) continue // snow only clings to up/left facets
+      img.setWrap(x + dx, y + dy, lit > 0.45 ? rimeLit : lit > 0 ? rime : rimeSh)
+    }
+  }
+  mineralSpeckle(img, rnd, 0.03, [hex('#eaf4ff'), hex('#bcd6ef')]) // ice glints
+  return img
+}
+// Dark rock shot through with metallic ore flecks and a cool crystalline seam.
+const drawOreVein = (S) => {
+  const img = craggyRock(S, {
+    seed: 919,
+    bases: ['#2b2823', '#322e27', '#232019', '#38342b', '#1d1a15', '#2f2b24'],
+    crevice: '#100e0a', bands: 3, strataAmp: 0.17, crackN: 8, speckle: 0.045,
+    glints: ['#4a463c', '#565040']
+  })
+  const rnd = mulberry32(9191)
+  const W = img.w
+  // cool crystalline quartz seam — branching, faceted, with a dark halo channel
+  const seam = ['#e6f8ff', '#a7dcee', '#5fb8d6', '#2f7f9e']
+  for (let v = 0; v < 2 * S; v++) {
+    let cx = Math.floor(rnd() * W), cy = Math.floor(rnd() * W)
+    const len = 26 + Math.floor(rnd() * 26)
+    let dir = rnd() < 0.5 ? 1 : -1
+    for (let s = 0; s < len; s++) {
+      blobWrap(img, cx, cy, 2 * S, hex('#0c0a07')) // recessed dark channel
+      img.setWrap(cx, cy - 1, hex(seam[0])) // lit facet
+      img.setWrap(cx, cy, hex(seam[rnd() < 0.5 ? 1 : 0])) // bright core
+      img.setWrap(cx - 1, cy, hex(seam[2]))
+      img.setWrap(cx + 1, cy, hex(seam[3])) // shadow facet
+      if (rnd() < 0.25) img.setWrap(cx + (rnd() < 0.5 ? 2 : -2), cy, hex(seam[2])) // side branch
+      cx += rnd() < 0.5 ? dir : 0
+      cy += rnd() < 0.6 ? 1 : rnd() < 0.5 ? 0 : -1
+      if (rnd() < 0.12) dir = -dir
+    }
+  }
+  // metallic gold/copper flecks scattered high-contrast through the dark rock
+  const metal = ['#ffd24a', '#e8a63a', '#c8802a', '#b8621e', '#f6e08a', '#d98a2e']
+  for (let i = 0; i < 95 * S; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W)
+    const m = hex(metal[Math.floor(rnd() * metal.length)])
+    img.setWrap(x, y, m)
+    if (rnd() < 0.4) img.setWrap(x, y - 1, hex('#fff0b0')) // bright glint
+    if (rnd() < 0.4) img.setWrap(x + 1, y + 1, shade(m, 0.45)) // shadow
+  }
+  // a few larger gold nuggets embedded in the stone (lit domes)
+  for (let i = 0; i < 6 * S; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W), r = (1 + Math.floor(rnd() * 2)) * S
+    const base = hex('#d8a636'), inv = 1 / r
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (dx * dx + dy * dy > r * r) continue
+      img.setWrap(x + dx, y + dy, shade(base, 1 + (-dx * inv - dy * inv) * 0.7071 * 0.6))
+    }
+    img.setWrap(x - 1, y - 1, hex('#fff0b0'))
   }
   return img
 }
 
 // ── cave detail sprites (alpha-cutout, scattered for atmosphere) ──
+// Soft translucent outer glow for bioluminescent cutouts: paints a fading halo
+// of `rgb` into the transparent texels just outside the sprite silhouette.
+const addGlow = (img, rgb, reach = 3, peak = 95) => {
+  const mask = Buffer.from(img.data)
+  const solid = (x, y) => x >= 0 && y >= 0 && x < img.w && y < img.h && mask[(y * img.w + x) * 4 + 3] > 0
+  for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) {
+    if (solid(x, y)) continue
+    let d = reach + 1
+    for (let ry = -reach; ry <= reach && d > 1; ry++) for (let rx = -reach; rx <= reach; rx++) {
+      if (!solid(x + rx, y + ry)) continue
+      const dd = Math.max(Math.abs(rx), Math.abs(ry))
+      if (dd < d) d = dd
+    }
+    if (d <= reach) img.set(x, y, [rgb[0], rgb[1], rgb[2], Math.max(14, Math.round(peak * (1 - (d - 1) / reach)))])
+  }
+}
+// A glowing crystal cluster: several faceted shards, each with a lit left facet,
+// a shadowed right facet, a bright inner-glow ridge and a translucent tip.
 const drawCrystal = (S) => {
   const img = new Img(18 * S, 22 * S)
-  const shard = (bx, by, w, h, tilt) => {
+  const put = (lx, ly, c) => img.rect(Math.round(lx) * S, Math.round(ly) * S, S, S, c)
+  const shard = (bx, by, w, h, tilt, hue) => {
     for (let i = 0; i < h; i++) {
-      const t = i / h
-      const hw = w * (1 - t)
+      const t = i / h // 0 base → 1 tip
+      const hw = w * (1 - t * 0.82)
       const cx = bx + tilt * i
       for (let dx = -Math.ceil(hw); dx <= Math.ceil(hw); dx++) {
-        const ad = Math.abs(dx)
-        if (ad > hw) continue
-        const c = ad < hw * 0.35 ? '#e6fbff' : dx < 0 ? '#7fdcef' : '#3f9fbf'
-        img.rect((cx + dx) * S, (by - i) * S, S, S, hex(c))
+        const ad = Math.abs(dx) / (hw || 1)
+        if (ad > 1) continue
+        let c
+        if (ad < 0.3) c = mix(hue.dark, hue.core, 0.4 + t * 0.6) // glowing centre ridge
+        else if (dx < 0) c = mix(hue.dark, hue.lit, 0.45 + t * 0.4) // lit left facet
+        else c = shade(hue.dark, 0.72 + t * 0.28) // shadowed right facet
+        put(cx + dx, by - i, c)
       }
+      if (i === h - 1) put(cx, by - i, mix(hue.core, [255, 255, 255, 255], 0.4)) // bright tip
     }
   }
-  shard(9, 20, 2.4, 16, 0.02) // tall centre
-  shard(5.5, 20, 1.6, 10, -0.06)
-  shard(12.5, 20, 1.8, 12, 0.05)
-  img.outline([20, 40, 52, 255])
+  const blue = { core: hex('#e6fbff'), lit: hex('#8fe4f6'), dark: hex('#2c86ac') }
+  const teal = { core: hex('#e8fff4'), lit: hex('#8ff0d4'), dark: hex('#2fa189') }
+  shard(9, 20, 2.6, 17, 0.02, blue) // tall centre
+  shard(5.5, 20, 1.7, 11, -0.07, teal)
+  shard(12.6, 20, 1.9, 13, 0.06, blue)
+  shard(7.5, 20, 1.2, 7, -0.03, teal) // small front shard
+  shard(11, 20, 1.1, 6, 0.05, blue)
+  // scatter a few near-white facet sparkles on the lit sides
+  const rnd = mulberry32(4242)
+  for (let i = 0; i < 10; i++) {
+    const sx = 4 + Math.floor(rnd() * 10), sy = 4 + Math.floor(rnd() * 12)
+    if (img.get(sx * S, sy * S)[3] > 0) put(sx, sy, hex('#f2ffff'))
+  }
+  img.outline([16, 46, 60, 255]) // crisp cool contour
+  addGlow(img, [96, 214, 240], 3, 90) // cyan bioluminescent halo
   return img
 }
+// A clustered cave mushroom: domed bioluminescent caps with gills and shaded
+// stems, a bright glowing crown and a soft outer glow.
 const drawCaveMushroom = (S) => {
   const img = new Img(16 * S, 16 * S)
-  const R = (x, y, w, h, c) => img.rect(x * S, y * S, w * S, h * S, hex(c))
-  for (const [sx, h, cap] of [[4, 5, '#4aa0c8'], [9, 7, '#5fb8d8'], [7, 4, '#3f90b8']]) {
-    R(sx + 1, 15 - h, 1.4, h, '#d8cdb0') // stalk
-    img.ellipse((sx + 1.7) * S, (15 - h) * S, 2.6 * S, 1.6 * S, hex(cap)) // glowing cap
-    img.ellipse((sx + 1.2) * S, (15 - h - 0.4) * S, 1.2 * S, 0.8 * S, hex('#cdfbff'))
+  const pset = (lx, ly, c) => img.rect(Math.round(lx) * S, Math.round(ly) * S, S, S, c)
+  const shrooms = [
+    { sx: 4.5, h: 9, rw: 3.9, cap: hex('#3f96bc'), lit: hex('#8fe6f6'), glow: hex('#d6ffff') },
+    { sx: 9.5, h: 6, rw: 3.0, cap: hex('#4aa8cc'), lit: hex('#9ceefb'), glow: hex('#e2ffff') },
+    { sx: 7.0, h: 4, rw: 2.3, cap: hex('#357fa4'), lit: hex('#7fd6ee'), glow: hex('#c2f4ff') }
+  ]
+  for (const m of shrooms) {
+    const topY = 15 - m.h
+    const cx = m.sx + 1.5
+    // stem: tapered, lit on the left, shadowed on the right, flared foot
+    for (let y = topY + 1; y < 15; y++) {
+      const t = (y - topY) / m.h
+      const hw = 0.6 + t * 0.7
+      for (let dx = -Math.ceil(hw); dx <= Math.ceil(hw); dx++) {
+        if (Math.abs(dx) > hw) continue
+        const c = dx < 0 ? hex('#e0d6ba') : dx > hw - 1 ? hex('#8f846a') : hex('#c8bd9e')
+        pset(cx + dx, y, c)
+      }
+    }
+    // cap dome: top-lit, dark gill shadow under the front lip
+    const rx = m.rw, ry = m.rw * 0.72
+    for (let dy = -Math.ceil(ry); dy <= Math.ceil(ry * 0.45); dy++)
+      for (let dx = -Math.ceil(rx); dx <= Math.ceil(rx); dx++) {
+        const nd = (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry)
+        if (nd > 1) continue
+        let c
+        if (dy > ry * 0.12) c = hex('#1d333d') // shaded underside / gill band
+        else {
+          const lit = (-dx / rx - dy / ry) * 0.6
+          c = shade(m.cap, 1 + lit * 0.42)
+        }
+        pset(cx + dx, topY + dy, c)
+      }
+    // radial gills under the front rim
+    for (let g = -2; g <= 2; g++) pset(cx + g * (rx / 3), topY + ry * 0.35, hex(g % 2 === 0 ? '#356b7e' : '#22424e'))
+    // glowing bioluminescent crown + rim highlight
+    for (let dx = -1; dx <= 1; dx++) pset(cx + dx, topY - ry * 0.7, m.glow)
+    pset(cx - rx * 0.55, topY - ry * 0.2, m.lit)
+    pset(cx + rx * 0.5, topY, m.lit)
+    // spore speck highlights
+    pset(cx - 1, topY - 1, m.glow)
   }
-  img.outline([20, 30, 36, 255])
+  img.outline([18, 30, 36, 255])
+  addGlow(img, [110, 220, 240], 3, 78) // teal-cyan spore glow
   return img
 }
 const drawCobweb = (S) => {
@@ -444,32 +825,84 @@ const drawBones = (S) => {
 // Damp mossy cave rock: the cave-rock base smothered in heavy green moss —
 // used for damp accent floor patches and grotto walls.
 const drawMossRock = (S) => {
-  const img = drawCaveRock(S)
+  const img = drawCaveRock(S) // wet cave-stone substrate
   const rnd = mulberry32(1717)
   const W = img.w
-  const moss = ['#3a5a28', '#2e4a20', '#456a2e', '#274018'].map(hex)
-  for (let i = 0; i < 18 * S; i++) clump(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (2 + Math.floor(rnd() * 4)) * S, moss[Math.floor(rnd() * moss.length)])
-  // bright moss fleck highlights + a few damp dark seeps
-  for (let i = 0; i < W * W * 0.06; i++) {
+  const gw = (x, y) => img.get(((x % W) + W) % W, ((y % W) + W) % W)
+  const isMoss = (x, y) => { const c = gw(x, y); return c[1] > c[0] + 6 && c[1] > c[2] + 6 }
+  const mossDark = ['#25401a', '#2b481f', '#1f3616'].map(hex)
+  const mossMid = ['#3a5f28', '#457032', '#335823', '#2f5220'].map(hex)
+  const mossLit = ['#5c8c3a', '#6fa347', '#79b050'].map(hex)
+  // 1) dark under-moss beds (shadow the stone before moss grows on top)
+  for (let i = 0; i < 12 * S; i++)
+    stonePlate(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (4 + Math.floor(rnd() * 5)) * S, mossDark[Math.floor(rnd() * 3)], 0.14)
+  // 2) layered mottled moss patches with relief (raised cushions)
+  for (let i = 0; i < 28 * S; i++)
+    stonePlate(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (2 + Math.floor(rnd() * 4)) * S, mossMid[Math.floor(rnd() * mossMid.length)], 0.4)
+  // 3) lit moss-cushion tops + damp sheen, only where moss already lies
+  const n = Math.floor(W * W * 0.1)
+  for (let i = 0; i < n; i++) {
     const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W)
-    img.setWrap(x, y, rnd() < 0.7 ? hex('#5c8c3a') : hex('#1f3414'))
+    if (!isMoss(x, y)) continue
+    const r = rnd()
+    img.setWrap(x, y, r < 0.5 ? mossLit[Math.floor(rnd() * 3)] : r < 0.68 ? hex('#8ab84a') : shade(gw(x, y), 0.72))
+  }
+  // 4) wet dark seeps trickling downward over the stone
+  for (let i = 0; i < 5 * S; i++) {
+    let x = Math.floor(rnd() * W), y = Math.floor(rnd() * W)
+    const len = 8 + Math.floor(rnd() * 12)
+    for (let s = 0; s < len; s++) {
+      img.setWrap(x, y, hex('#17250f'))
+      img.setWrap(x + 1, y, shade(gw(x + 1, y), 0.78))
+      y += 1
+      x += rnd() < 0.3 ? (rnd() < 0.5 ? 1 : -1) : 0
+    }
+  }
+  // 5) a few bright wet-sheen glints on the highest moss
+  for (let i = 0; i < 14 * S; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W)
+    if (isMoss(x, y)) img.setWrap(x, y, hex('#bfe884'))
   }
   return img
 }
 // Cold grey mountain rock crusted with snow — the cap for high peaks / snowy
 // path-side accents on floor 2.
 const drawSnowRock = (S) => {
-  const rnd = mulberry32(2020)
-  const W = 64 * S
-  const img = new Img(W, W)
-  const bases = ['#6a7078', '#767c85', '#5e646c', '#828892'].map(hex)
-  img.rect(0, 0, W, W, bases[1])
-  for (let i = 0; i < 30 * S; i++) clump(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (3 + Math.floor(rnd() * 5)) * S, bases[Math.floor(rnd() * bases.length)])
-  grain(img, rnd, 0.22)
-  cracks(img, rnd, 6 * S, hex('#3a3f47'))
-  const snow = ['#eef2f6', '#ffffff', '#dfe6ee'].map(hex)
-  for (let i = 0; i < 22 * S; i++) clump(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (3 + Math.floor(rnd() * 6)) * S, snow[Math.floor(rnd() * snow.length)])
-  grain(img, rnd, 0.05)
+  const img = craggyRock(S, {
+    seed: 2020,
+    bases: ['#5e646c', '#6a7078', '#565c64', '#767c86', '#4e535b', '#6f757f'],
+    crevice: '#33383f', bands: 3, strataAmp: 0.14, crackN: 6, speckle: 0.04,
+    glints: ['#8890a0', '#9aa2b2']
+  })
+  const rnd = mulberry32(20202)
+  const W = img.w
+  // wind-packed snow settling on up-facing surfaces: bright snow, faint blue
+  // shadow, and bare rock left showing on the steeper lower/right facets.
+  const snowLit = hex('#ffffff'), snow = hex('#eef3fb'), snowSh = hex('#ccd8ec')
+  for (let i = 0; i < 22 * S; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W), r = (3 + Math.floor(rnd() * 6)) * S
+    const inv = 1 / r
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      const d2 = dx * dx + dy * dy
+      if (d2 > r * r) continue
+      const cling = -dy * inv * 0.7 + 0.32 - rnd() * 0.28 // snow clings to the upper face
+      if (cling < 0.15) continue // rock shows through below
+      const lit = (-dx * inv - dy * inv) * 0.7071
+      img.setWrap(x + dx, y + dy, lit > 0.12 ? snowLit : lit < -0.22 ? snowSh : snow)
+    }
+  }
+  // icy sparkle on the snow
+  const sp = Math.floor(W * W * 0.02)
+  for (let i = 0; i < sp; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W)
+    if (img.get(x, y)[2] > 200) img.setWrap(x, y, rnd() < 0.5 ? hex('#ffffff') : hex('#e4f2ff'))
+  }
+  // faint blue shadow pockets nestled at snow edges
+  const bp = Math.floor(W * W * 0.014)
+  for (let i = 0; i < bp; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W)
+    if (img.get(x, y)[2] > 190 && rnd() < 0.5) img.setWrap(x, y, hex('#c0cee8'))
+  }
   return img
 }
 // A bare dead tree / snag (alpha-cutout) — a leafless trunk with a few crooked
@@ -690,43 +1123,49 @@ const drawFloorGrass = (S) => {
   return img
 }
 
+// Rich packed earth: tonal soil variation, relief clods, embedded stones, root
+// traces and organic specks — never a flat brown.
 const drawFloorDirt = (S) => {
   const rnd = mulberry32(505)
   const W = 64 * S
   const img = new Img(W, W)
-  const base = hex('#4a3323')
-  for (let y = 0; y < W; y++)
-    for (let x = 0; x < W; x++) {
-      let c = base
-      const r = rnd()
-      if (r < 0.2) c = shade(base, 0.82)
-      else if (r < 0.34) c = shade(base, 1.14)
-      else if (r < 0.38) c = hex('#5c4128')
-      img.set(x, y, c)
-    }
-  for (let i = 0; i < 14 * S; i++) {
-    const x = Math.floor(rnd() * W)
-    const y = Math.floor(rnd() * W)
-    const c = hex('#6b5138')
-    img.setWrap(x, y, c)
-    img.setWrap(x + 1, y, shade(c, 0.85))
-    if (S >= 2) { // pebbles get a highlight + shadow
-      img.setWrap(x, y - 1, shade(c, 1.2))
-      img.setWrap(x + 1, y + 1, hex('#33231a'))
-    }
-  }
-  for (let i = 0; i < 12 * S; i++) img.setWrap(Math.floor(rnd() * W), Math.floor(rnd() * W), hex('#2e1e12'))
-  if (S >= 2) { // small root/twig lines
-    for (let i = 0; i < 4; i++) {
-      let x = Math.floor(rnd() * W)
-      let y = Math.floor(rnd() * W)
-      for (let s = 0; s < 8; s++) {
-        img.setWrap(x, y, hex('#3a281a'))
-        x += 1
-        y += rnd() < 0.4 ? 1 : 0
-      }
+  const gw = (x, y) => img.get(((x % W) + W) % W, ((y % W) + W) % W)
+  const soils = ['#4a3323', '#432e1f', '#523a28', '#3b2a1b', '#57402a', '#402d1e'].map(hex)
+  img.rect(0, 0, W, W, soils[0])
+  // broad tonal earth variation
+  for (let i = 0; i < 8; i++)
+    stonePlate(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (8 + Math.floor(rnd() * 7)) * S, soils[Math.floor(rnd() * soils.length)], 0.14)
+  // packed clods with relief
+  for (let i = 0; i < 32 * S; i++)
+    stonePlate(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (2 + Math.floor(rnd() * 3)) * S, soils[Math.floor(rnd() * soils.length)], 0.42)
+  grain(img, rnd, 0.24)
+  // a couple of damp/dark organic patches
+  for (let i = 0; i < 3; i++)
+    stonePlate(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (5 + Math.floor(rnd() * 5)) * S, hex('#291c11'), 0.09)
+  // small embedded stones — top-lit with a contact shadow
+  for (let i = 0; i < 16 * S; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W), r = (1 + Math.floor(rnd() * 2)) * S
+    const base = hex(rnd() < 0.5 ? '#6b5b45' : '#5a4a36'), inv = 1 / r
+    for (let dx = -r; dx <= r; dx++) img.setWrap(x + dx, y + r + 1, shade(gw(x + dx, y + r + 1), 0.72))
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (dx * dx + dy * dy > r * r) continue
+      img.setWrap(x + dx, y + dy, shade(base, 1 + (-dx * inv - dy * inv) * 0.7071 * 0.5))
     }
   }
+  // root traces — thin wandering dark lines with a faint lit lip
+  for (let i = 0; i < 5 * S; i++) {
+    let x = Math.floor(rnd() * W), y = Math.floor(rnd() * W)
+    const len = 10 + Math.floor(rnd() * 16)
+    let ang = rnd() * Math.PI * 2
+    for (let s = 0; s < len; s++) {
+      img.setWrap(x, y, hex('#2e2013'))
+      img.setWrap(x, y - 1, shade(gw(x, y - 1), 1.18))
+      x += Math.cos(ang)
+      y += Math.sin(ang)
+      ang += (rnd() - 0.5) * 0.6
+    }
+  }
+  mineralSpeckle(img, rnd, 0.03, [hex('#6b5b45'), hex('#3a281a')])
   return img
 }
 
@@ -2965,6 +3404,12 @@ saveLod('cave-floor.png', true, drawCaveFloor)
 saveLod('ore-vein.png', true, drawOreVein)
 saveLod('moss-rock.png', true, drawMossRock)
 saveLod('snow-rock.png', true, drawSnowRock)
+saveLod('lava.png', true, drawLava)
+saveLod('basalt-rock.png', true, drawBasaltRock)
+saveLod('magma-floor.png', true, drawMagmaFloor)
+saveLod('ice-floor.png', true, drawIceFloor)
+saveLod('frozen-sea.png', true, drawFrozenSea)
+saveLod('ice-rock.png', true, drawIceRock)
 saveLod('stone-statue.png', true, drawStoneStatue)
 saveLod('stone-grave.png', true, drawStoneGrave)
 saveLod('sack-burlap.png', true, drawSackBurlap)
