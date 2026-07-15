@@ -40,6 +40,8 @@ export type MonsterKind =
   | 'moltenColossus' // floor 7 BOSS
   | 'iceWolf' | 'iceBear' // floor 8 (frozen waste)
   | 'iceGolem' // floor 8 BOSS
+  // ── new bestiary (distinct sprites; sprinkled across the fitting floors) ──
+  | 'goblin' | 'gnome' | 'molerat' | 'orc' | 'thornyBear' | 'shadowBear' | 'dragonfly'
 export interface MonsterSpawn { id: string; x: number; z: number; kind: MonsterKind }
 export interface DungeonChest { id: string; x: number; z: number; valuable: boolean }
 export interface DungeonPortal { x: number; z: number }
@@ -470,6 +472,11 @@ const buildFloor1Cave = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPortal
     { id: 'm7', x: 25 * F, z: -24 * F, kind: 'crawler' }, { id: 'm8', x: 27 * F, z: -20 * F, kind: 'crawler' }, { id: 'm9', x: 23 * F, z: -21 * F, kind: 'lurker' },
     { id: 'm10', x: 0, z: -34 * F, kind: 'crawler' }, { id: 'm11', x: -3 * F, z: -47 * F, kind: 'lurker' }, { id: 'm12', x: 3 * F, z: -47 * F, kind: 'lurker' }, { id: 'm13', x: 0, z: -49 * F, kind: 'guardian' }
   )
+  // cave dwellers — burrowing mole-rats + a goblin/gnome pair skulking the flanks
+  c.monsters.push(
+    { id: 'm14', x: 4 * F, z: -5 * F, kind: 'molerat' }, { id: 'm15', x: -4 * F, z: -33 * F, kind: 'molerat' },
+    { id: 'm16', x: 26 * F, z: -23 * F, kind: 'goblin' }, { id: 'm17', x: -26 * F, z: -19 * F, kind: 'gnome' }
+  )
   c.chests.push({ id: 'dchest-1c', x: -27 * F, z: -23 * F, valuable: false }, { id: 'dchest-1d', x: 28 * F, z: -25 * F, valuable: false }, { id: 'dchest-1e', x: -5 * F, z: -52 * F, valuable: true })
   // foraged mushrooms growing in the damp chambers (near the walls, off the path)
   for (const [fx, fz, fk] of [[-3.2, -19, 'mushroomCave'], [3.2, -25, 'mushroomBrown'], [-24, -19, 'mushroomCave'], [24, -25, 'mushroomBrown'], [-4.5, -45, 'mushroomBrown'], [4.5, -46, 'mushroomCave'], [-2.2, -33, 'mushroomBrown'], [2.2, -8, 'mushroomCave']] as const) c.forage.push({ kind: fk, x: fx * F, z: fz * F })
@@ -532,6 +539,8 @@ const buildFloor2Mountain = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPo
     { id: 'm4', x: -6, z: -26, kind: 'warg' }, { id: 'm5', x: 6, z: -34, kind: 'warg' }, { id: 'm6', x: 14, z: -42, kind: 'ogre' },
     { id: 'm7', x: 14, z: -46, kind: 'warg' }, { id: 'm8', x: 4, z: -52, kind: 'warg' }, { id: 'm9', x: -2, z: -60, kind: 'ogre' }, { id: 'm10', x: 3, z: -60, kind: 'ogre' }
   )
+  // an orc war-band holding the high switchbacks (Gothic-2 brutes)
+  c.monsters.push({ id: 'm11', x: -12, z: -10, kind: 'orc' }, { id: 'm12', x: 12, z: -40, kind: 'orc' })
   c.chests.push({ id: 'dchest-2a', x: -20, z: -18, valuable: false }, { id: 'dchest-2b', x: 18, z: -44, valuable: false }, { id: 'dchest-2c', x: -3, z: -62, valuable: true })
   // hardy mushrooms clinging to the rocky mountain ground beside the path
   for (const [fx, fz] of [[-12, -6], [-14, -18], [8, -32], [16, -44], [2, -58], [-8, -50], [12, -24]] as const) c.forage.push({ kind: 'mushroomBrown', x: fx, z: fz })
@@ -634,6 +643,10 @@ const buildFloor3Forest = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPort
     { id: 'm5', x: 16, z: -16, kind: 'bandit' }, { id: 'm6', x: 18, z: -18, kind: 'stalker' },
     { id: 'm7', x: -2, z: -30, kind: 'stalker' }, { id: 'm8', x: 12, z: -40, kind: 'bandit' }, { id: 'm9', x: -10, z: -40, kind: 'stalker' },
     { id: 'm10', x: 2, z: -50, kind: 'bandit' }, { id: 'm11', x: -2, z: -52, kind: 'marauder' }, { id: 'm12', x: 3, z: -54, kind: 'bandit' }
+  )
+  // woodland beasts — a thorn-bear guarding a clearing + huge dragonflies over the trails
+  c.monsters.push(
+    { id: 'm13', x: 20, z: -30, kind: 'thornyBear' }, { id: 'm14', x: -8, z: -22, kind: 'dragonfly' }, { id: 'm15', x: 8, z: -46, kind: 'dragonfly' }
   )
   c.chests.push({ id: 'dchest-3a', x: 16, z: -18.5, valuable: false }, { id: 'dchest-3b', x: -15, z: -42, valuable: false }, { id: 'dchest-3c', x: 2.5, z: -55, valuable: true })
   // herbs on the grassy clearings + mushrooms feeding at the great oak's roots
@@ -809,7 +822,7 @@ const buildFloor5Depths = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPort
     wallMat: wall, floorMat: floor,
     chambers: [[1, 1, 2, 2], [5, 2, 2, 2], [2, 5, 2, 2], [6, 6, 3, 3]], // the last is the boss hall (far corner)
     chestPrefix: 'dchest-5',
-    mobKinds: ['hellhound', 'hellhound', 'dreadKnight'], mobCount: 14,
+    mobKinds: ['hellhound', 'hellhound', 'dreadKnight', 'shadowBear'], mobCount: 14,
     bossKind: 'abyssalTitan'
   })
 }
@@ -824,7 +837,7 @@ const buildFloor6Fungal = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPort
     lightMode: 'crystal', // lit by living crystals + glowing mushrooms, not fire
     chambers: [[1, 1, 2, 2], [7, 2, 3, 2], [2, 7, 2, 3], [5, 5, 2, 2], [8, 8, 3, 3]], // last = boss hall
     chestPrefix: 'dchest-6',
-    mobKinds: ['sporeling', 'sporeling', 'myconid'], mobCount: 22,
+    mobKinds: ['sporeling', 'sporeling', 'myconid', 'dragonfly'], mobCount: 22,
     bossKind: 'sporeColossus'
   })
 }
@@ -969,11 +982,20 @@ const buildFloor8Glacier = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPor
   const X = 34, ZS = 4, ZN = -66 // basin extents (entrance south +z, exit cove far north −z)
   const cxAll = 0, czAll = (ZS + ZN) / 2, w = X * 2, d = ZS - ZN
   c.floorPatch(cxAll, czAll, w + 4, d + 4, iceFloorMat) // the wind-packed glacial snow floor
+  // an ICE WALL that TILES the crystal texture per-metre (a fresh material whose
+  // repeat scales with the wall's length/height) instead of stretching one copy
+  // across the whole span — the fix for the smeared, streaky cliffs.
+  const ICE_TILE = 5.5 // metres of wall per texture tile (bigger facets, less obvious repeat)
+  const iceWall = (x0: number, z0: number, x1: number, z1: number, h: number): void => {
+    const len = Math.hypot(x1 - x0, z1 - z0) + 1
+    const mat = tiledMaterial('ice-rock', Math.max(1, Math.round(len / ICE_TILE)), Math.max(1, Math.round(h / ICE_TILE)))
+    c.wall(x0, z0, x1, z1, h, mat)
+  }
   // craggy ice cliff walls boxing the basin in on all four sides
-  c.wall(-X, ZS, X, ZS, 8, iceRockMat) // south
-  c.wall(-X, ZN, X, ZN, 8, iceRockMat) // north
-  c.wall(-X, ZN, -X, ZS, 8, iceRockMat) // west
-  c.wall(X, ZN, X, ZS, 8, iceRockMat) // east
+  iceWall(-X, ZS, X, ZS, 8) // south
+  iceWall(-X, ZN, X, ZN, 8) // north
+  iceWall(-X, ZN, -X, ZS, 8) // west
+  iceWall(X, ZN, X, ZS, 8) // east
   // background ice mountains ringing the basin (snow-capped crags on the skyline).
   // Kept well OUTSIDE the basin corners (~49 m out) so no peak collider ever
   // intrudes onto the playfield — they read as a distant range over the cliffs.
@@ -986,7 +1008,7 @@ const buildFloor8Glacier = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPor
   //    crested with snow-capped peaks so it reads as a mountain spine, not a box.
   //    Their offset gaps force a winding path — and hide the exit cove from view ──
   const ridge = (x0: number, x1: number, rz: number): void => {
-    c.wall(x0, rz, x1, rz, 10, iceRockMat) // solid occluding + colliding core (taller than the portal)
+    iceWall(x0, rz, x1, rz, 10) // solid occluding + colliding core (taller than the portal), tiled crisp
     const n = Math.max(2, Math.round((x1 - x0) / 4))
     for (let i = 0; i <= n; i++) addSnowyPeak(c, x0 + ((x1 - x0) * i) / n, rz + (c.rnd() - 0.5) * 1.6, 3.4 + c.rnd() * 2.2, 9 + c.rnd() * 4)
   }

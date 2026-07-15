@@ -1,0 +1,139 @@
+// @vitest-environment jsdom
+/**
+ * Dialogue translation-stub generator.
+ *
+ *   pnpm dia:translate           # target locale de (default)
+ *   DIA_LOCALE=fr pnpm dia:translate
+ *
+ * Walks every INLINE-authored dialogue (the `DIA_*` files + the inline town /
+ * gauntlet dialogues), enumerates each translatable stable ID — menu topics
+ * (info id), spoken lines (LINE_ID) and sub-choices (CHOICE_ID) — checks which
+ * already have a translation registered for the target locale, and writes
+ * `dialogue-translation-todo.<locale>.md`:
+ *
+ *   • a checklist (✓ done / ☐ missing) of every ID with its English source, and
+ *   • a ready-to-paste `registerDialogueTranslations('<locale>', { … })` stub
+ *     per NPC containing ONLY the still-missing IDs, pre-filled with the English
+ *     text — so IDs never have to be copied by hand. Translate the strings in
+ *     place, drop the block into `DIA_<NPC>.<locale>.ts`, re-run to see what's
+ *     left. Legacy i18n-key lines are localised via the normal locale files and
+ *     are intentionally excluded here.
+ *
+ * Runs under vitest purely to reuse its TS + `@/` alias + jsdom environment.
+ */
+import { test } from 'vitest'
+import { writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import type { DialogueApi, DialogueDef, Speaker } from '@/game/defs/DialogueDef'
+import { parseLineSpec, parseChoiceSpec, voiceIdFromKey } from '@/game/defs/DialogueDef'
+import { NPC_DIALOGS } from '@/game/data/dialogs'
+import { TOWN_DIALOGUES } from '@/game/data/townDialogues'
+import { GAUNTLET_DIALOGUES } from '@/game/data/dialogues'
+import { translatedIds } from '@/game/systems/dialogueLang'
+
+const LOCALE = (process.env.DIA_LOCALE || 'de').slice(0, 2).toLowerCase()
+const ROOT = process.cwd()
+
+type Kind = 'topic' | 'line' | 'choice'
+interface Entry { id: string; kind: Kind; speaker?: Speaker; text: string }
+
+const titleCase = (s: string): string => s.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+
+/** A recorder that captures every INLINE translatable id (skips legacy i18n-key
+ *  lines / topics — those localise via the normal locale files) and dives into
+ *  choices / onFinished while no-op'ing side effects. */
+const recorder = (out: Entry[]): DialogueApi => {
+  const line = (speaker: Speaker, id: string, text: string): void => { out.push({ id, kind: 'line', speaker, text }) }
+  const api: DialogueApi = {
+    npc: (id, text) => line('npc', id, text),
+    hero: (id, text) => line('hero', id, text),
+    say: (a, b) => {
+      // legacy `say('npc'|'hero', i18nKey)` → localised via locale files; skip
+      if ((a === 'npc' || a === 'hero') && typeof b === 'string') { void voiceIdFromKey; return }
+      const l = parseLineSpec(a)
+      out.push({ id: l.voiceId, kind: 'line', speaker: l.speaker, text: l.text ?? '' })
+    },
+    choice: (label, handler) => {
+      const c = parseChoiceSpec(label)
+      if (c.transId) out.push({ id: c.transId, kind: 'choice', text: c.text })
+      try { handler(api) } catch { /* a branch may need live state — keep what we captured */ }
+    },
+    end: () => {}, trade: () => {}, travel: () => {}, knowsDia: () => false,
+    setFlag: () => {}, getFlag: <T,>(_k: string, fb: T): T => fb,
+    giveItem: () => {}, takeItem: () => false, hasItem: () => false, grantXp: () => {}
+  }
+  return api
+}
+
+/** Collect per-NPC ordered, de-duped entries from a set of dialogue defs. */
+const collect = (defs: DialogueDef[]): Map<string, Entry[]> => {
+  const byNpc = new Map<string, Entry[]>()
+  const push = (npc: string, e: Entry): void => { const l = byNpc.get(npc) ?? []; l.push(e); byNpc.set(npc, l) }
+  for (const def of defs) {
+    if (def.text) push(def.npcId, { id: def.id, kind: 'topic', text: def.text }) // inline menu label
+    const out: Entry[] = []
+    const api = recorder(out)
+    try { def.run(api) } catch { /* keep whatever ran before a throw */ }
+    try { def.onFinished?.(api) } catch { /* rarely queues lines */ }
+    for (const e of out) push(def.npcId, e)
+  }
+  // de-dupe by id per NPC, keep first
+  for (const [npc, list] of byNpc) {
+    const seen = new Set<string>()
+    byNpc.set(npc, list.filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true))))
+  }
+  return byNpc
+}
+
+const esc = (s: string): string => s.replace(/\r?\n/g, ' ').replace(/\|/g, '\\|').trim()
+const tsStr = (s: string): string => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' ')}'`
+const KIND_TAG: Record<Kind, string> = { topic: 'topic', line: 'line', choice: 'choice' }
+
+test('generate dialogue-translation-todo.md', () => {
+  const byNpc = collect([...NPC_DIALOGS, ...TOWN_DIALOGUES, ...GAUNTLET_DIALOGUES])
+  const have = translatedIds(LOCALE)
+
+  const all = [...byNpc.values()].flat()
+  const total = all.length
+  const done = all.filter((e) => have.has(e.id)).length
+
+  const lines: string[] = []
+  lines.push(`# Dialogue translation TODO — \`${LOCALE}\``)
+  lines.push('')
+  lines.push(`> Auto-generated by \`pnpm dia:translate\` (DIA_LOCALE=${LOCALE}) — **do not edit by hand**.`)
+  lines.push(`> **${done} / ${total}** IDs translated  ·  **${total - done}** remaining.`)
+  lines.push('')
+  lines.push('For each NPC below: translate the strings in the **paste-ready block** (it holds only the')
+  lines.push(`still-missing IDs, pre-filled with the English source), then drop it into`)
+  lines.push('`src/game/data/dialogs/DIA_<NPC>.<locale>.ts` (`registerDialogueTranslations` merges, so')
+  lines.push('one file per NPC is fine). German voice-over goes in `public/speech/' + LOCALE + '/<npcId>/<LINE_ID>.ogg`.')
+  lines.push('')
+
+  const npcIds = [...byNpc.keys()].sort()
+  for (const npcId of npcIds) {
+    const entries = byNpc.get(npcId)!
+    const missing = entries.filter((e) => !have.has(e.id))
+    const d = entries.length - missing.length
+    lines.push(`## ${titleCase(npcId)}  ·  \`${npcId}\`  ·  ${d}/${entries.length}`)
+    lines.push('')
+    for (const e of entries) {
+      const mark = have.has(e.id) ? '- [x]' : '- [ ]'
+      const who = e.speaker === 'hero' ? ' · hero' : e.speaker === 'npc' ? ' · npc' : ''
+      lines.push(`${mark} \`${e.id}\` <sub>(${KIND_TAG[e.kind]}${who})</sub> — "${esc(e.text)}"`)
+    }
+    lines.push('')
+    if (missing.length) {
+      lines.push('```ts')
+      lines.push(`registerDialogueTranslations('${LOCALE}', {`)
+      for (const e of missing) lines.push(`  ${e.id}: ${tsStr(e.text)}, // TODO ⇒ ${LOCALE}`)
+      lines.push('})')
+      lines.push('```')
+      lines.push('')
+    }
+  }
+
+  const outPath = `dialogue-translation-todo.${LOCALE}.md`
+  writeFileSync(resolve(ROOT, outPath), lines.join('\n'))
+  // eslint-disable-next-line no-console
+  console.log(`${outPath} — ${done}/${total} translated, ${total - done} remaining`)
+})

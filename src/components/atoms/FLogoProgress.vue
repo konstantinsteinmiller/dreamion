@@ -218,9 +218,10 @@ watch(done, (isDone) => {
   inset: 0
   z-index: 150
   background-color: #0d2a18
-  background-image: url('/images/bg/bg-tile_400x400.webp')
-  background-repeat: repeat
-  background-size: 400px 400px
+  background-image: url('/images/bg/bg-tile_1280x720.webp')
+  background-repeat: no-repeat
+  background-position: center
+  background-size: cover
 
 .splash-fade-leave-active
   transition: opacity 0.4s ease-out

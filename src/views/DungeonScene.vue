@@ -40,7 +40,12 @@ import { useHotbarSlot, hotbarItem, hotbarCount } from '@/game/systems/hotbar'
 import { actionForEvent, bindToken, keybinds } from '@/game/systems/keybinds'
 import { quickSave, quickLoad } from '@/game/systems/persistence'
 import { gameEvents } from '@/game/events'
+import { clockHour } from '@/game/clock'
+import { runWorldStartup, type StartupSpawnOpts } from '@/game/systems/worldStartup'
+import { endWorldTransition } from '@/use/useWorldTransition'
 import FMuteButton from '@/components/atoms/FMuteButton.vue'
+import SvmSubtitle from '@/components/game/SvmSubtitle.vue'
+import { playSvm, clearSvm } from '@/game/systems/svm'
 import TouchControls from '@/components/game/TouchControls.vue'
 import InventoryPanel from '@/components/game/InventoryPanel.vue'
 import CharacterSheet from '@/components/game/CharacterSheet.vue'
@@ -243,9 +248,9 @@ const LEASH_RANGE = 30 // max distance from spawn before it checks whether to gi
 const CHECK_TIME = 1.1 // seconds it pauses to see if the player is really fleeing
 const RETREAT_HEAL = 2 // HP/sec regained while walking home + resting
 const WARN_GAP = 1.25 // seconds between warning shouts
-const BEAST_KINDS = new Set<MonsterKind>(['crawler', 'lurker', 'guardian', 'warg', 'ogre', 'stalker', 'wight', 'revenant', 'hellhound', 'abyssalTitan', 'sporeling', 'myconid', 'sporeColossus', 'magmaHound', 'emberWraith', 'moltenColossus', 'iceWolf', 'iceBear', 'iceGolem'])
-const BIG_BEASTS = new Set<MonsterKind>(['ogre', 'guardian', 'revenant', 'abyssalTitan', 'myconid', 'sporeColossus', 'emberWraith', 'moltenColossus', 'iceBear', 'iceGolem'])
-const HORNED_KINDS = new Set<MonsterKind>(['ogre', 'guardian', 'revenant', 'abyssalTitan', 'sporeColossus', 'moltenColossus'])
+const BEAST_KINDS = new Set<MonsterKind>(['crawler', 'lurker', 'guardian', 'warg', 'ogre', 'stalker', 'wight', 'revenant', 'hellhound', 'abyssalTitan', 'sporeling', 'myconid', 'sporeColossus', 'magmaHound', 'emberWraith', 'moltenColossus', 'iceWolf', 'iceBear', 'iceGolem', 'goblin', 'gnome', 'molerat', 'orc', 'thornyBear', 'shadowBear', 'dragonfly'])
+const BIG_BEASTS = new Set<MonsterKind>(['ogre', 'guardian', 'revenant', 'abyssalTitan', 'myconid', 'sporeColossus', 'emberWraith', 'moltenColossus', 'iceBear', 'iceGolem', 'orc', 'thornyBear', 'shadowBear', 'dragonfly'])
+const HORNED_KINDS = new Set<MonsterKind>(['ogre', 'guardian', 'revenant', 'abyssalTitan', 'sporeColossus', 'moltenColossus', 'orc', 'thornyBear'])
 const BOSS_KINDS = new Set<MonsterKind>(['abyssalTitan', 'sporeColossus', 'moltenColossus', 'iceGolem'])
 const MONSTER: Record<MonsterKind, { hp: number; dmg: number; species: 'wolf' | 'beast' | 'human'; tactic: keyof typeof TACTICS; nameKey: string }> = {
   // floor 1 — weak cave beasts
@@ -277,7 +282,29 @@ const MONSTER: Record<MonsterKind, { hp: number; dmg: number; species: 'wolf' | 
   // floor 8 — the Frozen Waste + its Ice Golem BOSS
   iceWolf: { hp: 150, dmg: 30, species: 'wolf', tactic: 'wolf', nameKey: 'monIceWolf' },
   iceBear: { hp: 260, dmg: 40, species: 'beast', tactic: 'fighter', nameKey: 'monIceBear' },
-  iceGolem: { hp: 1250, dmg: 70, species: 'beast', tactic: 'master', nameKey: 'monIceGolem' }
+  iceGolem: { hp: 1250, dmg: 70, species: 'beast', tactic: 'master', nameKey: 'monIceGolem' },
+  // ── new bestiary (own sprites via MONSTER_SPRITE) ──
+  goblin: { hp: 32, dmg: 9, species: 'beast', tactic: 'fighter', nameKey: 'monGoblin' },
+  gnome: { hp: 22, dmg: 6, species: 'beast', tactic: 'wolf', nameKey: 'monGnome' },
+  molerat: { hp: 20, dmg: 6, species: 'beast', tactic: 'wolf', nameKey: 'monMolerat' },
+  orc: { hp: 145, dmg: 26, species: 'beast', tactic: 'fighter', nameKey: 'monOrc' },
+  thornyBear: { hp: 120, dmg: 22, species: 'beast', tactic: 'fighter', nameKey: 'monThornyBear' },
+  shadowBear: { hp: 185, dmg: 30, species: 'beast', tactic: 'master', nameKey: 'monShadowBear' },
+  dragonfly: { hp: 58, dmg: 18, species: 'beast', tactic: 'wolf', nameKey: 'monDragonfly' }
+}
+/** Per-kind sprite override (dedicated art) — falls back to the species sprite.
+ *  w/h are the world-space slab size in metres (aspect ≈ the sprite's). */
+const MONSTER_SPRITE: Partial<Record<MonsterKind, { tex: string; walk: string; back?: string; w: number; h: number }>> = {
+  iceWolf: { tex: 'monster-icewolf', walk: 'monster-icewolf-walk', back: 'monster-icewolf-back', w: 1.6, h: 1.0 },
+  iceBear: { tex: 'monster-icebear', walk: 'monster-icebear-walk', back: 'monster-icebear-back', w: 2.5, h: 1.7 },
+  lurker: { tex: 'monster-lurker', walk: 'monster-lurker-walk', back: 'monster-lurker-back', w: 1.4, h: 1.8 },
+  goblin: { tex: 'monster-goblin', walk: 'monster-goblin-walk', w: 1.0, h: 1.3 },
+  gnome: { tex: 'monster-gnome', walk: 'monster-gnome-walk', w: 0.8, h: 1.1 },
+  molerat: { tex: 'monster-molerat', walk: 'monster-molerat-walk', back: 'monster-molerat-back', w: 1.4, h: 0.85 },
+  orc: { tex: 'monster-orc', walk: 'monster-orc-walk', w: 1.8, h: 2.5 },
+  thornyBear: { tex: 'monster-thornybear', walk: 'monster-thornybear-walk', back: 'monster-thornybear-back', w: 2.4, h: 1.65 },
+  shadowBear: { tex: 'monster-shadowbear', walk: 'monster-shadowbear-walk', back: 'monster-shadowbear-back', w: 2.4, h: 1.65 },
+  dragonfly: { tex: 'monster-dragonfly', walk: 'monster-dragonfly-walk', back: 'monster-dragonfly-back', w: 2.6, h: 1.8 }
 }
 const xpCredited = new Set<string>() // guard: award a kill's XP exactly once
 const applyMonsterVisual = (id: string, state: TargetState): void => {
@@ -391,6 +418,11 @@ const tickMonsterAggro = (dt: number): void => {
     // in perception: turn to face the intruder and bellow on a cadence
     agent.yaw = Math.atan2(-(p.x - agent.x), -(p.z - agent.z))
     agent.setAnim('idle')
+    if (a.state === 'idle') { // first notice → an ambient monolog (SVM) bark
+      const k = monsterKind.get(id)
+      playSvm(k === 'iceGolem' ? 'SVM_ICEGOLEM_AGGRO' : k === 'iceBear' ? 'SVM_ICEBEAR_ROAR'
+        : k === 'iceWolf' || k === 'warg' || k === 'hellhound' ? 'SVM_WOLF_HOWL' : 'SVM_MONSTER_AGGRO', { throttleMs: 1500 })
+    }
     a.state = 'warn'
     a.timer += dt
     if (a.timer >= WARN_GAP && a.warns < 3) {
@@ -453,6 +485,38 @@ const tickLeash = (dt: number): void => {
     }
   }
 }
+// spawn ONE monster into the live world (used both by the initial world-build
+// loop and by scripted world-startup spawns — see `startupSpawnMonster`)
+const spawnOneMonster = (m: MonsterSpawn): void => {
+  const def = MONSTER[m.kind]
+  // dungeon raiders are threats — the default human speed (run 3.4) let a
+  // walking player (4) escape; give them enough legs to press an attack
+  const agent = new NpcAgent({ id: m.id, x: m.x, z: m.z, waynet: new Waynet(), species: def.species, ...(def.species === 'human' ? { walkSpeed: 2.6, runSpeed: 5.0 } : {}) })
+  const boss = BOSS_KINDS.has(m.kind)
+  // dedicated per-kind art wins; otherwise fall back to the species sprite
+  const ov = MONSTER_SPRITE[m.kind]
+  const cfg: { tex: string; walk: string; back?: string; w: number; h: number } = ov ?? (def.species === 'wolf'
+    ? { tex: 'wolf', walk: 'wolf-walk', w: 1.3, h: 0.85 }
+    : def.species === 'beast'
+      ? { tex: 'beast', walk: 'beast', w: boss ? 4.0 : 2.0, h: boss ? 2.8 : 1.3 } // the boss looms huge
+      : { tex: 'npc', walk: 'npc-walk', w: 0.95, h: 1.55, back: 'npc-back' })
+  // human raiders (bandits/marauders) carry a real sword that swings on attack
+  agentSprites?.add(agent, cfg.tex, cfg.walk, cfg.w, cfg.h, cfg.back, def.species === 'human' ? 'weapon-sword' : undefined)
+  // the Frozen Waste's fallback beasts are tinted icy; dedicated sprites carry their own colour
+  if (theme === 'glacier' && !ov) agentSprites?.setTint(m.id, m.kind === 'iceGolem' ? 0x9fd8ff : 0xbfe6ff)
+  // dungeon enemies DIE at 0 HP (not the town's non-lethal knock-out rule) —
+  // otherwise human-species bandits go 'ko' and stay standing until hit again
+  registerTarget({ id: m.id, x: m.x, z: m.z, hpMax: def.hp, hp: def.hp, armor: 2, isHuman: false, state: 'alive', onStateChange: (s) => applyMonsterVisual(m.id, s) })
+  // NOT handed to the fight manager yet — it holds ground and warns until the
+  // aggro FSM (tickMonsterAggro) decides it's time to charge
+  monsterAgents.set(m.id, agent)
+  monAggro.set(m.id, { state: 'idle', warns: 0, timer: 0, sx: m.x, sz: m.z, lastPDist: 0, fleeTimer: 0, reengaged: false })
+  // generous focus radius so AIMING at a monster focuses it (→ name + HP bar);
+  // the ~40° view cone still restricts it to the one under the crosshair
+  registerInteractable({ id: `mob-${m.id}`, kind: 'npc', x: m.x, z: m.z, labelY: cfg.h, radius: 16, focusName: () => t(`dream.dungeon.${def.nameKey}`) })
+  monsterIds.push(m.id)
+  monsterKind.set(m.id, m.kind)
+}
 const spawnMonsters = (w: DungeonWorld): void => {
   fightManager.init({
     playerPos: () => ({ x: engine?.player.x ?? 0, z: engine?.player.z ?? 0 }),
@@ -462,34 +526,16 @@ const spawnMonsters = (w: DungeonWorld): void => {
     playSound: (n, r, p) => playSound(n, r, p),
     worldColliders: () => w.colliders // no hitting through walls
   })
-  for (const m of w.monsters) {
-    const def = MONSTER[m.kind]
-    // dungeon raiders are threats — the default human speed (run 3.4) let a
-    // walking player (4) escape; give them enough legs to press an attack
-    const agent = new NpcAgent({ id: m.id, x: m.x, z: m.z, waynet: new Waynet(), species: def.species, ...(def.species === 'human' ? { walkSpeed: 2.6, runSpeed: 5.0 } : {}) })
-    const boss = BOSS_KINDS.has(m.kind)
-    const cfg = def.species === 'wolf'
-      ? { tex: 'wolf', walk: 'wolf-walk', w: 1.3, h: 0.85, back: undefined as string | undefined }
-      : def.species === 'beast'
-        ? { tex: 'beast', walk: 'beast', w: boss ? 4.0 : 2.0, h: boss ? 2.8 : 1.3, back: undefined } // the boss looms huge
-        : { tex: 'npc', walk: 'npc-walk', w: 0.95, h: 1.55, back: 'npc-back' }
-    // human raiders (bandits/marauders) carry a real sword that swings on attack
-    agentSprites?.add(agent, cfg.tex, cfg.walk, cfg.w, cfg.h, cfg.back, def.species === 'human' ? 'weapon-sword' : undefined)
-    // the Frozen Waste's beasts are wreathed in rime — tint them icy pale-blue
-    if (theme === 'glacier') agentSprites?.setTint(m.id, m.kind === 'iceGolem' ? 0x9fd8ff : 0xbfe6ff)
-    // dungeon enemies DIE at 0 HP (not the town's non-lethal knock-out rule) —
-    // otherwise human-species bandits go 'ko' and stay standing until hit again
-    registerTarget({ id: m.id, x: m.x, z: m.z, hpMax: def.hp, hp: def.hp, armor: 2, isHuman: false, state: 'alive', onStateChange: (s) => applyMonsterVisual(m.id, s) })
-    // NOT handed to the fight manager yet — it holds ground and warns until the
-    // aggro FSM (tickMonsterAggro) decides it's time to charge
-    monsterAgents.set(m.id, agent)
-    monAggro.set(m.id, { state: 'idle', warns: 0, timer: 0, sx: m.x, sz: m.z, lastPDist: 0, fleeTimer: 0, reengaged: false })
-    // generous focus radius so AIMING at a monster focuses it (→ name + HP bar);
-    // the ~40° view cone still restricts it to the one under the crosshair
-    registerInteractable({ id: `mob-${m.id}`, kind: 'npc', x: m.x, z: m.z, labelY: cfg.h, radius: 16, focusName: () => t(`dream.dungeon.${def.nameKey}`) })
-    monsterIds.push(m.id)
-    monsterKind.set(m.id, m.kind)
-  }
+  for (const m of w.monsters) spawnOneMonster(m)
+}
+// scripted-startup entry point: spawn a monster by kind at a world spot
+let startupMobSeq = 0
+const startupSpawnMonster = (kind: string, x: number, z: number, opts?: StartupSpawnOpts): string | null => {
+  if (!(kind in MONSTER)) return null
+  const id = opts?.id ?? `startup-mob-${startupMobSeq++}`
+  spawnOneMonster({ id, kind: kind as MonsterKind, x, z })
+  if (opts?.tint !== undefined) agentSprites?.setTint(id, opts.tint)
+  return id
 }
 
 // ─── chests + portals ────────────────────────────────────────────────────────
@@ -805,11 +851,27 @@ onMounted(() => {
   cheatDispose = installCheatListener((on) => toast(on ? 'Cheat mode ON — focus shows object names' : 'Cheat mode OFF'))
   document.addEventListener('pointerlockchange', onPointerLockChange)
   window.addEventListener('keydown', onGameKey, { capture: true })
+
+  // per-world STARTUP hook — scripted spawns / events for this floor (or trial)
+  runWorldStartup(isChallenge ? 'challenge' : 'dungeon', {
+    variant: isChallenge ? `${chType}-${chTier}` : floor,
+    playerLevel: playerStats.value.level,
+    deepestFloor: deepestFloor.value,
+    clockHour: clockHour.value,
+    spawnMonster: startupSpawnMonster,
+    spawnPoint: { x: world.entrance.x, z: world.entrance.z },
+    spawnAhead: (dist) => ({ x: engine!.player.x - Math.sin(engine!.player.yaw) * dist, z: engine!.player.z - Math.cos(engine!.player.yaw) * dist }),
+    engine,
+    world,
+    toast
+  })
+  endWorldTransition() // clear the between-worlds loading cover — this floor is built
 })
 
 onUnmounted(() => {
   stopGameplay()
   cheatDispose?.()
+  clearSvm()
   offTravel()
   document.removeEventListener('pointerlockchange', onPointerLockChange)
   window.removeEventListener('keydown', onGameKey, { capture: true })
@@ -911,6 +973,7 @@ void mobsiState
       div.fixed.inset-0.flex.items-center.justify-center.pointer-events-auto(v-if="dead" class="z-[130] bg-black/85")
         div.dg-text(class="!text-2xl text-[#c33]") {{ t('dream.dungeon.defeated') }}
 
+    SvmSubtitle
     button.dg-interact.absolute.pointer-events-auto(v-if="isTouch && focusScreen.visible" style="bottom:calc(9rem + env(safe-area-inset-bottom,0px));right:calc(0.75rem + env(safe-area-inset-right,0px))" @click="engine && engine.interact()") E
     TouchControls(v-if="isTouch" :jump-label="t('dream.hints.jumpTouch')" @move="(x, y) => engine && engine.setTouchMove(x, y)" @look="(dx, dy) => engine && engine.addTouchLook(dx, dy)" @jump="engine && engine.pressJump()")
     div.absolute.pointer-events-auto(style="bottom:calc(1rem + env(safe-area-inset-bottom,0px));right:calc(0.75rem + env(safe-area-inset-right,0px))")

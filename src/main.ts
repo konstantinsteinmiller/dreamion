@@ -19,6 +19,9 @@ import { SaveManager } from '@/utils/save/SaveManager'
 import { resolveSaveStrategy } from '@/platforms/resolveSaveStrategy'
 import { installSaveStatus } from '@/use/useSaveStatus'
 import { bootstrapVConsoleFromUrl } from '@/use/useVConsole'
+// Register the per-world STARTUP scripts (this project's Startup.d) at boot, so
+// they're in place before any lazy-loaded world scene runs its startup hook.
+import '@/game/data/worldStartups'
 
 // Build-config self-check moved inline below — the previous top-level
 // `looksLikeCrazyGamesPortal` helper baked `crazygames.com` /

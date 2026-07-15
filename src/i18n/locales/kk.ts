@@ -256,6 +256,13 @@ export default {
       'monIceWolf': 'Мұзды қасқыр',
       'monIceBear': 'Мұзды аю',
       'monIceGolem': 'Мұзды голем',
+      'monGoblin': 'Гоблин',
+      'monGnome': 'Үңгір гномы',
+      'monMolerat': 'Көртышқан',
+      'monOrc': 'Орк жауынгері',
+      'monThornyBear': 'Тікенді аю',
+      'monShadowBear': 'Көлеңке аю',
+      'monDragonfly': 'Алып инелік',
       'poiShrine': 'Ежелгі ғибадатхана',
       'poiRuin': 'Қираған доға',
       'poiSpring': 'Мөлдір бұлақ',
@@ -360,6 +367,7 @@ export default {
       'detail_med': 'Орта',
       'detail_high': 'Жоғары',
       'sound': 'Дыбыс',
+      'voice': 'NPC дауысы',
       'music': 'Музыка',
       'pressKey': 'Пернені басыңыз…',
       'otherNote': 'Қосымша опциялар кейін.',
@@ -543,7 +551,7 @@ export default {
     }
   },
   'options': {
-    'title': 'Параметрлер', 'general': 'Жалпы', 'audio': 'Дыбыс', 'language': 'Тіл', 'difficulty': 'Қиындық', 'soundEffects': 'Дыбыс әсерлері', 'music': 'Музыка', 'musicTrack': 'Музыка тректі', 'musicTracks': { 'cozy': 'Жайлы әуен', 'trance': 'Транс туннелі' }, 'close': 'Сақтау және жабу',
+    'title': 'Параметрлер', 'general': 'Жалпы', 'audio': 'Дыбыс', 'language': 'Тіл', 'difficulty': 'Қиындық', 'soundEffects': 'Дыбыс әсерлері', 'voice': 'NPC дауысы', 'music': 'Музыка', 'musicTrack': 'Музыка тректі', 'musicTracks': { 'cozy': 'Жайлы әуен', 'trance': 'Транс туннелі' }, 'close': 'Сақтау және жабу',
     'difficulties': { 'easy': 'Оңай', 'medium': 'Орташа', 'hard': 'Қиын' },
     'difficultyHints': { 'easy': 'Баяу жылдамдық — әрекет етуге көбірек уақыт.', 'medium': 'Стандартты, теңдестірілген қарқын.', 'hard': 'Жоғары жылдамдық — қатаңырақ, дәлірек уақыт.' }
   },

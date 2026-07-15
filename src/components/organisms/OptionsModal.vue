@@ -28,6 +28,7 @@ const {
   userDifficulty,
   userSoundVolume,
   userMusicVolume,
+  userVoiceVolume,
   userMusicTrack
 } = useUser()
 
@@ -108,6 +109,7 @@ const musicTrackList = computed(() => [
           p.text-white.game-text.opacity-70.leading-tight.px-1(class="text-[10px] md:text-xs") {{ difficultyHint }}
         hr(v-if="!isMobileLandscape" class="border-slate-600 my-1 md:my-2 pt-0")
         FSlider.px-4(class="!py-1 !pb-3 !max-w-[300px]" :model-value="userSoundVolume" @update:modelValue="setSettingValue('sound', $event)" :label="t('options.soundEffects')" :min="0" :max="1" :step="0.01")
+        FSlider.px-4(class="!py-1 !pb-3 !max-w-[300px]" :model-value="userVoiceVolume" @update:modelValue="setSettingValue('voice', $event)" :label="t('options.voice')" :min="0" :max="1" :step="0.01")
         FSlider.px-4(class="!py-1 !pb-2 !max-w-[300px]" :model-value="userMusicVolume" @update:modelValue="setSettingValue('music', $event)" :label="t('options.music')" :min="0" :max="1" :step="0.01")
         div(class="z-[5] flex flex-col gap-1" :class="{ 'scale-80 sm:scale-100': !isMobileLandscape }")
           FSelect(
@@ -120,6 +122,7 @@ const musicTrackList = computed(() => [
 
     div(v-else-if="currentTab === 'audio'").flex.flex-col.justify-between.items-center
       FSlider.px-4(class="!py-1 !pb-3 !max-w-[300px]" :model-value="userSoundVolume" @update:modelValue="setSettingValue('sound', $event)" :label="t('options.soundEffects')" :min="0" :max="1" :step="0.01")
+      FSlider.px-4(class="!py-1 !pb-3 !max-w-[300px]" :model-value="userVoiceVolume" @update:modelValue="setSettingValue('voice', $event)" :label="t('options.voice')" :min="0" :max="1" :step="0.01")
       FSlider.px-4(class="!py-1 !pb-2 !max-w-[300px]" :model-value="userMusicVolume" @update:modelValue="setSettingValue('music', $event)" :label="t('options.music')" :min="0" :max="1" :step="0.01")
       div(class="z-[5] flex flex-col gap-1 w-full max-w-[300px] scale-80 sm:scale-100")
         FSelect(

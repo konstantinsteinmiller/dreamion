@@ -9,6 +9,7 @@ import {
   GAUNTLET_STATIONS,
   GAUNTLET_PROPS,
   GAUNTLET_SHOWCASE,
+  GAUNTLET_MONSTERS,
   DOOR_PEN_COLLIDER,
   stationX
 } from '@/dream/gauntletWorld'
@@ -84,6 +85,9 @@ import {
 } from '@/game/interactables'
 import { tickClock, setClock, clockDay, clockHour, clockMinute, clockSpeed } from '@/game/clock'
 import { playerStats, setAttribute, addAttribute, setSkill, type SkillId } from '@/game/stats'
+import { deepestFloor } from '@/game/systems/dungeonProgress'
+import { runWorldStartup } from '@/game/systems/worldStartup'
+import { endWorldTransition } from '@/use/useWorldTransition'
 import { gameEvents } from '@/game/events'
 import { spawnWorldItem } from '@/game/worldItems'
 import { itemDef } from '@/game/data/items'
@@ -567,6 +571,8 @@ const trackTargetAnim = (id: string, x: number, z: number): void => {
 
 /** React to a resolved hit on a specific target (melee or projectile). */
 const reactTarget = (id: string, outcome: HitOutcome): void => {
+  // striking a bestiary display wakes it into a real fight (test its combat)
+  if (bestiaryIds.has(id) && outcome !== 'ignored') engageBestiary(id)
   // arena fighters / monsters use the agent-sprite system, not targetMeshes
   if (agentSprites?.has(id)) {
     if (outcome === 'parried') agentSprites.react(id, 'block')
@@ -1746,10 +1752,73 @@ const jumpToHour = (h: number): void => {
   toast(`Clock → ${h}:00`)
 }
 
+// ─── Bestiary: a live gallery of every monster MODEL (south plaza). Each stands
+//     labeled on its pedestal and turns to watch you (DISCOVER); strike one and
+//     it wakes into the fight manager and battles back (TEST). Killed ones revive
+//     after a few seconds so the gallery repopulates. ────────────────────────────
+const bestiaryIds = new Set<string>()
+const bestiaryEngaged = new Set<string>()
+const bestiaryHome = new Map<string, { x: number; z: number; dmg: number }>()
+
+const buildBestiary = (world: GauntletWorld): void => {
+  for (const m of GAUNTLET_MONSTERS) {
+    const id = `bestiary-${m.id}`
+    bestiaryIds.add(id)
+    bestiaryHome.set(id, { x: m.x, z: m.z, dmg: Math.max(6, Math.round(m.hp / 9)) })
+    const agent = new NpcAgent({ id, x: m.x, z: m.z, waynet: new Waynet(), species: 'beast' })
+    agent.setState(getAiState('ZS_Talk')!) // stand still + idle (facing driven per-tick)
+    agentManager.add(agent)
+    agentSprites?.add(agent, m.tex, m.walk, m.w, m.h, m.back)
+    registerTarget({
+      id, x: m.x, z: m.z, hpMax: m.hp, hp: m.hp, armor: 2, isHuman: false, state: 'alive',
+      onStateChange: (s) => onBestiaryState(id, s)
+    })
+    const labelId = `best-label-${id}`
+    registerInteractable({ id: labelId, kind: 'npc', x: m.x, z: m.z, labelY: m.h + 0.25, radius: 15, focusName: () => m.name })
+    villagerAnchors.push({ interactableId: labelId, agent }) // keep the label on the moving creature
+  }
+  void world
+}
+
+const onBestiaryState = (id: string, s: TargetState): void => {
+  applyAgentTargetVisual(id, s) // grey + lie flat on death, restore on alive
+  if (s === 'dead') {
+    bestiaryEngaged.delete(id)
+    fightManager.remove(id)
+    window.setTimeout(() => reviveBestiary(id), 5000)
+  }
+}
+
+const engageBestiary = (id: string): void => {
+  if (bestiaryEngaged.has(id)) return
+  const agent = agentManager.get(id); const home = bestiaryHome.get(id)
+  if (!agent || !home) return
+  bestiaryEngaged.add(id)
+  agent.clearQueue()
+  fightManager.add({ agent, targetId: id, tactic: TACTICS.fighter!, damage: home.dmg, enemy: 'player', side: 'a' })
+}
+
+const reviveBestiary = (id: string): void => {
+  const agent = agentManager.get(id); const home = bestiaryHome.get(id)
+  if (!agent || !home) return
+  agent.x = home.x; agent.z = home.z
+  agent.setState(getAiState('ZS_Talk')!) // stand back up out of the lie-flat pose
+  reviveTarget(id)
+  const tg = getTarget(id); if (tg) { tg.x = home.x; tg.z = home.z }
+  applyAgentTargetVisual(id, 'alive')
+}
+
 const tickAgents = (dt: number): void => {
   if (!engine) return
   const p = engine.player
   agentManager.tick(dt, { x: p.x, z: p.z, sneaking: sneaking.value, loud: p.speed > 6 })
+  // idle bestiary creatures turn to watch the player (engaged ones let the fight
+  // manager aim them); dead ones stay collapsed
+  for (const id of bestiaryIds) {
+    if (bestiaryEngaged.has(id)) continue
+    const a = agentManager.get(id); const tg = getTarget(id)
+    if (a && tg && tg.state === 'alive') a.yaw = Math.atan2(-(p.x - a.x), -(p.z - a.z))
+  }
   // keep any agent-driven combat target (hunt wolves, guards…) tracking its
   // moving agent so the player's melee arc can connect
   for (const a of agentManager.all()) {
@@ -1936,6 +2005,7 @@ onMounted(() => {
   setupStation10(world)
   setupStation11(world)
   setupStation12(world)
+  buildBestiary(world)
   combat = createPlayerCombat({
     engine: () => engine,
     playSound: (n, r, p) => playSound(n, r, p),
@@ -2012,6 +2082,18 @@ onMounted(() => {
     stations: GAUNTLET_STATIONS,
     events: gameEvents
   }
+
+  // per-world STARTUP hook — scripted events for the gauntlet test scene
+  runWorldStartup('gauntlet', {
+    playerLevel: playerStats.value.level,
+    deepestFloor: deepestFloor.value,
+    clockHour: clockHour.value,
+    spawnAhead: (dist) => ({ x: engine!.player.x - Math.sin(engine!.player.yaw) * dist, z: engine!.player.z - Math.cos(engine!.player.yaw) * dist }),
+    engine,
+    world,
+    toast
+  })
+  endWorldTransition() // clear the between-worlds loading cover — the scene is built
 })
 
 onUnmounted(() => {
@@ -2035,6 +2117,9 @@ onUnmounted(() => {
   agentSprites?.dispose()
   agentSprites = null
   villagerAnchors.length = 0
+  bestiaryIds.clear()
+  bestiaryEngaged.clear()
+  bestiaryHome.clear()
   arenaAgentIds.length = 0
   crimeWitnesses.length = 0
   privateZone = null

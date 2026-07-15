@@ -81,6 +81,10 @@ export const DREAM_EDITOR_SEED_KEY = 'dream_editor_seed'
 export const DREAM_NPC_LOOKS_KEY = 'dream_npc_looks'
 // Deepest dungeon floor reached (the Scroll of Return teleports there).
 export const DREAM_DUNGEON_KEY = 'dream_dungeon_deepest'
+// Per-world startup bookkeeping (systems/worldStartup.ts): { visits: Record<
+// worldId, number>, flags: Record<string, number> } — powers the Gothic-style
+// STARTUP (first entry) vs INIT (every entry) split and scripted world flags.
+export const DREAM_WORLD_STARTUP_KEY = 'dream_world_startup'
 // Adventurers' Guild progress: rank (F→SS), points, kill counters, accepted
 // bounties, and which rank-up challenges have been cleared.
 export const GUILD_KEY = 'dream_guild'

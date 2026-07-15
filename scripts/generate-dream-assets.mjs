@@ -612,29 +612,73 @@ const drawFrozenSea = (S) => {
 }
 // Ice-crusted crag rock: cold blue-grey stone glazed with rime, its crevices a
 // deep glacial teal, lit facets frosted white — for icy boulders, bergs, ridges.
-const drawIceRock = (S) => {
-  const img = craggyRock(S, {
-    seed: 853,
-    bases: ['#8fb0cc', '#9dbdd8', '#83a5c2', '#aac6de', '#7796b2', '#a0c0da'],
-    crevice: '#2f5878', bands: 3, strataAmp: 0.13, crackN: 6, speckle: 0.04,
-    glints: ['#e6f2ff', '#c6ddf2']
-  })
-  const rnd = mulberry32(85353)
+// Crystalline ICE facets: a wrap-seamless Voronoi shatter. Each cell is one
+// glacier facet, shaded by a fake normal (facets angled to the top-left light
+// go bright), its boundaries drawn as a deep-blue crevasse with a bright,
+// light-catching fracture lip — so tiled ice reads as fractured crystal, not
+// smeared sedimentary rock.
+const iceShards = (img, rnd, count, palette, crackCol) => {
   const W = img.w
-  // rime frost settling on up-facing facets: bright white, faint blue lee shadow
-  const rimeLit = hex('#ffffff'), rime = hex('#eaf4ff'), rimeSh = hex('#c2d8ee')
-  for (let i = 0; i < 20 * S; i++) {
-    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W), r = (2 + Math.floor(rnd() * 5)) * S
+  const seeds = []
+  for (let i = 0; i < count; i++)
+    seeds.push({ x: rnd() * W, y: rnd() * W, c: palette[Math.floor(rnd() * palette.length)] })
+  const LX = -0.7071, LY = -0.7071 // light from the top-left
+  const lip = shade(crackCol, 2.6)
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+    let best = 1e9, best2 = 1e9, bs = null, bdx = 0, bdy = 0
+    for (const s of seeds) {
+      let dx = x - s.x; dx -= Math.round(dx / W) * W
+      let dy = y - s.y; dy -= Math.round(dy / W) * W
+      const d = dx * dx + dy * dy
+      if (d < best) { best2 = best; best = d; bs = s; bdx = dx; bdy = dy }
+      else if (d < best2) best2 = d
+    }
+    const d1 = Math.sqrt(best), d2 = Math.sqrt(best2)
+    const len = Math.hypot(bdx, bdy) || 1
+    // facet lighting: the outward direction stands in for the facet's tilt
+    const nlit = (bdx / len) * -LX + (bdy / len) * -LY
+    const f = 1 + nlit * 0.16 * Math.min(1, len / (W * 0.13))
+    let c = shade(bs.c, f)
+    const edge = d2 - d1
+    if (edge < 1.15) c = crackCol // crevasse floor
+    else if (edge < 3.2) c = mix(c, lip, 0.6) // incandescent fracture lip
+    img.set(x, y, c)
+  }
+}
+// Fractured glacier ice: crystalline Voronoi facets, deep-blue crevasses, a
+// dusting of rime frost on up-facing facets, and sharp specular glints.
+const drawIceRock = (S) => {
+  const rnd = mulberry32(853)
+  const W = 64 * S
+  const img = new Img(W, W)
+  const pal = ['#a6c6e4', '#bcd8ee', '#93b6d6', '#c9e1f3', '#89accd', '#b2d2ec'].map(hex)
+  img.rect(0, 0, W, W, pal[2])
+  // 1) the crystalline facet structure (large primary shards + a few inner facets)
+  iceShards(img, rnd, Math.round(7 * S), pal, hex('#2c5f88'))
+  iceShards(img, rnd, Math.round(13 * S), pal.map((c) => shade(c, 1.04)), hex('#3a6e94'))
+  // 2) broad translucent thickness variation (subtle, keeps facets readable)
+  for (let i = 0; i < 4; i++)
+    stonePlate(img, rnd, Math.floor(rnd() * W), Math.floor(rnd() * W), (9 + Math.floor(rnd() * 8)) * S, pal[Math.floor(rnd() * pal.length)], 0.08)
+  // 3) deep angular fractures threading across facets
+  reliefCracks(img, rnd, 5 * S, hex('#2a557a'))
+  // 4) a light dusting of rime frost feathered onto up/left-facing facets —
+  //    soft, sparse and irregular (not round blobs), so the crystal reads through
+  const rime = hex('#e9f3ff'), rimeSh = hex('#cfe1f2')
+  for (let i = 0; i < 8 * S; i++) {
+    const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W), r = (1 + Math.floor(rnd() * 3)) * S
     const inv = 1 / r
     for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
       const d2 = dx * dx + dy * dy
       if (d2 > r * r) continue
       const lit = (-dx * inv - dy * inv) * 0.7071
-      if (lit < -0.15) continue // snow only clings to up/left facets
-      img.setWrap(x + dx, y + dy, lit > 0.45 ? rimeLit : lit > 0 ? rime : rimeSh)
+      if (lit < 0.25) continue // only the up/left lip catches frost
+      if (rnd() < 0.4) continue // feathered edge, not a solid cap
+      img.setWrap(x + dx, y + dy, mix(img.get(((x + dx) % W + W) % W, ((y + dy) % W + W) % W), lit > 0.6 ? rime : rimeSh, 0.7))
     }
   }
-  mineralSpeckle(img, rnd, 0.03, [hex('#eaf4ff'), hex('#bcd6ef')]) // ice glints
+  // 5) bright glints + a whisper of grain
+  mineralSpeckle(img, rnd, 0.04, [hex('#ffffff'), hex('#d8ecff'), hex('#bcd6ef')])
+  grain(img, rnd, 0.05)
   return img
 }
 // Dark rock shot through with metallic ore flecks and a cool crystalline seam.

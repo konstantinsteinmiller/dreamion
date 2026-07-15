@@ -59,6 +59,7 @@ export const version: string = APP_VERSION
 
 export const SOUND_KEY = 'spinner_user_sound_volume'
 export const MUSIC_KEY = 'spinner_user_music_volume'
+export const VOICE_KEY = 'spinner_user_voice_volume'
 export const LANGUAGE_KEY = 'spinner_user_language'
 export const DIFFICULTY_KEY = 'spinner_user_difficulty'
 // Which background-music track plays during a run. 'trance' (Trance Tunnel)
@@ -89,9 +90,11 @@ const readString = <T extends string>(key: string, fallback: T): T => {
  *  but there's no pre-mute snapshot to fall back to. */
 export const DEFAULT_SOUND_VOLUME = 0.7
 export const DEFAULT_MUSIC_VOLUME = 0.6
+export const DEFAULT_VOICE_VOLUME = 0.9 // NPC dialogue voice-over (prominent by default)
 
 const userSoundVolume: Ref<number> = ref(readNumber(SOUND_KEY, DEFAULT_SOUND_VOLUME))
 const userMusicVolume: Ref<number> = ref(readNumber(MUSIC_KEY, DEFAULT_MUSIC_VOLUME))
+const userVoiceVolume: Ref<number> = ref(readNumber(VOICE_KEY, DEFAULT_VOICE_VOLUME))
 const userLanguage: Ref<string> = ref(readString(LANGUAGE_KEY, 'en'))
 // Difficulty defaults to MEDIUM; Easy slows travel speed −20%, Hard +10%
 // (applied in useEpicGame's per-frame speed calc via `difficultySpeedFactor`).
@@ -122,12 +125,14 @@ const userMusicTrack: Ref<MusicTrack> = ref(readString<MusicTrack>(MUSIC_TRACK_K
 watch(saveDataVersion, () => {
   userSoundVolume.value = readNumber(SOUND_KEY, userSoundVolume.value)
   userMusicVolume.value = readNumber(MUSIC_KEY, userMusicVolume.value)
+  userVoiceVolume.value = readNumber(VOICE_KEY, userVoiceVolume.value)
   userLanguage.value = readString(LANGUAGE_KEY, userLanguage.value)
   userDifficulty.value = readString<Difficulties>(DIFFICULTY_KEY, userDifficulty.value)
   userMusicTrack.value = readString<MusicTrack>(MUSIC_TRACK_KEY, userMusicTrack.value)
 
   if (!hasState(SOUND_KEY)) setState(SOUND_KEY, userSoundVolume.value)
   if (!hasState(MUSIC_KEY)) setState(MUSIC_KEY, userMusicVolume.value)
+  if (!hasState(VOICE_KEY)) setState(VOICE_KEY, userVoiceVolume.value)
   if (!hasState(DIFFICULTY_KEY)) setState(DIFFICULTY_KEY, userDifficulty.value)
   if (!hasState(MUSIC_TRACK_KEY)) setState(MUSIC_TRACK_KEY, userMusicTrack.value)
 })
@@ -200,6 +205,10 @@ const useUser = () => {
         userMusicVolume.value = +(value as number)
         setState(MUSIC_KEY, userMusicVolume.value)
         break
+      case 'voice':
+        userVoiceVolume.value = +(value as number)
+        setState(VOICE_KEY, userVoiceVolume.value)
+        break
       case 'language':
         userLanguage.value = value as string
         setState(LANGUAGE_KEY, userLanguage.value)
@@ -218,6 +227,7 @@ const useUser = () => {
   return {
     userSoundVolume,
     userMusicVolume,
+    userVoiceVolume,
     userLanguage,
     userDifficulty,
     userMusicTrack,

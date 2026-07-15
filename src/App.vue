@@ -9,6 +9,7 @@ import { windowWidth, windowHeight } from '@/use/useUser'
 import { isDebug } from '@/use/useMatch'
 import useAssets from '@/use/useAssets'
 import FLogoProgress from '@/components/atoms/FLogoProgress.vue'
+import WorldTransition from '@/components/atoms/WorldTransition.vue'
 import FPerfMeter from '@/components/atoms/FPerfMeter.vue'
 import SaveStatusBanner from '@/components/atoms/SaveStatusBanner.vue'
 import AdsBlockedModal from '@/components/atoms/AdsBlockedModal.vue'
@@ -155,6 +156,7 @@ const plattformText = computed(() => getPlattformText())
 <template lang="pug">
   div(v-if="isGameShowAllowed" id="app-root" class="h-screen h-dvh w-screen app-container root-protection game-ui-immune")
     FLogoProgress
+    WorldTransition
     FPerfMeter(v-if="isDebug" :offset-y="52")
     SaveStatusBanner
     AdsBlockedModal

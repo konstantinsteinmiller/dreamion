@@ -256,6 +256,13 @@ export default {
       'monIceWolf': 'बर्फ़ भेड़िया',
       'monIceBear': 'बर्फ़ भालू',
       'monIceGolem': 'बर्फ़ गोलेम',
+      'monGoblin': 'गोबलिन',
+      'monGnome': 'गुफा बौना',
+      'monMolerat': 'छछूंदर चूहा',
+      'monOrc': 'ऑर्क योद्धा',
+      'monThornyBear': 'कँटीला भालू',
+      'monShadowBear': 'छाया भालू',
+      'monDragonfly': 'विशाल व्याध पतंग',
       'poiShrine': 'पुराना मंदिर',
       'poiRuin': 'खंडहर मेहराब',
       'poiSpring': 'स्वच्छ झरना',
@@ -360,6 +367,7 @@ export default {
       'detail_med': 'मध्यम',
       'detail_high': 'उच्च',
       'sound': 'ध्वनि',
+      'voice': 'NPC आवाज़',
       'music': 'संगीत',
       'pressKey': 'कोई कुंजी दबाएँ…',
       'otherNote': 'और विकल्प बाद में।',
@@ -543,7 +551,7 @@ export default {
     }
   },
   'options': {
-    'title': 'विकल्प', 'general': 'सामान्य', 'audio': 'ऑडियो', 'language': 'भाषा', 'difficulty': 'कठिनाई', 'soundEffects': 'ध्वनि प्रभाव', 'music': 'संगीत', 'musicTrack': 'संगीत ट्रैक', 'musicTracks': { 'cozy': 'आरामदायक धुन', 'trance': 'ट्रांस टनल' }, 'close': 'सहेजें और बंद करें',
+    'title': 'विकल्प', 'general': 'सामान्य', 'audio': 'ऑडियो', 'language': 'भाषा', 'difficulty': 'कठिनाई', 'soundEffects': 'ध्वनि प्रभाव', 'voice': 'NPC आवाज़', 'music': 'संगीत', 'musicTrack': 'संगीत ट्रैक', 'musicTracks': { 'cozy': 'आरामदायक धुन', 'trance': 'ट्रांस टनल' }, 'close': 'सहेजें और बंद करें',
     'difficulties': { 'easy': 'आसान', 'medium': 'मध्यम', 'hard': 'कठिन' },
     'difficultyHints': { 'easy': 'धीमी गति — प्रतिक्रिया करने के लिए अधिक समय।', 'medium': 'मानक, संतुलित गति।', 'hard': 'तेज़ गति — सटीक और बारीक समय।' }
   },

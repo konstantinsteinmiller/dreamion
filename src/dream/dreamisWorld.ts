@@ -866,6 +866,13 @@ export const buildDreamisWorld = (): DreamisWorld => {
       box(group, null, x1, 2.62, dz, t + 0.24, 0.28, 2.5, frameMat) // lintel
       for (const jz of [-1, 1]) box(group, null, x1, 1.3, dz + jz * 1.12, t + 0.2, 2.6, 0.22, frameMat) // jambs
       box(group, null, x1, 0.09, dz, t + 0.34, 0.18, 2.6, flat(0x5a5a62)) // stone threshold
+      // a real plank DOOR, hinged on the −z jamb and standing ajar into the wing
+      const wHinge = new THREE.Group(); wHinge.position.set(x1 + 0.06, 0, dz - 1.0)
+      const wLeaf = new THREE.Group()
+      box(wLeaf, null, 0, 1.16, 1.0, 0.09, 2.32, 2.0, flat(0x5a3e20)) // oak leaf (hinge edge at local z=0)
+      for (const by of [0.5, 1.16, 1.82]) box(wLeaf, null, 0.06, by, 1.0, 0.05, 0.14, 1.86, flat(0x3a2718)) // iron bands
+      box(wLeaf, null, 0.1, 1.16, 1.86, 0.06, 0.4, 0.1, goldTrim) // ring handle at the far edge
+      wHinge.add(wLeaf); wHinge.rotation.y = 1.2; group.add(wHinge) // swung open into the room
     }
     const segW = (W - doorW) / 2
     box(group, colliders, cx - (doorW / 2 + segW / 2), H / 2, zF, segW, H, t, wallMat)
@@ -873,7 +880,11 @@ export const buildDreamisWorld = (): DreamisWorld => {
     box(group, null, cx, (2.85 + H) / 2, zF, doorW, H - 2.85, t, wallMat) // over-door masonry (fills above the leaf)
     // plinth + corner quoins + a string-course band marking the upper storey
     box(group, null, cx, 0.26, zB, W + 0.3, 0.52, t + 0.3, tint('wall-stone', 3, 1, 0xa6a29a))
-    for (const sx of [-1, 1]) box(group, null, cx + sx * W / 2, 0.26, cz, t + 0.3, 0.52, D + 0.3, tint('wall-stone', 3, 1, 0xa6a29a))
+    box(group, null, x0, 0.26, cz, t + 0.3, 0.52, D + 0.3, tint('wall-stone', 3, 1, 0xa6a29a)) // west wall plinth (solid — no doorways)
+    // east wall plinth — SPLIT to match the wall segments so it never crosses the two
+    // wing doorways (the old solid band was a low grey sill you had to hop over)
+    for (const [pz0, pz1] of [[zB, -51.6], [-49.4, -43.4], [-41.2, zF]] as const)
+      box(group, null, x1, 0.26, (pz0 + pz1) / 2, t + 0.3, 0.52, pz1 - pz0, tint('wall-stone', 3, 1, 0xa6a29a))
     for (const ex of [x0, x1]) for (const ez of [zB, zF]) box(group, null, ex, H / 2, ez, 0.52, H, 0.52, tint('wall-stone', 1, 4, 0xb6b2a8))
     for (const sx of [-1, 1]) box(group, null, cx + sx * W / 2, YM + 0.3, cz, t + 0.16, 0.22, D, tint('wall-stone', 4, 1, 0xb0aca2)) // string course
     // tall framed windows on both long sides, both storeys
@@ -1007,10 +1018,8 @@ export const buildDreamisWorld = (): DreamisWorld => {
     colliders.push(aabb)
     doors.push({ id: `door-${doors.length}`, x: cx, z: zF + 0.6, hinge, dir: 1, label: 'Adventurers Guild', aabb })
     labels.push({ x: cx, z: zF + 0.02, text: 'Adventurers Guild' })
-    // a glowing GUILD BEACON hovering over the reception, so the Guildmistress is
-    // easy to spot from across the hall (a gilt diamond crest + a warm light pool)
-    const beacon = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), flat(0xffd24a)); beacon.position.set(13.5, 3.5, -56.5); beacon.rotation.z = Math.PI / 4; group.add(beacon); billboards.push(beacon)
-    const beaconGem = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), flat(0x6a90ff)); beaconGem.position.set(13.5, 3.5, -56.46); beaconGem.rotation.z = Math.PI / 4; group.add(beaconGem); billboards.push(beaconGem)
+    // a warm light pool marks the reception (the old floating diamond beacon was
+    // removed — it poked up through the mezzanine floor above the bar)
     lightPool(group, 13.5, -56.5, 3.2, 0xffd24a, 0.5)
     // ══ GUILDMASTER'S OFFICE — a 2nd-floor annex projecting NORTH off the mezzanine,
     //    reached through the arched doorway cut into the back wall (above). Its OUTER
@@ -1063,7 +1072,18 @@ export const buildDreamisWorld = (): DreamisWorld => {
       box(group, colliders, ox0 + 0.35, YM + 1.0, ozC - 1.0, 0.4, 2.0, 1.6, oWood) // west cabinet
       const ocloth = tint('linen', 1, 2, 0x35539e); ocloth.side = THREE.DoubleSide
       const obanner = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.6), ocloth); obanner.position.set(cx, YM + 1.5, ozB + 0.12); group.add(obanner) // guild banner on the north wall
-      const oglow = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.7), flat(0xffcf7a)); oglow.position.set(ox0 + 0.5, YM + 1.6, ozC); group.add(oglow); billboards.push(oglow) // warm wall-sconce glow
+      // real wrought-iron wall SCONCES (bracket + live flame + a warm floor pool)
+      // on each side wall, instead of a flat glowing card
+      const oSconce = (sx: number, sz: number, nx: number): void => {
+        box(group, null, sx + nx * 0.02, YM + 1.52, sz, 0.06, 0.52, 0.16, flat(0x161009)) // wall backplate
+        box(group, null, sx + nx * 0.14, YM + 1.44, sz, 0.28, 0.06, 0.06, flat(0x0e0a07)) // bracket arm
+        const tipx = sx + nx * 0.26
+        box(group, null, tipx, YM + 1.52, sz, 0.17, 0.16, 0.19, flat(0x241c16)) // fuel cup
+        const f = buildFire(group, tipx, sz, 0.2); f.position.y = YM + 1.64 // live flame
+        const lp = lightPool(group, tipx + nx * 0.3, sz, 2.0, 0xffb24a, 0.42); lp.position.y = YM + 0.06 // warm pool on the office floor
+      }
+      oSconce(ox0 + 0.06, ozC, 1) // west wall, facing into the room
+      oSconce(ox1 - 0.06, ozC, -1) // east wall
       // ── BACKROOM (GROUND floor, below the office): the guild storeroom, entered
       //    from behind the bar through the ground doorway cut in the back wall ──
       const bkWood = tiledMaterial('furniture-wood', 1, 1)
@@ -1132,7 +1152,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
     { id: 'adventurer-3', kind: 'citizen', x: 8, z: -49, name: 'Adventurer', dialogue: 'town-citizen', routine: [r(0, 24, SIT, 'GUILD', 'SIT')] },
     // ── the GUILDMASTER — presides from the upstairs office (spawns on the 2nd
     //    floor at y=3.9; comes DOWN the stairs to dine at midday, then back up) ──
-    { id: 'guildmaster', kind: 'noble', x: 14, z: -61, y: 3.9, name: 'Guildmaster Aldwin', dialogue: 'town-noble', routine: [r(0, 11, STAND, 'GD_OFFICE', 'STAND'), r(11, 12, SIT, 'GUILD', 'EAT'), r(12, 24, STAND, 'GD_OFFICE', 'STAND')] },
+    { id: 'guildmaster', kind: 'noble', x: 14, z: -61, y: 3.9, name: 'Guildmaster Aldwin', dialogue: 'guildmaster', routine: [r(0, 11, STAND, 'GD_OFFICE', 'STAND'), r(11, 12, SIT, 'GUILD', 'EAT'), r(12, 24, STAND, 'GD_OFFICE', 'STAND')] },
     // ── guild TEACHERS — train attributes, weapon skills + magic for Learning Points ──
     { id: 'teacher-str', kind: 'noble', x: 6, z: -47, name: 'Theodor', trainer: 'theodor' },
     { id: 'teacher-bow', kind: 'noble', x: 11.5, z: -47, name: 'Leoniras', trainer: 'leoniras' },

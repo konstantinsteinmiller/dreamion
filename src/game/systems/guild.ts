@@ -6,6 +6,8 @@ import { countOf, removeItem, addGold } from './inventory'
 import { itemDef } from '../data/items'
 import { deepestFloor } from './dungeonProgress'
 import { grantXp } from './progression'
+import { playerStats } from '../stats'
+import { finishedQuests } from './quests'
 
 /**
  * The Adventurers' Guild — an isekai-style rank + bounty hub. Adventurers earn
@@ -77,6 +79,7 @@ interface GuildState {
   kills: Record<string, number> // lifetime kills per monster kind
   active: Bounty[] // accepted, in-progress bounties
   boardDay: number // the day the visible board was rolled for
+  boardTier?: number // the player COMBAT tier the board was rolled for (re-rolls on level-up)
   board: Bounty[] // the day's available bounties
   rankupInProgress: number // the rank index whose challenge is currently underway (0 = none)
   clearedChallenges: number[] // rank indices whose rank-up challenge is done
@@ -116,37 +119,106 @@ export const bountyProgress = (b: Bounty): { have: number; need: number; done: b
 export const bountyName = (b: Bounty): string =>
   b.type === 'kill' ? (KILL_TARGETS[b.target]?.nameKey ?? b.target) : `dream.items.${itemDef(b.target)?.nameKey ?? ''}`
 
-// ── daily board ───────────────────────────────────────────────────────────────
+// ── board generation ───────────────────────────────────────────────────────────
 const rng = (seed: number): (() => number) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
 const pick = <T,>(r: () => number, arr: T[]): T => arr[Math.floor(r() * arr.length)]!
 
-const rollBoard = (day: number, rankIdx: number): Bounty[] => {
-  const r = rng(day * 7919 + rankIdx * 31 + 1)
-  const out: Bounty[] = []
-  // kill targets the player can actually reach (floor ≤ deepest), skewed harder
-  // as rank climbs so the board grows with the adventurer
-  const killable = Object.entries(KILL_TARGETS).filter(([, v]) => v.floor <= Math.max(1, deepestFloor.value))
-  const tierFloor = Math.min(8, 1 + rankIdx) // preferred difficulty rises with rank
-  for (let i = 0; i < 3 && killable.length; i++) {
-    const near = killable.filter(([, v]) => Math.abs(v.floor - tierFloor) <= 2)
-    const [kind, meta] = pick(r, near.length ? near : killable)
-    const need = 3 + Math.floor(r() * 5) + Math.floor(meta.floor / 2)
-    out.push({ id: `b-${day}-k${i}`, type: 'kill', target: kind, need, have: 0, gold: 40 + meta.floor * 25 + need * 6, points: 6 + meta.floor * 2, xp: 20 + meta.floor * 15 })
-  }
-  // gather tasks (2)
-  for (let i = 0; i < 2; i++) {
-    const item = pick(r, GATHER_TARGETS)
-    const need = 4 + Math.floor(r() * 7)
-    out.push({ id: `b-${day}-g${i}`, type: 'gather', target: item, need, have: 0, gold: 30 + need * 10, points: 5 + Math.floor(need / 2), xp: 15 + need * 5 })
-  }
-  return out
+/** The player's COMBAT tier — the difficulty they can actually HANDLE, derived
+ *  from their LEVEL (not just the deepest floor reached), capped at the deepest
+ *  floor they can access. Drives which monster floors "appropriate" bounties
+ *  target, so a low-level adventurer who slipped into a deep floor still gets
+ *  quests matched to their strength. */
+const playerTier = (): number => {
+  const byLevel = Math.max(1, Math.round(playerStats.value.level / 2) + 1) // ~1 tier per 2 levels
+  return Math.max(1, Math.min(byLevel, Math.max(1, deepestFloor.value)))
 }
 
-/** Ensure the board is rolled for the current day (call when opening the guild). */
+/** How many bounties the board holds (8–15): grows with how far the player has
+ *  EXPLORED (deepest floor) + how many SIDE QUESTS they've finished, plus a
+ *  little daily randomness. */
+const boardSize = (r: () => number): number => {
+  const explore = Math.min(4, Math.floor((Math.max(1, deepestFloor.value) - 1) / 1.5))
+  const side = Math.min(3, finishedQuests.value.length)
+  return Math.max(8, Math.min(15, 8 + explore + side + Math.floor(r() * 3)))
+}
+
+/** A KILL bounty for a monster on/near `targetFloor` (only floors reached).
+ *  Reward scales with the monster's floor + the required count. */
+const killBountyAt = (r: () => number, id: string, targetFloor: number): Bounty | null => {
+  const reachable = Object.entries(KILL_TARGETS).filter(([, v]) => v.floor <= Math.max(1, deepestFloor.value))
+  if (!reachable.length) return null
+  const near = reachable.filter(([, v]) => Math.abs(v.floor - targetFloor) <= 1)
+  const [kind, meta] = pick(r, near.length ? near : reachable)
+  const need = 3 + Math.floor(r() * 5) + Math.floor(meta.floor / 2)
+  return { id, type: 'kill', target: kind, need, have: 0, gold: 40 + meta.floor * 25 + need * 6, points: 6 + meta.floor * 2, xp: 20 + meta.floor * 15 }
+}
+/** A GATHER bounty — cheap and always doable (herbs/mushrooms/meat…): the
+ *  SAFETY NET so a stuck player can still earn points + gold + XP and keep
+ *  progressing when they hit a combat difficulty wall. */
+const gatherBounty = (r: () => number, id: string): Bounty => {
+  const item = pick(r, GATHER_TARGETS)
+  const need = 3 + Math.floor(r() * 6)
+  return { id, type: 'gather', target: item, need, have: 0, gold: 30 + need * 10, points: 5 + Math.floor(need / 2), xp: 15 + need * 5 }
+}
+/** One weighted-random bounty appropriate to the player RIGHT NOW — used when a
+ *  handful of board slots are refreshed as the player roams (mostly appropriate
+ *  + gather safety, an occasional easy or a rare stretch). */
+const oneBounty = (r: () => number, id: string): Bounty => {
+  const tier = playerTier(), deepest = Math.max(1, deepestFloor.value), roll = r()
+  if (roll < 0.30) return gatherBounty(r, id) // easy safety net
+  if (roll < 0.44) return killBountyAt(r, id, Math.min(2, tier)) ?? gatherBounty(r, id) // an easy kill
+  if (roll < 0.54) return killBountyAt(r, id, Math.min(deepest, tier + 1 + Math.floor(r() * 2))) ?? gatherBounty(r, id) // a stretch
+  return killBountyAt(r, id, Math.max(1, tier - Math.floor(r() * 2))) ?? gatherBounty(r, id) // appropriate
+}
+
+/** Roll a fresh board: ONE harder "stretch" quest, a gather safety net, a couple
+ *  of very easy kills, and the rest appropriate to the player's level. */
+const rollBoard = (seed: number): Bounty[] => {
+  const r = rng(seed)
+  const size = boardSize(r)
+  const tier = playerTier(), deepest = Math.max(1, deepestFloor.value)
+  const out: Bounty[] = []
+  let n = 0
+  const kill = (floor: number): void => { const b = killBountyAt(r, `b-${seed}-${n++}`, floor); if (b) out.push(b) }
+  const gather = (): void => { out.push(gatherBounty(r, `b-${seed}-${n++}`)) }
+  // exactly ONE harder stretch quest (a tier or two up, still reachable)
+  kill(Math.min(deepest, tier + 1 + Math.floor(r() * 2)))
+  // EASY gather quests — the always-doable safety net (2–4)
+  const nGather = Math.max(2, Math.min(4, Math.round(size * 0.3)))
+  for (let i = 0; i < nGather; i++) gather()
+  // a couple of very easy kills (floor 1–2) so there is always something doable
+  for (let i = 0; i < 2; i++) kill(1 + Math.floor(r() * Math.min(2, tier)))
+  // the rest: APPROPRIATE kills right at the player's level
+  while (out.length < size) kill(Math.max(1, tier - Math.floor(r() * 2)))
+  return out.slice(0, size)
+}
+
+/** Ensure the board is rolled for the current day / player level (call when
+ *  opening the guild). Re-rolls on a new day OR when the player's combat tier
+ *  has changed (a meaningful level-up), so the board stays level-appropriate. */
 export const refreshBoard = (): void => {
   const day = clockDay.value
-  if (guild.value.boardDay === day && guild.value.board.length) return
-  save((s) => { s.boardDay = day; s.board = rollBoard(day, s.rankIdx) })
+  const tier = playerTier()
+  if (guild.value.boardDay === day && guild.value.boardTier === tier && guild.value.board.length) return
+  save((s) => { s.boardDay = day; s.boardTier = tier; s.board = rollBoard(day * 7919 + s.rankIdx * 31 + playerStats.value.level * 13 + 1) })
+}
+
+let bountySeq = 0
+/** Replace up to `count` NON-ACCEPTED board bounties with fresh, level-appropriate
+ *  ones. Called as the player roams AWAY from the notice board, so genuinely new
+ *  quests appear when the current ones don't fit their situation. */
+export const refreshSomeBounties = (count = 2): void => {
+  if (!guild.value.board.length) return
+  const acceptedIds = new Set(guild.value.active.map((a) => a.id))
+  const swappable = guild.value.board.map((_, i) => i).filter((i) => !acceptedIds.has(guild.value.board[i]!.id))
+  if (!swappable.length) return
+  save((s) => {
+    const r = rng(((clockDay.value + 1) * 131 + (bountySeq += 7) * 977 + (Date.now() & 0xffff)) | 0)
+    const chosen = swappable.slice().sort(() => r() - 0.5).slice(0, Math.min(count, swappable.length))
+    const board = [...s.board]
+    for (const i of chosen) board[i] = oneBounty(r, `b-r${clockDay.value}-${bountySeq++}`)
+    s.board = board
+  })
 }
 
 // ── bounty flow ───────────────────────────────────────────────────────────────

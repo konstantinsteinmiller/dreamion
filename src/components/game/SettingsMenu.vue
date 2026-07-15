@@ -3,7 +3,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { detailLevel, setDetailLevel, DETAIL_LEVELS } from '@/use/useDetailLevel'
 import type { DetailLevel } from '@/dream/textures'
-import useUser, { SOUND_KEY, MUSIC_KEY } from '@/use/useUser'
+import useUser from '@/use/useUser'
 import {
   keybinds, BIND_ORDER, rebind, resetBinds, tokenLabel, type BindAction
 } from '@/game/systems/keybinds'
@@ -17,7 +17,7 @@ import {
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: []; exit: [] }>()
 const { t } = useI18n()
-const { userSoundVolume, userMusicVolume, setSettingValue } = useUser()
+const { userSoundVolume, userMusicVolume, userVoiceVolume, setSettingValue } = useUser()
 
 type Panel = 'main' | 'graphics' | 'audio' | 'keyboard' | 'other'
 const panel = ref<Panel>('main')
@@ -26,11 +26,15 @@ const detailKeys: Record<DetailLevel, string> = { low: 'low', medium: 'medium', 
 
 const soundPct = computed({
   get: () => Math.round(userSoundVolume.value * 100),
-  set: (v: number) => setSettingValue(SOUND_KEY, Math.max(0, Math.min(1, v / 100)))
+  set: (v: number) => setSettingValue('sound', Math.max(0, Math.min(1, v / 100)))
 })
 const musicPct = computed({
   get: () => Math.round(userMusicVolume.value * 100),
-  set: (v: number) => setSettingValue(MUSIC_KEY, Math.max(0, Math.min(1, v / 100)))
+  set: (v: number) => setSettingValue('music', Math.max(0, Math.min(1, v / 100)))
+})
+const voicePct = computed({
+  get: () => Math.round(userVoiceVolume.value * 100),
+  set: (v: number) => setSettingValue('voice', Math.max(0, Math.min(1, v / 100)))
 })
 
 // ── key rebinding ──
@@ -115,6 +119,10 @@ const bindLabel = (a: BindAction): string => {
             span.set-label {{ t('dream.settings.music') }}
             input.set-slider(type="range" min="0" max="100" v-model.number="musicPct")
             span.set-val {{ musicPct }}
+          div.set-row
+            span.set-label {{ t('dream.settings.voice') }}
+            input.set-slider(type="range" min="0" max="100" v-model.number="voicePct")
+            span.set-val {{ voicePct }}
           button.set-btn.mt-2(@click="panel = 'main'") {{ t('dream.settings.back') }}
 
         //- KEYBOARD

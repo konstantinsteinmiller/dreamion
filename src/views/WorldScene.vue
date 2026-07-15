@@ -18,7 +18,7 @@ import { registerInteractable, clearInteractables, getInteractable, type Interac
 import { playerStats } from '@/game/stats'
 import { effectiveStat } from '@/game/systems/equipment'
 import { goldCount, addGold } from '@/game/systems/inventory'
-import { hasGuestPass, grantGuestPass, INN_NIGHT_COST, INN_PASS_COST } from '@/game/systems/guild'
+import { hasGuestPass, grantGuestPass, INN_NIGHT_COST, INN_PASS_COST, refreshSomeBounties } from '@/game/systems/guild'
 import { itemDef } from '@/game/data/items'
 import { tickFires, clearFires } from '@/dream/fireMesh'
 import { tickPortals, clearPortals } from '@/dream/portalMesh'
@@ -45,6 +45,7 @@ import { townWanted, townFine, chargeRaisedArms, chargeTownKill, payTownFine } f
 import { registerDialogue, clearDialogues, startDialogue, dialogueActive } from '@/game/systems/dialogue'
 import { GAUNTLET_DIALOGUES } from '@/game/data/dialogues'
 import { TOWN_DIALOGUES } from '@/game/data/townDialogues'
+import { NPC_DIALOGS } from '@/game/data/dialogs'
 import { startTrade, tradeActive, closeTrade } from '@/game/systems/trade'
 import { chapterCard, dismissChapterCard } from '@/game/systems/chapter'
 import { tickClock, clockHour, clockMinute, setClock, clockSpeed } from '@/game/clock'
@@ -65,6 +66,8 @@ import { gameEvents } from '@/game/events'
 import { deepestFloor } from '@/game/systems/dungeonProgress'
 import { poisForWorld, placePoi, removePoi, type Poi } from '@/game/systems/poi'
 import { buildPoiMarker } from '@/dream/poiMarkers'
+import { runWorldStartup } from '@/game/systems/worldStartup'
+import { endWorldTransition } from '@/use/useWorldTransition'
 // panels
 import FMuteButton from '@/components/atoms/FMuteButton.vue'
 import TouchControls from '@/components/game/TouchControls.vue'
@@ -73,6 +76,7 @@ import CharacterSheet from '@/components/game/CharacterSheet.vue'
 import TrainerPanel, { type TrainerInfo } from '@/components/game/TrainerPanel.vue'
 import JournalPanel from '@/components/game/JournalPanel.vue'
 import DialogueBox from '@/components/game/DialogueBox.vue'
+import SvmSubtitle from '@/components/game/SvmSubtitle.vue'
 import TradePanel from '@/components/game/TradePanel.vue'
 import SettingsMenu from '@/components/game/SettingsMenu.vue'
 
@@ -446,15 +450,13 @@ const rollLoot = (id: string): InvEntry[] => {
   return out
 }
 
-const populate = (w: DreamisWorld): void => {
-  // one shared street net so every NPC pathfinds + claims freepoints on it
-  setStatesWaynet(w.waynet)
-  for (const d of [...GAUNTLET_DIALOGUES, ...TOWN_DIALOGUES]) registerDialogue(d)
-
-  for (const spot of w.npcSpots) {
-    const agent = new NpcAgent({ id: spot.id, x: spot.x, z: spot.z, waynet: w.waynet, species: 'human', routine: spot.routine, y: spot.y })
-    agent.colliders = w.colliders // slide along walls, don't clip through them
-    agent.surfaces = w.surfaces ?? [] // track floors so NPCs can climb to the mezzanine/office
+// spawn ONE town NPC (agent + sprite + interactable + fightable target). Used
+// by the initial `populate` loop and by scripted world-startup spawns.
+const spawnTownNpc = (spot: NpcSpot): string => {
+  {
+    const agent = new NpcAgent({ id: spot.id, x: spot.x, z: spot.z, waynet: world!.waynet, species: 'human', routine: spot.routine, y: spot.y })
+    agent.colliders = world!.colliders // slide along walls, don't clip through them
+    agent.surfaces = world!.surfaces ?? [] // track floors so NPCs can climb to the mezzanine/office
     agent.yaw = spot.z > 0 ? 0 : Math.PI
     // the manager seeds the routine for the current hour on add(); NPCs with
     // no routine just idle in place
@@ -528,6 +530,15 @@ const populate = (w: DreamisWorld): void => {
       registerTarget({ id: spot.id, x: spot.x, z: spot.z, hpMax: tough ? 80 : 40, hp: tough ? 80 : 40, armor: tough ? 12 : 4, isHuman: true, state: 'alive', onStateChange: (s) => { applyAgentVisual(spot.id, s); if (s === 'dead') handleNpcDeath(spot.id) } })
     }
   }
+  return spot.id
+}
+
+const populate = (w: DreamisWorld): void => {
+  // one shared street net so every NPC pathfinds + claims freepoints on it
+  setStatesWaynet(w.waynet)
+  for (const d of [...GAUNTLET_DIALOGUES, ...TOWN_DIALOGUES, ...NPC_DIALOGS]) registerDialogue(d)
+
+  for (const spot of w.npcSpots) spawnTownNpc(spot)
 
   // gate interactables — gates start OPEN so the town is enterable (the open
   // leaves get their own colliders so you can't walk through them)
@@ -646,6 +657,17 @@ const showCraft = ref(false)
 const craftStation = ref<StationKind | null>(null)
 const craftStationName = ref('')
 const showGuild = ref(false)
+// as the player roams AWAY from the guild notice board (>50 m), swap a few
+// non-accepted bounties so genuinely new quests await when they return
+const BOARD_FAR_SQ = 50 * 50
+let boardArmed = false // true once the player has been NEAR the board (arms one refresh on departure)
+const tickBoardRefresh = (): void => {
+  if (!world || !engine || showGuild.value) return
+  const dx = engine.player.x - world.guildBoard.x, dz = engine.player.z - world.guildBoard.z
+  const far = dx * dx + dz * dz > BOARD_FAR_SQ
+  if (!far) { boardArmed = true } // within 50 m → arm the next departure
+  else if (boardArmed) { boardArmed = false; refreshSomeBounties(2 + Math.floor(Math.random() * 2)) } // just left → refresh 2–3
+}
 const onGuildChallenge = (type: string, tier: number): void => {
   if (document.pointerLockElement) document.exitPointerLock()
   void router.push({ path: '/dungeon', query: { ch: `${type}-${tier}` } })
@@ -895,6 +917,7 @@ onMounted(() => {
       agentSprites?.update(dt)
       tickDoors()
       tickBarks()
+      tickBoardRefresh() // roam >50 m from the notice board → new quests appear
       if (world?.waterTexture) { world.waterTexture.offset.x = performance.now() * 0.00002 }
     },
     onAfterRender: projectBarks,
@@ -960,6 +983,24 @@ onMounted(() => {
   editorDispose = installEditorListener((on) => { toast(on ? 'Level editor ON — pick an object, aim, press G' : 'Level editor OFF'); if (on && document.pointerLockElement) document.exitPointerLock() })
   document.addEventListener('pointerlockchange', onPointerLockChange)
   window.addEventListener('keydown', onGameKey, { capture: true })
+
+  // per-world STARTUP hook — scripted spawns / routine changes / events for town
+  runWorldStartup('dreamis', {
+    playerLevel: playerStats.value.level,
+    deepestFloor: deepestFloor.value,
+    clockHour: clockHour.value,
+    spawnNpc: (spot) => spawnTownNpc(spot as unknown as NpcSpot),
+    setRoutine: (npcId, routine) => {
+      const a = agentManager.get(npcId)
+      if (a) { a.routine = routine as typeof a.routine; a.applyRoutine(getAiState, clockHour.value, true) }
+    },
+    spawnPoint: { x: world.spawn.x, z: world.spawn.z },
+    spawnAhead: (dist) => ({ x: engine!.player.x - Math.sin(engine!.player.yaw) * dist, z: engine!.player.z - Math.cos(engine!.player.yaw) * dist }),
+    engine,
+    world,
+    toast
+  })
+  endWorldTransition() // clear the between-worlds loading cover — the town is built
 })
 
 onUnmounted(() => {
@@ -1069,6 +1110,7 @@ onUnmounted(() => {
     JournalPanel(:open="showJournal" @close="showJournal = false")
     SettingsMenu(:open="showSettings" @close="showSettings = false" @exit="onExitGame")
     DialogueBox
+    SvmSubtitle
     TradePanel
     ContainerPanel(:open="showContainer" :mobsi-id="containerTarget" :title-key="containerTarget && containerTarget.includes('barrel') ? 'dream.mobsi.barrel' : 'dream.mobsi.crate'" @close="showContainer = false" @taken="toast")
     CraftPanel(:open="showCraft" :station="craftStation" :station-name="craftStationName" @close="showCraft = false" @crafted="toast")

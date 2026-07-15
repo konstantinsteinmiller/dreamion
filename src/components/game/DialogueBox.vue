@@ -1,30 +1,124 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   dialogueActive,
   dialogueNpcName,
+  dialogueNpcId,
   currentLine,
   currentChoices,
   dialogueSpeaking,
   advanceDialogue,
-  selectChoice
+  selectChoice,
+  closeDialogue
 } from '@/game/systems/dialogue'
+import type { DialogueChoice } from '@/game/systems/dialogue'
+import type { DialogueLine } from '@/game/defs/DialogueDef'
+import { playDialogSpeech, stopDialogSpeech } from '@/game/systems/speech'
+import { translateDialogText } from '@/game/systems/dialogueLang'
 
 /**
- * Dialogue overlay — Gothic 2's conversation UI reinterpreted: black
- * letterbox bars, a centered subtitle with the speaker's name tag while
- * lines play, and the ascending-nr choice list at the bottom once the NPC
- * finishes talking. Click / Space advances a line; number keys pick a
- * choice.
+ * Dialogue overlay — Gothic 2's conversation UI: black letterbox bars, a
+ * centered subtitle with the speaker tag while lines play (typewriter reveal,
+ * synced to the line's voice-over), and the ascending-nr choice list once the
+ * NPC finishes. A line auto-advances when its voice ends (or, with no recorded
+ * voice, after a text-length beat). Click / Space skips the current line;
+ * number keys pick a choice; Esc ends the conversation.
  */
 
-const { t } = useI18n()
+const { t, te, locale } = useI18n()
+
+// light `{key}` interpolation for registry strings (vue-i18n does this for
+// message keys; the translation registry stores raw strings, so we do it here)
+const interpolate = (text: string, params?: Record<string, unknown>): string =>
+  params ? text.replace(/\{(\w+)\}/g, (m, k) => (k in params ? String(params[k]) : m)) : text
+
+// ── text resolution (source = the inline English script):
+//    1) the active-locale translation registry (parallel-script localisation)
+//    2) a legacy i18n override on the LINE_ID
+//    3) the inline English source text
+//    4) a legacy i18n text key ──
+const lineText = (line: DialogueLine | null): string => {
+  if (!line) return ''
+  const tr = translateDialogText(line.voiceId, String(locale.value))
+  if (tr != null) return interpolate(tr, line.params)
+  const override = `dream.dia.${line.voiceId}`
+  if (te(override)) return t(override, (line.params ?? {}) as Record<string, unknown>)
+  if (line.text != null && line.text !== '') return line.text
+  if (line.textKey) return t(`dream.dia.${line.textKey}`, (line.params ?? {}) as Record<string, unknown>)
+  return line.voiceId
+}
+const choiceText = (c: DialogueChoice): string => {
+  const tr = c.transId ? translateDialogText(c.transId, String(locale.value)) : undefined
+  if (tr != null) return interpolate(tr, c.params)
+  const dk = c.descriptionKey
+  if (dk && te(`dream.${dk}`)) return t(`dream.${dk}`, (c.params ?? {}) as Record<string, unknown>)
+  return c.text ?? dk ?? ''
+}
+
+// ── typewriter + voice-over driving auto-advance ──
+const revealed = ref('') // the characters shown so far
+const fullLine = ref('') // the whole line — rendered invisibly to lock the box size
+let typeTimer: number | null = null
+let advanceTimer: number | null = null
+let lineToken = 0 // guards against a stale timer advancing a newer line
+
+const clearTimers = (): void => {
+  if (typeTimer != null) { window.clearInterval(typeTimer); typeTimer = null }
+  if (advanceTimer != null) { window.clearTimeout(advanceTimer); advanceTimer = null }
+}
+
+const TYPE_MS = 18 // per-character reveal
+// No-voice auto-advance = the time a normally-fast reader needs for the line
+// (~26 chars/s + a small base), then held ~30% LONGER so it never rushes.
+const READ_BASE = 450
+const READ_PER_CHAR = 36
+const READ_SLACK = 1.3
+const readingMs = (text: string): number => Math.round((READ_BASE + text.length * READ_PER_CHAR) * READ_SLACK)
+
+// re-run on `locale` too, so switching language mid-conversation re-renders the
+// current line's text (and reloads its localised voice-over)
+watch([currentLine, locale], ([line]) => {
+  clearTimers()
+  stopDialogSpeech()
+  if (!line) { revealed.value = ''; fullLine.value = ''; return }
+  const token = ++lineToken
+  const full = lineText(line)
+  fullLine.value = full // reserve the final box size up-front
+  revealed.value = ''
+  // typewriter
+  let i = 0
+  typeTimer = window.setInterval(() => {
+    if (i >= full.length) { if (typeTimer != null) { window.clearInterval(typeTimer); typeTimer = null } return }
+    revealed.value += full[i++]
+  }, TYPE_MS)
+
+  const advance = (): void => { if (token === lineToken && currentLine.value === line) advanceDialogue() }
+  // start the voice-over. If a clip is PLAYING → advance only when it FINISHES
+  // ('ended' → advance); a generous safety timer (well past the clip) guards
+  // against a missed 'ended' without ever cutting the audio off. If there's NO
+  // voice → advance after the reading time above.
+  void playDialogSpeech(dialogueNpcId.value, line.voiceId, advance).then((durMs) => {
+    if (token !== lineToken) return
+    if (advanceTimer != null) window.clearTimeout(advanceTimer)
+    advanceTimer = window.setTimeout(advance, durMs == null ? readingMs(full) : durMs > 0 ? durMs + 2500 : 30000)
+  })
+})
+
+const skipLine = (): void => {
+  if (!dialogueSpeaking.value) return
+  clearTimers()
+  stopDialogSpeech()
+  advanceDialogue()
+}
 
 const onKey = (e: KeyboardEvent): void => {
   if (!dialogueActive.value) return
-  if (e.code === 'Space' || e.code === 'Enter') {
-    if (dialogueSpeaking.value) advanceDialogue()
+  if (e.code === 'Escape') {
+    stopDialogSpeech()
+    closeDialogue()
+  } else if (e.code === 'Space' || e.code === 'Enter') {
+    if (dialogueSpeaking.value) skipLine()
     else if (currentChoices.value.length === 1) selectChoice(0)
   } else if (/^Digit[1-9]$/.test(e.code) && !dialogueSpeaking.value) {
     selectChoice(Number(e.code.slice(-1)) - 1)
@@ -36,7 +130,12 @@ const onKey = (e: KeyboardEvent): void => {
 }
 
 onMounted(() => window.addEventListener('keydown', onKey, { capture: true }))
-onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }))
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKey, { capture: true })
+  clearTimers()
+  stopDialogSpeech()
+})
+watch(dialogueActive, (active) => { if (!active) { clearTimers(); stopDialogSpeech(); revealed.value = ''; fullLine.value = '' } })
 </script>
 
 <template lang="pug">
@@ -50,12 +149,17 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
       div.flex-1.flex.justify-center.px-6(
         v-if="dialogueSpeaking && currentLine"
         :class="currentLine.speaker === 'hero' ? 'items-start pt-6' : 'items-end pb-4'"
-        @click="advanceDialogue"
+        @click="skipLine"
       )
-        div.dlg-bubble.text-center(:class="currentLine.speaker === 'hero' ? 'dlg-bubble-hero' : 'dlg-bubble-npc'")
+        div.dlg-bubble(:class="currentLine.speaker === 'hero' ? 'dlg-bubble-hero' : 'dlg-bubble-npc'")
           div.dlg-speaker(:class="currentLine.speaker === 'hero' ? 'dlg-speaker-hero' : 'dlg-speaker-npc'")
             | {{ currentLine.speaker === 'hero' ? t('dream.dia.you') : dialogueNpcName }}
-          div.dlg-line(:class="currentLine.speaker === 'hero' ? 'dlg-line-hero' : ''") {{ t(`dream.dia.${currentLine.textKey}`, currentLine.params || {}) }}
+          //- the box is sized to the FULL line up-front (invisible sizer), and the
+          //- visible text is overlaid + typed in place — so it never grows and the
+          //- already-written text never reflows (reads top-left → bottom-right)
+          div.dlg-line-box
+            div.dlg-line.dlg-line-sizer(:class="currentLine.speaker === 'hero' ? 'dlg-line-hero' : ''" aria-hidden="true") {{ fullLine }}
+            div.dlg-line.dlg-line-text(:class="currentLine.speaker === 'hero' ? 'dlg-line-hero' : ''") {{ revealed }}
           div.dlg-hint {{ t('dream.dia.advance') }}
 
       //- choice list (once the NPC stops talking)
@@ -67,7 +171,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
             @click="selectChoice(i)"
           )
             span.dlg-choice-nr {{ i + 1 }}
-            span {{ t(`dream.${choice.descriptionKey}`, choice.params || {}) }}
+            span {{ choiceText(choice) }}
 
       //- bottom letterbox bar
       div.dlg-bar(class="h-[16vh]")
@@ -78,15 +182,17 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
   background: #000
   box-shadow: 0 0 40px rgba(0, 0, 0, 0.9)
 
-// readable panel behind the subtitle text
+// readable panel behind the subtitle text — a FIXED width so a line never
+// changes how it wraps as it types (the text stays put, reads top-left → down)
 .dlg-bubble
-  max-width: 42rem
+  width: min(42rem, 88vw)
   padding: 0.7rem 1.2rem
   border-radius: 0.5rem
   background: rgba(10, 9, 14, 0.82)
   backdrop-filter: blur(2px)
   border: 1px solid rgba(255, 255, 255, 0.12)
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55)
+  text-align: center // speaker + hint stay centred; the line itself is left-aligned
 
 .dlg-bubble-npc
   border-color: rgba(232, 178, 58, 0.4)
@@ -110,6 +216,12 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
 .dlg-speaker-hero
   color: #f0c040
 
+// the line box reserves its final height (via the invisible sizer) so the
+// bubble is full-size from the first character and never resizes mid-type
+.dlg-line-box
+  position: relative
+  text-align: left
+
 .dlg-line
   font-family: 'Courier New', ui-monospace, monospace
   font-weight: 700
@@ -117,6 +229,19 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
   color: #f2f2ee
   text-shadow: 2px 2px 0 #000
   line-height: 1.35
+  white-space: pre-wrap
+  overflow-wrap: break-word
+
+// the invisible full-text copy that fixes the box size
+.dlg-line-sizer
+  visibility: hidden
+
+// the visible, typed-in text overlaid exactly on top of the sizer
+.dlg-line-text
+  position: absolute
+  top: 0
+  left: 0
+  right: 0
 
 // the player's own lines read in gold
 .dlg-line-hero

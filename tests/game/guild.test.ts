@@ -68,6 +68,27 @@ describe('adventurers guild', () => {
     expect(countOf(g.target)).toBe(0) // consumed
   })
 
+  it('board holds 8–15 bounties incl. a gather safety net + a kill', () => {
+    guild.refreshBoard()
+    const board = guild.availableBounties.value
+    expect(board.length).toBeGreaterThanOrEqual(8)
+    expect(board.length).toBeLessThanOrEqual(15)
+    expect(board.filter((b) => b.type === 'gather').length).toBeGreaterThanOrEqual(2) // always-doable safety net
+    expect(board.some((b) => b.type === 'kill')).toBe(true)
+  })
+
+  it('roaming refresh swaps non-accepted bounties but keeps accepted ones', () => {
+    guild.refreshBoard()
+    const first = guild.availableBounties.value[0]!
+    guild.acceptBounty(first.id)
+    const before = guild.guild.value.board.map((b) => b.id)
+    guild.refreshSomeBounties(3)
+    const after = guild.guild.value.board
+    expect(after.length).toBe(before.length) // board size preserved
+    expect(after.some((b) => b.id === first.id)).toBe(true) // the accepted bounty is untouched
+    expect(after.filter((b) => !before.includes(b.id)).length).toBeGreaterThan(0) // genuinely new quests appeared
+  })
+
   it('caps active bounties at 3', () => {
     guild.refreshBoard()
     for (const b of guild.availableBounties.value) guild.acceptBounty(b.id)

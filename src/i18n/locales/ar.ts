@@ -256,6 +256,13 @@ export default {
       'monIceWolf': 'ذئب الجليد',
       'monIceBear': 'دب الجليد',
       'monIceGolem': 'غولم الجليد',
+      'monGoblin': 'غوبلن',
+      'monGnome': 'قزم الكهف',
+      'monMolerat': 'جرذ الخلد',
+      'monOrc': 'محارب أورك',
+      'monThornyBear': 'دب شائك',
+      'monShadowBear': 'دب الظل',
+      'monDragonfly': 'يعسوب عملاق',
       'poiShrine': 'مزار قديم',
       'poiRuin': 'قوس متهدم',
       'poiSpring': 'نبع صافٍ',
@@ -360,6 +367,7 @@ export default {
       'detail_med': 'متوسط',
       'detail_high': 'عالٍ',
       'sound': 'الصوت',
+      'voice': 'صوت الشخصيات',
       'music': 'الموسيقى',
       'pressKey': 'اضغط مفتاحًا…',
       'otherNote': 'المزيد لاحقًا.',
@@ -543,7 +551,7 @@ export default {
     }
   },
   'options': {
-    'title': 'الخيارات', 'general': 'عام', 'audio': 'الصوت', 'language': 'اللغة', 'difficulty': 'الصعوبة', 'soundEffects': 'المؤثرات الصوتية', 'music': 'الموسيقى', 'musicTrack': 'المقطوعة الموسيقية', 'musicTracks': { 'cozy': 'لحن دافئ', 'trance': 'نفق الترانس' }, 'close': 'حفظ وإغلاق',
+    'title': 'الخيارات', 'general': 'عام', 'audio': 'الصوت', 'language': 'اللغة', 'difficulty': 'الصعوبة', 'soundEffects': 'المؤثرات الصوتية', 'voice': 'صوت الشخصيات', 'music': 'الموسيقى', 'musicTrack': 'المقطوعة الموسيقية', 'musicTracks': { 'cozy': 'لحن دافئ', 'trance': 'نفق الترانس' }, 'close': 'حفظ وإغلاق',
     'difficulties': { 'easy': 'سهل', 'medium': 'متوسط', 'hard': 'صعب' },
     'difficultyHints': { 'easy': 'سرعة حركة أبطأ — وقت أطول للتفاعل.', 'medium': 'الإيقاع القياسي المتوازن.', 'hard': 'سرعة حركة أسرع — توقيت أدق وأكثر إحكامًا.' }
   },

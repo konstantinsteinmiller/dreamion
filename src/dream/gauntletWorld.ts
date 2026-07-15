@@ -105,8 +105,35 @@ export const GAUNTLET_SHOWCASE: ReadonlyArray<{ id: string; name: string; usage:
     x: SHOW_X0 + (i % SHOW_COLS) * SHOW_XSTEP,
     z: SHOW_Z0 + Math.floor(i / SHOW_COLS) * SHOW_ZSTEP
   }))
-/** South extent of the showcase plaza (for the floor + far wall). */
-const SHOW_ZEND = SHOW_Z0 + Math.ceil(G2_SHOWCASE_PROPS.length / SHOW_COLS) * SHOW_ZSTEP + 2
+// ── BESTIARY: a live gallery of every monster MODEL, laid out in a grid south
+//    of the Gothic-2 prop plaza. The scene layer spawns a real, hittable
+//    creature on each pedestal + a name/HP focus label. `tex/walk/back/w/h`
+//    mirror the in-game monster sprites so the models read at their true size. ──
+export interface BestiaryEntry { id: string; name: string; hp: number; tex: string; walk: string; back?: string; w: number; h: number }
+const BESTIARY: BestiaryEntry[] = [
+  { id: 'wolf', name: 'Wolf', hp: 60, tex: 'wolf', walk: 'wolf-walk', w: 1.3, h: 0.85 },
+  { id: 'beast', name: 'Beast', hp: 120, tex: 'beast', walk: 'beast', w: 2.0, h: 1.3 },
+  { id: 'bandit', name: 'Bandit', hp: 80, tex: 'npc', walk: 'npc-walk', back: 'npc-back', w: 0.95, h: 1.55 },
+  { id: 'icewolf', name: 'Ice Wolf', hp: 90, tex: 'monster-icewolf', walk: 'monster-icewolf-walk', back: 'monster-icewolf-back', w: 1.6, h: 1.0 },
+  { id: 'icebear', name: 'Ice Bear', hp: 150, tex: 'monster-icebear', walk: 'monster-icebear-walk', back: 'monster-icebear-back', w: 2.5, h: 1.7 },
+  { id: 'thornybear', name: 'Thorny Bear', hp: 130, tex: 'monster-thornybear', walk: 'monster-thornybear-walk', back: 'monster-thornybear-back', w: 2.4, h: 1.65 },
+  { id: 'shadowbear', name: 'Shadow Bear', hp: 140, tex: 'monster-shadowbear', walk: 'monster-shadowbear-walk', back: 'monster-shadowbear-back', w: 2.4, h: 1.65 },
+  { id: 'goblin', name: 'Goblin', hp: 50, tex: 'monster-goblin', walk: 'monster-goblin-walk', w: 1.0, h: 1.3 },
+  { id: 'gnome', name: 'Cave Gnome', hp: 40, tex: 'monster-gnome', walk: 'monster-gnome-walk', w: 0.8, h: 1.1 },
+  { id: 'orc', name: 'Orc Warrior', hp: 150, tex: 'monster-orc', walk: 'monster-orc-walk', w: 1.8, h: 2.5 },
+  { id: 'molerat', name: 'Molerat', hp: 40, tex: 'monster-molerat', walk: 'monster-molerat-walk', back: 'monster-molerat-back', w: 1.4, h: 0.85 },
+  { id: 'lurker', name: 'Lurker', hp: 90, tex: 'monster-lurker', walk: 'monster-lurker-walk', back: 'monster-lurker-back', w: 1.4, h: 1.8 },
+  { id: 'dragonfly', name: 'Giant Dragonfly', hp: 70, tex: 'monster-dragonfly', walk: 'monster-dragonfly-walk', w: 2.6, h: 1.8 }
+]
+const G2_ROWS = Math.ceil(G2_SHOWCASE_PROPS.length / SHOW_COLS)
+const BEST_COLS = 5, BEST_XSTEP = 8, BEST_ZSTEP = 6.5, BEST_X0 = -16
+const BEST_Z0 = SHOW_Z0 + G2_ROWS * SHOW_ZSTEP + 4.5
+export type GauntletMonster = BestiaryEntry & { x: number; z: number }
+export const GAUNTLET_MONSTERS: ReadonlyArray<GauntletMonster> = BESTIARY.map((m, i) => ({
+  ...m, x: BEST_X0 + (i % BEST_COLS) * BEST_XSTEP, z: BEST_Z0 + Math.floor(i / BEST_COLS) * BEST_ZSTEP
+}))
+/** South extent of the showcase plaza (prop grid + the bestiary rows). */
+const SHOW_ZEND = BEST_Z0 + Math.ceil(BESTIARY.length / BEST_COLS) * BEST_ZSTEP + 3
 
 /** The locked pen door's collider — managed dynamically by the scene
  *  (removed while the door stands open). */
@@ -166,6 +193,16 @@ export const buildGauntletWorld = (): GauntletWorld => {
       colliders.push({ x0: s.x - r, z0: s.z - r, x1: s.x + r, z1: s.z + r })
     }
   })
+
+  // ── BESTIARY plaza: a cobble pedestal per monster model (the scene spawns the
+  //    live, hittable creature + its name label on each). A carved sign heads it ──
+  const signPost = tiledMaterial('wood-dark', 1, 1)
+  for (const dx of [-1, 1]) box(group, null, dx * 3 + BEST_X0 + BEST_XSTEP * 2, 1.1, BEST_Z0 - 2.6, 0.18, 2.2, 0.18, signPost)
+  box(group, null, BEST_X0 + BEST_XSTEP * 2, 2.05, BEST_Z0 - 2.6, 7.2, 0.7, 0.12, tiledMaterial('wall-planks', 3, 1)) // BESTIARY board
+  for (const m of GAUNTLET_MONSTERS) {
+    box(group, null, m.x, 0.08, m.z, 2.6, 0.16, 2.6, tiledMaterial('cobble', 2, 2))
+    groundShadow(group, m.x, m.z, 1.0, 0.4, 0.165)
+  }
 
   // ── stations: slab + numbered signpost on the north side ──
   for (const { n } of GAUNTLET_STATIONS) {

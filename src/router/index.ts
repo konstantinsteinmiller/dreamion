@@ -1,4 +1,5 @@
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
+import { beginWorldTransition } from '@/use/useWorldTransition'
 
 const routes: RouteRecordRaw[] = [
   // land straight in the town
@@ -18,6 +19,18 @@ const routes: RouteRecordRaw[] = [
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),
   routes
+})
+
+// Between-world loading screen: when switching from one live world scene to
+// another (town ⇄ dungeon, floor → floor, → gauntlet), show the cover screen and
+// wait for it to paint before the next scene's heavy build blocks the thread.
+// Each scene clears it via `endWorldTransition()` once its world is built. The
+// initial boot (no `from` scene) is covered by FLogoProgress instead.
+const WORLD_ROUTES = new Set(['world', 'dungeon', 'gauntlet'])
+router.beforeEach(async (to, from) => {
+  if (from.name && WORLD_ROUTES.has(String(to.name)) && WORLD_ROUTES.has(String(from.name))) {
+    await beginWorldTransition()
+  }
 })
 
 export default router
