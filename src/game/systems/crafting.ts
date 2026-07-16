@@ -1,5 +1,6 @@
 import { recipeDef, recipesForStation, type RecipeDef, type StationKind } from '../data/recipes'
 import { countOf, removeItem, addItem } from './inventory'
+import { knowsRecipe } from './cookbook'
 import { playerStats, setAttribute } from '../stats'
 import { effectiveStat } from './equipment'
 import { setClock, clockHour } from '../clock'
@@ -14,10 +15,13 @@ import { setClock, clockHour } from '../clock'
 
 export type CraftResult =
   | { ok: true; recipeId: string; output: string }
-  | { ok: false; reason: 'missingInputs' | 'wrongStation' | 'talent' | 'unknown' }
+  | { ok: false; reason: 'missingInputs' | 'wrongStation' | 'talent' | 'notLearned' | 'unknown' }
 
 export const canCraft = (recipe: RecipeDef, station: StationKind): CraftResult => {
   if (recipe.station !== station) return { ok: false, reason: 'wrongStation' }
+  // a scroll-taught recipe you never read is not merely blocked — CraftPanel
+  // hides it outright, so this guard is the model-side backstop
+  if (recipe.learned && !knowsRecipe(recipe.id)) return { ok: false, reason: 'notLearned' }
   if (recipe.talent && playerStats.value.skills[recipe.talent.id] < recipe.talent.min) {
     return { ok: false, reason: 'talent' }
   }
@@ -27,9 +31,13 @@ export const canCraft = (recipe: RecipeDef, station: StationKind): CraftResult =
   return { ok: true, recipeId: recipe.id, output: recipe.output.id }
 }
 
-/** List recipes the player could attempt at a station (has inputs for). */
+/** List recipes the player could attempt at a station (knows, and has inputs
+ *  for). NOTE: still ignores the `talent` gate — see `canCraft` for the full
+ *  check; `CraftPanel` deliberately uses `recipesForStation` + `canCraft`. */
 export const availableRecipes = (station: StationKind): RecipeDef[] =>
-  recipesForStation(station).filter((r) => r.inputs.every((i) => countOf(i.id) >= i.count))
+  recipesForStation(station).filter(
+    (r) => (!r.learned || knowsRecipe(r.id)) && r.inputs.every((i) => countOf(i.id) >= i.count)
+  )
 
 export const craft = (recipeId: string, station: StationKind): CraftResult => {
   const recipe = recipeDef(recipeId)

@@ -22,6 +22,8 @@ export type SkillId =
   | 'oneHand' | 'twoHand' | 'bow' | 'crossbow' // mastery % (0-100)
   | 'sneak' | 'acrobatics' | 'pickpocket' | 'lockpicking' // talents (0/1 or tiers)
   | 'skinning' | 'hornCutting' // hunting-trophy talents (harvest hides / horns)
+  | 'tanning' | 'hardening' // leather-working talents (skin → leather → hardened)
+  | 'armorCraft' // armour crafting, tiered 1..3 (light / medium / heavy)
 
 export interface PlayerStatsData {
   hp: number
@@ -63,7 +65,10 @@ const DEFAULT_STATS: PlayerStatsData = {
     pickpocket: 0,
     lockpicking: 0,
     skinning: 0,
-    hornCutting: 0
+    hornCutting: 0,
+    tanning: 0,
+    hardening: 0,
+    armorCraft: 0
   }
 }
 

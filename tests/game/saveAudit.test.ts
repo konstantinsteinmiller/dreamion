@@ -8,6 +8,9 @@ import { playerStats, setAttribute, setSkill, resetPlayerStats, reloadPlayerStat
 import { addItem, countOf, clearInventory, reloadInventory, equipmentSlots } from '@/game/systems/inventory'
 import { equipItem, reloadEquipment, equippedSlotOf } from '@/game/systems/equipment'
 import { defineMobsi, unlockMobsi, mobsiState, reloadMobsi, __resetMobsi } from '@/game/systems/mobsi'
+import { defineVein, mineStep, veinState, reloadMining, __resetMining } from '@/game/systems/mining'
+import { defineTree, chopStep, treeState, reloadLumber, __resetLumber } from '@/game/systems/lumber'
+import { learnRecipe, knowsRecipe, reloadCookbook, __resetCookbook } from '@/game/systems/cookbook'
 import { registerDialogue, startDialogue, advanceDialogue, currentLine, currentChoices, selectChoice, reloadDialogueStore, dialogueFlag, __resetDialogue } from '@/game/systems/dialogue'
 import { startTrade, addToBuy, confirmTrade, merchantOffer, reloadMerchants, __resetMerchants } from '@/game/systems/trade'
 import { reportCrime, isFactionHostile, factionFine, reloadCrime, __resetCrime } from '@/game/systems/crime'
@@ -28,6 +31,9 @@ const resetAll = (): void => {
   resetPlayerStats()
   clearInventory()
   __resetMobsi()
+  __resetMining()
+  __resetLumber()
+  __resetCookbook()
   __resetDialogue()
   __resetMerchants()
   __resetCrime()
@@ -44,6 +50,9 @@ const reloadEverything = (): void => {
   reloadInventory()
   reloadEquipment()
   reloadMobsi()
+  reloadMining()
+  reloadLumber()
+  reloadCookbook()
   reloadDialogueStore()
   reloadMerchants()
   reloadCrime()
@@ -61,10 +70,46 @@ describe('P13 save audit — all g2_* keys round-trip', () => {
     // the systems we persist
     expect(g2Keys).toEqual(
       expect.arrayContaining([
-        'g2_stats', 'g2_inventory', 'g2_equipment', 'g2_mobsi',
-        'g2_dialogue', 'g2_merchants', 'g2_crime', 'g2_quests', 'g2_chapter'
+        'g2_stats', 'g2_inventory', 'g2_equipment', 'g2_mobsi', 'g2_mining',
+        'g2_lumber', 'g2_cookbook', 'g2_dialogue', 'g2_merchants', 'g2_crime',
+        'g2_quests', 'g2_chapter'
       ])
     )
+  })
+
+  /** `arrayContaining` above asserts a FLOOR — it can never fail on a key that
+   *  was forgotten. The real guard against a system that persists but is never
+   *  re-hydrated is a round-trip like this one, per system. */
+  it('learned cooking recipes survive a reload', () => {
+    learnRecipe('cookHeartyRoast')
+    expect(knowsRecipe('cookHeartyRoast')).toBe(true)
+    reloadEverything()
+    expect(knowsRecipe('cookHeartyRoast')).toBe(true)
+    expect(knowsRecipe('brewArcaneBroth')).toBe(false)
+  })
+
+  it('mined-out ore veins survive a reload', () => {
+    addItem('pickaxe')
+    defineVein({ id: 'auditVein', kind: 'iron', yields: 1 })
+    // three swings = one ore = a dry seam. `() => 1` pins the rich-strike roll
+    // off, or a 15% rich roll would spare the seam and flake this test.
+    const plain = () => 1
+    mineStep('auditVein', plain); mineStep('auditVein', plain); mineStep('auditVein', plain)
+    expect(veinState('auditVein')?.remaining).toBe(0)
+    reloadEverything()
+    expect(veinState('auditVein')?.remaining).toBe(0)
+  })
+
+  it('felled trees survive a reload', () => {
+    addItem('lumberAxe')
+    defineTree({ id: 'auditTree', kind: 'pine', stems: 1 })
+    // four strikes = one stem = a felled tree. `() => 1` pins the sound-wood
+    // roll off, or a 12% roll would spare the trunk and flake this test.
+    const plain = () => 1
+    for (let i = 0; i < 4; i++) chopStep('auditTree', plain)
+    expect(treeState('auditTree')?.remaining).toBe(0)
+    reloadEverything()
+    expect(treeState('auditTree')?.remaining).toBe(0)
   })
 
   it('stats + skills survive a reload', () => {

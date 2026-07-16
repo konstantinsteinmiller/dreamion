@@ -47,12 +47,29 @@ const bottle = (g: THREE.Object3D, x: number, y: number, z: number, c: number): 
   cyl(g, x, y + 0.30, z, 0.026, 0.026, 0.02, 6, tex('wood-dark')) // cork
 }
 
+/** Binding tints, MULTIPLIED over the shared `book-spines` leather texture — so
+ *  every volume reads as a different binding while keeping the texel detail.
+ *  Kept near white on purpose: the texture already carries the leather colour. */
+export const BOOK_TINTS = [0xd9b8a8, 0xa8bcd9, 0xaed9b0, 0xd9cf9a, 0xc9a8d0, 0xe0a898, 0xa8b0c8]
+
+/** A leather book-spine material. Cloning the cached `book-spines` material
+ *  (rather than building a new one) preserves the texture cache and its pixel
+ *  filter settings — the same trick dungeonWorld.ts:850 uses to re-colour cave
+ *  rock. `rx` slides how many spines land on the face, so a narrow volume shows
+ *  one spine and a wide one shows a run of them. */
+export const bookMat = (c: number, rx = 1): THREE.Material => {
+  const m = (tex('book-spines', rx, 1) as THREE.MeshBasicMaterial).clone()
+  m.color.setHex(c)
+  return m
+}
+
 /** A short stack of books lying flat, `n` high. */
-const bookStack = (g: THREE.Object3D, x: number, y: number, z: number, n: number): void => {
-  const cols = [0x6b2b24, 0x2f4a2f, 0x3a3560, 0x5a4a1e, 0x40332a]
+export const bookStack = (g: THREE.Object3D, x: number, y: number, z: number, n: number): void => {
   for (let i = 0; i < n; i++) {
     box(g, x, y + 0.028 + i * 0.05, z, 0.24, 0.05, 0.17, tex('leather'))
-    box(g, x + 0.115, y + 0.028 + i * 0.05, z, 0.02, 0.045, 0.16, flat(cols[(i + x * 3) % cols.length] ?? 0x6b2b24))
+    // the +x face is the visible spine — real leather-spine texture, tinted
+    const t = (i + Math.abs(Math.round(x * 3))) % BOOK_TINTS.length
+    box(g, x + 0.115, y + 0.028 + i * 0.05, z, 0.02, 0.045, 0.16, bookMat(BOOK_TINTS[t]!, 0.25))
   }
 }
 

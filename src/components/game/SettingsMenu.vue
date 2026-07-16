@@ -19,7 +19,7 @@ import {
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: []; exit: [] }>()
 const { t } = useI18n()
-const { userSoundVolume, userMusicVolume, userVoiceVolume, userReadSpeed, userLanguage, setSettingValue } = useUser()
+const { userSoundVolume, userMusicVolume, userVoiceVolume, userSvmVolume, userReadSpeed, userLanguage, setSettingValue } = useUser()
 
 type Panel = 'main' | 'settings' | 'graphics' | 'audio' | 'keyboard' | 'gameplay' | 'language' | 'other'
 const panel = ref<Panel>('main')
@@ -53,6 +53,10 @@ const musicPct = computed({
 const voicePct = computed({
   get: () => Math.round(userVoiceVolume.value * 100),
   set: (v: number) => setSettingValue('voice', Math.max(0, Math.min(1, v / 100)))
+})
+const svmPct = computed({
+  get: () => Math.round(userSvmVolume.value * 100),
+  set: (v: number) => setSettingValue('svm', Math.max(0, Math.min(1, v / 100)))
 })
 
 // ── key rebinding ──
@@ -150,6 +154,10 @@ const bindLabel = (a: BindAction): string => {
             span.set-label {{ t('dream.settings.voice') }}
             input.set-slider(type="range" min="0" max="100" v-model.number="voicePct")
             span.set-val {{ voicePct }}
+          div.set-row
+            span.set-label {{ t('dream.settings.svm') }}
+            input.set-slider(type="range" min="0" max="100" v-model.number="svmPct")
+            span.set-val {{ svmPct }}
           button.set-btn.mt-2(@click="panel = 'settings'") {{ t('dream.settings.back') }}
 
         //- KEYBOARD

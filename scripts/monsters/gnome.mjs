@@ -3,6 +3,11 @@
  * big round bulbous nose, a fluffy white beard, an earthy tunic and little
  * boots. Mischievous. UPRIGHT + FRONT-FACING like the villager sprite, but the
  * SMALLEST of the set. Canvas ~22×32.
+ *
+ * The BACK frame is mandatory for an upright front-facing creature: reusing the
+ * front (mirrored) shows his face and nose while he walks away. Same silhouette
+ * and palette — the hat and brim from behind, a shadowed nape, and the white
+ * beard reduced to the fluff that spills round the sides of his head.
  */
 import { Img, hex, shade, mix, mulberry32 } from '../lib/spritegen.mjs'
 
@@ -23,10 +28,10 @@ const BOOT = hex('#432a15')
 const BOOT_L = shade(BOOT, 1.3)
 const OUT = [22, 16, 12, 255]
 
-const draw = (walk) => (S) => {
+const draw = (walk, back) => (S) => {
   const W = 22 * S, H = 32 * S
   const img = new Img(W, H)
-  const rnd = mulberry32(walk ? 3302 : 3301)
+  const rnd = mulberry32(walk ? 3302 : back ? 3303 : 3301)
   const R = (x, y, w, h, c) => img.rect(x * S, y * S, w * S, h * S, c)
   const P = (x, y, c) => img.rect(x * S, y * S, S, S, c)
 
@@ -64,25 +69,42 @@ const draw = (walk) => (S) => {
   img.ellipse(11 * S, 14 * S, 6 * S, 4.5 * S, BEARD)
   img.tri(6 * S, 12 * S, 11 * S, 20 * S, 16 * S, 12 * S, BEARD)  // pointed tip
   img.ellipse(11 * S, 15 * S, 5 * S, 3.5 * S, BEARD)
-  R(6, 15, 10, 1, BEARD_D)              // shadow under lip line
+  if (!back) R(6, 15, 10, 1, BEARD_D)   // shadow under the lip line — front only
   img.ellipse(11 * S, 13 * S, 5.5 * S, 2 * S, hex('#ffffff'))    // lit top of beard
   if (S >= 2) {
     for (let i = 0; i < 5; i++) img.set((7 + i * 1.6) * S, (17 + (i % 2)) * S, BEARD_D)  // strands
     P(8, 18, BEARD_D); P(13, 19, BEARD_D)
   }
 
-  // ── face: brow strip + big round nose + squinty eyes ──
-  R(7, 9, 8, 3, SKIN)                   // forehead/cheeks
-  R(7, 9, 8, 1, SKIN_L)
-  R(7, 11, 8, 1, SKIN_D)
-  // big bulbous round nose
-  img.ellipse(11 * S, 11 * S, 2.6 * S, 2.4 * S, SKIN)
-  img.ellipse(11 * S, 10.5 * S, 2 * S, 1.4 * S, SKIN_L)
-  P(12, 11, SKIN_D)
-  // mischievous squinting eyes
-  P(9, 10, hex('#2a2018')); P(13, 10, hex('#2a2018'))
-  if (S >= 2) { img.set(9 * S, 10 * S, [255, 255, 255, 255]); img.set(13 * S, 10 * S, [255, 255, 255, 255]) }
-  R(8, 9, 2, 1, SKIN_D); R(12, 9, 2, 1, SKIN_D)   // crow's-feet / squint
+  if (!back) {
+    // ── face: brow strip + big round nose + squinty eyes ──
+    R(7, 9, 8, 3, SKIN)                   // forehead/cheeks
+    R(7, 9, 8, 1, SKIN_L)
+    R(7, 11, 8, 1, SKIN_D)
+    // big bulbous round nose
+    img.ellipse(11 * S, 11 * S, 2.6 * S, 2.4 * S, SKIN)
+    img.ellipse(11 * S, 10.5 * S, 2 * S, 1.4 * S, SKIN_L)
+    P(12, 11, SKIN_D)
+    // mischievous squinting eyes
+    P(9, 10, hex('#2a2018')); P(13, 10, hex('#2a2018'))
+    if (S >= 2) { img.set(9 * S, 10 * S, [255, 255, 255, 255]); img.set(13 * S, 10 * S, [255, 255, 255, 255]) }
+    R(8, 9, 2, 1, SKIN_D); R(12, 9, 2, 1, SKIN_D)   // crow's-feet / squint
+  } else {
+    // ── back view: the NAPE under the hat brim. Same head block as the front
+    //    (silhouette must match) but shadowed and featureless — no nose, no
+    //    eyes, no squint. The beard is behind him now, so all that shows of it
+    //    is the white fluff spilling round the sides of his head. ──
+    R(7, 9, 8, 3, SKIN_D)                 // back of the skull, in the hat's shadow
+    R(7, 9, 8, 1, shade(SKIN_D, 0.82))    // deepest right under the brim
+    img.ellipse(11 * S, 11.4 * S, 3.2 * S, 2.2 * S, SKIN_D)  // rounded occiput
+    img.ellipse(11 * S, 11.8 * S, 2.2 * S, 1.4 * S, SKIN)    // slight nape catch-light
+    // white hair fringe escaping under the brim, feathering into the beard
+    for (let i = 0; i < 6; i++) P(7 + i * 1.4, 12 + (i % 2), BEARD)
+    if (S >= 2) {
+      P(8, 13, BEARD_D); P(14, 13, BEARD_D)
+      img.set(11 * S, 12 * S, shade(SKIN_D, 0.8))  // nape crease
+    }
+  }
 
   // ── tall pointed red hat, tip flopping a little to one side ──
   const tipX = 13.5, baseX = 11          // tip bent to the right = mischief
@@ -115,6 +137,7 @@ const draw = (walk) => (S) => {
 }
 
 export const sprites = [
-  { name: 'monster-gnome', draw: draw(false) },
-  { name: 'monster-gnome-walk', draw: draw(true) }
+  { name: 'monster-gnome', draw: draw(false, false) },
+  { name: 'monster-gnome-walk', draw: draw(true, false) },
+  { name: 'monster-gnome-back', draw: draw(false, true) }
 ]

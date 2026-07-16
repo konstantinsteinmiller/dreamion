@@ -21,10 +21,22 @@ export type Trainable = TrainableAttribute | SkillId
 
 export const LP_PER_LEVEL = 10
 
+/**
+ * Max HP gained per level — G2's `HP_PER_LEVEL` (AI_Constants.d:524), applied to
+ * hpMax AND current HP exactly as `B_GivePlayerXP.d:26-27` does, so a level-up
+ * never leaves you standing further from full than you were.
+ *
+ * This is the ONLY source of hpMax growth: it is not trainable (see
+ * `TrainableAttribute`), no item uses the `permHpMax` effect, and no equipment
+ * grants it. Without this, hpMax is pinned at its starting 40 for the whole run,
+ * which makes every percentage-of-max heal a disguised flat heal (see cook-job.md).
+ */
+export const HP_PER_LEVEL = 12
+
 export const xpToNextLevel = (level: number): number => 500 * (level + 1)
 
-/** Grant XP; handles (possibly multiple) level-ups → +10 LP each. Returns
- *  how many levels were gained. */
+/** Grant XP; handles (possibly multiple) level-ups → +10 LP and +12 max HP each.
+ *  Returns how many levels were gained. */
 export const grantXp = (amount: number): number => {
   let xp = playerStats.value.xp + amount
   let level = playerStats.value.level
@@ -39,6 +51,13 @@ export const grantXp = (amount: number): number => {
   setAttribute('xp', xp)
   setAttribute('level', level)
   setAttribute('lp', lp)
+  if (levels > 0) {
+    const gain = HP_PER_LEVEL * levels
+    addAttribute('hpMax', gain)
+    // heal by the same amount (G2 raises both), then clamp — a stale save could
+    // already sit above max, and a level-up must never push it further past.
+    setAttribute('hp', Math.min(playerStats.value.hpMax, playerStats.value.hp + gain))
+  }
   return levels
 }
 

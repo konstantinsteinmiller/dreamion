@@ -17,6 +17,7 @@ import type { Aabb } from './worldKit'
 export interface OverlapIssue { a: number; b: number; ax: Aabb; bx: Aabb; penX: number; penZ: number; kind: 'prop-in-wall' | 'prop-in-prop' }
 
 const isWallLike = (c: Aabb): boolean => {
+  if (c.wall) return true // declared structure (curved shells — see Aabb.wall)
   const w = c.x1 - c.x0, d = c.z1 - c.z0
   const mx = Math.max(w, d), mn = Math.min(w, d)
   return mx >= 3 && mx >= mn * 3 // long + thin

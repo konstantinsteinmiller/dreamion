@@ -8,7 +8,8 @@ import {
   lpCostPerPoint,
   trainingCost,
   train,
-  learnCircle
+  learnCircle,
+  HP_PER_LEVEL
 } from '@/game/systems/progression'
 
 /** P5 acceptance: the LP economy matches the design doc EXACTLY. */
@@ -32,6 +33,33 @@ describe('XP / level-ups', () => {
     grantXp(1500)
     expect(playerStats.value.level).toBe(2)
     expect(playerStats.value.lp).toBe(20)
+  })
+
+  // hpMax has NO other source: it is not in TrainableAttribute, no item uses the
+  // permHpMax effect, and no equipment grants it. If this regresses, hpMax is
+  // pinned at 40 for the whole run and every percentage-of-max heal silently
+  // degrades into a flat one (cook-job.md's Hearty Roast). Pin it hard.
+  it('each level grants +12 max HP (G2 HP_PER_LEVEL) and heals by the same amount', () => {
+    const startMax = playerStats.value.hpMax
+    setAttribute('hp', 5)
+    grantXp(500)
+    expect(playerStats.value.hpMax).toBe(startMax + HP_PER_LEVEL)
+    expect(playerStats.value.hp).toBe(5 + HP_PER_LEVEL) // healed, not just raised
+  })
+
+  it('multi-level HP gain stacks and never exceeds the new max', () => {
+    const startMax = playerStats.value.hpMax
+    grantXp(1500) // 2 levels
+    expect(playerStats.value.hpMax).toBe(startMax + HP_PER_LEVEL * 2)
+    // started at full HP, so the level-up heal must clamp to the new max, not overshoot
+    expect(playerStats.value.hp).toBe(playerStats.value.hpMax)
+  })
+
+  it('no level-up means no HP change', () => {
+    const before = { hp: playerStats.value.hp, hpMax: playerStats.value.hpMax }
+    expect(grantXp(100)).toBe(0)
+    expect(playerStats.value.hpMax).toBe(before.hpMax)
+    expect(playerStats.value.hp).toBe(before.hp)
   })
 })
 

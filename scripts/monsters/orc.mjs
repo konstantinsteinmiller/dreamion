@@ -5,6 +5,12 @@
  * pauldrons, and a great two-handed axe. Scars. UPRIGHT + FRONT-FACING like the
  * villager sprite, but the BIGGEST of the set — top-heavy and imposing.
  * Canvas ~36×48.
+ *
+ * The BACK frame is mandatory for an upright front-facing creature: reusing the
+ * front (mirrored) shows his face, red eyes and tusks while he walks away. Same
+ * silhouette and palette — a brutish occiput over a bull neck, lats either side
+ * of a spinal furrow, and the breastplate becomes a back plate on cross-straps.
+ * The topknot, braids and axe read from behind unchanged, so they stay shared.
  */
 import { Img, hex, shade, mix, mulberry32 } from '../lib/spritegen.mjs'
 
@@ -35,10 +41,10 @@ const HAFT_L = shade(HAFT, 1.4)
 const SCAR = hex('#93a186')
 const OUT = [12, 16, 12, 255]
 
-const draw = (walk) => (S) => {
+const draw = (walk, back) => (S) => {
   const W = 36 * S, H = 48 * S
   const img = new Img(W, H)
-  const rnd = mulberry32(walk ? 9902 : 9901)
+  const rnd = mulberry32(walk ? 9902 : back ? 9903 : 9901)
   const R = (x, y, w, h, c) => img.rect(x * S, y * S, w * S, h * S, c)
   const P = (x, y, c) => img.rect(x * S, y * S, S, S, c)
 
@@ -76,18 +82,37 @@ const draw = (walk) => (S) => {
   img.ellipse(18 * S, 24 * S, 11 * S, 8 * S, SKIN)         // broad chest mass
   img.ellipse(18 * S, 20 * S, 11 * S, 4 * S, SKIN_L)       // lit upper chest
   img.ellipse(18 * S, 29 * S, 8 * S, 4 * S, SKIN_D)        // gut shadow
-  // pectorals + ab definition
-  img.ellipse(14 * S, 23 * S, 3.5 * S, 2.5 * S, SKIN_L)
-  img.ellipse(22 * S, 23 * S, 3.5 * S, 2.5 * S, SKIN_L)
-  P(18, 24, SKIN_DD); R(17, 22, 2, 8, mix(SKIN, SKIN_D, 0.5))   // sternum line
-  for (const ay of [27, 29]) { P(15, ay, SKIN_D); P(21, ay, SKIN_D) }
+  if (!back) {
+    // pectorals + ab definition
+    img.ellipse(14 * S, 23 * S, 3.5 * S, 2.5 * S, SKIN_L)
+    img.ellipse(22 * S, 23 * S, 3.5 * S, 2.5 * S, SKIN_L)
+    P(18, 24, SKIN_DD); R(17, 22, 2, 8, mix(SKIN, SKIN_D, 0.5))   // sternum line
+    for (const ay of [27, 29]) { P(15, ay, SKIN_D); P(21, ay, SKIN_D) }
+  } else {
+    // slabs of back muscle either side of a deep spinal furrow
+    img.ellipse(14 * S, 23 * S, 3.8 * S, 3 * S, SKIN_L)       // left lat
+    img.ellipse(22 * S, 23 * S, 3.8 * S, 3 * S, SKIN_L)       // right lat
+    R(17, 22, 2, 9, SKIN_D)                                   // spinal furrow
+    for (let i = 0; i < 9; i++) P(18, 22 + i, i % 2 ? SKIN_DD : SKIN_D)  // knuckled vertebrae
+    img.ellipse(13 * S, 20 * S, 3 * S, 2 * S, SKIN_L)         // left shoulder blade
+    img.ellipse(23 * S, 20 * S, 3 * S, 2 * S, SKIN_L)         // right shoulder blade
+    for (const ay of [27, 29]) { P(14, ay, SKIN_D); P(22, ay, SKIN_D) }
+  }
   img.speckle(rnd, SKIN_D, 0.07, 8 * S, 18 * S, 28 * S, 31 * S)
-  // iron breastplate (upper chest guard)
+  // iron plate — breastplate from the front, back plate + cross-straps behind
   R(11, 17, 14, 6, IRON)
   R(11, 17, 14, 1, IRON_L)
   R(11, 22, 14, 1, IRON_D)
-  img.ellipse(18 * S, 19 * S, 6 * S, 2 * S, IRON_L)         // plate sheen
-  for (const [rx, ry] of [[12, 18], [24, 18], [12, 21], [24, 21], [18, 17]]) P(rx, ry, RIVET)
+  if (!back) {
+    img.ellipse(18 * S, 19 * S, 6 * S, 2 * S, IRON_L)         // plate sheen
+    for (const [rx, ry] of [[12, 18], [24, 18], [12, 21], [24, 21], [18, 17]]) P(rx, ry, RIVET)
+  } else {
+    img.ellipse(18 * S, 19 * S, 5 * S, 1.6 * S, mix(IRON, IRON_L, 0.45)) // duller rear sheen
+    // buckled leather cross-straps holding the plate on
+    for (let i = 0; i < 12; i++) { P(12 + i, 17.5 + i * 0.4, LEATH); P(24 - i, 17.5 + i * 0.4, LEATH_L) }
+    for (const [rx, ry] of [[12, 18], [24, 18], [12, 21], [24, 21]]) P(rx, ry, RIVET)
+    P(18, 20, IRON_D)                                        // strap crossing boss
+  }
 
   // ═══ ARMS — huge; left hangs in a fist, right grips the axe ═══
   const asw = walk ? 1.5 : 0
@@ -143,31 +168,48 @@ const draw = (walk) => (S) => {
   // ═══ HEAD — heavy brutish skull, jutting jaw ═══
   img.ellipse(18 * S, 8 * S, 6 * S, 5.5 * S, SKIN)
   img.ellipse(18 * S, 11 * S, 6 * S, 3.5 * S, SKIN)         // heavy square jaw
-  img.ellipse(18 * S, 6 * S, 5 * S, 2.5 * S, SKIN_L)        // lit forehead
-  img.ellipse(14.5 * S, 9.5 * S, 2.4 * S, 2 * S, SKIN_L)    // lit left cheek
-  img.ellipse(21.5 * S, 9.5 * S, 2.4 * S, 2 * S, SKIN_L)    // lit right cheek
-  R(14, 12, 8, 1, SKIN_D)                                   // jaw underside shadow
-  // heavy brow ridge (thin, dark) casting over the eyes
-  R(13, 7, 10, 1, SKIN_D)
-  R(13, 5, 10, 1, SKIN_L)                                   // brow top catch-light
-  // broad flat nose
-  R(17, 9, 2, 2, SKIN_D); P(16, 10, SKIN_DD); P(19, 10, SKIN_DD)
-  // small angry deep-set red eyes
-  R(14, 7, 2, 2, EYE); R(20, 7, 2, 2, EYE)
-  P(15, 7, EYE_G); P(21, 7, EYE_G)
-  R(14, 6, 2, 1, SKIN_DD); R(20, 6, 2, 1, SKIN_DD)         // heavy scowl
-  // grim mouth + LOWER TUSKS jutting upward
-  R(14, 11, 8, 1, hex('#20100c'))                          // mouth line
-  img.tri(14 * S, 12.5 * S, 13 * S, 8 * S, 16 * S, 12.5 * S, TUSK)   // left tusk (up)
-  img.tri(22 * S, 12.5 * S, 23 * S, 8 * S, 20 * S, 12.5 * S, TUSK)   // right tusk (up)
-  P(13.3, 9, TUSK_D); P(22.7, 9, TUSK_D)
-  if (S >= 2) { img.set(13.2 * S, 8.5 * S, TUSK_D); img.set(22.8 * S, 8.5 * S, TUSK_D) }
-  // lower teeth glint
-  for (const tx of [16, 18, 20]) P(tx, 11, TUSK_D)
+  if (!back) {
+    img.ellipse(18 * S, 6 * S, 5 * S, 2.5 * S, SKIN_L)        // lit forehead
+    img.ellipse(14.5 * S, 9.5 * S, 2.4 * S, 2 * S, SKIN_L)    // lit left cheek
+    img.ellipse(21.5 * S, 9.5 * S, 2.4 * S, 2 * S, SKIN_L)    // lit right cheek
+    R(14, 12, 8, 1, SKIN_D)                                   // jaw underside shadow
+    // heavy brow ridge (thin, dark) casting over the eyes
+    R(13, 7, 10, 1, SKIN_D)
+    R(13, 5, 10, 1, SKIN_L)                                   // brow top catch-light
+    // broad flat nose
+    R(17, 9, 2, 2, SKIN_D); P(16, 10, SKIN_DD); P(19, 10, SKIN_DD)
+    // small angry deep-set red eyes
+    R(14, 7, 2, 2, EYE); R(20, 7, 2, 2, EYE)
+    P(15, 7, EYE_G); P(21, 7, EYE_G)
+    R(14, 6, 2, 1, SKIN_DD); R(20, 6, 2, 1, SKIN_DD)         // heavy scowl
+    // grim mouth + LOWER TUSKS jutting upward
+    R(14, 11, 8, 1, hex('#20100c'))                          // mouth line
+    img.tri(14 * S, 12.5 * S, 13 * S, 8 * S, 16 * S, 12.5 * S, TUSK)   // left tusk (up)
+    img.tri(22 * S, 12.5 * S, 23 * S, 8 * S, 20 * S, 12.5 * S, TUSK)   // right tusk (up)
+    P(13.3, 9, TUSK_D); P(22.7, 9, TUSK_D)
+    if (S >= 2) { img.set(13.2 * S, 8.5 * S, TUSK_D); img.set(22.8 * S, 8.5 * S, TUSK_D) }
+    // lower teeth glint
+    for (const tx of [16, 18, 20]) P(tx, 11, TUSK_D)
 
-  // scar across the brow/cheek
-  img.line(12 * S, 5 * S, 16 * S, 10 * S, SCAR, S >= 2 ? 1 : 1)
-  P(13, 6, SCAR); P(14, 8, SCAR)
+    // scar across the brow/cheek
+    img.line(12 * S, 5 * S, 16 * S, 10 * S, SCAR, 1)
+    P(13, 6, SCAR); P(14, 8, SCAR)
+  } else {
+    // ── back of the skull: a thick brutish occiput running into a bull neck.
+    //    No brow, no eyes, no nose, no tusks — the jaw mass reads as the heavy
+    //    base of the skull from here. ──
+    img.ellipse(18 * S, 6.5 * S, 5 * S, 2.5 * S, SKIN_L)      // lit crown
+    img.ellipse(18 * S, 9.5 * S, 5.5 * S, 3 * S, SKIN_D)      // shadowed occiput
+    img.ellipse(18 * S, 8.5 * S, 3 * S, 2.2 * S, mix(SKIN, SKIN_D, 0.45)) // occipital bulge
+    R(13, 11.5, 10, 1, SKIN_DD)                               // shadow into the neck
+    // thick corded neck muscles running down from the skull
+    R(15.5, 10, 1.5, 3, SKIN_D); R(19, 10, 1.5, 3, SKIN_D)
+    P(18, 10, SKIN_DD); P(18, 12, SKIN_DD)                    // nape furrow
+    // an old scar carrying on over the back of the scalp
+    img.line(12.5 * S, 5.5 * S, 15 * S, 9.5 * S, SCAR, 1)
+    P(13, 6, SCAR); P(14, 8, SCAR)
+    if (S >= 2) { img.set(16 * S, 9 * S, SKIN_DD); img.set(20 * S, 9 * S, SKIN_DD) }
+  }
 
   // ═══ BLACK WAR-TOPKNOT + thin side braids (temples stay green) ═══
   R(14, 2, 8, 3, HAIR)                              // crown band on top of skull
@@ -184,6 +226,7 @@ const draw = (walk) => (S) => {
 }
 
 export const sprites = [
-  { name: 'monster-orc', draw: draw(false) },
-  { name: 'monster-orc-walk', draw: draw(true) }
+  { name: 'monster-orc', draw: draw(false, false) },
+  { name: 'monster-orc-walk', draw: draw(true, false) },
+  { name: 'monster-orc-back', draw: draw(false, true) }
 ]

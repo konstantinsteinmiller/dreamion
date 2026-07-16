@@ -60,6 +60,7 @@ export const version: string = APP_VERSION
 export const SOUND_KEY = 'spinner_user_sound_volume'
 export const MUSIC_KEY = 'spinner_user_music_volume'
 export const VOICE_KEY = 'spinner_user_voice_volume'
+export const SVM_VOLUME_KEY = 'spinner_user_svm_volume'
 export const LANGUAGE_KEY = 'spinner_user_language'
 export const DIFFICULTY_KEY = 'spinner_user_difficulty'
 // Which background-music track plays during a run. 'trance' (Trance Tunnel)
@@ -98,10 +99,12 @@ const readString = <T extends string>(key: string, fallback: T): T => {
 export const DEFAULT_SOUND_VOLUME = 0.7
 export const DEFAULT_MUSIC_VOLUME = 0.6
 export const DEFAULT_VOICE_VOLUME = 0.9 // NPC dialogue voice-over (prominent by default)
+export const DEFAULT_SVM_VOLUME = 0.1 // ambient monolog (SVM) barks — quiet by default (10%)
 
 const userSoundVolume: Ref<number> = ref(readNumber(SOUND_KEY, DEFAULT_SOUND_VOLUME))
 const userMusicVolume: Ref<number> = ref(readNumber(MUSIC_KEY, DEFAULT_MUSIC_VOLUME))
 const userVoiceVolume: Ref<number> = ref(readNumber(VOICE_KEY, DEFAULT_VOICE_VOLUME))
+const userSvmVolume: Ref<number> = ref(readNumber(SVM_VOLUME_KEY, DEFAULT_SVM_VOLUME))
 const userReadSpeed: Ref<number> = ref(readNumber(READ_SPEED_KEY, DEFAULT_READ_SPEED))
 const userLanguage: Ref<string> = ref(readString(LANGUAGE_KEY, 'en'))
 // Difficulty defaults to MEDIUM; Easy slows travel speed −20%, Hard +10%
@@ -134,6 +137,7 @@ watch(saveDataVersion, () => {
   userSoundVolume.value = readNumber(SOUND_KEY, userSoundVolume.value)
   userMusicVolume.value = readNumber(MUSIC_KEY, userMusicVolume.value)
   userVoiceVolume.value = readNumber(VOICE_KEY, userVoiceVolume.value)
+  userSvmVolume.value = readNumber(SVM_VOLUME_KEY, userSvmVolume.value)
   userReadSpeed.value = readNumber(READ_SPEED_KEY, userReadSpeed.value)
   userLanguage.value = readString(LANGUAGE_KEY, userLanguage.value)
   userDifficulty.value = readString<Difficulties>(DIFFICULTY_KEY, userDifficulty.value)
@@ -218,6 +222,10 @@ const useUser = () => {
         userVoiceVolume.value = +(value as number)
         setState(VOICE_KEY, userVoiceVolume.value)
         break
+      case 'svm':
+        userSvmVolume.value = +(value as number)
+        setState(SVM_VOLUME_KEY, userSvmVolume.value)
+        break
       case 'readSpeed':
         userReadSpeed.value = Math.max(MIN_READ_SPEED, Math.min(MAX_READ_SPEED, Math.round(+(value as number))))
         setState(READ_SPEED_KEY, userReadSpeed.value)
@@ -241,6 +249,7 @@ const useUser = () => {
     userSoundVolume,
     userMusicVolume,
     userVoiceVolume,
+    userSvmVolume,
     userReadSpeed,
     userLanguage,
     userDifficulty,

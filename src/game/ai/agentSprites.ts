@@ -72,7 +72,14 @@ export class AgentSpriteSet {
         uv.needsUpdate = true
       }
       const mat = cutoutMaterial(tex, { doubleSide: opts.core === true, tint: opts.tint })
-      if (!opts.core) mat.side = opts.back ? THREE.BackSide : THREE.FrontSide
+      // FrontSide for BOTH planes. The back plane is turned to face away by its
+      // `rotation.y = π` below — that IS what points it backwards. Also marking it
+      // BackSide cancelled the flip: the pair left its visible hemisphere aimed
+      // FORWARD, where the front plane and the cores occlude it completely. The
+      // net effect was that no `-back` art had ever rendered for any monster —
+      // what you saw from behind was the DoubleSide core layers, which carry the
+      // front (idle) image, i.e. the creature's face on its back.
+      if (!opts.core) mat.side = THREE.FrontSide
       const m = new THREE.Mesh(geo, mat)
       m.position.z = z
       if (opts.back) m.rotation.y = Math.PI

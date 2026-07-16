@@ -4,10 +4,11 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
 import { DreamEngine } from '@/dream/engine'
-import { buildDungeonWorld, buildChallenge, type DungeonWorld, type MonsterSpawn, type MonsterKind, type ChallengeType } from '@/dream/dungeonWorld'
+import { buildDungeonWorld, buildChallenge, VEIN_GLINTS_NAME, type DungeonWorld, type DungeonVein, type VeinKind, type MonsterSpawn, type MonsterKind, type ChallengeType } from '@/dream/dungeonWorld'
 import { buildChest3D } from '@/dream/chestMesh'
 import { setSkyTime } from '@/dream/worldKit'
 import { deepestFloor, recordFloor, MAX_FLOOR } from '@/game/systems/dungeonProgress'
+import { tickBuffs, speedMultiplier, clearBuffs } from '@/game/systems/buffs'
 import { recordKill, completeRankup, rankupInProgress } from '@/game/systems/guild'
 import { isGamePaused } from '@/use/useGamePause'
 import { startGameplay, stopGameplay } from '@/use/useCrazyGames'
@@ -20,6 +21,7 @@ import { grantXp } from '@/game/systems/progression'
 import { effectiveStat, equipItem } from '@/game/systems/equipment'
 import { goldCount, addItem, countOf } from '@/game/systems/inventory'
 import { itemDef } from '@/game/data/items'
+import { hasTrophies, harvestTrophies, resetTrophyGuard } from '@/game/data/trophies'
 import { createPlayerCombat, type PlayerCombat, type ProjectileSpawn } from '@/game/usePlayerCombat'
 import { registerTarget, getTarget, allTargets, applyHit, clearTargets, type TargetState, type HitOutcome } from '@/game/combat/targets'
 import { rangedDamage, spellDamage } from '@/game/systems/combat'
@@ -35,6 +37,7 @@ import { NpcAgent } from '@/game/ai/agent'
 import { Waynet } from '@/game/ai/waynet'
 import { AgentSpriteSet } from '@/game/ai/agentSprites'
 import { defineMobsi, tryOpenMobsi, mobsiState, mobsiDef, unlockMobsi } from '@/game/systems/mobsi'
+import { defineVein, mineStep, veinState } from '@/game/systems/mining'
 import type { InvEntry } from '@/game/systems/inventory'
 import LockpickPanel from '@/components/game/LockpickPanel.vue'
 import { createHarpyBolt, type HarpyBolt } from '@/dream/harpyBoltMesh'
@@ -48,6 +51,7 @@ import { endWorldTransition } from '@/use/useWorldTransition'
 import FMuteButton from '@/components/atoms/FMuteButton.vue'
 import SvmSubtitle from '@/components/game/SvmSubtitle.vue'
 import { playSvm, clearSvm } from '@/game/systems/svm'
+import { setSvmListener } from '@/game/systems/speech'
 import TouchControls from '@/components/game/TouchControls.vue'
 import InventoryPanel from '@/components/game/InventoryPanel.vue'
 import CharacterSheet from '@/components/game/CharacterSheet.vue'
@@ -129,7 +133,12 @@ const weaponIconSrc = computed(() => {
   return icon ? prependBaseUrl(`/images/dream/item-${icon}${detailAssetSuffix.value}.png`) : ''
 })
 const weaponMode = computed(() => combatRef.value?.mode ?? 'none')
-const fpArmSrc = computed(() => prependBaseUrl(`/images/dream/fp-arm-sword${detailAssetSuffix.value}.png`))
+/** The pickaxe is up: mining borrows the melee viewmodel + avatar slots for the
+ *  swing, since a tool is never `equipped` and so never `weaponDrawn`. */
+const pickDrawn = ref(false)
+const fpArmSrc = computed(() =>
+  prependBaseUrl(`/images/dream/fp-arm-${pickDrawn.value ? 'pickaxe' : 'sword'}${detailAssetSuffix.value}.png`)
+)
 const charging = computed(() => combatRef.value?.charging ?? false)
 const chargeProgress = computed(() => combatRef.value?.chargeProgress ?? 0)
 // weapon feel: a drawn weapon shows in view (1st person) or the avatar's hand
@@ -139,9 +148,19 @@ const thirdPersonView = ref(false)
 const torchDrawn = ref(false) // a lit torch in the off-hand (T) lights dark caves
 const vmSwinging = ref(false)
 let vmSwingTimer: number | undefined
-watch(armed, (v) => { engine?.setArmed(v); if (v) engine?.setAvatarWeapon(combatRef.value?.weaponIcon ?? null, weaponMode.value === 'melee') })
+// While the pickaxe is up it OWNS the avatar slots — a weapon watcher firing
+// mid-swing would yank the tool out of the player's hand. `stowPick` reasserts
+// the real weapon when the tool goes away, so nothing is lost by skipping here.
+watch(armed, (v) => {
+  if (pickDrawn.value) return
+  engine?.setArmed(v)
+  if (v) engine?.setAvatarWeapon(combatRef.value?.weaponIcon ?? null, weaponMode.value === 'melee')
+})
 // keep the third-person avatar holding the ACTUAL drawn weapon (sword/bow/rune)
-watch([weaponMode, () => combatRef.value?.weaponIcon ?? null], ([mode, icon]) => engine?.setAvatarWeapon(icon as string | null, mode === 'melee'))
+watch([weaponMode, () => combatRef.value?.weaponIcon ?? null], ([mode, icon]) => {
+  if (pickDrawn.value) return
+  engine?.setAvatarWeapon(icon as string | null, mode === 'melee')
+})
 watch(() => combatRef.value?.swingTick ?? 0, (v, o) => {
   if (v === o) return
   engine?.swingWeapon()
@@ -260,7 +279,7 @@ const RETREAT_HEAL = 2 // HP/sec regained while walking home + resting
 const WARN_GAP = 1.25 // seconds between warning shouts
 const BEAST_KINDS = new Set<MonsterKind>(['crawler', 'lurker', 'guardian', 'warg', 'ogre', 'stalker', 'wight', 'revenant', 'hellhound', 'abyssalTitan', 'sporeling', 'myconid', 'sporeColossus', 'magmaHound', 'emberWraith', 'moltenColossus', 'iceWolf', 'iceBear', 'iceGolem', 'goblin', 'gnome', 'molerat', 'orc', 'thornyBear', 'shadowBear', 'dragonfly', 'swamprat', 'harpy', 'swampGolem'])
 const BIG_BEASTS = new Set<MonsterKind>(['ogre', 'guardian', 'revenant', 'abyssalTitan', 'myconid', 'sporeColossus', 'emberWraith', 'moltenColossus', 'iceBear', 'iceGolem', 'orc', 'thornyBear', 'shadowBear', 'dragonfly', 'swampGolem'])
-const HORNED_KINDS = new Set<MonsterKind>(['ogre', 'guardian', 'revenant', 'abyssalTitan', 'sporeColossus', 'moltenColossus', 'orc', 'thornyBear'])
+// (which monsters yield a horn now lives in the MONSTER_TROPHIES table)
 const BOSS_KINDS = new Set<MonsterKind>(['abyssalTitan', 'sporeColossus', 'moltenColossus', 'iceGolem'])
 const MONSTER: Record<MonsterKind, { hp: number; dmg: number; species: 'wolf' | 'beast' | 'human'; tactic: keyof typeof TACTICS; nameKey: string }> = {
   // floor 1 — weak cave beasts
@@ -312,10 +331,10 @@ const MONSTER_SPRITE: Partial<Record<MonsterKind, { tex: string; walk: string; b
   iceWolf: { tex: 'monster-icewolf', walk: 'monster-icewolf-walk', back: 'monster-icewolf-back', w: 1.6, h: 1.0 },
   iceBear: { tex: 'monster-icebear', walk: 'monster-icebear-walk', back: 'monster-icebear-back', w: 2.5, h: 1.7 },
   lurker: { tex: 'monster-lurker', walk: 'monster-lurker-walk', back: 'monster-lurker-back', w: 1.4, h: 1.8 },
-  goblin: { tex: 'monster-goblin', walk: 'monster-goblin-walk', w: 1.0, h: 1.3 },
-  gnome: { tex: 'monster-gnome', walk: 'monster-gnome-walk', w: 0.8, h: 1.1 },
+  goblin: { tex: 'monster-goblin', walk: 'monster-goblin-walk', back: 'monster-goblin-back', w: 1.0, h: 1.3 },
+  gnome: { tex: 'monster-gnome', walk: 'monster-gnome-walk', back: 'monster-gnome-back', w: 0.8, h: 1.1 },
   molerat: { tex: 'monster-molerat', walk: 'monster-molerat-walk', back: 'monster-molerat-back', w: 1.4, h: 0.85 },
-  orc: { tex: 'monster-orc', walk: 'monster-orc-walk', w: 1.8, h: 2.5 },
+  orc: { tex: 'monster-orc', walk: 'monster-orc-walk', back: 'monster-orc-back', w: 1.8, h: 2.5 },
   thornyBear: { tex: 'monster-thornybear', walk: 'monster-thornybear-walk', back: 'monster-thornybear-back', w: 2.4, h: 1.65 },
   shadowBear: { tex: 'monster-shadowbear', walk: 'monster-shadowbear-walk', back: 'monster-shadowbear-back', w: 2.4, h: 1.65 },
   dragonfly: { tex: 'monster-dragonfly', walk: 'monster-dragonfly-walk', back: 'monster-dragonfly-back', w: 2.6, h: 1.8 },
@@ -347,7 +366,10 @@ const applyMonsterVisual = (id: string, state: TargetState): void => {
   // a lootable corpse the player can plunder unarmed; disabled once emptied
   const cid = `corpse-${id}`
   const loot = rollCorpseLoot(id)
-  if (loot.length === 0) return // nothing to plunder → no interaction at all
+  // a carcass with no base loot is still worth searching if the player could
+  // ever harvest a trophy off it — the talent check happens at plunder time
+  if (loot.length === 0 && !(mkind && hasTrophies(mkind))) return // truly nothing to plunder
+  resetTrophyGuard(cid) // this carcass is brand new — it owes its trophies again
   defineMobsi({ id: cid, kind: 'chest', loot }, true) // corpses are ephemeral — reset loot each death
   const kind = monsterKind.get(id)
   const corpseName = kind ? t(`dream.dungeon.${MONSTER[kind].nameKey}`) : t('dream.dungeon.plunder')
@@ -356,6 +378,7 @@ const applyMonsterVisual = (id: string, state: TargetState): void => {
     focusName: () => corpseName,
     prompt: () => `[E] ${t('dream.dungeon.plunder')}`,
     onInteract: () => {
+      if (kind) harvestTrophies(cid, kind) // resolve hide/horn NOW, against the talents the player has TODAY
       if ((mobsiState(cid)?.loot.length ?? 0) === 0) { unregisterInteractable(`plunder-${id}`); return }
       tryOpenMobsi(cid)
       containerTarget.value = cid
@@ -369,14 +392,12 @@ const rollCorpseLoot = (id: string): InvEntry[] => {
   const kind = monsterKind.get(id)
   const out: InvEntry[] = []
   // ANIMAL-LIKE monsters (wolf/beast species) always carry raw meat — no skill
-  // required for the meat to appear. Trophies (hide/fell/horn) still need the
-  // harvesting talents, but the raw meat is unconditional.
+  // required. Trophies (hide/fell/horn) are NOT rolled here: they depend on the
+  // harvesting talents, and those can be learned after the kill, so they are
+  // resolved from MONSTER_TROPHIES at plunder time (see `harvestTrophies`).
   const isAnimal = !!kind && (MONSTER[kind].species === 'wolf' || MONSTER[kind].species === 'beast')
   if (isAnimal) {
     out.push({ id: 'meat', count: BIG_BEASTS.has(kind!) ? 2 : 1 })
-    const skills = playerStats.value.skills
-    if ((skills.skinning ?? 0) > 0) out.push({ id: BIG_BEASTS.has(kind!) ? 'fell' : 'leather', count: 1 })
-    if ((skills.hornCutting ?? 0) > 0 && HORNED_KINDS.has(kind!)) out.push({ id: 'monsterHorn', count: 1 })
   } else {
     // humanoid raiders (bandits/marauders): a few provisions, a tiny purse, and
     // a mix of gear — some arrows and/or a lockpick and/or a potion
@@ -426,6 +447,7 @@ const chargeMonster = (id: string): void => {
 const tickMonsterAggro = (dt: number): void => {
   if (!engine) return
   const p = engine.player
+  setSvmListener(p.x, p.z) // monster roars are LOCAL — attenuate with the player's distance
   for (const [id, a] of monAggro) {
     // charging + leash states are driven elsewhere (fight manager / tickLeash)
     if (a.state === 'charge' || a.state === 'checkRetreat' || a.state === 'retreat') continue
@@ -443,7 +465,7 @@ const tickMonsterAggro = (dt: number): void => {
     if (a.state === 'idle') { // first notice → an ambient monolog (SVM) bark
       const k = monsterKind.get(id)
       playSvm(k === 'iceGolem' ? 'SVM_ICEGOLEM_AGGRO' : k === 'iceBear' ? 'SVM_ICEBEAR_ROAR'
-        : k === 'iceWolf' || k === 'warg' || k === 'hellhound' ? 'SVM_WOLF_HOWL' : 'SVM_MONSTER_AGGRO', { throttleMs: 1500 })
+        : k === 'iceWolf' || k === 'warg' || k === 'hellhound' ? 'SVM_WOLF_HOWL' : 'SVM_MONSTER_AGGRO', { throttleMs: 1500, x: agent.x, z: agent.z })
     }
     a.state = 'warn'
     a.timer += dt
@@ -562,8 +584,35 @@ const startupSpawnMonster = (kind: string, x: number, z: number, opts?: StartupS
 
 // ─── chests + portals ────────────────────────────────────────────────────────
 const rng32 = (seed: number): (() => number) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+/**
+ * COOKING RECIPE SCROLLS — pinned to specific chests rather than rolled, so a
+ * scroll is a landmark find rather than a farmable roll, and the ladder of
+ * recipes maps onto the depth of the dungeon. Each entry is thematically the
+ * floor's own dish.
+ *
+ * These three are NOT disjoint from the merchant stock, unlike the everyday
+ * scrolls Bartok sells. Chest loot only ever materializes once (`defineMobsi`
+ * skips a chest with persisted state), so pinning a scroll to a single chest
+ * made it permanently unlearnable for any save that had already opened that
+ * chest — deleted content, not a landmark. Cook Hedda (`data/merchants.ts`)
+ * therefore sells all three at full price as a backstop: the chest is still the
+ * free find, she is the expensive second chance. See cook-job.md.
+ */
+const RECIPE_CHESTS: Readonly<Record<string, string>> = {
+  // first hidden dead-end chest of the Crypt (floor 4) — the deepest reward of
+  // the last floor before the bosses start
+  'dchest-4-h0': 'recipeMeatHangover',
+  // the Spore Colossus, at the bottom of the Mycelium Deeps — a mushroom brew
+  // from the mushroom floor's boss
+  'dchest-6-boss': 'recipeArcaneBroth',
+  // the Molten Colossus, at the bottom of the Caldera — the roast off the fire
+  // floor's boss
+  'dchest-7-boss': 'recipeHeartyRoast'
+}
 const rollDungeonLoot = (id: string, valuable: boolean): InvEntry[] => {
   const rng = rng32(id.split('').reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261))
+  // pinned, so it never draws from `rng` — every existing roll below is byte-identical
+  const scroll = RECIPE_CHESTS[id]
   // BOSS reward (floor 5, guarded by the Abyssal Titan): the permanent stat elixir
   // + a rare rune + a real hoard
   if (id.includes('-boss')) {
@@ -573,13 +622,15 @@ const rollDungeonLoot = (id: string, valuable: boolean): InvEntry[] => {
     const deep = f7 || f8 // the two deepest bosses yield BOTH permanent stat rewards
     // the deepest bosses yield BOTH permanent stat rewards; shallower ones give one
     const stat: InvEntry[] = deep ? [{ id: 'tabletDex', count: 1 }, { id: 'elixirStr', count: 1 }] : [{ id: f6 ? 'tabletDex' : 'elixirStr', count: 1 }]
-    return [
+    const boss: InvEntry[] = [
       ...stat,
       { id: 'runeFireStorm', count: 1 },
       { id: 'gold', count: (f8 ? 600 : f7 ? 480 : f6 ? 360 : 240) + Math.floor(rng() * 200) },
       { id: 'potionHp', count: f8 ? 5 : f7 ? 4 : f6 ? 3 : 2 },
       { id: 'scrollReturn', count: 1 }
     ]
+    if (scroll) boss.push({ id: scroll, count: 1 })
+    return boss
   }
   const out: InvEntry[] = [{ id: 'gold', count: (valuable ? 60 : 20) + Math.floor(rng() * (valuable ? 80 : 40)) }]
   out.push({ id: rng() < 0.5 ? 'potionHp' : 'potionMana', count: 1 + (valuable ? 1 : 0) })
@@ -592,6 +643,7 @@ const rollDungeonLoot = (id: string, valuable: boolean): InvEntry[] => {
   } else if (valuable) {
     out.push({ id: rng() < 0.5 ? 'swordShort' : 'scrollReturn', count: 1 })
   }
+  if (scroll) out.push({ id: scroll, count: 1 })
   return out
 }
 // chest lids (per id) so we can swing them open on first loot and keep them
@@ -666,9 +718,134 @@ const onLockpickUnlocked = (): void => {
   toast(t('dream.mobsi.unlockedToast'))
   showChestContents(id)
 }
+// ─── MINING ─────────────────────────────────────────────────────────────────
+// An ore seam is a repeated-swing interactable: each [E] is ONE pickaxe swing
+// (control-locked + a stone-strike, the same beat as a weapon swing), every
+// HITS_PER_YIELD swings breaks an ore loose, and the seam runs dry after its
+// yields are spent. A spent seam KEEPS its rock — pulling the mesh would leave
+// its collider standing as an invisible wall — but loses its glints and its
+// prompt, so exhausted rock reads as exhausted at a glance.
+const VEIN_NAME: Record<VeinKind, string> = {
+  iron: 'dream.mining.veinIron', gold: 'dream.mining.veinGold', stone: 'dream.mining.veinStone'
+}
+const veinUid = (id: string): string => `vein-${id}`
+/** Strip the bright metal flecks off a worked-out seam (leaves the host rock). */
+const stripVeinGlints = (v: DungeonVein): void => {
+  const g = v.mesh.getObjectByName(VEIN_GLINTS_NAME)
+  if (!g) return
+  v.mesh.remove(g)
+  g.traverse((o) => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose() })
+}
+const retireVein = (v: DungeonVein): void => {
+  toast(t('dream.mining.depleted'))
+  stripVeinGlints(v)
+  unregisterInteractable(veinUid(v.id))
+}
+/**
+ * One pickaxe swing: put the TOOL in the player's hand, freeze them for the
+ * animation beat, drive the same procedural/CSS swing the weapons use, and ring
+ * steel off the rock.
+ *
+ * The pickaxe is a tool, not a weapon — it is never `equipped`, so the combat
+ * controller knows nothing about it. Without `pickDrawn` the swing was invisible:
+ * `engine.swingWeapon()` and the `.dg-fpweapon` viewmodel both key off `armed`,
+ * which is `weaponDrawn`, which is false for an unarmed miner. So we drive the
+ * avatar/viewmodel directly for the duration of the swing.
+ *
+ * A drawn sword is SHEATHED first (`setMode('none')`) rather than swapped under
+ * the player: you cannot hold a blade and a pickaxe at once, and leaving the
+ * blade "drawn" in state while the pickaxe shows would desync the HUD from the
+ * avatar. The watcher on `armed` then reasserts the real weapon when combat
+ * resumes, so nothing needs restoring by hand.
+ */
+const PICK_STOW_MS = 1400 // keep the tool up between quick successive swings
+/** The swing arc: `.dg-slash` and the engine's avatar tween both run 260 ms, so
+ *  the pick meets the rock at the END of the arc — that is when the strike lands
+ *  and the ore breaks, not when the key was pressed. */
+const PICK_HIT_MS = 240
+/** Total beat before another swing is allowed. Longer than the arc so the tool
+ *  visibly recovers; mirrors `usePlayerCombat`'s SWING_HIT_MS/SWING_COOLDOWN_MS
+ *  split (200/430). */
+const PICK_COOLDOWN_MS = 460
+let pickStowTimer: number | undefined
+let pickHitTimer: number | undefined
+let pickCooldownTimer: number | undefined
+/** A swing is in flight — further [E] is ignored until it lands AND recovers.
+ *  Without this, mashing [E] restarted the animation every press (so it never
+ *  played) while `mineStep` resolved instantly on each one. */
+let pickSwinging = false
+const swingPick = (): void => {
+  if (combatRef.value?.weaponDrawn) combatRef.value.setMode('none') // sheathe the blade
+  pickDrawn.value = true
+  engine?.setAvatarWeapon('pickaxe', true)
+  engine?.setArmed(true)
+  engine?.lockControls(420)
+  engine?.swingWeapon()
+  vmSwinging.value = true
+  if (vmSwingTimer) clearTimeout(vmSwingTimer)
+  vmSwingTimer = window.setTimeout(() => { vmSwinging.value = false }, 260)
+  // stow the tool once the player stops working the seam
+  if (pickStowTimer) clearTimeout(pickStowTimer)
+  pickStowTimer = window.setTimeout(stowPick, PICK_STOW_MS)
+}
+/** Put the pickaxe away and hand the avatar back to the combat controller. */
+const stowPick = (): void => {
+  if (pickStowTimer) { clearTimeout(pickStowTimer); pickStowTimer = undefined }
+  if (!pickDrawn.value) return
+  pickDrawn.value = false
+  const drawn = combatRef.value?.weaponDrawn ?? false
+  engine?.setArmed(drawn)
+  engine?.setAvatarWeapon(drawn ? (combatRef.value?.weaponIcon ?? null) : null, weaponMode.value === 'melee')
+}
+/**
+ * One [E] on a seam = one COMPLETE swing. The step is resolved at the contact
+ * frame rather than on the keypress, and the next swing is refused until the arc
+ * has played and recovered — so holding/mashing [E] works the seam at a steady
+ * rhythm instead of stuttering a restarted animation while ore fell out anyway.
+ *
+ * The blocking checks (no pickaxe / already dry) are peeked BEFORE the swing:
+ * there is no point animating a strike that cannot land. `mineStep` remains the
+ * authority and is still what actually consumes the seam at contact.
+ */
+const mineVein = (v: DungeonVein): void => {
+  if (pickSwinging) return
+  // a tool, never equipped — the same ownership check as the lockpick above
+  if (countOf('pickaxe') <= 0) { toast(t('dream.mining.needPick')); return }
+  if ((veinState(v.id)?.remaining ?? 0) <= 0) { retireVein(v); return }
+
+  pickSwinging = true
+  swingPick()
+  if (pickHitTimer) clearTimeout(pickHitTimer)
+  pickHitTimer = window.setTimeout(() => {
+    playSound('stone-cut', 0.05, 0.85 + Math.random() * 0.2) // steel meets rock ON contact
+    const res = mineStep(v.id)
+    if (res.kind === 'depleted') { retireVein(v); return }
+    if (res.kind !== 'yield') return
+    addItem(res.itemId, 1)
+    toast(t('dream.mining.got', { item: t(`dream.items.${itemDef(res.itemId)?.nameKey ?? res.itemId}`) }))
+    if (res.remaining <= 0) retireVein(v)
+  }, PICK_HIT_MS)
+  if (pickCooldownTimer) clearTimeout(pickCooldownTimer)
+  pickCooldownTimer = window.setTimeout(() => { pickSwinging = false }, PICK_COOLDOWN_MS)
+}
+const setupVeins = (w: DungeonWorld): void => {
+  for (const v of w.veins) {
+    // challenge instances are ephemeral — their seams refill on every attempt;
+    // real floors keep whatever the player already mined out
+    defineVein({ id: v.id, kind: v.kind, yields: v.yields }, isChallenge)
+    if ((veinState(v.id)?.remaining ?? 0) <= 0) { stripVeinGlints(v); continue } // already worked out
+    registerInteractable({
+      id: veinUid(v.id), kind: 'mobsi', x: v.x, z: v.z, labelY: 1.3, radius: 2.2,
+      focusName: () => t(VEIN_NAME[v.kind]),
+      prompt: () => `[E] ${t('dream.mining.mine')}`,
+      onInteract: () => mineVein(v)
+    })
+  }
+}
+
 const setupContentEntities = (w: DungeonWorld): void => {
   for (const c of w.chests) {
-    defineMobsi({ id: c.id, kind: 'chest', lock: c.lock, loot: rollDungeonLoot(c.id, c.valuable) })
+    defineMobsi({ id: c.id, kind: 'chest', lock: c.lock, loot: [...rollDungeonLoot(c.id, c.valuable), ...(c.fixedLoot ?? [])] })
     buildChestMeshAt(c.id, c.x, c.z, c.valuable)
     registerInteractable({
       id: c.id, kind: 'mobsi', x: c.x, z: c.z + 0.6, labelY: 1, radius: 2,
@@ -788,15 +965,21 @@ const tickLavaBurn = (dt: number): void => {
   if (now - burnWarnAt > 900) { burnWarnAt = now; toast(t(world?.theme === 'glacier' ? 'dream.dungeon.freezing' : 'dream.dungeon.burning')) }
 }
 
-// ── SWAMP SLOW: wading a bog lake drags the player to a crawl (floor 9) ──
+// ── MOVE SCALE: terrain × buffs. Wading a bog lake drags the player to a crawl
+//    (floor 9); the sprint plant multiplies whatever the ground allows. These
+//    COMPOSE deliberately — assigning either one alone would clobber the other
+//    on the next frame, and a sprint that ignored the bog would let you run
+//    across water. Must run unconditionally: floors with no slow zones still
+//    need the buff applied, and a floor that never wrote moveScale would strand
+//    a stale sprint factor after it expired. ──
 const SWAMP_SLOW = 0.42
-const tickSwampSlow = (): void => {
-  if (!engine || !world) return
-  const sz = world.slowZones
-  if (!sz || sz.length === 0) return
+const tickMoveScale = (): void => {
+  if (!engine) return
+  tickBuffs()
+  const sz = world?.slowZones
   const px = engine.player.x, pz = engine.player.z
-  const wading = sz.some((z) => px > z.x0 && px < z.x1 && pz > z.z0 && pz < z.z1)
-  engine.player.moveScale = wading ? SWAMP_SLOW : 1
+  const wading = !!sz?.some((z) => px > z.x0 && px < z.x1 && pz > z.z0 && pz < z.z1)
+  engine.player.moveScale = (wading ? SWAMP_SLOW : 1) * speedMultiplier()
 }
 
 // ── BOG SNARES (floor 9): stepping in traps the player. Movement is locked
@@ -956,7 +1139,7 @@ onMounted(() => {
         setSkyTime(th === 'mountain' ? 0.55 : th === 'swamp' ? 0.7 : 0.12) // dusk in the peaks, gloomy murk over the mire, day in the forest
       }
       tickLavaBurn(dt) // standing in a lava sea sears the player
-      tickSwampSlow() // wading a bog lake drags the player to a crawl
+      tickMoveScale() // bog wading slows, the sprint plant speeds — composed
       tickTraps(dt) // bog snares hold the player until they struggle free
       tickHarpies(dt) // harpies loose bio-arcane bolts at the player
       updateEnemyBolts(dt) // fly + collide enemy projectiles
@@ -997,6 +1180,7 @@ onMounted(() => {
     label: () => t(`dream.items.${itemDef(forageItemId(f.kind))?.nameKey ?? ''}`),
     prompt: () => `[E] ${t('dream.actions.pickUp')}`
   })
+  setupVeins(world)
   engine.setPaused(!isLive.value)
   engine.start()
   engine.setCameraKeys(bindToken('camera'), bindToken('lookBack'), [bindToken('sprint')])
@@ -1041,9 +1225,14 @@ onMounted(() => {
 
 onUnmounted(() => {
   stopGameplay()
+  clearBuffs() // a timed buff must not survive the scene that granted it
   cheatDispose?.()
   clearSvm()
   offTravel()
+  if (vmSwingTimer) clearTimeout(vmSwingTimer)
+  if (pickStowTimer) clearTimeout(pickStowTimer)
+  if (pickHitTimer) clearTimeout(pickHitTimer)
+  if (pickCooldownTimer) clearTimeout(pickCooldownTimer)
   document.removeEventListener('pointerlockchange', onPointerLockChange)
   window.removeEventListener('keydown', onGameKey, { capture: true })
   if (document.pointerLockElement) document.exitPointerLock()
@@ -1110,8 +1299,10 @@ void mobsiState
         img.dg-weapon(:src="weaponIconSrc" alt="")
         div.dg-charge(v-if="charging")
 
-      //- first-person MELEE: the player's arm + sword, slashing on attack
-      div.dg-fpweapon(v-show="armed && weaponMode === 'melee' && !thirdPersonView" :class="{ 'dg-slash': vmSwinging }")
+      //- first-person MELEE: the player's arm + sword, slashing on attack.
+      //- The same slot carries the PICKAXE while a seam is being worked (the
+      //- tool is never `armed`, so it needs its own condition).
+      div.dg-fpweapon(v-show="(pickDrawn || (armed && weaponMode === 'melee')) && !thirdPersonView" :class="{ 'dg-slash': vmSwinging }")
         img.dg-fp-img(:src="fpArmSrc" alt="")
       //- ranged drawn: a lightweight held-icon viewmodel (bow/crossbow)
       div.dg-viewmodel(v-show="armed && weaponIconSrc && weaponMode === 'ranged' && !thirdPersonView" :class="{ 'dg-vm-swing': vmSwinging }")

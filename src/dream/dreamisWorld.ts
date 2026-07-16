@@ -1,10 +1,12 @@
 import * as THREE from 'three'
 import { tiledMaterial } from './textures'
-import { box, crossSprite, makeRng, buildNightSky, type DreamWorld, type Aabb, type WalkSurface } from './worldKit'
+import { box, crossSprite, makeRng, buildNightSky, type DreamWorld, type Aabb, type WalkSurface, type ForageKind } from './worldKit'
 import { buildFire } from './fireMesh'
 import { buildPortal } from './portalMesh'
+import { buildMageTower } from './towerKit'
 import { groundShadow, lightPool } from './decals'
 import { buildChest3D } from './chestMesh'
+import { SMITHY_PROPS } from './g2props/smithy'
 import { Waynet } from '@/game/ai/waynet'
 import type { RoutineEntry } from '@/game/ai/agent'
 
@@ -52,6 +54,23 @@ export interface BuildingLabel { x: number; z: number; text: string }
  *  collider present while the door is CLOSED (removed while open). */
 export interface BuildingDoor { id: string; x: number; z: number; hinge: THREE.Object3D; dir: number; label: string; aabb: Aabb }
 
+/** Mirrors `lumber.ts`'s `TreeKind` — restated here rather than imported for the
+ *  same reason `DungeonVein` restates `VeinKind`: the dream layer keeps no
+ *  dependency on the game layer. */
+export type WorldTreeKind = 'pine' | 'oak'
+/**
+ * A choppable tree of the forest ring — the overworld's `DungeonVein`. `mesh` is
+ * the tree's OWN group (its crossed sprites + ground shadow), so the scene can
+ * lift the whole tree out in one `remove` when it is felled and drop a stump in
+ * its place.
+ *
+ * These carry NO collider, exactly like every other tree in the ring. That is
+ * what makes felling safe here: mining must KEEP a spent vein's rock because the
+ * rock has a collider that would otherwise stand as an invisible wall, whereas a
+ * sprite tree blocks nothing and can simply be removed.
+ */
+export interface DreamisTree { id: string; x: number; z: number; kind: WorldTreeKind; stems: number; mesh: THREE.Group }
+
 export interface DreamisWorld extends DreamWorld {
   props: Map<string, THREE.Object3D>
   npcSpots: NpcSpot[]
@@ -74,13 +93,26 @@ export interface DreamisWorld extends DreamWorld {
   containers: Array<{ id: string; x: number; z: number; kind: 'crate' | 'barrel' | 'wardrobe' }>
   /** Cooking stoves — interactable spots that open the cooking craft panel. */
   stoves: Array<{ id: string; x: number; z: number }>
-  /** Craft stations (forge/anvil/grindstone/alchemy/cauldron) — the scene
-   *  registers each as an interactable that opens the craft panel for its kind. */
-  stations: Array<{ id: string; kind: 'forge' | 'anvil' | 'grindstone' | 'alchemy' | 'cauldron'; x: number; z: number; nameKey: string }>
+  /** Craft stations (forge/anvil/grindstone/alchemy/cauldron/tanningRack/
+   *  workbench) — the scene registers each as an interactable that opens the
+   *  craft panel for its kind. */
+  stations: Array<{ id: string; kind: 'forge' | 'anvil' | 'grindstone' | 'alchemy' | 'cauldron' | 'tanningRack' | 'workbench' | 'woodwork'; x: number; z: number; nameKey: string }>
+  /** Choppable trees in the outskirts (the scene registers each as an axe
+   *  interactable and swaps it for a stump once felled). */
+  trees: DreamisTree[]
   /** Beds — interactable spots to pass time; `owner` NPC grumbles if it's theirs. */
   beds: Array<{ id: string; x: number; z: number; owner: string }>
   /** Forageable plants in the outskirts (scene spawns pickupable sprites). */
-  forage: Array<{ kind: 'mushroomBrown' | 'mushroomRed' | 'mushroomCave' | 'herb'; x: number; z: number }>
+  /** Forageable plants in the outskirts. Only TIER-1 alchemy plants grow here —
+   *  the better tiers are the dungeon's reward, and `kingsSorrel` never grows in
+   *  the overworld at all (see alchemy-job.md). */
+  forage: Array<{ kind: ForageKind; x: number; z: number }>
+  /** Every building footprint (centre + size). This is the authority the builder
+   *  itself uses for "is this spot inside a house" (`inBuilding`), exposed so
+   *  tests can ask the same question — a hand-typed coordinate landing in a
+   *  footprint is otherwise invisible until someone walks in and sees a herb
+   *  growing through the floor. */
+  buildingRects: Array<{ x: number; z: number; w: number; d: number }>
   /** The dungeon portal's spot (the scene wires it to the /dungeon route). */
   dungeonPortal: { x: number; z: number }
   guildBoard: { x: number; z: number }
@@ -155,6 +187,14 @@ const FREEPOINTS: Fp[] = [
   ['EAT', 9.5, -45.4, 0, 'GUILD', [[14, -40]]], ['EAT', 9.5, -42.6, Math.PI, 'GUILD', [[14, -40]]],
   ['EAT', 16, -45.4, 0, 'GUILD', [[14, -40]]], ['EAT', 16, -42.6, Math.PI, 'GUILD', [[14, -40]]],
   ['SIT', 8, -49, 0, 'GUILD', [[14, -40]]], ['STAND', 20, -46, Math.PI, 'GUILD', [[14, -40]]],
+  // the guild kitchen nook: the cook's post, standing at the FRONT of the hearth
+  // stove (`stove-guild`, body x[7.85,8.95]·z[−41.35,−40.45], firebox facing +z)
+  // and facing it (yaw 0 = −z). 0.5 m off the stove face (agent radius 0.3 → 0.2 m
+  // clear, so she is never ejected off her own spot), 1.75 m off the hall's south
+  // wall (inner face z−38.2) and 2.2 m from the alchemy bench — genuinely INSIDE
+  // the room, not buried in a wall like the older FP_STANDs. Reached down the
+  // clear z≈−40 lane from the door approach point (14,−40).
+  ['COOK', 8.4, -39.95, 0, 'GUILD', [[14, -40]]],
   // the guildmaster's UPSTAIRS office — the GD_* waynet chain climbs the stairs
   // to reach it, so no via list is needed here
   ['STAND', 14, -61, Math.PI, 'GD_OFFICE']
@@ -233,11 +273,48 @@ const nobleRoutine = (seatWp: string, seatFp: string, homeWp: string): RoutineEn
   r(19, 22, SIT, 'FOUNTAIN', 'SIT'),
   r(22, 8, SLEEP, homeWp, 'SLEEP')
 ]
+/** Guild cook: work the hall's kitchen stove either side of the midday service
+ *  and take her own meals at the guild tables — she never leaves the hall (the
+ *  guild feeds itself), so she needs no night trek across town to the inn. */
+const cookRoutine = (): RoutineEntry[] => [
+  r(5, 12, WORK, 'GUILD', 'COOK'),
+  r(12, 13, SIT, 'GUILD', 'EAT'),
+  r(13, 21, WORK, 'GUILD', 'COOK'),
+  r(21, 5, SIT, 'GUILD', 'EAT')
+]
 /** Field/mine labourer: work the site all day, sleep on-site (fallback idle). */
 const labourRoutine = (siteWp: string, workFp: string): RoutineEntry[] => [
   r(6, 20, WORK, siteWp, workFp),
   r(20, 6, SLEEP, siteWp, 'SLEEP')
 ]
+
+/**
+ * THE MAGE TOWER — the town's arcane landmark, in the north-west of the High
+ * District. Exported because `worldFurnishings.ts` derives the tower's whole
+ * interior layout from these three numbers (see `MAGE_TOWER_*` there): the
+ * furniture is placed in POLAR coordinates around this axis, so the site and the
+ * furnishings can never drift apart.
+ *
+ * ── siting ──
+ * The free ground in the upper town is the north-west corner: the Guild Hall
+ * fills x[3,25]·z[−58,−38], the Hunter's Lodge x[−18,−8]·z[−56,−48] and the
+ * Mayor's Manor x[−21.5,−8.5]·z[−43.5,−34.5]. Centred here the tower's widest
+ * part (the roof cone, R+0.7 = 6.2) clears the Hunter's Lodge by 3.8 m, the west
+ * wall by 3.1 m, the north wall by 1.6 m and the z=−48 cross street by 0.8 m —
+ * so it fronts onto that street without ever standing in it.
+ *
+ * ── door angle ──
+ * `doorA` is a compass bearing in the tower's own frame: the shell is laid out
+ * as (cos a, sin a), so 0 = +x and π/2 = +z. The player reaches this corner by
+ * turning west off the main street onto the z=−48 cross street and walking north,
+ * i.e. they arrive from the SOUTH — so the doorway faces +z (π/2) and greets
+ * them head-on. (The kit's default of π faces −x, into the west town wall; the
+ * +x face that a mid-town site would want is here just the 3.8 m gap between the
+ * tower and the back of the Hunter's Lodge.) The `banner: true` flag hangs the
+ * `flag-mage` colours over this doorway AND on the far side, so the tower reads
+ * as a mage tower both from the street and from the north gate road.
+ */
+export const MAGE_TOWER = { x: -28, z: -57.5, doorA: Math.PI / 2 }
 
 // town interior extents (wall runs just outside these)
 const X0 = -38
@@ -554,23 +631,31 @@ export const buildDreamisWorld = (): DreamisWorld => {
     doors.push({ id: `door-${doors.length}`, x: cx, z: frontZ + dir * 0.5, hinge, dir, label, aabb })
     labels.push({ x: cx, z: frontZ + dir * 0.02, text: label })
 
-    // ── PROFESSION FLAG: a tall banner on the front, rising above the roofline
-    //    (mounted near the front-left corner, clear of the door) so the trade is
-    //    recognizable from across the fountain square ──
+    // ── PROFESSION FLAG: a tall banner rising above the roofline so the trade
+    //    is readable from the fountain square.
+    //
+    //    It hangs on the building's STREET-FACING SIDE, not its front. The houses
+    //    line the main street to the east and west and their doors face ±z, so a
+    //    front-mounted banner presents its EDGE to anyone standing on the street
+    //    — which is why they read as slivers from the fountain. Turning the
+    //    banner to face x=0 is what makes it a sign rather than a decoration. ──
     const flagTex = PROFESSION_FLAG[label]
     if (flagTex) {
       const fmat = tiledMaterial(flagTex, 1, 1); fmat.side = THREE.DoubleSide
       const bw = 1.3, bh = 2.0
-      const mx = cx - w * 0.28 // front-left, away from the central door
+      const sdir = cx >= 0 ? -1 : 1 // toward the central street at x = 0
+      const sideX = cx + (w / 2) * sdir // the street-facing wall face
+      const mz = cz + d * 0.24 // along that wall, clear of both corners
       const poleBaseY = h * 0.7
       const topY = h + roofH + 1.9 // proud of the ridge, readable from afar
-      const outZ = frontZ + dir * 0.36
-      box(group, null, mx, (poleBaseY + topY) / 2, frontZ + dir * 0.16, 0.12, topY - poleBaseY, 0.12, flat(0x3a2a1a)) // pole up the front face
-      box(group, null, mx, topY, (frontZ + outZ) / 2, 0.12, 0.12, Math.abs(outZ - frontZ) + 0.2, flat(0x3a2a1a)) // cross-arm holding it proud
-      box(group, null, mx, topY + 0.14, frontZ + dir * 0.16, 0.2, 0.26, 0.2, flat(0xc9a63a)) // gold finial
+      const outX = sideX + sdir * 0.36
+      box(group, null, sideX + sdir * 0.16, (poleBaseY + topY) / 2, mz, 0.12, topY - poleBaseY, 0.12, flat(0x3a2a1a)) // pole up the side face
+      box(group, null, (sideX + outX) / 2, topY, mz, Math.abs(outX - sideX) + 0.2, 0.12, 0.12, flat(0x3a2a1a)) // cross-arm holding it proud
+      box(group, null, sideX + sdir * 0.16, topY + 0.14, mz, 0.2, 0.26, 0.2, flat(0xc9a63a)) // gold finial
       const banner = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), fmat)
-      banner.position.set(mx, topY - bh / 2 - 0.12, outZ)
-      banner.rotation.y = dir > 0 ? 0 : Math.PI // face out toward the street/square
+      banner.position.set(outX, topY - bh / 2 - 0.12, mz)
+      // plane normal is +z; +π/2 turns it to +x, −π/2 to −x
+      banner.rotation.y = sdir > 0 ? Math.PI / 2 : -Math.PI / 2
       group.add(banner)
     }
   }
@@ -635,12 +720,12 @@ export const buildDreamisWorld = (): DreamisWorld => {
   npcSpots.push(
     { id: 'guard-harbour-1', kind: 'guard', x: -3.7, z: 22.4, name: 'Gate Guard', routine: guardRoutine('GATE_S', 12) },
     { id: 'guard-harbour-2', kind: 'guard', x: 3.7, z: 22.4, name: 'Gate Guard', routine: guardRoutine('GATE_S', 19) },
-    { id: 'merchant-trader', kind: 'merchant', x: -22, z: 19.5, name: 'Bartok', merchant: 'edgar', dialogue: 'town-merchant', routine: shopRoutine('TRADER', STAND, 'STAND') },
+    { id: 'merchant-trader', kind: 'merchant', x: -22, z: 19.5, name: 'Bartok', merchant: 'trader', dialogue: 'town-merchant', routine: shopRoutine('TRADER', STAND, 'STAND') },
     { id: 'stall-fishwife', kind: 'citizen', x: -8, z: 15.4, name: 'Fishwife', dialogue: 'town-citizen', routine: shopRoutine('STALL_W', STAND, 'STAND', 'TAVERN') },
     { id: 'recruit-1', kind: 'recruit', x: 17, z: 20, name: 'Recruit', routine: recruitRoutine() },
     { id: 'recruit-2', kind: 'recruit', x: 19, z: 20, name: 'Recruit', routine: recruitRoutine() },
     // the barracks officer takes the fine for raising arms in town
-    { id: 'barracks-officer', kind: 'guard', x: 24, z: 13.2, name: 'Barracks Officer' },
+    { id: 'barracks-officer', kind: 'guard', x: 24, z: 13.2, name: 'Barracks Officer', dialogue: 'barracks-officer' },
     { id: 'prisoner-1', kind: 'prisoner', x: 22, z: 22.5, name: 'Prisoner', routine: [r(0, 24, SIT, 'PRISON', 'SIT')] },
     { id: 'citizen-t1', kind: 'citizen', x: 0, z: 34, name: 'Dockhand', dialogue: 'town-citizen', routine: citizenRoutine('DOCK') }
   )
@@ -661,9 +746,15 @@ export const buildDreamisWorld = (): DreamisWorld => {
   box(group, colliders, -16, 0.74, 3.6, 0.72, 0.22, 0.34, tiledMaterial('iron-forge', 1, 1)) // anvil face
   box(group, null, -15.5, 0.75, 3.6, 0.32, 0.16, 0.26, tiledMaterial('iron-forge', 1, 1)) // anvil horn
   npcSpots.push(
-    { id: 'smith', kind: 'artisan', x: -16, z: 3.6, name: 'Smith Gorlan', dialogue: 'town-smith', merchant: 'edgar', routine: shopRoutine('SMITHY', WORK, 'SMITH') },
-    { id: 'armorer', kind: 'artisan', x: 20, z: 3.6, name: 'Armourer', dialogue: 'town-citizen', merchant: 'edgar', routine: shopRoutine('ARMOURY', STAND, 'STAND') },
-    { id: 'alchemist', kind: 'artisan', x: -19, z: -9.6, name: 'Alchemist Vera', dialogue: 'town-citizen', merchant: 'edgar', routine: shopRoutine('ALCHEMY', STAND, 'STAND') },
+    { id: 'smith', kind: 'artisan', x: -16, z: 3.6, name: 'Smith Gorlan', dialogue: 'town-smith', merchant: 'smith', routine: shopRoutine('SMITHY', WORK, 'SMITH') },
+    // the Armourer also TEACHES the trophy/leather trades (skinning, horn cutting,
+    // tanning, hardening, armour crafting) — his tanning rack + workbench stand
+    // along the Armoury's back wall
+    { id: 'armorer', kind: 'artisan', x: 20, z: 3.6, name: 'Armourer Dorn', dialogue: 'armorer', trainer: 'armorer', merchant: 'edgar', routine: shopRoutine('ARMOURY', STAND, 'STAND') },
+    // `town-merchant` (not `town-citizen`): the citizen factory has no trade
+    // topic, so `merchant:` alone would give her an unreachable shop — the same
+    // trap Cook Hedda hit. She is the only source of `flask` (see merchants.ts).
+    { id: 'alchemist', kind: 'artisan', x: -19, z: -9.6, name: 'Alchemist Vera', dialogue: 'town-merchant', merchant: 'alchemist', routine: shopRoutine('ALCHEMY', STAND, 'STAND') },
     { id: 'citizen-a1', kind: 'citizen', x: 4, z: -4, name: 'Townswoman', dialogue: 'town-citizen', routine: citizenRoutine('ART') },
     { id: 'citizen-a2', kind: 'citizen', x: -4, z: -6, name: 'Porter', routine: citizenRoutine('ART') }
   )
@@ -676,6 +767,23 @@ export const buildDreamisWorld = (): DreamisWorld => {
   building(24, -22, 11, 8, 4.6, 'Fine Goods', { stone: true })
   building(-30, -32, 9, 7, 4.2, 'Estate', { stone: true })
   building(22, -34, 9, 7, 4.2, 'Estate', { stone: true })
+
+  // ══ THE MAGE TOWER — a round, Xardas-style stone tower in the north-west
+  //    corner, opposite the Guild Hall across the main street. Unlike the houses
+  //    it is NOT a `building()`: it is raised straight from the reusable
+  //    `towerKit`, which contributes its own shell/column/rail colliders and the
+  //    walk-surfaces for its ground floor, its two living-quarter floors (y=3,
+  //    y=6) and the top deck (y=9.5) — those surfaces are what let the player
+  //    climb the spiral, so they go into the same `surfaces` array the guild
+  //    mezzanine uses and reach the player via DreamisWorld.surfaces.
+  //    The floors are furnished from the level-editor catalog — see
+  //    worldFurnishings.ts / MAGE_TOWER_* — not built here. ══
+  buildMageTower(group, colliders, surfaces, MAGE_TOWER.x, MAGE_TOWER.z, { doorA: MAGE_TOWER.doorA, banner: true })
+  // reserve the footprint so the scattered street props/trees below (which test
+  // `inBuilding`) can never spawn inside the shell. 12.4 = the roof cone's 6.2 m
+  // reach doubled — the tower's widest part.
+  buildingRects.push({ x: MAGE_TOWER.x, z: MAGE_TOWER.z, w: 12.4, d: 12.4 })
+  labels.push({ x: MAGE_TOWER.x, z: MAGE_TOWER.z + 5.6, text: 'Mage Tower' }) // at the doorway (bearing π/2 → +z)
 
   // ══ GUILD QUARTER (the extended north end) — the grand two-storey ADVENTURERS'
   // GUILD HALL (built below, after the furniture materials are ready). Reserve its
@@ -783,6 +891,37 @@ export const buildDreamisWorld = (): DreamisWorld => {
     box(group, null, x, 0.95, z + front * 0.51, 0.5, 0.06, 0.05, ironMat) // grate bar
     stations.push({ id, kind: 'cauldron', x, z: z + front * 0.85, nameKey: 'dream.craft.cauldron' })
   }
+  // ── stations raised straight from the shared G2 prop catalog ──
+  // The leather stations already exist as catalog props (origin on the ground,
+  // front faces +z), so we build them from the SAME builder the level-editor
+  // palette uses rather than re-modelling them here — edit the prop once and the
+  // station, the palette and the gauntlet showcase all follow.
+  const g2Prop = (propId: string): THREE.Group => {
+    const prop = SMITHY_PROPS.find((p) => p.id === propId)
+    if (!prop) throw new Error(`[dreamisWorld] missing G2 prop '${propId}'`)
+    return prop.build()
+  }
+  /** Tanning rack — stretch and cure hides into leather (skin → leather → hardened). */
+  const addTanningRack = (id: string, x: number, z: number): void => {
+    const g = g2Prop('tanningRack'); g.position.set(x, 0, z); group.add(g)
+    // A-frame: ridge beam 1.36 wide, leaning posts reach ~±0.42 in z
+    colliders.push({ x0: x - 0.7, z0: z - 0.45, x1: x + 0.7, z1: z + 0.45 })
+    stations.push({ id, kind: 'tanningRack', x, z: z + 0.75, nameKey: 'dream.craft.tanningRack' })
+  }
+  /** Workbench — cut and stitch cured leather into armour. */
+  const addWorkbench = (id: string, x: number, z: number): void => {
+    const g = g2Prop('workbench'); g.position.set(x, 0, z); group.add(g)
+    // bench top 1.4 × 0.6 (the vice overhangs the front lip — not blocking)
+    colliders.push({ x0: x - 0.72, z0: z - 0.4, x1: x + 0.72, z1: z + 0.4 })
+    stations.push({ id, kind: 'workbench', x, z: z + 0.7, nameKey: 'dream.craft.workbench' })
+  }
+  /** Woodworking bench — split felled stems down into shafts. */
+  const addWoodworkBench = (id: string, x: number, z: number): void => {
+    const g = g2Prop('woodworkBench'); g.position.set(x, 0, z); group.add(g)
+    // plank top 1.7 × 0.64 (the leg-vice chop overhangs the front lip — not blocking)
+    colliders.push({ x0: x - 0.87, z0: z - 0.34, x1: x + 0.87, z1: z + 0.34 })
+    stations.push({ id, kind: 'woodwork', x, z: z + 0.9, nameKey: 'dream.craft.woodwork' })
+  }
   // A proper wardrobe/cupboard: textured carcass, cornice + plinth, feet, two
   // recessed panel doors with iron handles (no more flat brown box).
   const addWardrobe = (id: string, x: number, z: number, axis: 'x' | 'z'): void => {
@@ -830,6 +969,16 @@ export const buildDreamisWorld = (): DreamisWorld => {
   addForge('st-forge', -25, -2, 1); addAnvil('st-anvil', -23, -1.9); addGrindstone('st-grind', -19.5, -1.9)
   // Alchemist (−22,−11) — INTERACTABLE alchemy bench
   addAlchemyTable('st-alchemy', -22, -12.6)
+  // Armoury (22,0) — the LEATHER stations, so the Armourer teaches the trophy/
+  // leather talents AND you can work them at his bench. Both stand along the BACK
+  // (−z) wall, the one strip of the room nothing else uses: the interior runs
+  // x[16.65,27.35]·z[−3.85,3.85], and the seeded decor all sits at z ≥ −2.5
+  // (armour stands 18.5/19.8 z−2, fitting table 24 z−2, weapon rack 26.6 z0,
+  // barrel 18 z2, crate 25 z2). Facing +z they greet you from the door (x[21.2,
+  // 22.8] at z4) without ever standing in it, and they are ~6.5 m clear of both
+  // the Armourer's spawn (20,3.6) and his FP_STAND post (25,3.9).
+  addTanningRack('st-tanning', 21.2, -3) // back wall (plinth face z−3.74) → 0.29 m; armour stand x1 20.14 → 0.36 m
+  addWorkbench('st-workbench', 26.2, -3) // east wall (inner face x27.35) → 0.43 m; fitting table x1 25 → 0.48 m
   // Tavern (12,13) — the functional brick oven, tucked into the NE kitchen corner
   addOven('st-oven', 15.0, 10.6, 1)
   // Adventurers' Guild (14,−48) — a workshop nook in the SW of the hall: an
@@ -1101,17 +1250,19 @@ export const buildDreamisWorld = (): DreamisWorld => {
       const ocloth = tint('linen', 1, 2, 0x35539e); ocloth.side = THREE.DoubleSide
       const obanner = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.6), ocloth); obanner.position.set(cx, YM + 1.5, ozB + 0.12); group.add(obanner) // guild banner on the north wall
       // real wrought-iron wall SCONCES (bracket + live flame + a warm floor pool)
-      // on each side wall, instead of a flat glowing card
-      const oSconce = (sx: number, sz: number, nx: number): void => {
-        box(group, null, sx + nx * 0.02, YM + 1.52, sz, 0.06, 0.52, 0.16, flat(0x161009)) // wall backplate
-        box(group, null, sx + nx * 0.14, YM + 1.44, sz, 0.28, 0.06, 0.06, flat(0x0e0a07)) // bracket arm
+      // on each side wall, instead of a flat glowing card. `baseY` is the floor
+      // the sconce hangs above, so the ground-floor backroom below can mount the
+      // same fitting rather than fake its light with a glowing plane.
+      const oSconce = (sx: number, sz: number, nx: number, baseY: number): void => {
+        box(group, null, sx + nx * 0.02, baseY + 1.52, sz, 0.06, 0.52, 0.16, flat(0x161009)) // wall backplate
+        box(group, null, sx + nx * 0.14, baseY + 1.44, sz, 0.28, 0.06, 0.06, flat(0x0e0a07)) // bracket arm
         const tipx = sx + nx * 0.26
-        box(group, null, tipx, YM + 1.52, sz, 0.17, 0.16, 0.19, flat(0x241c16)) // fuel cup
-        const f = buildFire(group, tipx, sz, 0.2); f.position.y = YM + 1.64 // live flame
-        const lp = lightPool(group, tipx + nx * 0.3, sz, 2.0, 0xffb24a, 0.42); lp.position.y = YM + 0.06 // warm pool on the office floor
+        box(group, null, tipx, baseY + 1.52, sz, 0.17, 0.16, 0.19, flat(0x241c16)) // fuel cup
+        const f = buildFire(group, tipx, sz, 0.2); f.position.y = baseY + 1.64 // live flame
+        const lp = lightPool(group, tipx + nx * 0.3, sz, 2.0, 0xffb24a, 0.42); lp.position.y = baseY + 0.06 // warm pool on the floor
       }
-      oSconce(ox0 + 0.06, ozC, 1) // west wall, facing into the room
-      oSconce(ox1 - 0.06, ozC, -1) // east wall
+      oSconce(ox0 + 0.06, ozC, 1, YM) // west wall, facing into the room
+      oSconce(ox1 - 0.06, ozC, -1, YM) // east wall
       // ── BACKROOM (GROUND floor, below the office): the guild storeroom, entered
       //    from behind the bar through the ground doorway cut in the back wall ──
       const bkWood = tiledMaterial('furniture-wood', 1, 1)
@@ -1129,9 +1280,17 @@ export const buildDreamisWorld = (): DreamisWorld => {
       // a long records shelf against the north wall
       box(group, colliders, cx, 1.1, ozB + 0.32, oW - 2.6, 2.1, 0.4, oWood)
       for (let i = 0; i < 3; i++) box(group, null, cx, 0.55 + i * 0.62, ozB + 0.55, oW - 2.7, 0.06, 0.34, flat(0x2a1e12)) // shelf boards
-      // a warm sconce + light pool so the enclosed storeroom isn't pitch dark
-      const bkGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.7), flat(0xffcf7a)); bkGlow.position.set(ox1 - 0.4, 1.7, ozC); group.add(bkGlow); billboards.push(bkGlow)
-      lightPool(group, cx, ozC, 2.6, 0xffc878, 0.32)
+      // REAL torches, matching the office above: the storeroom is fully enclosed
+      // (its only opening is the ground archway behind the bar), so it was lit by
+      // a single flat glowing card — which reads as a bright rectangle stuck to
+      // the wall rather than a flame, and casts nothing. Three wall sconces on
+      // the same fitting as the office: one per side wall plus one by the door,
+      // since this room is 10 m wide and two pools left the middle dark.
+      oSconce(ox0 + 0.06, ozC, 1, 0) // west wall
+      oSconce(ox1 - 0.06, ozC, -1, 0) // east wall
+      oSconce(ox0 + 0.06, ozB + 1.6, 1, 0) // NW, over the crates
+      // a low fill pool so the floor between the sconces still reads
+      lightPool(group, cx, ozC, 3.0, 0xffc878, 0.22)
     }
     buildingRects.push({ x: cx, z: ozC, w: oW, d: oD }) // reserve the office footprint so stalls/props never spawn beneath it
     // the QUEST BOARD stands against the WEST wall facing east into the hall (its
@@ -1181,13 +1340,23 @@ export const buildDreamisWorld = (): DreamisWorld => {
     { id: 'adventurer-1', kind: 'citizen', x: 9.5, z: -45.4, name: 'Adventurer', dialogue: 'town-citizen', routine: [r(0, 24, SIT, 'GUILD', 'EAT')] },
     { id: 'adventurer-2', kind: 'recruit', x: 16, z: -42.6, name: 'Adventurer', routine: [r(0, 24, SIT, 'GUILD', 'EAT')] },
     { id: 'adventurer-3', kind: 'citizen', x: 8, z: -49, name: 'Adventurer', dialogue: 'town-citizen', routine: [r(0, 24, SIT, 'GUILD', 'SIT')] },
+    // the GUILD COOK — the town had no cook at all, and the hall's kitchen nook
+    // (`stove-guild`, the same stove interactable the player cooks at) stood
+    // unmanned. She spawns ON her freepoint, so her first routine hop is a
+    // no-op; the two spare GUILD 'EAT' seats (adventurer-1/-2 hold the other
+    // two around the clock) carry her meal + evening blocks.
+    // `town-merchant` (not `town-citizen`) so her dialogue carries a trade topic —
+    // she is the fallback source for the deep recipe scrolls (see merchants.ts `cook`)
+    { id: 'guild-cook', kind: 'citizen', x: 8.4, z: -39.95, name: 'Cook Hedda', dialogue: 'town-merchant', merchant: 'cook', routine: cookRoutine() },
     // ── the GUILDMASTER — presides from the upstairs office (spawns on the 2nd
     //    floor at y=3.9; comes DOWN the stairs to dine at midday, then back up) ──
     { id: 'guildmaster', kind: 'noble', x: 14, z: -61, y: 3.9, name: 'Guildmaster Aldwin', dialogue: 'guildmaster', routine: [r(0, 11, STAND, 'GD_OFFICE', 'STAND'), r(11, 12, SIT, 'GUILD', 'EAT'), r(12, 24, STAND, 'GD_OFFICE', 'STAND')] },
     // ── guild TEACHERS — train attributes, weapon skills + magic for Learning Points ──
-    { id: 'teacher-str', kind: 'noble', x: 6, z: -47, name: 'Theodor', trainer: 'theodor' },
-    { id: 'teacher-bow', kind: 'noble', x: 11.5, z: -47, name: 'Leoniras', trainer: 'leoniras' },
-    { id: 'teacher-mag', kind: 'noble', x: 16.5, z: -47, name: 'Konstantin', trainer: 'konstantin' },
+    // each greets you through their own DIA — the "teach me" topic opens the
+    // learning menu (dialogue wins the interact; `trainer` keys the offer table)
+    { id: 'teacher-str', kind: 'noble', x: 6, z: -47, name: 'Theodor', dialogue: 'theodor', trainer: 'theodor' },
+    { id: 'teacher-bow', kind: 'noble', x: 11.5, z: -47, name: 'Leoniras', dialogue: 'leoniras', trainer: 'leoniras' },
+    { id: 'teacher-mag', kind: 'noble', x: 16.5, z: -47, name: 'Konstantin', dialogue: 'konstantin', trainer: 'konstantin' },
     { id: 'judge', kind: 'noble', x: -24, z: -20, name: 'Judge Halvard', dialogue: 'town-noble', routine: nobleRoutine('COURT', 'SIT', 'COURT') },
     { id: 'mayor', kind: 'noble', x: -15, z: -35, name: 'Mayor Aldric', dialogue: 'town-mayor', routine: nobleRoutine('MAYOR', 'SIT', 'MAYOR') },
     { id: 'fine-trader', kind: 'merchant', x: 24, z: -18, name: 'Isolde', merchant: 'edgar', dialogue: 'town-merchant', routine: shopRoutine('FINEGOODS', STAND, 'STAND') },
@@ -1344,6 +1513,13 @@ export const buildDreamisWorld = (): DreamisWorld => {
     addBed('bed-farmhouse', 'farmer', fhx - 3, fhz + 2.4, 'x', 1) // functional (kept)
     addStove('stove-farmhouse', fhx + 3.4, fhz - 3, 1) // functional (kept)
     // the table/chairs/shelf/storage are movable placements (WORLD_PLACEMENTS)
+    // The woodworking bench stands OUTSIDE, off the cottage's south wall (which
+    // is at z = fhz + 4 = -2): the bench's own back edge sits at z = 0.16, so it
+    // clears the wall by ~2.2 m — walkable on all sides, and nowhere near the
+    // east road (z = -8) or the tilled patches (z = -20 / -12). It is out here
+    // and not indoors because this is the woodcutter's yard: the forest ring the
+    // stems come from starts a few paces further out.
+    addWoodworkBench('station-woodwork-farm', fhx, 0.5)
   }
   // mine head to the west (stone frame + a dark adit)
   box(group, colliders, X0 - 34, 2.2, -6, 6, 4.4, 5, stoneMat)
@@ -1353,7 +1529,12 @@ export const buildDreamisWorld = (): DreamisWorld => {
     box(group, colliders, -30 + i * 12, 3 + rnd() * 4, ZN - 40 - rnd() * 10, 8 + rnd() * 6, 8 + rnd() * 6, 8, flat(0x4a4640))
   }
 
-  // forest ring: pines + oaks around the town perimeter (kept off the roads)
+  // forest ring: pines + oaks around the town perimeter (kept off the roads).
+  // Every 4th tree is CHOPPABLE — it gets its own group (so the scene can lift
+  // it out whole and leave a stump) and an entry in `trees`. A subset, not all
+  // 140: the ring has to still read as a forest after a determined woodcutter
+  // has been through it, and a felled tree never grows back.
+  const trees: DreamisTree[] = []
   for (let i = 0; i < 140; i++) {
     const ang = (i / 140) * Math.PI * 2
     const rad = 52 + rnd() * 30
@@ -1366,8 +1547,17 @@ export const buildDreamisWorld = (): DreamisWorld => {
     if (Math.abs(pz + 8) < 5 && Math.abs(px) > X1) continue
     if (pz > 24) continue // leave the harbour clear
     const oak = rnd() < 0.35
-    crossSprite(group, oak ? 'tree-oak' : 'pine', px, pz, oak ? 3 : 2.4, oak ? 4 : 3.6, rnd() * Math.PI)
-    groundShadow(group, px, pz, oak ? 1.4 : 1.0, 0.5) // ground the tree so it doesn't float
+    // `i` (not `trees.length`) keys the tree: the id is persisted, so it must not
+    // shift if the choppable predicate is ever retuned.
+    const choppable = i % 4 === 0
+    const host = choppable ? new THREE.Group() : group
+    crossSprite(host, oak ? 'tree-oak' : 'pine', px, pz, oak ? 3 : 2.4, oak ? 4 : 3.6, rnd() * Math.PI)
+    groundShadow(host, px, pz, oak ? 1.4 : 1.0, 0.5) // ground the tree so it doesn't float
+    if (choppable) {
+      group.add(host)
+      // an oak's trunk is thicker than a pine's — one more stem in it
+      trees.push({ id: `tree-${i}`, x: px, z: pz, kind: oak ? 'oak' : 'pine', stems: oak ? 4 : 3, mesh: host })
+    }
   }
   // foraged herbs + mushrooms in the wooded outskirts (near the tree line) and
   // a few herbs by the eastern farmland — pickupable in the scene
@@ -1380,9 +1570,42 @@ export const buildDreamisWorld = (): DreamisWorld => {
     if (Math.abs(px) < 6 && pz < ZN) continue
     if (pz > 22) continue
     const r = rnd()
-    forage.push({ kind: r < 0.55 ? 'herb' : r < 0.8 ? 'mushroomBrown' : 'mushroomRed', x: px, z: pz })
+    forage.push({ kind: r < 0.4 ? 'herb' : r < 0.6 ? 'berry' : r < 0.8 ? 'mushroomBrown' : 'mushroomRed', x: px, z: pz })
   }
   for (const [fx, fz] of [[X1 + 18, -16], [X1 + 24, -22], [X1 + 27, -12]] as const) forage.push({ kind: 'herb', x: fx, z: fz })
+  // BERRY BUSHES — the fruit third of the cooking ingredients (herbs, mushrooms,
+  // fruit). Fixed spots, so a cook can rely on a berry run rather than on what
+  // the outskirts loop happened to roll: the hedgerows either side of the east
+  // farm road, the west mine road, the north road's tree line, and two by the
+  // walls near each gate road. All on open ground — the roads are 5 m wide about
+  // z−8 / x0, the farmhouse fills x[67,77]·z[−10,−2] and the mine head
+  // x[−75,−69]·z[−8.5,−3.5], so nothing here sits in a building or a road.
+  for (const [fx, fz] of [
+    [X1 + 14, -24], [X1 + 20, -30], [X1 + 32, -14], // east: farmland hedgerows
+    [X0 - 16, -18], [X0 - 22, -26], // west: mine-road scrub
+    [-14, ZN - 12], [12, ZN - 14], // north: the road's tree line
+    [X1 + 8, 8], [X0 - 10, 6] // the open ground either side of the town's south end
+  ] as const) forage.push({ kind: 'berry', x: fx, z: fz })
+  // ALCHEMY PLANTS — TIER 1 ONLY. The outskirts teach the two lines (red heals,
+  // blue restores mana) and supply the first brews, but they never yield the
+  // better tiers: those are what the dungeon is FOR, and a town that sold the
+  // whole ladder would flatten the reason to descend. `kingsSorrel` grows here
+  // not at all. Fixed spots on the same open ground the berry run uses.
+  for (const [fx, fz] of [
+    [X1 + 16, -8], [X1 + 22, -18], [X1 + 30, -26], // east: farmland verges
+    [X0 - 14, -10], [X0 - 20, -20], [X0 - 26, -30], // west: mine-road scrub
+    [-18, ZN - 8], [16, ZN - 10] // north: the tree line
+  ] as const) forage.push({ kind: 'healPlant', x: fx, z: fz })
+  for (const [fx, fz] of [
+    [X1 + 26, -34], [X0 - 24, -12], [-8, ZN - 16], [X1 + 10, 12], [X0 - 14, 10]
+  ] as const) forage.push({ kind: 'manaNettle', x: fx, z: fz })
+  // Snapperkraut likes the dry verges by the roads out of town — two only, since
+  // 15 s of sprint is a strong tool and it should feel like a find, not a crop.
+  // NOTE the coordinates: the farmhouse is at (X1+34, −6) and the mine head at
+  // x[−75,−69]·z[−8.5,−3.5], so those exact spots are inside buildings — one of
+  // these used to grow through the farmhouse floor. Kept well clear of both;
+  // `placement-overlaps.test.ts` fails if a plant ever lands in a footprint.
+  for (const [fx, fz] of [[X1 + 26, -16], [X0 - 30, -18]] as const) forage.push({ kind: 'swiftLeaf', x: fx, z: fz })
 
   return {
     group,
@@ -1404,8 +1627,10 @@ export const buildDreamisWorld = (): DreamisWorld => {
     containers,
     stoves,
     stations,
+    trees,
     beds,
     forage,
+    buildingRects,
     dungeonPortal,
     guildBoard,
     surfaces

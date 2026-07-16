@@ -4,7 +4,7 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { DreamEngine } from '@/dream/engine'
-import { buildDreamisWorld, type DreamisWorld, type NpcSpot } from '@/dream/dreamisWorld'
+import { buildDreamisWorld, type DreamisWorld, type DreamisTree, type WorldTreeKind, type NpcSpot } from '@/dream/dreamisWorld'
 import { setSkyTime } from '@/dream/worldKit'
 import { isGamePaused } from '@/use/useGamePause'
 import { startGameplay, stopGameplay } from '@/use/useCrazyGames'
@@ -14,10 +14,13 @@ import { detailLevel } from '@/use/useDetailLevel'
 import { prependBaseUrl } from '@/utils/function'
 import { detailAssetSuffix } from '@/use/useDetailLevel'
 // game systems
-import { registerInteractable, clearInteractables, getInteractable, type Interactable } from '@/game/interactables'
+import { registerInteractable, unregisterInteractable, clearInteractables, getInteractable, type Interactable } from '@/game/interactables'
 import { playerStats } from '@/game/stats'
 import { effectiveStat } from '@/game/systems/equipment'
-import { goldCount, addGold } from '@/game/systems/inventory'
+import { tickBuffs, speedMultiplier, clearBuffs } from '@/game/systems/buffs'
+import { goldCount, addGold, addItem, countOf } from '@/game/systems/inventory'
+import { defineTree, chopStep, treeState } from '@/game/systems/lumber'
+import { ALL_G2_PROPS } from '@/dream/g2props'
 import { hasGuestPass, grantGuestPass, INN_NIGHT_COST, INN_PASS_COST, refreshSomeBounties } from '@/game/systems/guild'
 import { itemDef } from '@/game/data/items'
 import { tickFires, clearFires } from '@/dream/fireMesh'
@@ -56,6 +59,7 @@ import { AgentSpriteSet } from '@/game/ai/agentSprites'
 import { registerTarget, getTarget, clearTargets, type TargetState } from '@/game/combat/targets'
 import { emitBark, tickBarks, activeBarks, clearBarks } from '@/game/systems/barks'
 import { playSvm, clearSvm } from '@/game/systems/svm'
+import { setSvmListener } from '@/game/systems/speech'
 import { HERALD_SVM_IDS } from '@/game/data/svmLines'
 import { useHotbarSlot, hotbarItem, hotbarCount } from '@/game/systems/hotbar'
 import { npcLookVariant, npcLookTextures, MILITIA_TEXTURES } from '@/game/systems/npcLooks'
@@ -75,7 +79,8 @@ import FMuteButton from '@/components/atoms/FMuteButton.vue'
 import TouchControls from '@/components/game/TouchControls.vue'
 import InventoryPanel from '@/components/game/InventoryPanel.vue'
 import CharacterSheet from '@/components/game/CharacterSheet.vue'
-import TrainerPanel, { type TrainerInfo } from '@/components/game/TrainerPanel.vue'
+import TrainerPanel from '@/components/game/TrainerPanel.vue'
+import { TRAINERS, type TrainerInfo } from '@/game/data/trainers'
 import JournalPanel from '@/components/game/JournalPanel.vue'
 import DialogueBox from '@/components/game/DialogueBox.vue'
 import SvmSubtitle from '@/components/game/SvmSubtitle.vue'
@@ -108,24 +113,6 @@ const showTrainer = ref(false)
 const activeTrainer = ref<TrainerInfo | null>(null)
 const showJournal = ref(false)
 
-// the guild's teachers — each trains a cluster of related attributes/skills for
-// Learning Points (earned by levelling up on monster XP)
-const GUILD_TRAINERS: Record<string, TrainerInfo> = {
-  theodor: { id: 'theodor', name: 'Theodor', offers: [
-    { kind: 'attribute', what: 'strength', cap: 100 },
-    { kind: 'skill', what: 'oneHand', cap: 60 },
-    { kind: 'skill', what: 'twoHand', cap: 60 }
-  ] },
-  leoniras: { id: 'leoniras', name: 'Leoniras', offers: [
-    { kind: 'attribute', what: 'dexterity', cap: 100 },
-    { kind: 'skill', what: 'bow', cap: 60 },
-    { kind: 'skill', what: 'crossbow', cap: 60 }
-  ] },
-  konstantin: { id: 'konstantin', name: 'Konstantin', offers: [
-    { kind: 'attribute', what: 'manaMax', cap: 120 },
-    { kind: 'circle', cost: 10, maxCircle: 6 }
-  ] }
-}
 const showSettings = ref(false)
 const torchDrawn = ref(false)
 
@@ -160,16 +147,32 @@ const weaponIconSrc = computed(() => {
   return icon ? prependBaseUrl(`/images/dream/item-${icon}${detailAssetSuffix.value}.png`) : ''
 })
 const weaponMode = computed(() => combatRef.value?.mode ?? 'none')
-const fpArmSrc = computed(() => prependBaseUrl(`/images/dream/fp-arm-sword${detailAssetSuffix.value}.png`))
+/** The lumber axe is up: chopping borrows the melee viewmodel + avatar slots for
+ *  the swing, since a tool is never `equipped` and so never `weaponDrawn`. The
+ *  exact mirror of DungeonScene's `pickDrawn`. */
+const axeDrawn = ref(false)
+const fpArmSrc = computed(() =>
+  prependBaseUrl(`/images/dream/fp-arm-${axeDrawn.value ? 'lumberaxe' : 'sword'}${detailAssetSuffix.value}.png`)
+)
 const charging = computed(() => combatRef.value?.charging ?? false)
 const chargeProgress = computed(() => combatRef.value?.chargeProgress ?? 0)
 const armed = computed(() => combatRef.value?.weaponDrawn ?? false)
 const thirdPersonView = ref(false)
 const vmSwinging = ref(false)
 let vmSwingTimer: number | undefined
-watch(armed, (v) => { engine?.setArmed(v); if (v) engine?.setAvatarWeapon(combatRef.value?.weaponIcon ?? null, weaponMode.value === 'melee') })
+// While the axe is up it OWNS the avatar slots — a weapon watcher firing
+// mid-swing would yank the tool out of the player's hand. `stowAxe` reasserts
+// the real weapon when the tool goes away, so nothing is lost by skipping here.
+watch(armed, (v) => {
+  if (axeDrawn.value) return
+  engine?.setArmed(v)
+  if (v) engine?.setAvatarWeapon(combatRef.value?.weaponIcon ?? null, weaponMode.value === 'melee')
+})
 // keep the third-person avatar holding the ACTUAL drawn weapon (sword/bow/rune)
-watch([weaponMode, () => combatRef.value?.weaponIcon ?? null], ([mode, icon]) => engine?.setAvatarWeapon(icon as string | null, mode === 'melee'))
+watch([weaponMode, () => combatRef.value?.weaponIcon ?? null], ([mode, icon]) => {
+  if (axeDrawn.value) return
+  engine?.setAvatarWeapon(icon as string | null, mode === 'melee')
+})
 watch(() => combatRef.value?.swingTick ?? 0, (v, o) => {
   if (v === o) return
   engine?.swingWeapon()
@@ -355,13 +358,20 @@ const handleNpcDeath = (id: string): void => {
   angryNpcs.delete(id)
   chargeTownKill() // +200 gold per slain townsperson, owed at the barracks
 }
+/** Fallback for a barracks officer with no dialogue authored — normally the fine
+ *  is settled inside DIA_BARRACKS_OFFICER (see the interact handler). */
 const payFineAtBarracks = (): void => {
   if (townFine.value <= 0) { toast(t('dream.town.noFine')); return }
   const owed = townFine.value
   const res = payTownFine()
-  if (res.ok) { resetTownAnger(); toast(t('dream.town.finePaid', { n: res.paid })) }
+  if (res.ok) { toast(t('dream.town.finePaid', { n: res.paid })) }
   else toast(t('dream.town.fineNoGold', { n: owed }))
 }
+// The town stands down the moment nothing is owed — whoever cleared the book
+// (the officer's dialogue, the fallback above, a debug reset). Paying is the
+// only thing that ends the absolute anger, so this belongs on the fine itself
+// rather than at each pay site.
+watch(townWanted, (wanted) => { if (!wanted) resetTownAnger() })
 
 // day/night overlay (same model as the gauntlet)
 const darkness = computed(() => {
@@ -487,12 +497,16 @@ const spawnTownNpc = (spot: NpcSpot): string => {
       // Guildmistress sits behind the deep bar, so she gets extra range
       id: spot.id, kind: 'npc', x: spot.x, z: spot.z, y: spot.y ?? 0, labelY: 1.8, radius: isReceptionist ? 4.4 : 3.6,
       focusName: () => spot.name,
-      prompt: () => (isOfficer ? `[E] ${t(townWanted.value ? 'dream.town.payFine' : 'dream.actions.talk')}` : spot.dialogue || isGuard || spot.trainer ? `[E] ${t('dream.actions.talk')}` : ''),
+      prompt: () => (isOfficer && !spot.dialogue ? `[E] ${t(townWanted.value ? 'dream.town.payFine' : 'dream.actions.talk')}` : spot.dialogue || isGuard || spot.trainer ? `[E] ${t('dream.actions.talk')}` : ''),
       ...(isOfficer || spot.dialogue || isGuard || spot.trainer
         ? {
             onInteract: () => {
-              // the officer settles the raised-arms fine
-              if (isOfficer) { payFineAtBarracks(); return }
+              // THE OFFICER: dialogue wins, exactly as it does for the teachers
+              // below. The fine is settled IN CONVERSATION ("I am here to pay
+              // the fine (XX gold)" → DIA_BARRACKS_OFFICER), not by bumping into
+              // him. Only an officer with no dialogue authored falls back to the
+              // bare pay-on-interact, so he can never go mute.
+              if (isOfficer && !spot.dialogue) { payFineAtBarracks(); return }
               // ordinary guards point a wanted player to the barracks officer
               if (isGuard) {
                 if (armed.value) { emitBark(spot.id, 'weaponWarn1', agent.x, 1.9, agent.z); toast(t('dream.town.sheatheFirst')); return }
@@ -501,11 +515,17 @@ const spawnTownNpc = (spot: NpcSpot): string => {
               }
               // townsfolk refuse to deal with a drawn weapon or an unpaid fine
               if (armed.value) { emitBark(spot.id, guild === 'militia' ? 'weaponWarn1' : 'weaponsDown', agent.x, 1.9, agent.z); toast(t('dream.town.sheatheFirst')); return }
-              if (townWanted.value && guild) { emitBark(spot.id, 'payFineFirst', agent.x, 1.9, agent.z); toast(t('dream.town.wantedNoTalk')); return }
-              // guild teachers open the training menu (train stats/skills for LP)
-              if (spot.trainer) {
+              // …but NEVER the officer: he is the man you settle it with, so an
+              // unpaid fine cannot be what stops you talking to him
+              if (townWanted.value && guild && !isOfficer) { emitBark(spot.id, 'payFineFirst', agent.x, 1.9, agent.z); toast(t('dream.town.wantedNoTalk')); return }
+              // TEACHERS: dialogue wins. In Gothic 2 you never walked into a
+              // learning menu — you asked "Can you teach me something?", the
+              // teacher answered, and their DIA opened the menu via
+              // `trainer:open` (see the listener below). Only a teacher with no
+              // dialogue authored yet falls back to the bare panel.
+              if (spot.trainer && !spot.dialogue) {
                 if (document.pointerLockElement) document.exitPointerLock()
-                activeTrainer.value = GUILD_TRAINERS[spot.trainer] ?? null
+                activeTrainer.value = TRAINERS[spot.trainer] ?? null
                 showTrainer.value = true
                 return
               }
@@ -534,6 +554,133 @@ const spawnTownNpc = (spot: NpcSpot): string => {
     }
   }
   return spot.id
+}
+
+// ─── LUMBERJACKING ───────────────────────────────────────────────────────────
+// A choppable tree is a repeated-swing interactable — mining's ore seam, above
+// ground. Each [E] is ONE axe strike (control-locked + a chop), every
+// HITS_PER_STEM strikes cuts a stem piece loose, and the tree comes down once its
+// stems are spent. Where a spent SEAM must keep its rock (pulling the mesh would
+// leave its collider standing as an invisible wall), a felled TREE loses its
+// sprites entirely and gains a stump: the ring's trees carry no colliders at all,
+// so there is nothing left behind to become a wall. The stump is likewise
+// collider-free, which is why it can be dropped in without one.
+const TREE_NAME: Record<WorldTreeKind, string> = {
+  pine: 'dream.lumber.treePine', oak: 'dream.lumber.treeOak'
+}
+const treeUid = (id: string): string => `tree-${id}`
+/** The catalog stump — the SAME builder the level-editor palette uses, so the
+ *  felled tree leaves behind the exact prop a designer would place by hand. */
+const buildStump = (): THREE.Group | null => {
+  const prop = ALL_G2_PROPS.find((p) => p.id === 'treeStump')
+  return prop ? prop.build() : null
+}
+/** Take the tree down: drop its sprites, plant a stump, drop the prompt. */
+const fellTree = (tr: DreamisTree): void => {
+  if (tr.mesh.parent) {
+    const stump = buildStump()
+    if (stump) {
+      stump.position.set(tr.x, 0, tr.z)
+      stump.rotation.y = tr.x * 1.7 + tr.z * 0.9 // deterministic per-tree spin
+      tr.mesh.parent.add(stump)
+    }
+    tr.mesh.parent.remove(tr.mesh)
+    // the tree's sprites/shadow are gone for good — release their geometry
+    tr.mesh.traverse((o) => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose() })
+  }
+  unregisterInteractable(treeUid(tr.id))
+}
+const AXE_STOW_MS = 1400 // keep the tool up between quick successive strikes
+/** The swing arc: `.dg-slash` and the engine's avatar tween both run 260 ms, so
+ *  the axe bites the trunk at the END of the arc — that is when the strike lands
+ *  and the stem splits, not when the key was pressed. */
+const AXE_HIT_MS = 240
+/** Total beat before another strike is allowed. Longer than the arc so the tool
+ *  visibly recovers; the pickaxe's exact cadence (mirrors usePlayerCombat's
+ *  SWING_HIT_MS/SWING_COOLDOWN_MS split). */
+const AXE_COOLDOWN_MS = 460
+let axeStowTimer: number | undefined
+let axeHitTimer: number | undefined
+let axeCooldownTimer: number | undefined
+/** A strike is in flight — further [E] is ignored until it lands AND recovers.
+ *  Without this, mashing [E] restarts the animation every press (so it never
+ *  plays) while `chopStep` resolves instantly on each one. */
+let axeSwinging = false
+/**
+ * One axe strike: put the TOOL in the player's hand, freeze them for the
+ * animation beat, drive the same procedural/CSS swing the weapons use, and bite
+ * the trunk. A drawn sword is SHEATHED first — you cannot hold a blade and an axe
+ * at once, and the `armed` watcher reasserts the real weapon afterwards.
+ */
+const swingAxe = (): void => {
+  if (combatRef.value?.weaponDrawn) combatRef.value.setMode('none') // sheathe the blade
+  axeDrawn.value = true
+  engine?.setAvatarWeapon('lumber-axe', true)
+  engine?.setArmed(true)
+  engine?.lockControls(420)
+  engine?.swingWeapon()
+  vmSwinging.value = true
+  if (vmSwingTimer) clearTimeout(vmSwingTimer)
+  vmSwingTimer = window.setTimeout(() => { vmSwinging.value = false }, 260)
+  // stow the tool once the player stops working the tree
+  if (axeStowTimer) clearTimeout(axeStowTimer)
+  axeStowTimer = window.setTimeout(stowAxe, AXE_STOW_MS)
+}
+/** Put the axe away and hand the avatar back to the combat controller. */
+const stowAxe = (): void => {
+  if (axeStowTimer) { clearTimeout(axeStowTimer); axeStowTimer = undefined }
+  if (!axeDrawn.value) return
+  axeDrawn.value = false
+  const drawn = combatRef.value?.weaponDrawn ?? false
+  engine?.setArmed(drawn)
+  engine?.setAvatarWeapon(drawn ? (combatRef.value?.weaponIcon ?? null) : null, weaponMode.value === 'melee')
+}
+/**
+ * One [E] on a tree = one COMPLETE strike. The step resolves at the contact frame
+ * rather than on the keypress, and the next strike is refused until the arc has
+ * played and recovered — so holding/mashing [E] works the tree at a steady rhythm
+ * instead of stuttering a restarted animation while stems fell out anyway.
+ *
+ * No axe never even reaches here: unlike mining (which toasts "You need a
+ * pickaxe" after the fact), the tree's PROMPT itself says the axe is required, so
+ * the requirement is visible before the player ever presses the key. The guard
+ * stays as the authority.
+ */
+const chopTree = (tr: DreamisTree): void => {
+  if (axeSwinging) return
+  // a tool, never equipped — the same ownership check the prompt reads
+  if (countOf('lumberAxe') <= 0) return
+  if ((treeState(tr.id)?.remaining ?? 0) <= 0) { fellTree(tr); return }
+
+  axeSwinging = true
+  swingAxe()
+  if (axeHitTimer) clearTimeout(axeHitTimer)
+  axeHitTimer = window.setTimeout(() => {
+    playSound('stone-cut', 0.05, 0.55 + Math.random() * 0.15) // pitched DOWN off the rock-strike: wood, not stone
+    const res = chopStep(tr.id)
+    if (res.kind === 'felled') { fellTree(tr); return }
+    if (res.kind !== 'yield') return
+    addItem(res.itemId, 1)
+    toast(t('dream.lumber.got', { item: t(`dream.items.${itemDef(res.itemId)?.nameKey ?? res.itemId}`) }))
+    if (res.felled) { toast(t('dream.lumber.felled')); fellTree(tr) }
+  }, AXE_HIT_MS)
+  if (axeCooldownTimer) clearTimeout(axeCooldownTimer)
+  axeCooldownTimer = window.setTimeout(() => { axeSwinging = false }, AXE_COOLDOWN_MS)
+}
+const setupTrees = (w: DreamisWorld): void => {
+  for (const tr of w.trees) {
+    defineTree({ id: tr.id, kind: tr.kind, stems: tr.stems })
+    // already felled in an earlier session — it stands as a stump, no prompt
+    if ((treeState(tr.id)?.remaining ?? 0) <= 0) { fellTree(tr); continue }
+    registerInteractable({
+      id: treeUid(tr.id), kind: 'mobsi', x: tr.x, z: tr.z, labelY: 2.2, radius: 2.4,
+      focusName: () => t(TREE_NAME[tr.kind]),
+      // the REQUIREMENT lives in the prompt: with no axe the player is told why
+      // the tree won't budge before spending a keypress on it
+      prompt: () => (countOf('lumberAxe') > 0 ? `[E] ${t('dream.lumber.chop')}` : t('dream.lumber.needAxe')),
+      onInteract: () => chopTree(tr)
+    })
+  }
 }
 
 const populate = (w: DreamisWorld): void => {
@@ -617,6 +764,8 @@ const populate = (w: DreamisWorld): void => {
     })
   }
 
+  setupTrees(w)
+
   // cooking stoves — open the cooking craft panel (grill meat, cook stew, …)
   for (const s of w.stoves) {
     registerInteractable({
@@ -677,6 +826,7 @@ let heraldTimer = 4 // first sermon a few seconds after arrival
 let heraldIdx = 0
 const tickHerald = (dt: number): void => {
   if (!engine) return
+  setSvmListener(engine.player.x, engine.player.z) // local SVMs attenuate with distance
   const herald = npcAgents.find((a) => a.id === 'herald')
   if (!herald) return
   herald.yaw = Math.atan2(-(0 - herald.x), -(-24 - herald.z)) // face the fountain (0,-24)
@@ -685,7 +835,7 @@ const tickHerald = (dt: number): void => {
     heraldTimer = 8 + Math.random() * 4
     const id = HERALD_SVM_IDS[heraldIdx % HERALD_SVM_IDS.length]
     heraldIdx++
-    if (id) playSvm(id, { speaker: npcName.get('herald') ?? 'Herald', throttleMs: 0 })
+    if (id) playSvm(id, { speaker: npcName.get('herald') ?? 'Herald', throttleMs: 0, x: herald.x, z: herald.z })
   }
 }
 const onGuildChallenge = (type: string, tier: number): void => {
@@ -846,6 +996,15 @@ const anyPanelOpen = computed(() =>
 )
 // the receptionist's "see the board" choice opens the guild panel once dialogue closes
 const offGuild = gameEvents.on('guild:open', () => { showGuild.value = true })
+// a teacher's "Can you teach me something?" topic hands off to the learning menu
+// once their answer has finished playing (the DIA emits this from `onFinished`)
+const offTrainer = gameEvents.on('trainer:open', ({ id }) => {
+  const trainer = TRAINERS[id]
+  if (!trainer) { console.warn(`[trainer] no trainer defined for id "${id}"`); return }
+  if (document.pointerLockElement) document.exitPointerLock()
+  activeTrainer.value = trainer
+  showTrainer.value = true
+})
 
 const onCanvasClick = (): void => {
   if (isTouch || anyPanelOpen.value) return
@@ -916,6 +1075,10 @@ onMounted(() => {
     onTick: (dt) => {
       tickClock(dt)
       setSkyTime(darkness.value)
+      // the sprint plant works in town too — nothing else owns moveScale here,
+      // but it must still be re-applied every frame so it lapses on expiry
+      tickBuffs()
+      engine!.player.moveScale = speedMultiplier()
       agentManager.tick(dt, { x: engine!.player.x, z: engine!.player.z, sneaking: false, loud: engine!.player.speed > 6 })
       tickFires(dt)
       tickPortals(dt)
@@ -1026,6 +1189,10 @@ onMounted(() => {
 
 onUnmounted(() => {
   stopGameplay()
+  clearBuffs() // a timed buff must not survive the scene that granted it
+  if (axeStowTimer) clearTimeout(axeStowTimer)
+  if (axeHitTimer) clearTimeout(axeHitTimer)
+  if (axeCooldownTimer) clearTimeout(axeCooldownTimer)
   cheatDispose?.()
   editorDispose?.()
   clearEditor()
@@ -1046,6 +1213,7 @@ onUnmounted(() => {
   closeTrade()
   offTravel()
   offGuild()
+  offTrainer()
   for (let i = projectiles.length - 1; i >= 0; i--) removeProjectile(i)
   engine?.dispose()
   engine = null
@@ -1108,7 +1276,7 @@ onUnmounted(() => {
       div.absolute(v-if="weaponIconSrc" style="bottom:calc(4.2rem + env(safe-area-inset-bottom,0px));left:calc(1rem + env(safe-area-inset-left,0px))")
         img.dg-weapon(:src="weaponIconSrc" alt="")
       //- first-person MELEE: the player's arm + sword, slashing on attack
-      div.dg-fpweapon(v-show="armed && weaponMode === 'melee' && !thirdPersonView" :class="{ 'dg-slash': vmSwinging }")
+      div.dg-fpweapon(v-show="(axeDrawn || (armed && weaponMode === 'melee')) && !thirdPersonView" :class="{ 'dg-slash': vmSwinging }")
         img.dg-fp-img(:src="fpArmSrc" alt="")
       //- ranged drawn: lightweight held-icon viewmodel
       div.dg-viewmodel(v-show="armed && weaponIconSrc && weaponMode === 'ranged' && !thirdPersonView" :class="{ 'dg-vm-swing': vmSwinging }")

@@ -1,6 +1,9 @@
+import { watch } from 'vue'
 import useUser from '@/use/useUser'
 import { isMobileAudioMuted } from '@/use/useMobileAudioMute'
+import { isMuted } from '@/use/useCrazyMuteSync'
 import { prependBaseUrl } from '@/utils/function'
+import { dialogueActive } from './dialogue'
 
 /**
  * Voice-over loader — the drag-and-drop speech layer.
@@ -13,12 +16,24 @@ import { prependBaseUrl } from '@/utils/function'
  * manifest, no code change. A missing file degrades gracefully to text-only
  * (the subtitle stays up for a text-length duration instead).
  *
- * Two independent channels: `dialog` (blocking conversation) and `svm`
- * (ambient barks). An SVM never cuts a running conversation line and vice
- * versa. Volume follows the dedicated NPC-voice slider; mobile mute silences it.
+ * Two independent channels: `dialog` (blocking conversation) and `svm` (ambient
+ * barks). An SVM never cuts a running conversation line and vice versa. Volume
+ * follows the dedicated NPC-voice slider; mobile mute silences it.
+ *
+ * SVMs are additionally LOCAL and DUCKED:
+ *   • local  — full volume within `SVM_FULL_M` of the source, then a linear
+ *     fall-off to 1% at `SVM_MAX_M`, silent beyond (scenes feed the listener
+ *     position via `setSvmListener`, and the source via `playSvmSpeech`);
+ *   • ducked — while a conversation is open, every SVM (already playing OR
+ *     newly fired) drops to `SVM_DIALOGUE_DUCK` so barks don't talk over it.
  */
 
-const { userVoiceVolume, userLanguage } = useUser()
+const { userVoiceVolume, userSvmVolume, userLanguage } = useUser()
+
+/** True when audio is muted by EITHER mute button (desktop volume-mute or the
+ *  mobile hard-silence). Voice-over/SVM play through HTMLAudio (outside the Web
+ *  Audio gain), so they must honour this explicitly. */
+const audioMuted = (): boolean => isMobileAudioMuted.value || isMuted.value
 
 /** 2-letter speech locale folder (falls back to `en`). */
 export const speechLocale = (): string => (userLanguage?.value || 'en').slice(0, 2).toLowerCase()
@@ -36,16 +51,48 @@ const speechCandidates = (folder: string, voiceId: string): string[] => {
   return urls
 }
 
+// ─── SVM spatialisation + dialogue ducking ───────────────────────────────────
+export interface SvmSource { x: number; z: number }
+export const SVM_FULL_M = 5 // full volume within this radius of the source
+export const SVM_MAX_M = 30 // 1% at this distance; silent beyond
+export const SVM_DIALOGUE_DUCK = 0.2 // SVM volume multiplier while a conversation is open
+let svmListenerX = 0
+let svmListenerZ = 0
+
+/** SVM distance attenuation 0..1: 1.0 within 5 m, a straight line down to 0.01
+ *  at 30 m, and 0 beyond 30 m. Pure function of distance (metres). */
+export const svmGainAt = (distance: number): number => {
+  if (distance <= SVM_FULL_M) return 1
+  if (distance > SVM_MAX_M) return 0
+  return 1 - 0.99 * ((distance - SVM_FULL_M) / (SVM_MAX_M - SVM_FULL_M))
+}
+/** Combined SVM multiplier: distance fall-off × dialogue duck (pure/testable). */
+export const svmVolumeMultiplier = (distance: number, dialogueOpen: boolean): number =>
+  svmGainAt(distance) * (dialogueOpen ? SVM_DIALOGUE_DUCK : 1)
+
+const svmDistanceOf = (src: SvmSource | null): number =>
+  src ? Math.hypot(svmListenerX - src.x, svmListenerZ - src.z) : 0 // non-positional → full
+/** Effective SVM volume: the SVM slider × distance × dialogue duck. */
+const svmVolume = (src: SvmSource | null): number =>
+  userSvmVolume.value * svmVolumeMultiplier(svmDistanceOf(src), dialogueActive.value)
+
 interface Channel {
-  play: (folder: string, voiceId: string, onEnded?: () => void) => Promise<number | null>
+  play: (folder: string, voiceId: string, onEnded?: () => void, src?: SvmSource | null) => Promise<number | null>
   stop: () => void
+  /** Re-apply the current volume to a still-playing clip (distance / duck moved). */
+  refresh: () => void
 }
 
-const makeChannel = (): Channel => {
+const clamp01 = (v: number): number => Math.max(0, Math.min(1, v))
+
+const makeChannel = (volumeOf: (src: SvmSource | null) => number): Channel => {
   let current: HTMLAudioElement | null = null
+  let curSrc: SvmSource | null = null
   const stop = (): void => {
     if (current) { current.pause(); current.src = ''; current = null }
+    curSrc = null
   }
+  const refresh = (): void => { if (current) current.volume = audioMuted() ? 0 : clamp01(volumeOf(curSrc)) }
   /**
    * Play a line's voice-over, trying each candidate path in turn. Resolves the
    * moment playback status is known:
@@ -53,13 +100,12 @@ const makeChannel = (): Channel => {
    *     browser hasn't reported a duration yet). Callers should wait for
    *     `onEnded` (fired when it finishes) rather than a timer.
    *   • `null`   — NOTHING is playing (no file found on any path, autoplay
-   *     blocked, or muted). Callers fall back to a text-length timer.
-   * Resolution is gated on the real `play()` promise + the `error` event, so it
-   * never falsely reports "no voice" while a clip is still loading.
+   *     blocked, muted, or the source is out of earshot).
    */
-  const play = (folder: string, voiceId: string, onEnded?: () => void): Promise<number | null> => {
+  const play = (folder: string, voiceId: string, onEnded?: () => void, src: SvmSource | null = null): Promise<number | null> => {
     stop()
-    if (isMobileAudioMuted.value || userVoiceVolume.value <= 0) return Promise.resolve(null)
+    curSrc = src
+    if (audioMuted() || volumeOf(src) <= 0) return Promise.resolve(null) // muted / silent / out of range
     const urls = speechCandidates(folder, voiceId)
     return new Promise((resolve) => {
       let settled = false
@@ -68,12 +114,12 @@ const makeChannel = (): Channel => {
       const tryNext = (): void => {
         if (idx >= urls.length) { settle(null); return } // no file on any path → text-only
         const audio = new Audio(urls[idx++])
-        audio.volume = Math.max(0, Math.min(1, userVoiceVolume.value))
+        audio.volume = clamp01(volumeOf(src))
         audio.preload = 'auto'
         current = audio
         let done = false
         const fail = (): void => { if (done) return; done = true; if (current === audio) current = null; tryNext() }
-        audio.addEventListener('ended', () => { if (current === audio) current = null; onEnded?.() }, { once: true })
+        audio.addEventListener('ended', () => { if (current === audio) { current = null; curSrc = null } onEnded?.() }, { once: true })
         audio.addEventListener('error', fail, { once: true }) // this path missing → try the next candidate
         audio.play()
           .then(() => { if (done) return; done = true; settle(Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration * 1000 : 0) })
@@ -82,18 +128,35 @@ const makeChannel = (): Channel => {
       tryNext()
     })
   }
-  return { play, stop }
+  return { play, stop, refresh }
 }
 
-const dialogChannel = makeChannel()
-const svmChannel = makeChannel()
+const dialogChannel = makeChannel(() => userVoiceVolume.value)
+const svmChannel = makeChannel(svmVolume)
+
+// duck / un-duck a still-playing SVM the instant a conversation opens or closes
+watch(dialogueActive, () => svmChannel.refresh())
+// silence / restore any still-playing voice-over the instant either mute button
+// toggles (HTMLAudio bypasses the Web Audio gain, so we re-apply volume here)
+watch([isMuted, isMobileAudioMuted], () => { dialogChannel.refresh(); svmChannel.refresh() })
+// live-update a playing SVM when its slider moves
+watch(userSvmVolume, () => svmChannel.refresh())
 
 /** Play a conversation line's voice-over. `npcId` is the speech sub-folder. */
 export const playDialogSpeech = (npcId: string, voiceId: string, onEnded?: () => void): Promise<number | null> =>
   dialogChannel.play(npcId, voiceId, onEnded)
 export const stopDialogSpeech = (): void => dialogChannel.stop()
 
-/** Play an ambient monolog (SVM) line. Folder `svm`, or a per-voice folder. */
-export const playSvmSpeech = (voiceId: string, onEnded?: () => void, folder = 'svm'): Promise<number | null> =>
-  svmChannel.play(folder, voiceId, onEnded)
+/** Play an ambient monolog (SVM) line. Folder `svm`, or a per-voice folder.
+ *  Pass `src` (the speaker's world position) so it attenuates with distance. */
+export const playSvmSpeech = (voiceId: string, onEnded?: () => void, folder = 'svm', src: SvmSource | null = null): Promise<number | null> =>
+  svmChannel.play(folder, voiceId, onEnded, src)
 export const stopSvmSpeech = (): void => svmChannel.stop()
+
+/** Update the listener (player) world position so LOCAL SVMs attenuate with
+ *  distance. Scenes call this each frame; it also refreshes a playing SVM. */
+export const setSvmListener = (x: number, z: number): void => {
+  svmListenerX = x
+  svmListenerZ = z
+  svmChannel.refresh()
+}

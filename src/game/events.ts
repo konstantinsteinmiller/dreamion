@@ -21,6 +21,13 @@ export interface GameEventMap {
   'travel': { dest: 'dungeon' | 'town' | 'floor2' }
   /** Open the Adventurers' Guild board (from the receptionist dialogue). */
   'guild:open': Record<string, never>
+  /**
+   * Open a teacher's learning menu (from a "Can you teach me something?"
+   * dialogue topic). Gothic 2 learns through conversation: the NPC answers with
+   * a line, and the menu opens once that line has finished — so the DIA emits
+   * this from `onFinished`, never from `run`. `id` keys `TRAINERS`.
+   */
+  'trainer:open': { id: string }
 }
 
 type Handler<K extends keyof GameEventMap> = (payload: GameEventMap[K]) => void

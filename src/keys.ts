@@ -51,6 +51,15 @@ export const G2_INVENTORY_KEY = 'g2_inventory'
 export const G2_EQUIPMENT_KEY = 'g2_equipment'
 // MOBSI states (chests/doors): id → { unlocked, open, loot } (systems/mobsi.ts).
 export const G2_MOBSI_KEY = 'g2_mobsi'
+// Ore-vein states: id → { hits, remaining } (systems/mining.ts). A worked or
+// exhausted seam stays that way across reloads.
+export const G2_MINING_KEY = 'g2_mining'
+// Choppable-tree states: id → { hits, remaining } (systems/lumber.ts). Mining's
+// twin — a tree the player felled stays a stump across reloads.
+export const G2_LUMBER_KEY = 'g2_lumber'
+// Learned cooking recipes: string[] of recipe ids (systems/cookbook.ts). Taught
+// by `learnRecipe` scrolls; gates every `RecipeDef.learned` recipe.
+export const G2_COOKBOOK_KEY = 'g2_cookbook'
 // Dialogue: { told: string[], flags: {...} } (systems/dialogue.ts).
 export const G2_DIALOGUE_KEY = 'g2_dialogue'
 // Merchant stocks: merchantId → InvEntry[] (systems/trade.ts).

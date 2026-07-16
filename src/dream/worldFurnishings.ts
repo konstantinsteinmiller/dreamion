@@ -1,4 +1,6 @@
 import type { Placement } from '@/game/systems/levelEditor'
+import { towerGeom } from './towerKit'
+import { MAGE_TOWER } from './dreamisWorld'
 
 /**
  * Town interiors ship pre-furnished with real catalog props, seeded as
@@ -39,7 +41,7 @@ const pm = (propId: string, x: number, z: number, rot: number, seedId: string): 
 const faceCenter = (px: number, pz: number, cx: number, cz: number): number =>
   Math.abs(px - cx) >= Math.abs(pz - cz) ? (px > cx ? W : E) : (pz > cz ? N : S)
 
-export const WORLD_FURNISH_VERSION = 10
+export const WORLD_FURNISH_VERSION = 12
 
 // ── The Anchor (tavern/inn), building at (12,13), door at x12/z17 ──────────────
 const TAVERN: Placement[] = [
@@ -60,10 +62,12 @@ const TAVERN: Placement[] = [
   p('stool', 11.0, 12.3, S, 'tv-s1a'),
   p('stool', 13.0, 12.3, S, 'tv-s1b'),
   p('stool', 12.0, 11.3, S, 'tv-s1c'),
-  p('roundTable', 14.2, 13.6, S, 'tv-t2'),
-  p('stool', 14.2, 12.5, S, 'tv-s2a'),
-  p('stool', 15.2, 13.6, S, 'tv-s2b'),
-  p('stool', 13.3, 13.6, S, 'tv-s2c'),
+  // this round table sat 0.32 m inside the spit-roast above — pulled west and
+  // south into open floor, stools following it
+  p('roundTable', 13.2, 14.4, S, 'tv-t2'),
+  p('stool', 13.2, 13.3, S, 'tv-s2a'),
+  p('stool', 14.2, 14.4, S, 'tv-s2b'),
+  p('stool', 12.3, 14.4, S, 'tv-s2c'),
   // a standing brazier by the entrance for warmth + light
   p('cresset', 9.9, 15.9, S, 'tv-light1')
 ]
@@ -263,10 +267,15 @@ const STREETLAMPS: Placement[] = [
 // ── STREET FURNITURE — market stalls, hand-carts + hanging shop signs, all
 //    now movable/removable editor placements (were built into the world) ──
 const STREET: Placement[] = [
-  // market stalls flanking the trading-district street
+  // Market stalls flanking the trading-district street. The +x column is only
+  // free SOUTH of the Tavern: that building is `building(12, 13, 9, 8, …)`, i.e.
+  // x[7.5,16.5]·z[9,17], and a stall's collider is 2.6 m wide — so a stall at
+  // x=8 with 9 <= z <= 17 stands inside the tavern's west wall. `stall-5` did
+  // exactly that (it sat between the two inn beds); it now sits at z=6, clear of
+  // the building's south face. tests/game/placement-overlaps.test.ts pins this.
   p('marketStall', -8, 13, S, 'stall-0'), p('marketStall', -8, 19, S, 'stall-1'),
   p('marketStall', 8, 19, S, 'stall-2'), p('marketStall', 8, 22, S, 'stall-3'),
-  p('marketStall', -8, 7, S, 'stall-4'), p('marketStall', 8, 13, S, 'stall-5'),
+  p('marketStall', -8, 7, S, 'stall-4'), p('marketStall', 8, 6, S, 'stall-5'),
   // a couple of hand-carts for market bustle
   p('handCart', -4, 24, S, 'cart-0'), p('handCart', 5, 10, S, 'cart-1'),
   // carved hanging shop signs beside each shop door (all doors face +z)
@@ -278,9 +287,139 @@ const STREET: Placement[] = [
   p('shopSign-finegoods', 25.9, -18, S, 'sign-finegoods')
 ]
 
+// ══ THE MAGE TOWER (−28,−57.5) — the mages' living quarters ═══════════════════
+//
+// The tower is a ROUND room, so its furniture is laid out in POLAR coordinates
+// and every number below is DERIVED from `towerGeom()` — the same function the
+// builder uses — rather than hand-typed x/z that would silently drift if the
+// tower ever moved, changed radius or turned its door.
+//
+// The geometry that constrains a layout here (all from towerKit):
+//
+//   • each storey is a floor DISC of radius `rIn` = 3.35 around the central
+//     column. Past that rim is the stairwell void and the spiral ramp — a prop
+//     placed there is not "against a wall", it is HANGING IN MID-AIR.
+//   • the column is solid to r ≈ 0.78 (its collider's corner), so the usable
+//     floor is an annulus roughly 0.8 → 3.35.
+//   • floors 2 and 3 carry a rim rail on the ring `rIn − 0.10` = 3.25, whose
+//     inner face is at 3.18. Every prop's furthest mesh corner — for a body of
+//     tangential half-width hw sitting at radius r with radial half-depth hd,
+//     that is hypot(r + hd, hw) — is held under 3.12, so no shelf corner pokes
+//     out through the banisters.
+//   • the ground floor has no rail, so there the limit is the ramp's inner edge
+//     `rIn` itself, and the same corner is held under 3.30.
+//   • `exitAngleAt(y)` is where the spiral arrives at height y and the rim rail
+//     is cut open. That arc is the storey's DOORWAY: it is left empty (±35°), or
+//     the mages would be fenced out of their own rooms.
+//   • the kit already stands a brazier opposite each exit at r = 2.35, and one
+//     on the ground at `doorA + 0.6π`. Those spots are taken.
+//
+// `tp()` does the polar → world conversion, so each line below reads as "prop at
+// bearing B°, radius R" and every one of the invariants above is checkable by eye.
+//
+// Bearings match the tower's own frame (the shell is laid out as (cos a, sin a)):
+// 0° = +x, 90° = +z = the doorway, angles increase the way the spiral climbs.
+
+const MT = towerGeom({ doorA: MAGE_TOWER.doorA })
+const MT_F2 = MT.floorYs[0]! // 3 — the living floor
+const MT_F3 = MT.floorYs[1]! // 6 — the study
+const DEG = Math.PI / 180
+
+/**
+ * A placement inside the mage tower.
+ *
+ * `deg` is a compass bearing in the tower's frame, `rad` the distance from its
+ * axis, `y` the floor's height. The prop is turned to face the room's centre:
+ * a prop's front is +z and `rotation.y = θ` sends +z to (sin θ, cos θ), while
+ * the inward direction at bearing `a` is (−cos a, −sin a) — which solves to
+ * θ = 3π/2 − a. Pass `out` to face a prop the other way (a chair pulled up to a
+ * desk that itself stands at the rim).
+ */
+const tp = (
+  propId: string, deg: number, rad: number, y: number, seedId: string, out = false
+): Placement => {
+  const a = deg * DEG
+  return {
+    propId,
+    x: MAGE_TOWER.x + Math.cos(a) * rad,
+    z: MAGE_TOWER.z + Math.sin(a) * rad,
+    rot: (Math.PI * 1.5 - a + (out ? Math.PI : 0)) % (Math.PI * 2),
+    seedId,
+    y
+  }
+}
+
+// ── GROUND FLOOR (y=0): the working laboratory. Entered straight off the street
+//    through the doorway at 90°, where the spiral also starts — so the 60°..120°
+//    approach is kept clear, as is the kit's brazier at 198°. Ceiling = the
+//    floor-2 disc at y=3, so the 2.1 m shelves have a metre of headroom. ──
+const MAGE_TOWER_GROUND: Placement[] = [
+  // the warding circle set into the flagstones, filling the open middle of the
+  // room (r 0.85..3.25 — it laps the column without swallowing it)
+  tp('runeCircle', 5, 2.05, 0, 'mt-g-rune'),
+  tp('cresset', 47, 2.75, 0, 'mt-g-light1'),
+  tp('cresset', 131, 2.75, 0, 'mt-g-light2'),
+  // the reading side
+  tp('lectern', 155, 2.4, 0, 'mt-g-lectern'),
+  tp('bookPile', 179, 2.5, 0, 'mt-g-books'),
+  // the distilling side: the bench and its glassware, wrapped round the rim
+  tp('alchemyBench', 228, 2.7, 0, 'mt-g-bench'),
+  tp('alembic', 258, 2.75, 0, 'mt-g-still'),
+  tp('mortarPestle', 277, 2.7, 0, 'mt-g-mortar'),
+  tp('potionShelf', 295, 2.95, 0, 'mt-g-potions'),
+  tp('bookshelf', 318, 2.8, 0, 'mt-g-shelf')
+]
+
+// ── FLOOR 2 (y=3): the living quarters. The spiral arrives at 288.9°
+//    (`exitAngleAt(3)`), so 254°..324° is the doorway and stays empty; the kit's
+//    brazier holds 108.9° at r 2.35. Ceiling = the floor-3 disc at y=6. ──
+const MAGE_TOWER_F2: Placement[] = [
+  // the bed with its head to the rim, foot toward the middle of the room
+  tp('bed', 341, 2.0, MT_F2, 'mt-2-bed'),
+  tp('chest', 10, 2.66, MT_F2, 'mt-2-chest'),
+  tp('wardrobe', 38, 2.64, MT_F2, 'mt-2-wardrobe'),
+  tp('dresser', 64, 2.78, MT_F2, 'mt-2-dresser'),
+  tp('candelabra', 88, 2.65, MT_F2, 'mt-2-light'),
+  tp('bookshelf', 135, 2.75, MT_F2, 'mt-2-shelf1'),
+  // the writing corner: the desk at the rim, its chair pulled up FACING it
+  tp('writingDesk', 164, 2.75, MT_F2, 'mt-2-desk'),
+  tp('chairSimple', 164, 1.95, MT_F2, 'mt-2-chair', true),
+  tp('rug', 200, 1.9, MT_F2, 'mt-2-rug'),
+  tp('bookshelf', 240, 2.75, MT_F2, 'mt-2-shelf2')
+]
+
+// ── FLOOR 3 (y=6): the study — where the mages actually work. The spiral
+//    arrives at 127.9° (`exitAngleAt(6)`), so 93°..163° is the doorway and stays
+//    empty; the kit's brazier holds 307.9°. Ceiling = the top deck at y=9.5, a
+//    3.5 m storey — the only one tall enough for the 2.96 m standing banner. ──
+const MAGE_TOWER_F3: Placement[] = [
+  // the two showpieces the room is arranged around
+  tp('orrery', 0, 2.2, MT_F3, 'mt-3-orrery'),
+  tp('roundTable', 30, 2.3, MT_F3, 'mt-3-table'),
+  tp('armchair', 55, 2.6, MT_F3, 'mt-3-armchair'),
+  // the library wall, broken by the stair doorway
+  tp('bookshelf', 78, 2.75, MT_F3, 'mt-3-shelf1'),
+  tp('bookshelf', 178, 2.75, MT_F3, 'mt-3-shelf2'),
+  tp('scrollRack', 202, 2.8, MT_F3, 'mt-3-scrolls'),
+  tp('bookshelf', 226, 2.75, MT_F3, 'mt-3-shelf3'),
+  // the guild's colours on a standing pole (the catalog's `tapestry` is a
+  // WALL hanging and there is no wall at a floor disc's rim — it would hang in
+  // the stairwell — so the tower flies the free-standing banner instead)
+  tp('mageBanner', 252, 2.9, MT_F3, 'mt-3-banner'),
+  tp('crystalBall', 272, 2.5, MT_F3, 'mt-3-orb'),
+  tp('bookPile', 289, 2.55, MT_F3, 'mt-3-books'),
+  tp('lectern', 334, 2.4, MT_F3, 'mt-3-lectern')
+]
+
+/** The tower's three furnished storeys. Exported so the layout invariants above
+ *  (inside the disc · clear of the column · clear of the storey exit) can be
+ *  asserted against `towerGeom()` in a test rather than trusted — a prop past
+ *  the rim is not visibly wrong from the doorway, it is floating in the void. */
+export const MAGE_TOWER_PLACEMENTS: Placement[] = [...MAGE_TOWER_GROUND, ...MAGE_TOWER_F2, ...MAGE_TOWER_F3]
+
 /** Everything the town scene seeds — passed to registerSceneDefaults('world'). */
 export const WORLD_PLACEMENTS: Placement[] = [
   ...TAVERN, ...BARRACKS, ...TRADER, ...MAYOR, ...SMITHY, ...ARMOURY,
   ...ALCHEMIST, ...COURT, ...FINEGOODS, ...ESTATE_W, ...ESTATE_E, ...FARMHOUSE, ...GUILD, ...HUNTER,
-  ...STREETLAMPS, ...STREET
+  ...MAGE_TOWER_PLACEMENTS, ...STREETLAMPS, ...STREET
 ]

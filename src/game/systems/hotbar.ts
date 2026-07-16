@@ -8,11 +8,18 @@ import { useItem } from './useItem'
  * potion" without opening the inventory.
  */
 
+/**
+ * Order matters: the FIRST id the player carries is the one consumed, so each
+ * list runs cheap/expendable → valuable. That is also why the two percentual
+ * dishes (`heartyRoast`, `arcaneBroth`) are deliberately absent: they are rare
+ * boss-scroll cooking, and a quick-key that silently burns your best item is a
+ * trap. Those stay deliberate inventory choices.
+ */
 export const HOTBAR_SLOTS: ReadonlyArray<ReadonlyArray<string>> = [
-  ['bread', 'apple', 'meat', 'stew'], // F1 — food
+  ['apple', 'berry', 'bread', 'mushroom', 'meat', 'riceBread', 'grilledMeat', 'stew'], // F1 — food
   ['potionHp'], // F2 — healing potion
-  ['potionMana'], // F3 — mana potion
-  ['stew', 'meat', 'potionHp'] // F4 — hearty heal
+  ['potionMana', 'fruitSalad', 'mushroomStew'], // F3 — mana: potion first, then the mana dishes
+  ['meatHangover', 'stew', 'meat', 'potionHp'] // F4 — hearty heal (meatHangover is the biggest flat heal)
 ]
 
 /** The item id the slot would consume right now (first one in stock), or the

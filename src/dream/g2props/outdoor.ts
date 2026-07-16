@@ -370,26 +370,51 @@ const guildBanner: G2Prop = {
   }
 }
 
-/** A hanging shop sign: a clean iron wall-bracket (arm + diagonal brace + finial)
- *  and a swinging oak board bearing a painted plaque emblem on both faces. The
- *  board hangs out on +z (over the street); place against a shop's front wall. */
+/** A hanging shop sign, Skyrim/G2 street-sign style: an iron wall bracket (back
+ *  plate flush on the wall + an arm projecting over the street + a diagonal
+ *  brace + a finial) with an oak board hung under the arm's outer half by two
+ *  links. The board's FACE is PERPENDICULAR to the wall (wide along +z, thin in
+ *  x) so it reads as you walk ALONG the street, not only head-on. Place flush
+ *  against a shop's front wall; the whole bracket projects on +z. */
 const buildHangingSign = (emblemTex: string): THREE.Group => {
   const g = grp()
   const iron = tex('iron-forge', 3, 1)
-  const oak = tex('wood-dark', 1, 1)
+  const oak = tex('furniture-wood', 1, 1)
+  const frameWood = tex('wood-dark', 1, 1)
   const gold = flat(0xcaa23a)
-  const aY = 2.7, out = 0.92 // arm height + how far the board hangs from the wall
-  box(g, 0, aY, -0.02, 0.18, 0.66, 0.06, iron) // wall mount plate
-  box(g, 0, aY + 0.3, out / 2, 0.06, 0.06, out, iron) // horizontal arm over the street
-  const brace = cyl(g, 0, aY + 0.02, out * 0.46, 0.035, 0.035, 1.0, 8, iron) // diagonal support brace
-  brace.rotation.x = -Math.atan2(0.6, out - 0.1)
-  sphere(g, 0, aY + 0.34, out, 0.055, gold) // finial cap at the arm end
-  for (const dz of [-0.34, 0.34]) box(g, 0, aY + 0.12, out + dz, 0.03, 0.36, 0.03, iron) // hanger links
-  box(g, 0, aY - 0.3, out, 1.04, 0.74, 0.08, flat(0x241a0e)) // dark board frame
-  box(g, 0, aY - 0.3, out, 0.9, 0.6, 0.09, oak) // recessed oak face
+
+  // ── bracket ──
+  const aY = 2.95 // arm centre height
+  const aT = 0.07 // arm square section
+  const out = 1.3 // how far the arm reaches over the street (+z)
+  const aBot = aY - aT / 2 // arm underside (2.915) — everything hangs from here
+
+  // wall back plate (y 2.29..3.07, z -0.02..0.05): tall enough to carry BOTH
+  // the arm root and the brace foot, so neither bolts onto thin air.
+  box(g, 0, aY - 0.27, 0.015, 0.2, 0.78, 0.07, iron)
+  for (const sx of [-0.06, 0.06]) for (const sy of [3.01, 2.35]) sphere(g, sx, sy, 0.05, 0.028, gold, 6, 5) // bolt heads
+  box(g, 0, aY, out / 2, aT, aT, out, iron) // arm: z 0 (wall) .. 1.3 (tip)
+
+  // diagonal brace: foot low on the back plate → head exactly ON the arm's
+  // underside. Endpoints are derived, so it can neither overshoot nor fall short.
+  const bz0 = 0.03, by0 = aY - 0.58 // foot, on the plate (z inside -0.02..0.05, y inside 2.29..3.07)
+  const bz1 = 0.46, by1 = aBot // head, on the arm underside (z inside 0..1.3)
+  const bdy = by1 - by0, bdz = bz1 - bz0
+  const brace = cyl(g, 0, (by0 + by1) / 2, (bz0 + bz1) / 2, 0.03, 0.03, Math.hypot(bdy, bdz), 8, iron)
+  brace.rotation.x = Math.atan2(bdz, bdy) // +y (cylinder axis) → (0, bdy, bdz): ends land on the two anchors
+  sphere(g, 0, aY, out, 0.06, gold) // finial at the arm's tip
+
+  // ── board: hangs UNDER the arm's outer half, its face on ±x ──
+  const bw = 0.82, bh = 0.66 // width ALONG the arm (z), height
+  const bcz = 0.85 // z 0.44..1.26 — outboard of the brace head, inboard of the tip
+  const linkH = 0.24
+  const bcy = aBot - linkH - bh / 2 // 2.345 → board y 2.015..2.675 (head clearance below)
+  for (const dz of [-0.3, 0.3]) box(g, 0, aBot - linkH / 2, bcz + dz, 0.028, linkH, 0.028, iron) // links: arm → board top
+  box(g, 0, bcy, bcz, 0.07, bh, bw, frameWood) // board frame
+  box(g, 0, bcy, bcz, 0.08, bh - 0.14, bw - 0.12, oak) // recessed oak face (5mm proud of the frame)
   const em = texD(emblemTex, 1, 1)
-  plane(g, 0, aY - 0.3, out + 0.05, 0.82, 0.54, em) // emblem (front)
-  plane(g, 0, aY - 0.3, out - 0.05, 0.82, 0.54, em, Math.PI) // emblem (back)
+  plane(g, 0.05, bcy, bcz, bw - 0.14, bh - 0.16, em, Math.PI / 2) // emblem, +x face
+  plane(g, -0.05, bcy, bcz, bw - 0.14, bh - 0.16, em, -Math.PI / 2) // emblem, -x face
   return g
 }
 
@@ -420,7 +445,7 @@ const SHOP_EMBLEMS: Array<[string, string]> = [
 ]
 const shopSigns: G2Prop[] = SHOP_EMBLEMS.map(([label, texName]) => ({
   id: `shopSign-${texName.slice(5)}`, name: `${label} Sign`, usage: 'A hanging carved shop sign.',
-  kind: 'decor', category: 'decor', footprint: 0.5, build: () => buildHangingSign(texName)
+  kind: 'decor', category: 'decor', footprint: 0.7, build: () => buildHangingSign(texName)
 }))
 
 export const OUTDOOR_PROPS: G2Prop[] = [

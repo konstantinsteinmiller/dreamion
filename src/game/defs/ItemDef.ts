@@ -37,6 +37,23 @@ export type BonusAttr = 'strength' | 'dexterity' | 'hpMax' | 'manaMax'
 export type UseEffect =
   | { kind: 'restoreHp'; amount: number }
   | { kind: 'restoreMana'; amount: number }
+  /**
+   * Food nourishment. Any combination of flat and percentage-of-max restore —
+   * a single item may replenish HP *and* mana (every mushroom does), which the
+   * one-`amount` restoreHp/restoreMana kinds cannot express. Percentages are of
+   * the EFFECTIVE max (equipment bonuses included) and STACK with the flat part;
+   * both clamp to max. Potions keep using restoreHp/restoreMana.
+   */
+  | { kind: 'nourish'; hp?: number; mana?: number; hpPct?: number; manaPct?: number }
+  /** Recipe scroll — teaches a cooking recipe, then is consumed. Consumed only
+   *  on success: reading a recipe you already know leaves the scroll intact. */
+  | { kind: 'learnRecipe'; recipeId: string }
+  /**
+   * A timed movement-speed buff (the sprint plant). `ms` is the duration and
+   * `mult` the factor folded into `player.moveScale`. Not persisted — see
+   * `systems/buffs.ts`. Re-using refreshes the timer rather than stacking.
+   */
+  | { kind: 'sprint'; ms: number; mult: number }
   | { kind: 'permStrength'; amount: number }
   | { kind: 'permDexterity'; amount: number }
   | { kind: 'permHpMax'; amount: number }

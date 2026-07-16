@@ -59,8 +59,12 @@ const KILL_TARGETS: Record<string, { floor: number; nameKey: string }> = {
   iceWolf: { floor: 8, nameKey: 'dream.dungeon.monIceWolf' },
   iceBear: { floor: 8, nameKey: 'dream.dungeon.monIceBear' }
 }
-// gatherable goods → item id (name resolved via itemDef)
-const GATHER_TARGETS = ['herb', 'mushroom', 'meat', 'leather', 'fell', 'monsterHorn']
+// gatherable goods → item id (name resolved via itemDef).
+// Only things a player can actually FIND belong here. `leather` used to drop off
+// beasts and was a fair early bounty; it is now the tanned product of 3x `skin`
+// (see armorer-job.md), so asking for it would quietly demand two talents and a
+// tanning rack. `skin` is the drop that replaced it.
+const GATHER_TARGETS = ['herb', 'mushroom', 'meat', 'skin', 'fell', 'monsterHorn']
 
 export interface Bounty {
   id: string

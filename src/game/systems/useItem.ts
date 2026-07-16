@@ -2,6 +2,8 @@ import { itemDef } from '../data/items'
 import { playerStats, addAttribute, setAttribute } from '../stats'
 import { effectiveStat } from './equipment'
 import { removeItem, countOf } from './inventory'
+import { learnRecipe } from './cookbook'
+import { startSprint } from './buffs'
 import { gameEvents } from '../events'
 
 /**
@@ -14,9 +16,32 @@ import { gameEvents } from '../events'
  * elixir semantics (and why hoarding them matters for LP costs in P5).
  */
 
+export type UseItemEffect =
+  | 'restoreHp' | 'restoreMana' | 'nourish' | 'sprint'
+  | 'permStrength' | 'permDexterity' | 'permHpMax' | 'permManaMax'
+  | 'learnRecipe' | 'read' | 'returnToDungeon'
+
 export type UseItemResult =
-  | { ok: true; effect: 'restoreHp' | 'restoreMana' | 'permStrength' | 'permDexterity' | 'permHpMax' | 'permManaMax' | 'read' | 'returnToDungeon'; amount?: number; consumed: boolean }
-  | { ok: false; reason: 'notOwned' | 'notUsable' }
+  /** `amount` = what the use actually delivered. For the flat kinds that is the
+   *  def's `amount` verbatim; for `nourish` it is the TOTAL points genuinely
+   *  restored (hp + mana, after percentages resolve and clamping bites), so a
+   *  full-HP player reading it sees 0 rather than the nominal figure. */
+  | { ok: true; effect: UseItemEffect; amount?: number; consumed: boolean; recipeId?: string }
+  | { ok: false; reason: 'notOwned' | 'notUsable' | 'alreadyKnown' }
+
+/** Restore an attribute towards its effective max, returning what was actually
+ *  gained (0 when already full — never negative, never past the ceiling). */
+const restore = (attr: 'hp' | 'mana', maxAttr: 'hpMax' | 'manaMax', flat: number, pct: number): number => {
+  if (flat <= 0 && pct <= 0) return 0
+  const max = effectiveStat(maxAttr)
+  const cur = playerStats.value[attr]
+  // percentages are of the EFFECTIVE max and stack on top of the flat part
+  const gain = flat + Math.round((max * pct) / 100)
+  const next = Math.max(cur, Math.min(max, cur + gain))
+  if (next === cur) return 0
+  setAttribute(attr, next)
+  return next - cur
+}
 
 export const useItem = (id: string): UseItemResult => {
   const def = itemDef(id)
@@ -24,6 +49,8 @@ export const useItem = (id: string): UseItemResult => {
   if (countOf(id) < 1) return { ok: false, reason: 'notOwned' }
 
   const use = def.use
+  /** Set by the kinds whose delivered amount isn't the def's flat `amount`. */
+  let restored: number | undefined
   switch (use.kind) {
     case 'restoreHp': {
       const max = effectiveStat('hpMax')
@@ -35,6 +62,20 @@ export const useItem = (id: string): UseItemResult => {
       setAttribute('mana', Math.min(max, playerStats.value.mana + use.amount))
       break
     }
+    case 'nourish': {
+      // food may fill BOTH pools, flat and/or percentual, in one bite
+      restored =
+        restore('hp', 'hpMax', use.hp ?? 0, use.hpPct ?? 0) +
+        restore('mana', 'manaMax', use.mana ?? 0, use.manaPct ?? 0)
+      break
+    }
+    case 'learnRecipe':
+      // the scroll survives a re-read: only a NEW recipe consumes it
+      if (!learnRecipe(use.recipeId)) return { ok: false, reason: 'alreadyKnown' }
+      break
+    case 'sprint':
+      startSprint(use.ms, use.mult)
+      break
     case 'permStrength':
       addAttribute('strength', use.amount)
       break
@@ -60,7 +101,8 @@ export const useItem = (id: string): UseItemResult => {
   return {
     ok: true,
     effect: use.kind,
-    amount: 'amount' in use ? use.amount : undefined,
-    consumed
+    amount: restored ?? ('amount' in use ? use.amount : undefined),
+    consumed,
+    ...(use.kind === 'learnRecipe' ? { recipeId: use.recipeId } : {})
   }
 }

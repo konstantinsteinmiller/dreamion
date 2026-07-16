@@ -64,7 +64,8 @@ import {
   activeQuests
 } from '@/game/systems/quests'
 import { advanceChapter, chapter, chapterCard, dismissChapterCard } from '@/game/systems/chapter'
-import TrainerPanel, { type TrainerInfo } from '@/components/game/TrainerPanel.vue'
+import TrainerPanel from '@/components/game/TrainerPanel.vue'
+import { GAUNTLET_TRAINERS, type TrainerInfo } from '@/game/data/trainers'
 import CharacterSheet from '@/components/game/CharacterSheet.vue'
 import DialogueBox from '@/components/game/DialogueBox.vue'
 import TradePanel from '@/components/game/TradePanel.vue'
@@ -974,30 +975,19 @@ const showTrainer = ref(false)
 const activeTrainer = ref<TrainerInfo | null>(null)
 const showSheet = ref(false)
 
-const TRAINERS: TrainerInfo[] = [
-  {
-    id: 'brutus',
-    name: 'Brutus (Weapon Master)',
-    offers: [
-      { kind: 'attribute', what: 'strength', cap: 90 },
-      { kind: 'skill', what: 'oneHand', cap: 60 },
-      { kind: 'skill', what: 'twoHand', cap: 60 },
-      { kind: 'talent', what: 'acrobatics', cost: 5, maxTier: 1 }
-    ]
-  },
-  {
-    id: 'sylvia',
-    name: 'Sylvia (Arcanist)',
-    offers: [
-      { kind: 'attribute', what: 'dexterity', cap: 90 },
-      { kind: 'attribute', what: 'manaMax', cap: 90 },
-      { kind: 'skill', what: 'bow', cap: 60 },
-      { kind: 'circle', cost: 10, maxCircle: 3 },
-      { kind: 'talent', what: 'sneak', cost: 5, maxTier: 1 },
-      { kind: 'talent', what: 'lockpicking', cost: 5, maxTier: 1 }
-    ]
-  }
-]
+// the sandbox trainers now live in `@/game/data/trainers` alongside the town's,
+// so they route through the same `trainer:open` event the DIA layer uses
+const TRAINERS: TrainerInfo[] = [GAUNTLET_TRAINERS.brutus!, GAUNTLET_TRAINERS.sylvia!]
+
+// same handoff as WorldScene: whatever asks for a learning menu (an interactable
+// here, a teacher's dialogue in town) goes through one typed event
+const offTrainer = gameEvents.on('trainer:open', ({ id }) => {
+  const trainer = GAUNTLET_TRAINERS[id]
+  if (!trainer) { console.warn(`[trainer] no gauntlet trainer defined for id "${id}"`); return }
+  if (document.pointerLockElement) document.exitPointerLock()
+  activeTrainer.value = trainer
+  showTrainer.value = true
+})
 
 const setupStation5 = (world: GauntletWorld): void => {
   const x5 = stationX(5)
@@ -1040,10 +1030,7 @@ const setupStation5 = (world: GauntletWorld): void => {
       radius: 2.4,
       focusName: () => trainer.name,
       prompt: () => t('dream.actions.talk'),
-      onInteract: () => {
-        activeTrainer.value = trainer
-        showTrainer.value = true
-      }
+      onInteract: () => { gameEvents.emit('trainer:open', { id: trainer.id }) }
     })
   }
   // permanent-bonus pile (hoard-until-capped optimization playground)
@@ -2111,6 +2098,7 @@ onUnmounted(() => {
   targetAnims.clear()
   clearBarks()
   clearDialogues()
+  offTrainer()
   closeTrade()
   agentManager.clear()
   fightManager.clear()

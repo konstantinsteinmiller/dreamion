@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { type G2Prop, flat, tex, grp, box, cyl, cone, sphere } from './kit'
+import { BOOK_TINTS, bookMat } from './household'
 import { buildFire } from '../fireMesh'
 
 /**
@@ -264,8 +265,7 @@ const buildBookshelf = (): THREE.Group => {
   box(g, 0, h / 2, -d / 2 + 0.03, w, h, 0.06, walnut())
   // cornice
   box(g, 0, h + 0.05, 0, w + 0.1, 0.1, d + 0.08, walnut())
-  // shelves + books
-  const bookCols = [flat(0x6b2b1a), flat(0x3a4a6b), flat(0x2f5a34), flat(0x7a5a1e), flat(0x5a2a4a), flat(0x8a3a24), flat(0x33415e)]
+  // shelves + books — real tinted leather spines, never bare colour boxes
   const shelfYs = [0.16, 0.62, 1.08, 1.54]
   for (let s = 0; s < shelfYs.length; s++) {
     const sy = shelfYs[s]!
@@ -277,15 +277,17 @@ const buildBookshelf = (): THREE.Group => {
       const bw = 0.05 + (i % 3) * 0.02
       const bh = 0.3 + ((i * 7) % 5) * 0.02
       const lean = i % 5 === 4 ? 0.16 : 0
-      const bk = box(g, x + bw / 2, sy + 0.04 + bh / 2, 0.02, bw, bh, d - 0.14, bookCols[(i + s) % bookCols.length]!)
+      // rx scales with the volume's width, so each spine keeps one texel density
+      const bk = box(g, x + bw / 2, sy + 0.04 + bh / 2, 0.02, bw, bh, d - 0.14,
+        bookMat(BOOK_TINTS[(i + s) % BOOK_TINTS.length]!, 0.18 + (i % 3) * 0.06))
       bk.rotation.z = lean
       x += bw + 0.008
       i++
     }
     // a small stack of lying books on some shelves
     if (s % 2 === 0) {
-      box(g, w / 2 - 0.26, sy + 0.07, 0.02, 0.22, 0.05, d - 0.16, bookCols[(s + 2) % bookCols.length]!)
-      box(g, w / 2 - 0.26, sy + 0.13, 0.02, 0.2, 0.05, d - 0.16, bookCols[(s + 4) % bookCols.length]!)
+      box(g, w / 2 - 0.26, sy + 0.07, 0.02, 0.22, 0.05, d - 0.16, bookMat(BOOK_TINTS[(s + 2) % BOOK_TINTS.length]!, 0.3))
+      box(g, w / 2 - 0.26, sy + 0.13, 0.02, 0.2, 0.05, d - 0.16, bookMat(BOOK_TINTS[(s + 4) % BOOK_TINTS.length]!, 0.3))
     }
   }
   return g

@@ -62,7 +62,11 @@ export interface Placement { propId: string; x: number; z: number; rot: number; 
  *  flat walk-surface on top so the player can JUMP onto it (tables, counters,
  *  crates, barrels, chests). Props ABSENT here (stools, chairs, benches, banners,
  *  tapestries, thin braziers) stay passable — so seated NPCs keep their places. */
-const PROP_COLLIDERS: Record<string, { hw: number; hd: number; h: number; walk?: boolean }> = {
+/** Exported so the placement-overlap test can reproduce `spawnPlacement`'s box
+ *  math: a seeded prop's collider only exists at runtime, so `validateWorld` —
+ *  which sees only `world.colliders` — structurally cannot catch a prop sunk
+ *  into a wall. See tests/game/placement-overlaps.test.ts. */
+export const PROP_COLLIDERS: Record<string, { hw: number; hd: number; h: number; walk?: boolean }> = {
   plankTable: { hw: 1.0, hd: 0.5, h: 0.78, walk: true },
   banquetTable: { hw: 1.25, hd: 0.55, h: 0.78, walk: true },
   roundTable: { hw: 0.62, hd: 0.62, h: 0.78, walk: true },
@@ -75,6 +79,19 @@ const PROP_COLLIDERS: Record<string, { hw: number; hd: number; h: number; walk?:
   chest: { hw: 0.52, hd: 0.36, h: 0.7, walk: true },
   bookshelf: { hw: 0.66, hd: 0.26, h: 2.1 },
   shelfBig: { hw: 0.8, hd: 0.28, h: 2.1 },
+  // arcane: the bench is a work surface (jumpable, like the other counters); the
+  // racks are solid furniture. The alembic, mortar, book pile and banner stay
+  // ABSENT on purpose — small/thin clutter you should be able to walk past — and
+  // runeCircle is a floor working you must be able to stand in.
+  alchemyBench: { hw: 0.98, hd: 0.42, h: 0.95, walk: true },
+  // the woodworking bench is a work surface like the counters above (jumpable).
+  // Sized to the PLANK TOP (1.7 × 0.64): the leg-vice chop and its tommy bar
+  // overhang the front lip and must not block, exactly as on `workbench`.
+  woodworkBench: { hw: 0.87, hd: 0.34, h: 0.8, walk: true },
+  scrollRack: { hw: 0.48, hd: 0.22, h: 1.85 },
+  potionShelf: { hw: 0.47, hd: 0.17, h: 1.75 },
+  crystalBall: { hw: 0.32, hd: 0.32, h: 0.95 },
+  orrery: { hw: 0.44, hd: 0.44, h: 1.6 },
   wineRack: { hw: 0.6, hd: 0.28, h: 1.6 },
   weaponRack: { hw: 0.62, hd: 0.22, h: 1.9 },
   armorRack: { hw: 0.46, hd: 0.34, h: 1.85 },

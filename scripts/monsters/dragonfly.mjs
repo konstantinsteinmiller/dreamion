@@ -4,6 +4,12 @@
  * head of two glassy compound eyes, short tucked legs, and FOUR large
  * translucent wings fanned upward with fine dark veins. Faces left. The walk
  * frame lowers the wings for a mid-flap downstroke. Reads BIG and beautiful.
+ *
+ * The BACK frame shows the occiput: same silhouette and palette, but the glassy
+ * compound eyes only wrap round as a dull rim seen edge-on — no catch-light, no
+ * glint, no antennae. (DungeonScene's MONSTER_SPRITE has always declared
+ * `monster-dragonfly-back`; before this frame existed the texture 404'd and the
+ * back plane rendered untextured.)
  */
 import { Img, hex, shade, mix, mulberry32 } from '../lib/spritegen.mjs'
 
@@ -51,10 +57,10 @@ const wing = (img, S, bx, by, deg, len, wid) => {
   }
 }
 
-const draw = (walk) => (S) => {
+const draw = (walk, back) => (S) => {
   const W = 52 * S, H = 36 * S
   const img = new Img(W, H)
-  const rnd = mulberry32(walk ? 9902 : 9901)
+  const rnd = mulberry32(walk ? 9902 : back ? 9903 : 9901)
   const P = (x, y) => [x * S, y * S]
 
   const tx = 17 * S, ty = 22 * S // thorax anchor
@@ -89,16 +95,32 @@ const draw = (walk) => (S) => {
   img.speckle(rnd, THORAX_D, 0.16, 13 * S, 18 * S, 22 * S, 27 * S)
   img.speckle(rnd, BODY_L, 0.08, 13 * S, 18 * S, 21 * S, 22 * S)
 
-  // ── head + two big glassy compound eyes (front-left) ──
-  img.ellipse(...P(9.5, 21.5), 4 * S, 4.2 * S, THORAX_D) // head base
-  img.ellipse(...P(8.5, 20), 3 * S, 3 * S, EYE)          // upper compound eye
-  img.ellipse(...P(9, 23.5), 2.6 * S, 2.6 * S, EYE)      // lower compound eye
-  img.ellipse(...P(7.8, 19.2), 1.4 * S, 1.4 * S, mix(EYE, [255, 255, 255, 255], 0.5)) // catch-light
-  img.speckle(rnd, EYE_D, 0.22, 6 * S, 17 * S, 12 * S, 26 * S) // faceted stipple
-  if (S >= 2) {
-    img.set(...P(6.6, 18.6), [255, 255, 255, 255]) // glint
-    img.line(...P(7, 17.5), ...P(6, 15.5), BAND, 1) // short antenna
-    img.line(...P(8, 17.5), ...P(7.5, 15.2), BAND, 1)
+  if (!back) {
+    // ── head + two big glassy compound eyes (front-left) ──
+    img.ellipse(...P(9.5, 21.5), 4 * S, 4.2 * S, THORAX_D) // head base
+    img.ellipse(...P(8.5, 20), 3 * S, 3 * S, EYE)          // upper compound eye
+    img.ellipse(...P(9, 23.5), 2.6 * S, 2.6 * S, EYE)      // lower compound eye
+    img.ellipse(...P(7.8, 19.2), 1.4 * S, 1.4 * S, mix(EYE, [255, 255, 255, 255], 0.5)) // catch-light
+    img.speckle(rnd, EYE_D, 0.22, 6 * S, 17 * S, 12 * S, 26 * S) // faceted stipple
+    if (S >= 2) {
+      img.set(...P(6.6, 18.6), [255, 255, 255, 255]) // glint
+      img.line(...P(7, 17.5), ...P(6, 15.5), BAND, 1) // short antenna
+      img.line(...P(8, 17.5), ...P(7.5, 15.2), BAND, 1)
+    }
+  } else {
+    // ── back view: the OCCIPUT. Same head mass (silhouette must match), but the
+    //    glassy compound eyes only wrap round as a dull rim seen edge-on — no
+    //    catch-light, no glint, no antennae (all of those live on the face). ──
+    img.ellipse(...P(9.5, 21.5), 4 * S, 4.2 * S, THORAX_D)                  // head base
+    img.ellipse(...P(10.2, 21.5), 3.2 * S, 3.6 * S, shade(THORAX_D, 0.8))   // shadowed nape
+    img.ellipse(...P(8.6, 19.8), 2.2 * S, 2 * S, EYE_D)                     // upper eye, edge-on
+    img.ellipse(...P(9, 23.4), 1.9 * S, 1.8 * S, EYE_D)                     // lower eye rim
+    img.ellipse(...P(9.4, 21.4), 1.6 * S, 1.6 * S, shade(THORAX_D, 0.72))   // occipital hollow
+    img.speckle(rnd, shade(EYE_D, 0.78), 0.18, 6.5 * S, 18 * S, 11.5 * S, 25.5 * S)
+    if (S >= 2) {
+      img.line(...P(12, 19), ...P(12, 24), shade(THORAX_D, 0.7), 1) // head/thorax seam
+      img.set(...P(8.2, 20), mix(EYE_D, BODY_L, 0.35))              // faint rim light
+    }
   }
 
   // ── short legs tucked under the thorax ──
@@ -113,6 +135,7 @@ const draw = (walk) => (S) => {
 }
 
 export const sprites = [
-  { name: 'monster-dragonfly', draw: draw(false) },
-  { name: 'monster-dragonfly-walk', draw: draw(true) }
+  { name: 'monster-dragonfly', draw: draw(false, false) },
+  { name: 'monster-dragonfly-walk', draw: draw(true, false) },
+  { name: 'monster-dragonfly-back', draw: draw(false, true) }
 ]

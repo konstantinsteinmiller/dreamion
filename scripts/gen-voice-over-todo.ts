@@ -39,6 +39,11 @@ const NPC_NAMES: Record<string, string> = {
   'town-guard': 'Town Guard',
   'town-noble': 'Noble',
   'town-mayor': 'Mayor Aldric',
+  // the teachers
+  theodor: 'Theodor (Weapons Master)',
+  leoniras: 'Leoniras (Archer)',
+  konstantin: 'Konstantin (Magus)',
+  armorer: 'The Armourer',
   'npc-gwen': 'Gwen', 'npc-rook': 'Rook', 'npc-edgar': 'Edgar',
   'npc-warden': 'Warden Halbrecht', 'npc-mara': 'Mara', 'npc-bran': 'Bran'
 }
@@ -71,6 +76,11 @@ const recorder = (npcId: string, out: Rec[]): DialogueApi => {
     },
     choice: (_label, handler) => { try { handler(api) } catch { /* branch may need live state — capture what we can */ } },
     end: () => {}, trade: () => {}, travel: () => {},
+    // MUST be present: a DIA calling `d.knowsDia(...)` would otherwise throw a
+    // TypeError that the `try/catch` around `def.run` swallows, silently dropping
+    // every line after that call from the checklist. `false` = the first-visit
+    // branch, which is the one worth recording first.
+    knowsDia: () => false,
     setFlag: () => {}, getFlag: <T,>(_k: string, fb: T): T => fb,
     giveItem: () => {}, takeItem: () => false, hasItem: () => false, grantXp: () => {}
   }

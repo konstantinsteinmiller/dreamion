@@ -5,6 +5,7 @@ import { itemDef } from '@/game/data/items'
 import { recipesForStation, type StationKind } from '@/game/data/recipes'
 import { countOf } from '@/game/systems/inventory'
 import { canCraft, craft } from '@/game/systems/crafting'
+import { knowsRecipe } from '@/game/systems/cookbook'
 import { prependBaseUrl } from '@/utils/function'
 import { detailAssetSuffix } from '@/use/useDetailLevel'
 import useSounds from '@/use/useSound'
@@ -31,10 +32,34 @@ const nameOf = (id: string): string => {
   return def ? t(`dream.items.${def.nameKey}`) : id
 }
 
-const recipes = computed(() => (props.station ? recipesForStation(props.station) : []))
+/**
+ * The station's recipes, MINUS the scroll-taught ones the player has not read.
+ * Deliberately different from the talent gate below: a locked talent is shown
+ * greyed with a "Requires X" note because the player knows the craft exists and
+ * needs a goal; an unlearned recipe is a secret — listing it would spoil a
+ * scroll they haven't found. Hiding it here also keeps `blockedBy` honest, since
+ * every lookup in this file goes through `recipes` and simply can't find one.
+ */
+const recipes = computed(() =>
+  props.station ? recipesForStation(props.station).filter((r) => !r.learned || knowsRecipe(r.id)) : []
+)
 const craftable = (recipeId: string): boolean => {
   const r = recipes.value.find((x) => x.id === recipeId)
   return !!r && props.station !== null && canCraft(r, props.station).ok
+}
+
+/** Why a recipe is greyed out, when the inputs alone can't show it. A missing
+ *  INPUT is already legible (the count renders red), but a missing TALENT is
+ *  invisible: you stand at the rack holding 3/3 skins and the button is simply
+ *  dead. Name the talent instead. Tiered talents (armourCraft 1-3) append the
+ *  tier, so "Requires Armourer 2" reads honestly at the medium recipe. */
+const blockedBy = (recipeId: string): string | null => {
+  const r = recipes.value.find((x) => x.id === recipeId)
+  if (!r || !props.station || !r.talent) return null
+  const res = canCraft(r, props.station)
+  if (res.ok || res.reason !== 'talent') return null
+  const name = t(`dream.talents.${r.talent.id}`)
+  return t('dream.craft.needTalent', { talent: r.talent.min > 1 ? `${name} ${r.talent.min}` : name })
 }
 
 const doCraft = (recipeId: string): void => {
@@ -68,6 +93,7 @@ const doCraft = (recipeId: string): void => {
           div.flex.items-center.gap-1
             img.cr-icon(:src="iconSrc(r.output.id)" :alt="nameOf(r.output.id)")
             span.cr-name {{ nameOf(r.output.id) }}
+          div.cr-locked.cr-unmet(v-if="blockedBy(r.id)") {{ blockedBy(r.id) }}
         button.cr-btn.mt-1(@click="emit('close')") {{ t('close') }}
 </template>
 
@@ -98,6 +124,16 @@ const doCraft = (recipeId: string): void => {
 .cr-unmet
   color: #ff6a5a
 
+// the talent note wraps onto its own line under the inputs → output row
+.cr-locked
+  flex: 1 0 100%
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.66rem
+  text-align: left
+  margin-top: 0.15rem
+  text-shadow: 1px 1px 0 #000
+
 .cr-arrow
   color: #e8b23a
   font-weight: 700
@@ -105,6 +141,7 @@ const doCraft = (recipeId: string): void => {
 
 .cr-recipe
   display: flex
+  flex-wrap: wrap
   align-items: center
   justify-content: space-between
   width: 100%

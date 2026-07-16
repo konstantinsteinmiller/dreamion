@@ -3,6 +3,9 @@ import { reloadPlayerStats } from '../stats'
 import { reloadInventory } from './inventory'
 import { reloadEquipment } from './equipment'
 import { reloadMobsi } from './mobsi'
+import { reloadMining } from './mining'
+import { reloadLumber } from './lumber'
+import { reloadCookbook } from './cookbook'
 import { reloadDialogueStore } from './dialogue'
 import { reloadMerchants } from './trade'
 import { reloadCrime } from './crime'
@@ -25,6 +28,9 @@ export const reloadAllGameSystems = (): void => {
   reloadInventory()
   reloadEquipment()
   reloadMobsi()
+  reloadMining()
+  reloadLumber()
+  reloadCookbook()
   reloadDialogueStore()
   reloadMerchants()
   reloadCrime()

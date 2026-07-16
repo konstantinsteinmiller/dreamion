@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { playerStats, type SkillId } from '@/game/stats'
+import type { TrainerOffer, TrainerInfo } from '@/game/data/trainers'
 import {
   train,
   learnCircle,
@@ -11,26 +12,18 @@ import {
 } from '@/game/systems/progression'
 
 /**
- * Trainer menu — the P5 stand-in for G2's trainer dialogues (P6 reroutes
- * these offers through the real dialogue system). Shows live LP costs from
- * the tier table; +5 bundles display the transaction-START price, so the
- * documented threshold-leap is visible to the player.
+ * Trainer menu — the learning screen a teacher hands you off to.
+ *
+ * It is no longer reached by walking up to an NPC: you TALK to them, pick
+ * "Can you teach me something?", they answer, and their DIA emits
+ * `trainer:open` in `onFinished`, which is what shows this panel (the Gothic-2
+ * flow — see `src/game/data/trainers.ts`).
+ *
+ * Shows live LP costs from the tier table; +5 bundles display the
+ * transaction-START price, so the documented threshold-leap is visible to the
+ * player. Offers + the `TrainerOffer`/`TrainerInfo` types live in
+ * `@/game/data/trainers` so the DIA layer can name a teacher too.
  */
-
-export interface TrainerOffer {
-  kind: 'attribute' | 'skill' | 'talent' | 'circle'
-  what?: TrainableAttribute | SkillId
-  cap?: number
-  cost?: number
-  maxTier?: number
-  maxCircle?: number
-}
-
-export interface TrainerInfo {
-  id: string
-  name: string
-  offers: TrainerOffer[]
-}
 
 const props = defineProps<{ open: boolean; trainer: TrainerInfo | null }>()
 const emit = defineEmits<{ close: []; feedback: [text: string] }>()
@@ -61,6 +54,16 @@ const labelOf = (offer: TrainerOffer): string => {
   return t(`dream.talents.${what}`)
 }
 
+/** How far along an offer the player is. Attributes/skills are open-ended
+ *  numbers ("42"), but a MULTI-TIER talent (`armorCraft` 1..3) or a circle is
+ *  meaningless without its ceiling — a bare "1" reads as "learned" when it
+ *  actually means "one of three". Show "1 / 3" for those. */
+const progressOf = (offer: TrainerOffer): string => {
+  const v = valueOf(offer)
+  const max = offer.kind === 'circle' ? offer.maxCircle ?? 3 : offer.kind === 'talent' ? offer.maxTier ?? 1 : 0
+  return max > 1 ? `${v} / ${max}` : String(v)
+}
+
 const buy = (offer: TrainerOffer, amount: 1 | 5): void => {
   let res
   if (offer.kind === 'circle') {
@@ -85,7 +88,7 @@ const buy = (offer: TrainerOffer, amount: 1 | 5): void => {
           div.tp-text {{ t('dream.progress.lp') }}: {{ lp }}
         div.flex.items-center.gap-2(v-for="(offer, i) in trainer.offers" :key="i")
           span.tp-text.flex-1 {{ labelOf(offer) }}
-            span.opacity-70  · {{ valueOf(offer) }}
+            span.opacity-70  · {{ progressOf(offer) }}
           template(v-if="offer.kind === 'attribute' || offer.kind === 'skill'")
             button.tp-btn(
               :disabled="valueOf(offer) >= (offer.cap ?? 100) || lp < trainingCost(valueOf(offer), 1)"

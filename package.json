@@ -26,7 +26,8 @@
     "test:watch": "vitest",
     "voice-over:todo": "vitest run --config scripts/voiceover.vitest.config.ts",
     "dia:translate": "vitest run --config scripts/dialogue-translations.vitest.config.ts",
-    "gen:monsters": "node scripts/gen-monsters.mjs"
+    "gen:monsters": "node scripts/gen-monsters.mjs",
+    "gen:textures": "node scripts/gen-textures.mjs"
   },
   "dependencies": {
     "@vueuse/core": "^14.2.1",

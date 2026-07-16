@@ -52,6 +52,13 @@ export const chargeTownKill = (): void => {
 
 export type PayArmsResult = { ok: true; paid: number } | { ok: false; reason: 'noFine' | 'noGold' }
 
+/** Can the fine be settled right now? The same rule `payTownFine` enforces, but
+ *  asked WITHOUT performing the transfer — the barracks officer's dialogue has
+ *  to know which answer to give before he opens his mouth, and must not learn it
+ *  by attempting the payment. Keeping the rule here (rather than re-deriving
+ *  `gold >= fine` at the call site) leaves `payTownFine` the single authority. */
+export const canPayTownFine = (): boolean => townArms.value.fine > 0 && goldCount.value >= townArms.value.fine
+
 /** Settle up at the barracks — clears the fine and the absolute anger. */
 export const payTownFine = (): PayArmsResult => {
   const fine = townArms.value.fine

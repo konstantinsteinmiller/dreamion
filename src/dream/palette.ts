@@ -40,15 +40,23 @@ export const PAL = {
   steel: ramp(0xbcc2cc),
   gold: ramp(0xc8a03a),
   copper: ramp(0xb0703a),
+  rust: ramp(0x8a4a24), // iron oxide — the bloom around an `ore-vein-iron` seam
   // cloth / organics
   clothRed: ramp(0x7a2420),
+  clothMage: ramp(0x2e2560), // deep indigo mage cloth — matches `cloth-mage` / `flag-mage`
   linen: ramp(0xe8e0cc),
   leather: ramp(0x7a5230),
   // nature
   bark: ramp(0x5a4028),
   leaf: ramp(0x3d7a3c),
   hay: ramp(0xc8a848),
-  bone: ramp(0xddd2b8)
+  bone: ramp(0xddd2b8),
+  // ripe blue-violet fruit — the `berry-bush` forage sprite and the `item-berry`
+  // icon. A genuinely new hue: `arcane` is a pale magic violet and `clothMage` a
+  // dark indigo cloth; neither reads as fruit next to `leaf` in the world.
+  berry: ramp(0x6a5ac8),
+  // arcane — the star/rune violet woven into `cloth-mage` and the mage sigil
+  arcane: ramp(0x8f7fd8)
 } as const
 
 // ── common single-value accents (used by flat() for tiny highlights) ──

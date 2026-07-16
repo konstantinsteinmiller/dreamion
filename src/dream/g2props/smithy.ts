@@ -230,6 +230,82 @@ const buildWorkbench = (): THREE.Group => {
   return g
 }
 
+// ── 7b. Woodworking Bench ────────────────────────────────────────────────────
+/**
+ * The carpenter's counterpart to `workbench` — where felled stems are split and
+ * shaved down into shafts. It has to read as WOODWORK at a glance and never be
+ * mistaken for the smith's bench standing a few metres away in the same palette
+ * section, so the two are deliberately separated on silhouette, not just detail:
+ * this one is longer and lower, its vice is a wooden leg-vice (not the smith's
+ * iron jaw), and the giveaway props on top are a saw, a drawknife and a plane
+ * over a litter of shavings, with stems racked underneath.
+ *
+ * Origin on the ground, front (the working side, where the vice and the tools
+ * are) faces +z.
+ */
+const buildWoodworkBench = (): THREE.Group => {
+  const g = grp()
+  const oak = tex('furniture-wood')
+  const dark = tex('wood-dark')
+  const bark = tex('tree-bark', 1, 2)
+  const iron = tex('iron-forge')
+  const H = 0.8 // bench height — a touch lower than the smith's for planing
+
+  // ── top: three planks with visible gaps, not one slab ──
+  for (const pz of [-0.22, 0, 0.22]) box(g, 0, H, pz, 1.7, 0.1, 0.2, oak)
+  box(g, 0, H + 0.04, -0.33, 1.7, 0.02, 0.06, dark) // back fence/stop
+  // bench dogs: square holes punched along the front plank
+  for (const dx of [-0.5, -0.2, 0.1, 0.4]) box(g, dx, H + 0.05, 0.22, 0.045, 0.02, 0.045, flat(0x2a1e12))
+  box(g, 0.62, H + 0.08, 0.22, 0.04, 0.09, 0.04, dark) // one dog standing proud
+
+  // ── trestle legs: splayed, braced, with a stem rack between them ──
+  for (const sx of [-0.72, 0.72]) {
+    for (const sz of [-0.26, 0.26]) {
+      const leg = box(g, sx, H / 2 - 0.05, sz, 0.1, H - 0.1, 0.1, dark)
+      leg.rotation.z = sx > 0 ? -0.05 : 0.05 // splay outward
+    }
+    box(g, sx, 0.3, 0, 0.08, 0.06, 0.56, dark) // end rail
+  }
+  box(g, 0, 0.28, -0.2, 1.5, 0.07, 0.07, dark) // long stretcher
+  box(g, 0, 0.28, 0.2, 1.5, 0.07, 0.07, dark)
+  // offcut stems racked on the stretchers — the bench's own input, in plain view
+  for (const [sx, sy] of [[-0.42, 0.36], [-0.1, 0.36], [0.24, 0.36], [-0.26, 0.44]] as const) {
+    const s = cyl(g, sx, sy, 0, 0.055, 0.06, 0.5, 8, bark)
+    s.rotation.x = Math.PI / 2
+  }
+
+  // ── leg vice on the front-left: a wooden jaw on a screw ──
+  box(g, -0.58, H - 0.24, 0.36, 0.14, 0.5, 0.06, oak) // the moving chop
+  const screw = cyl(g, -0.58, H - 0.1, 0.42, 0.022, 0.022, 0.2, 8, dark)
+  screw.rotation.x = Math.PI / 2
+  const handle = cyl(g, -0.58, H - 0.1, 0.52, 0.018, 0.018, 0.18, 6, dark)
+  handle.rotation.z = Math.PI / 2 // tommy bar across the screw
+  // a board clamped in the jaw, mid-shave
+  box(g, -0.58, H - 0.06, 0.3, 0.06, 0.34, 0.03, oak)
+
+  // ── the tools that name the trade ──
+  // hand saw lying across the top: wooden tote + a toothed iron plate
+  const plate = box(g, 0.18, H + 0.07, -0.06, 0.62, 0.005, 0.11, iron)
+  plate.rotation.y = 0.14
+  const tote = box(g, -0.16, H + 0.09, -0.1, 0.11, 0.09, 0.05, dark)
+  tote.rotation.y = 0.14
+  // drawknife: a blade with two grips, the woodworker's signature tool
+  const dk = box(g, 0.34, H + 0.07, 0.2, 0.3, 0.01, 0.05, iron)
+  dk.rotation.y = -0.1
+  for (const gx of [0.17, 0.51]) box(g, gx, H + 0.08, 0.22, 0.05, 0.05, 0.05, dark)
+  // hand plane parked at the right end
+  box(g, 0.66, H + 0.11, -0.14, 0.22, 0.1, 0.09, oak)
+  box(g, 0.66, H + 0.15, -0.14, 0.05, 0.06, 0.08, iron) // the iron
+
+  // ── curled shavings: pale wood accents (flat() is fine here — each is a
+  //    sub-centimetre curl, not a body) ──
+  for (const [cx, cz, r] of [[-0.3, 0.28, 0.03], [-0.14, 0.3, 0.025], [0.02, 0.26, 0.02]] as const) {
+    const sh = cyl(g, cx, H + 0.06, cz, r, r, 0.012, 6, flat(0xd9bb8c))
+    sh.rotation.x = Math.PI / 2
+  }
+  return g
+}
+
 // ── 8. Ore Pile ──────────────────────────────────────────────────────────────
 const buildOreHeap = (): THREE.Group => {
   const g = grp()
@@ -329,6 +405,7 @@ export const SMITHY_PROPS: G2Prop[] = [
   { id: 'smelter', name: 'Smelting Furnace', usage: 'Smelt raw ore into ingots.', kind: 'mob', category: 'crafting', footprint: 0.9, build: buildSmelter },
   { id: 'bellows', name: 'Bellows', usage: 'Pump air to stoke the forge fire.', kind: 'decor', category: 'crafting', footprint: 0.6, build: buildBellows },
   { id: 'workbench', name: 'Workbench', usage: "A smith's bench of tools and clamps.", kind: 'mob', category: 'crafting', footprint: 0.9, build: buildWorkbench },
+  { id: 'woodworkBench', name: 'Woodworking Bench', usage: 'Split and shave felled stems into shafts.', kind: 'mob', category: 'crafting', footprint: 1.0, build: buildWoodworkBench },
   { id: 'oreHeap', name: 'Ore Pile', usage: 'Raw ore waiting to be smelted.', kind: 'decor', category: 'nature', footprint: 0.7, build: buildOreHeap },
   { id: 'weaponRack', name: 'Weapon Rack', usage: 'A rack of swords and spears.', kind: 'decor', category: 'arms', footprint: 0.7, build: buildWeaponRack },
   { id: 'tanningRack', name: 'Tanning Rack', usage: 'Stretch and cure hides into leather.', kind: 'decor', category: 'crafting', footprint: 0.8, build: buildTanningRack },

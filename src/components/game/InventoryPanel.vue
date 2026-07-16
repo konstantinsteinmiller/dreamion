@@ -12,6 +12,7 @@ import {
   ensureUnequippedIfGone
 } from '@/game/systems/equipment'
 import { useItem } from '@/game/systems/useItem'
+import { recipeDef } from '@/game/data/recipes'
 import { isSpellItem, isItemActiveSpell, requestSpellSelect, activeSpellId } from '@/game/systems/spellbook'
 import { prependBaseUrl } from '@/utils/function'
 import { detailAssetSuffix } from '@/use/useDetailLevel'
@@ -132,8 +133,17 @@ const doPrimary = (): void => {
   }
   if (def.use) {
     const res = useItem(id)
-    if (res.ok) {
-      const name = t(`dream.items.${def.nameKey}`)
+    if (!res.ok) {
+      // a re-read scroll is the one failure the player must be told about:
+      // nothing happened AND the scroll is (correctly) still in the bag
+      if (res.reason === 'alreadyKnown') emit('feedback', t('dream.craft.alreadyKnown'))
+      return
+    }
+    const name = t(`dream.items.${def.nameKey}`)
+    if (res.effect === 'learnRecipe') {
+      const r = res.recipeId ? recipeDef(res.recipeId) : undefined
+      emit('feedback', t('dream.craft.learnedRecipe', { recipe: r ? t(`dream.craft.${r.nameKey}`) : name }))
+    } else {
       emit('feedback', res.effect === 'read' ? `${t('dream.inv.use')}: ${name}` : `${name} ✓`)
     }
     return

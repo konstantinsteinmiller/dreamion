@@ -6,7 +6,7 @@
  * and a hemmed border, bearing a large, bold, high-contrast trade emblem.
  *
  * Standalone. Run from the project root:
- *   node scripts/gen-flags.mjs            # all 12 flags
+ *   node scripts/gen-flags.mjs            # all 13 flags
  *   node scripts/gen-flags.mjs smithy     # only names matching a substring
  *
  * Writes name.png / name.2x.png / name.4x.png into public/images/dream/.
@@ -320,6 +320,55 @@ const emPrison = (g, S) => {
   }
 }
 
+// MAGE — arcane sigil: a pentagram star inside a runed circle, gem at its heart
+const emMage = (g, S) => {
+  const ARC = hex('#8f7fd8'), ARC_L = hex('#c9bdff'), ARC_D = hex('#57489c')
+  const cx = 11, cy = 15.5, R = 6.6
+  const pt = (i) => {
+    const a = (-90 + i * 72) * (Math.PI / 180)
+    return [cx + Math.cos(a) * R, cy + Math.sin(a) * R]
+  }
+  // runed circle — a gold ring of discrete rune ticks rather than a smooth line,
+  // so it still reads as "arcane" and not just "a hoop" at 22px wide
+  for (let a = 0; a < Math.PI * 2 - 0.01; a += 0.13) {
+    const x = cx + Math.cos(a) * (R + 1.5), y = cy + Math.sin(a) * (R + 1.5)
+    g.E(x, y, 0.55, 0.55, a > Math.PI * 0.5 && a < Math.PI * 1.5 ? GOLD_D : GOLD)
+  }
+  for (let i = 0; i < 8; i++) { // rune ticks radiating off the ring
+    const a = (i / 8) * Math.PI * 2 + 0.39
+    g.R(cx + Math.cos(a) * (R + 2.4) - 0.35, cy + Math.sin(a) * (R + 2.4) - 0.35, 0.7, 0.7, GOLD_L)
+  }
+  // pentagram — connect every 2nd vertex (0→2→4→1→3→0)
+  const order = [0, 2, 4, 1, 3, 0]
+  for (let i = 0; i < 5; i++) {
+    const [ax, ay] = pt(order[i]), [bx, by] = pt(order[i + 1])
+    g.L(ax, ay, bx, by, ARC, 1.4)
+  }
+  // lit upper-left limbs / shaded lower-right limbs (baked light, top-LEFT key)
+  {
+    const [ax, ay] = pt(0), [bx, by] = pt(3)
+    g.L(ax, ay, bx, by, ARC_L, 1.2)
+    const [dx0, dy0] = pt(2), [dx1, dy1] = pt(4)
+    g.L(dx0, dy0, dx1, dy1, ARC_D, 1.2)
+  }
+  // star tips picked out in gold so the silhouette punches
+  for (let i = 0; i < 5; i++) {
+    const [x, y] = pt(i)
+    g.E(x, y, 0.95, 0.95, GOLD)
+    g.E(x - 0.25, y - 0.25, 0.45, 0.45, GOLD_L)
+  }
+  // gem at the heart of the sigil
+  g.E(cx, cy, 1.7, 1.7, GEM_B)
+  g.E(cx - 0.4, cy - 0.5, 0.8, 0.8, hex('#bcd8ff'))
+  g.E(cx + 0.7, cy + 0.8, 0.7, 0.7, hex('#2f5e9e'))
+  if (S >= 2) {
+    sparkle(g, cx, 6.2, 0.75)                                  // apex flare
+    sparkle(g, 5.4, 21.6, 0.5); sparkle(g, 16.6, 21.6, 0.5)    // lower motes
+    g.E(cx - 0.6, cy - 0.9, 0.4, 0.4, WHITE)                   // gem specular
+    for (let i = 0; i < 5; i++) { const [x, y] = pt(i); g.R(x - 0.25, y - 1.5, 0.5, 0.7, GOLD_L) }
+  }
+}
+
 // ════════════════════════════════════════════════════════════════════════════
 //  BANNER — the cloth field (fold shading + weave + bands + hem) + emblem
 // ════════════════════════════════════════════════════════════════════════════
@@ -379,7 +428,7 @@ const banner = (cfg) => (S) => {
   return img
 }
 
-// ─── The twelve flags ───────────────────────────────────────────────────────
+// ─── The thirteen flags ─────────────────────────────────────────────────────
 const FLAGS = [
   { name: 'flag-tavern', cloth: '#b0762c', trim: 'gold', seed: 4101, emblem: emTavern },
   { name: 'flag-smithy', cloth: '#33475e', trim: 'iron', seed: 4102, emblem: emSmithy },
@@ -393,6 +442,7 @@ const FLAGS = [
   { name: 'flag-farm', cloth: '#5a7a2e', trim: 'gold', seed: 4110, emblem: emFarm },
   { name: 'flag-estate', cloth: '#6e2436', trim: 'gold', seed: 4111, emblem: emEstate },
   { name: 'flag-prison', cloth: '#4a5560', trim: 'dark', seed: 4112, emblem: emPrison },
+  { name: 'flag-mage', cloth: '#2e2560', trim: 'gold', seed: 4113, emblem: emMage },
 ]
 
 // ─── Runner ─────────────────────────────────────────────────────────────────

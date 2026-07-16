@@ -25,6 +25,11 @@ export interface PlaySvmOpts {
   speaker?: string
   /** Minimum ms between any two barks (default 900). */
   throttleMs?: number
+  /** World position of the SVM source — SVMs are LOCAL sounds, so the voice-over
+   *  attenuates with the listener's distance from here (full ≤5 m, silent >30 m).
+   *  Omit for a non-positional bark (e.g. the hero's own combat shout). */
+  x?: number
+  z?: number
 }
 
 /** Bark an ambient monolog line by its LINE_ID. No-op for unknown ids. */
@@ -45,7 +50,8 @@ export const playSvm = (id: string, opts: PlaySvmOpts = {}): void => {
     hideTimer = window.setTimeout(() => { if (currentSvm.value?.id === id) currentSvm.value = null }, ms)
   }
   hide(fallbackMs)
-  void playSvmSpeech(id, () => hide(150)).then((durMs) => { if (durMs) hide(durMs + 200) })
+  const src = opts.x !== undefined && opts.z !== undefined ? { x: opts.x, z: opts.z } : null
+  void playSvmSpeech(id, () => hide(150), 'svm', src).then((durMs) => { if (durMs) hide(durMs + 200) })
 }
 
 /** Pick a random SVM id from a set (e.g. greeting variants). */

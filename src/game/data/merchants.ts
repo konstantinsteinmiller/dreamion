@@ -38,7 +38,118 @@ export const MERCHANTS: Readonly<Record<string, MerchantDef>> = {
       { id: 'bread', count: 6 },
       { id: 'apple', count: 10 },
       { id: 'lockpick', count: 8 },
-      { id: 'torch', count: 4 }
+      { id: 'torch', count: 4 },
+      // the fine-goods half of the COOKBOOK: a herbalist's dish, so it belongs
+      // here (Isolde and the Furrier trade from this stock) rather than with
+      // Bartok's everyday provisions. Alchemist Vera carries it too — she is the
+      // herbalist. The other three cooking scrolls are dungeon finds; see
+      // `rollDungeonLoot`.
+      { id: 'recipeMushroomStew', count: 1 }
+    ]
+  },
+  /**
+   * Alchemist Vera — the alchemy lab. Split off `edgar` (which she used to share
+   * with Isolde and Furrier Rurik) because a furrier should not be selling
+   * permanent elixirs and King's Sorrel.
+   *
+   * She is the ONLY source of `flask` in the game. That is a fix, not a flourish:
+   * all seven alchemy recipes take a flask, and nothing in the town or the
+   * dungeon has ever granted one — only `GauntletScene` (the dev scene) spawns
+   * any. `brewHealing` has therefore been unbrewable in the real game since it
+   * shipped, and the plant recipes inherited it.
+   *
+   * She stocks exactly ONE of each plant and each permanent elixir. One of a
+   * thing is a SAMPLE, not a supply: it shows the player what exists and lets
+   * them brew once, while quantity still means walking down. Note that one
+   * `kingsSorrel` on her shelf is one permanent elixir buyable at 500g without
+   * descending — deliberate, and the reason it is 1 and not 3 (see
+   * alchemy-job.md §1, "the gate"). Stock only refills on chapter advance.
+   */
+  alchemist: {
+    id: 'alchemist',
+    nameKey: 'alchemist',
+    gold: 600,
+    wontBuy: ['melee', 'ranged', 'ammo', 'armor'],
+    stock: [
+      { id: 'flask', count: 12 }, // the enabler — every brew needs one
+      { id: 'potionHp', count: 4 },
+      { id: 'potionMana', count: 4 },
+      // one of every plant: the two ladders, the sprinter, the gate, the filler
+      { id: 'healPlant', count: 1 }, { id: 'healHerb', count: 1 }, { id: 'healRoot', count: 1 },
+      { id: 'manaNettle', count: 1 }, { id: 'manaHerb', count: 1 }, { id: 'manaRoot', count: 1 },
+      { id: 'swiftLeaf', count: 1 }, { id: 'kingsSorrel', count: 1 },
+      { id: 'herb', count: 8 }, // the generic filler brewHealing takes — sold in bulk
+      // one of every permanent elixir, at full price (800/800/1000/1000)
+      { id: 'elixirStr', count: 1 }, { id: 'elixirDex', count: 1 },
+      { id: 'elixirHp', count: 1 }, { id: 'elixirMana', count: 1 },
+      { id: 'recipeMushroomStew', count: 1 }
+    ]
+  },
+  /** Smith Gorlan — blades and tools. Refuses potions/food, as G2's
+   *  blacksmiths do. */
+  smith: {
+    id: 'smith',
+    nameKey: 'smith',
+    gold: 700,
+    wontBuy: ['potion', 'food'],
+    stock: [
+      { id: 'swordShort', count: 2 },
+      { id: 'swordWar', count: 1 },
+      { id: 'dagger', count: 2 },
+      { id: 'axeBattle', count: 1 },
+      { id: 'pickaxe', count: 2 },
+      // the woodcutter's axe — a smith forges tools as well as blades
+      { id: 'lumberAxe', count: 2 },
+      { id: 'armorLeather', count: 1 }
+    ]
+  },
+  /** Bartok — general goods: provisions, utility, ammunition. Also the town's
+   *  COOKING supplier: the raw grain and berries no one forages enough of, and
+   *  the two everyday recipe scrolls. The percentual recipes are deliberately
+   *  NOT here — they're deep-dungeon finds (see `rollDungeonLoot`). */
+  trader: {
+    id: 'trader',
+    nameKey: 'trader',
+    gold: 900,
+    stock: [
+      { id: 'potionHp', count: 5 },
+      { id: 'potionMana', count: 3 },
+      { id: 'bread', count: 6 },
+      { id: 'apple', count: 10 },
+      { id: 'lockpick', count: 8 },
+      { id: 'torch', count: 4 },
+      { id: 'arrow', count: 80 },
+      { id: 'pickaxe', count: 1 },
+      { id: 'lumberAxe', count: 1 },
+      // cooking ingredients: rice is farmed (shop-only), berries only top up
+      // what you gather in the outskirts
+      { id: 'rice', count: 12 },
+      { id: 'berry', count: 8 },
+      { id: 'recipeRiceBread', count: 1 },
+      { id: 'recipeFruitSalad', count: 1 }
+    ]
+  },
+  /** Cook Hedda — the guild kitchen. She is the SAFETY NET for the deep recipe
+   *  scrolls, not their intended source: `recipeMeatHangover`, `recipeHeartyRoast`
+   *  and `recipeArcaneBroth` are pinned to one dungeon chest each
+   *  (`RECIPE_CHESTS` in DungeonScene), and chest loot only ever materializes
+   *  once — so any save that had already opened those chests before this system
+   *  existed could NEVER learn those three dishes. Single-sourced content that
+   *  can be permanently missed is worse than a redundant source, so Hedda sells
+   *  them at full price (90/180/200g) while the boss chest stays the free find.
+   *  She buys nothing but food and ingredients — she is a cook, not a fence. */
+  cook: {
+    id: 'cook',
+    nameKey: 'cook',
+    gold: 260,
+    wontBuy: ['melee', 'ranged', 'ammo', 'armor', 'rune', 'magic'],
+    stock: [
+      { id: 'recipeMeatHangover', count: 1 },
+      { id: 'recipeHeartyRoast', count: 1 },
+      { id: 'recipeArcaneBroth', count: 1 },
+      { id: 'stew', count: 2 },
+      { id: 'bread', count: 4 },
+      { id: 'herb', count: 6 }
     ]
   }
 }

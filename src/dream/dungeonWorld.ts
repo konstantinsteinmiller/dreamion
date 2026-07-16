@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { tiledMaterial, cutoutMaterial } from './textures'
-import { box, crossSprite, buildNightSky, makeRng, type DreamWorld, type Aabb } from './worldKit'
+import { box, crossSprite, buildNightSky, makeRng, type DreamWorld, type Aabb, type ForageKind } from './worldKit'
 import { buildFire } from './fireMesh'
 import { buildPortal } from './portalMesh'
 import { groundShadow, lightPool } from './decals'
@@ -48,12 +48,27 @@ export interface MonsterSpawn { id: string; x: number; z: number; kind: MonsterK
 /** A chest lock. `sequence` = a Left/Right lockpick pattern (needs picks/DEX);
  *  `keyId` = an item that opens it (found elsewhere on the floor). */
 export interface ChestLock { sequence?: string; keyId?: string }
-export interface DungeonChest { id: string; x: number; z: number; valuable: boolean; lock?: ChestLock }
+/** `fixedLoot` = items this chest ALWAYS holds, on top of its rolled loot (same
+ *  guaranteed-drop role as `keyDrops` below). Typed inline for the same reason
+ *  as `VeinKind`: the dream layer keeps no dependency on the game layer. */
+export interface DungeonChest { id: string; x: number; z: number; valuable: boolean; lock?: ChestLock; fixedLoot?: Array<{ id: string; count: number }> }
 export interface DungeonPortal { x: number; z: number }
 export interface DungeonPoi { x: number; z: number; name: string }
 /** A bog snare (floor 9): stepping inside its radius traps the player until they
  *  struggle free (mash the movement keys) — see the scene's trap handler. */
 export interface DungeonTrap { x: number; z: number; r: number }
+/** An exposed ore seam you mine with a pickaxe. Structurally the `OreKind` of
+ *  systems/mining.ts — declared inline so the dream layer keeps no dependency on
+ *  the game layer (same convention as `forage` above). */
+export type VeinKind = 'iron' | 'gold' | 'stone'
+/** A mineable ore vein. `yields` = how many ores the seam holds before it runs
+ *  dry; the id is stable per floor so mined-out seams persist across visits.
+ *  `mesh` is the built outcrop (like `torches`, the scene needs the handle): its
+ *  `VEIN_GLINTS_NAME` child holds the bright metal flecks, which the scene strips
+ *  once the seam is exhausted so spent rock reads as spent. */
+export interface DungeonVein { id: string; x: number; z: number; kind: VeinKind; yields: number; mesh: THREE.Group }
+/** Name of the glint sub-group inside a vein mesh (see `DungeonVein.mesh`). */
+export const VEIN_GLINTS_NAME = 'vein-glints'
 
 export interface DungeonWorld extends DreamWorld {
   floor: number
@@ -65,7 +80,10 @@ export interface DungeonWorld extends DreamWorld {
   torches: THREE.Mesh[]
   pois: DungeonPoi[]
   /** Forageable plants (the scene spawns pickupable sprites at these spots). */
-  forage: Array<{ kind: 'mushroomBrown' | 'mushroomRed' | 'mushroomCave' | 'herb'; x: number; z: number }>
+  forage: Array<{ kind: ForageKind; x: number; z: number }>
+  /** Mineable ore seams (the scene registers a pickaxe interactable per vein).
+   *  Iron runs through the shallow floors, gold only deep; stone throughout. */
+  veins: DungeonVein[]
   /** Damage zones (lava seas) — standing in one deals high repeating burn damage. */
   hazards: Aabb[]
   /** Slow zones (swamp water) — moving through one drags the player to a crawl. */
@@ -87,12 +105,15 @@ interface Ctx {
   monsters: MonsterSpawn[]
   chests: DungeonChest[]
   forage: DungeonWorld['forage']
+  veins: DungeonVein[]
   hazards: Aabb[]
   slowZones: Aabb[]
   traps: DungeonTrap[]
   keyDrops: DungeonWorld['keyDrops']
   bounds: Aabb
   rnd: () => number
+  /** Plant a mineable ore seam at (x,z) — builds the rock + registers the spawn. */
+  vein: (x: number, z: number, kind: VeinKind, yields?: number) => void
   wall: (x0: number, z0: number, x1: number, z1: number, h?: number, mat?: THREE.Material) => void
   floorPatch: (cx: number, cz: number, w: number, d: number, mat: THREE.Material, y?: number) => void
   ceil: (cx: number, cz: number, w: number, d: number) => void
@@ -114,6 +135,19 @@ const caveCeilMat = ((): THREE.MeshBasicMaterial => {
 const rockPropMat = tiledMaterial('cave-rock', 1, 1)
 const stoneMat = tiledMaterial('wall-stone', 1, 1) // dressed masonry (columns, shrines)
 const oreMat = tiledMaterial('ore-vein', 1, 1)
+// mineable seams — dark host rock shot through with iron / gold / quartz banding
+const veinMats: Record<VeinKind, THREE.Material> = {
+  iron: tiledMaterial('ore-vein-iron', 1, 1),
+  gold: tiledMaterial('ore-vein-gold', 1, 1),
+  stone: tiledMaterial('ore-vein-stone', 1, 1)
+}
+/** Bright accent flecks picking out the metal in a seam (kit rule: flat() is for
+ *  small glints only — the vein BODY is textured). */
+const veinGlintMat: Record<VeinKind, THREE.Material> = {
+  iron: flat(0xb9b4ad),
+  gold: flat(0xf1c95b),
+  stone: flat(0xcfd6dc)
+}
 const woodMat = tiledMaterial('wall-planks', 1, 1)
 const mossRockMat = tiledMaterial('moss-rock', 1, 1) // damp accent floor/wall
 const snowRockMat = tiledMaterial('snow-rock', 1, 1) // snow-capped peaks
@@ -185,16 +219,82 @@ const craggyConeGeo = (r: number, h: number, seg: number, rough: number, seed: n
 // instead of poking through the roof. Walls + hanging stalactites follow it.
 const CEIL_H = 6.6
 
-const makeCtx = (seed: number): Ctx => {
+/** Half-extent of a vein's ground collider — a chest-height outcrop you can walk
+ *  up to and swing at, never a doorway-blocking boulder. */
+const VEIN_HALF = 0.55
+
+/**
+ * An exposed ore seam: a craggy shoulder of host rock textured with the seam's
+ * `ore-vein-<kind>` tiling, broken up by two smaller lobes so the silhouette
+ * reads as an outcrop rather than a ball, and picked out with a few bright metal
+ * flecks. Built at world-build time like the other rock props; the scene hangs
+ * the interactable + mining state on the matching `veins` entry.
+ */
+const buildVeinMesh = (
+  group: THREE.Group, colliders: Aabb[], rnd: () => number, x: number, z: number, kind: VeinKind
+): THREE.Group => {
+  const mat = veinMats[kind]
+  const seed = x * 9.1 + z * 4.7
+  const g = new THREE.Group()
+  // the main mass — squashed wide and sunk a little into the floor so it grows
+  // out of the rock instead of resting on it
+  const main = new THREE.Mesh(craggyRockGeo(0.74, 1, 0.46, seed), mat)
+  main.position.set(0, 0.52, 0)
+  main.scale.set(1.15, 0.98, 0.9)
+  main.rotation.y = rnd() * Math.PI
+  g.add(main)
+  // two shoulder lobes breaking the outline
+  const l1 = new THREE.Mesh(craggyRockGeo(0.4, 1, 0.5, seed + 3), mat)
+  l1.position.set(0.46, 0.3, 0.2)
+  l1.rotation.set(rnd() * Math.PI, rnd() * Math.PI, rnd() * Math.PI)
+  g.add(l1)
+  const l2 = new THREE.Mesh(craggyRockGeo(0.33, 1, 0.5, seed + 7), mat)
+  l2.position.set(-0.44, 0.24, -0.18)
+  l2.rotation.set(rnd() * Math.PI, rnd() * Math.PI, rnd() * Math.PI)
+  g.add(l2)
+  // bright metal flecks glinting out of the seam — kept in their own named group
+  // so the scene can strip them the moment the seam runs dry
+  const glints = new THREE.Group()
+  glints.name = VEIN_GLINTS_NAME
+  const glint = veinGlintMat[kind]
+  for (const [gx, gy, gz, gr] of [
+    [0.24, 0.86, 0.34, 0.055], [-0.3, 0.66, 0.36, 0.045], [0.08, 1.0, -0.2, 0.05],
+    [0.44, 0.6, -0.26, 0.04], [-0.14, 0.42, 0.5, 0.045]
+  ] as const) {
+    const n = new THREE.Mesh(new THREE.SphereGeometry(gr, 6, 5), glint)
+    n.position.set(gx, gy, gz)
+    glints.add(n)
+  }
+  g.add(glints)
+  g.position.set(x, 0, z)
+  g.rotation.y = rnd() * Math.PI * 2
+  group.add(g)
+  groundShadow(group, x, z, 0.8, 0.5)
+  colliders.push({ x0: x - VEIN_HALF, z0: z - VEIN_HALF, x1: x + VEIN_HALF, z1: z + VEIN_HALF })
+  return g
+}
+
+/** Ores a seam holds before it runs dry. Gold is rarer and shallower-pocketed
+ *  than iron; plain stone is bulk filler and gives the most. */
+const VEIN_YIELDS: Record<VeinKind, number> = { iron: 4, gold: 2, stone: 5 }
+
+const makeCtx = (seed: number, veinPrefix = 'd'): Ctx => {
   const group = new THREE.Group()
   const colliders: Aabb[] = []
   const billboards: THREE.Mesh[] = []
   const torches: THREE.Mesh[] = []
+  const veins: DungeonVein[] = []
   const rnd = makeRng(seed)
   const c: Ctx = {
-    group, colliders, billboards, torches, pois: [], monsters: [], chests: [], forage: [], hazards: [],
+    group, colliders, billboards, torches, pois: [], monsters: [], chests: [], forage: [], veins, hazards: [],
     slowZones: [], traps: [], keyDrops: [],
     bounds: { x0: -40, z0: -70, x1: 40, z1: 8 }, rnd,
+    vein: (x, z, kind, yields = VEIN_YIELDS[kind]) => {
+      const mesh = buildVeinMesh(group, colliders, rnd, x, z, kind)
+      // id is positional-stable: the build order is deterministic per floor, so a
+      // mined-out seam still matches its persisted state on the next visit
+      veins.push({ id: `${veinPrefix}-vein-${veins.length}`, x, z, kind, yields, mesh })
+    },
     wall: (x0, z0, x1, z1, h = CEIL_H, mat = rock) => {
       const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2
       const horiz = Math.abs(x1 - x0) >= Math.abs(z1 - z0)
@@ -509,9 +609,26 @@ const buildFloor1Cave = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPortal
     { id: 'm14', x: 4 * F, z: -5 * F, kind: 'molerat' }, { id: 'm15', x: -4 * F, z: -33 * F, kind: 'molerat' },
     { id: 'm16', x: 26 * F, z: -23 * F, kind: 'goblin' }, { id: 'm17', x: -26 * F, z: -19 * F, kind: 'gnome' }
   )
-  c.chests.push({ id: 'dchest-1c', x: -27 * F, z: -23 * F, valuable: false }, { id: 'dchest-1d', x: 28 * F, z: -25 * F, valuable: false }, { id: 'dchest-1e', x: -5 * F, z: -52 * F, valuable: true })
+  // the west chamber's chest holds the PICKAXE — floor 1 is an iron mine, so the
+  // tool to work its seams is found on the floor itself
+  c.chests.push({ id: 'dchest-1c', x: -27 * F, z: -23 * F, valuable: false, fixedLoot: [{ id: 'pickaxe', count: 1 }] }, { id: 'dchest-1d', x: 28 * F, z: -25 * F, valuable: false }, { id: 'dchest-1e', x: -5 * F, z: -52 * F, valuable: true })
   // foraged mushrooms growing in the damp chambers (near the walls, off the path)
   for (const [fx, fz, fk] of [[-3.2, -19, 'mushroomCave'], [3.2, -25, 'mushroomBrown'], [-24, -19, 'mushroomCave'], [24, -25, 'mushroomBrown'], [-4.5, -45, 'mushroomBrown'], [4.5, -46, 'mushroomCave'], [-2.2, -33, 'mushroomBrown'], [2.2, -8, 'mushroomCave']] as const) c.forage.push({ kind: fk, x: fx * F, z: fz * F })
+  // ALCHEMY PLANTS. The tier ladder tracks depth: floors 1-3 grow tier 1 (the
+  // same plants as the outskirts, so the first floors are a safe place to learn
+  // the loop), 4-6 tier 2, 7-9 tier 3. Nothing here a town run cannot already
+  // supply — the point of floor 1 is teaching, not rewarding.
+  for (const [fx, fz] of [[-5.5, -12], [5.5, -28], [-22, -34], [21, -13]] as const) c.forage.push({ kind: 'healPlant', x: fx * F, z: fz * F })
+  for (const [fx, fz] of [[3.6, -40], [-19, -8]] as const) c.forage.push({ kind: 'manaNettle', x: fx * F, z: fz * F })
+  // MINEABLE SEAMS — the shallowest floor is an iron mine: seams break out of the
+  // flanking chambers' outer walls and the great halls, always set a stride off
+  // the wall face so you can walk round and swing at them
+  for (const [vx, vz, vk] of [
+    [-30, -19, 'iron'], [-30, -25.5, 'stone'], // west flanking chamber
+    [30, -19, 'iron'], [30, -25.5, 'stone'], // east flanking chamber
+    [-6, -20, 'iron'], // the first great hall's west wall
+    [-6, -44, 'stone'], [6, -50, 'iron'] // the boss hall
+  ] as const) c.vein(vx * F, vz * F, vk)
   c.bounds = { x0: -32 * F, z0: -55 * F, x1: 32 * F, z1: 6 * F }
   return { entrance: { x: 0, z: 4.4 * F }, exit: { x: 0, z: -53 * F } }
 }
@@ -576,6 +693,15 @@ const buildFloor2Mountain = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPo
   c.chests.push({ id: 'dchest-2a', x: -20, z: -18, valuable: false }, { id: 'dchest-2b', x: 18, z: -44, valuable: false }, { id: 'dchest-2c', x: -3, z: -62, valuable: true })
   // hardy mushrooms clinging to the rocky mountain ground beside the path
   for (const [fx, fz] of [[-12, -6], [-14, -18], [8, -32], [16, -44], [2, -58], [-8, -50], [12, -24]] as const) c.forage.push({ kind: 'mushroomBrown', x: fx, z: fz })
+  for (const [fx, fz] of [[-16, -12], [14, -36], [4, -50]] as const) c.forage.push({ kind: 'healPlant', x: fx, z: fz })
+  for (const [fx, fz] of [[-10, -40], [10, -14]] as const) c.forage.push({ kind: 'manaNettle', x: fx, z: fz })
+  // Snapperkraut on the windy ledges — the mountain is where a sprint first pays
+  for (const [fx, fz] of [[-6, -26], [18, -54]] as const) c.forage.push({ kind: 'swiftLeaf', x: fx, z: fz })
+  // seams weathering out of the pass's cliff faces, a stride off the rock
+  for (const [vx, vz, vk] of [
+    [-22.5, -20, 'iron'], [20.8, -10, 'stone'],
+    [-10.9, -50, 'iron'], [10.9, -60, 'stone'], [20.8, -44, 'iron']
+  ] as const) c.vein(vx, vz, vk)
   c.bounds = { x0: -34, z0: -70, x1: 34, z1: 8 }
   return { entrance: { x: 0, z: 4 }, exit: { x: 0, z: -63 } }
 }
@@ -684,6 +810,16 @@ const buildFloor3Forest = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPort
   // herbs on the grassy clearings + mushrooms feeding at the great oak's roots
   for (const [fx, fz] of [[6, -8], [-6, -10], [10, -24], [-10, -24], [4, -44], [-5, -46], [8, -56], [-8, -56], [3, -34], [-3, -30]] as const) c.forage.push({ kind: 'herb', x: fx, z: fz })
   for (const [fx, fz, fk] of [[1.6, -53.4, 'mushroomBrown'], [-1.6, -53.4, 'mushroomRed'], [0.6, -54.6, 'mushroomBrown'], [14.5, -38, 'mushroomRed'], [-14.5, -44, 'mushroomBrown'], [17, -19, 'mushroomBrown']] as const) c.forage.push({ kind: fk, x: fx, z: fz })
+  // the forest is the richest shallow floor: tier 1 in quantity, and the FIRST
+  // tier-2 plants in the game — the visible jump in the sprite is the reward.
+  for (const [fx, fz] of [[7, -14], [-7, -20], [12, -40], [-12, -50]] as const) c.forage.push({ kind: 'healPlant', x: fx, z: fz })
+  for (const [fx, fz] of [[5, -30], [-5, -38], [16, -50]] as const) c.forage.push({ kind: 'manaNettle', x: fx, z: fz })
+  c.forage.push({ kind: 'healHerb', x: -16, z: -12 }, { kind: 'manaHerb', x: 15, z: -58 })
+  for (const [fx, fz] of [[-3, -60], [9, -6]] as const) c.forage.push({ kind: 'swiftLeaf', x: fx, z: fz })
+  // rock breaking the forest floor near the landmarks + beside the deep trail
+  for (const [vx, vz, vk] of [
+    [-20, -18, 'iron'], [13, -18, 'stone'], [-26, -40, 'iron'], [22, -44, 'stone'], [2.6, -46, 'iron']
+  ] as const) c.vein(vx, vz, vk)
   c.bounds = { x0: -40, z0: -66, x1: 40, z1: 8 }
   return { entrance: { x: 0, z: 4 }, exit: { x: 0, z: -62 } }
 }
@@ -737,6 +873,15 @@ interface LabyrinthOpts {
   bossKind?: MonsterKind
   /** 'torch' (fire cressets) or 'crystal' (bioluminescent fungal glow). */
   lightMode?: 'torch' | 'crystal'
+  /** Ore seams to tuck into the remaining dead-ends (cycled in order). */
+  veinKinds?: VeinKind[]
+  veinCount?: number
+  /** Alchemy plants for this floor's tier of the ladder (cycled in order).
+   *  Placed on ordinary CORRIDOR cells, not dead-ends — the dead-end pool is
+   *  tiny (~4 on a 7×7) and the chests already drain it, which is exactly why
+   *  the legacy dead-end forage loop yields nothing at all on floor 4. */
+  plantKinds?: ForageKind[]
+  plantCount?: number
 }
 const CELL = 6
 
@@ -812,10 +957,70 @@ const buildLabyrinth = (c: Ctx, opts: LabyrinthOpts): { entrance: DungeonPortal;
   // dead-ends (3 walls closed), deepest first → hide the best loot far away
   const dead = maze.map((m, i) => ({ i, w: (m.n ? 1 : 0) + (m.e ? 1 : 0) + (m.s ? 1 : 0) + (m.w ? 1 : 0), d: m.d }))
     .filter((e) => e.w === 3 && e.i !== 0 && e.i !== exitI).sort((a, b) => b.d - a.d)
+  // dead-ends are handed out deepest-first: rich chests, then rough ones, then
+  // forage, then ore seams — `cur` walks the list so each pool takes fresh cells
+  let cur = 0
   const hidden = Math.min(2, dead.length)
-  for (let h = 0; h < hidden; h++) { const [x, z] = pos(dead[h]!.i); c.chests.push({ id: `${opts.chestPrefix}-h${h}`, x, z, valuable: true }) }
-  for (let r = 0; r < Math.min(2, dead.length - hidden); r++) { const [x, z] = pos(dead[hidden + r]!.i); c.chests.push({ id: `${opts.chestPrefix}-r${r}`, x, z, valuable: false }) }
-  for (let f = 0; f < Math.min(4, Math.max(0, dead.length - hidden - 2)); f++) { const [x, z] = pos(dead[hidden + 2 + f]!.i); c.forage.push({ kind: f % 2 ? 'mushroomRed' : 'mushroomCave', x: x + 1.2, z }) }
+  for (let h = 0; h < hidden; h++) { const [x, z] = pos(dead[cur++]!.i); c.chests.push({ id: `${opts.chestPrefix}-h${h}`, x, z, valuable: true }) }
+  for (let r = 0; r < Math.min(2, dead.length - hidden); r++) { const [x, z] = pos(dead[cur++]!.i); c.chests.push({ id: `${opts.chestPrefix}-r${r}`, x, z, valuable: false }) }
+  for (let f = 0; f < Math.min(4, Math.max(0, dead.length - hidden - 2)); f++) { const [x, z] = pos(dead[cur++]!.i); c.forage.push({ kind: f % 2 ? 'mushroomRed' : 'mushroomCave', x: x + 1.2, z }) }
+  // ── ore seams against the CORRIDOR walls ──────────────────────────────────
+  // Not the dead-ends: those are a scarce pool (a 7×7 with two chambers opened
+  // has only ~4) that the chests already drink dry. A seam belongs in the rock
+  // of a passage wall anyway, so we take ordinary cells and push the vein up
+  // against one of their closed sides, deepest cells first (so the first kind in
+  // `veinKinds` — the precious one — ends up furthest from the entrance).
+  const veinKinds = opts.veinKinds ?? []
+  const wantVeins = Math.min(opts.veinCount ?? 0, veinKinds.length ? Infinity : 0)
+  if (wantVeins > 0) {
+    const taken = new Set<number>([0, exitI])
+    for (let k = 0; k < cur; k++) taken.add(dead[k]!.i) // cells already holding a chest / forage
+    // the light grid: crystal clusters carry colliders at WX+1.7, so never put a
+    // seam in a lit cell — torches don't collide but keeping the rule uniform
+    // means switching lightMode can't silently bury a vein
+    for (let gy = 1; gy < rows; gy += 2) for (let gx = 1; gx < cols; gx += 2) taken.add(idx(gx, gy))
+    taken.add(idx(1, 0)) // the explicitly-lit entry corridor cell
+    // chambers are open arenas (and carry a crystal accent) — no seams there
+    for (const [ox, oy, ow, oh] of opts.chambers)
+      for (let y = oy; y < oy + oh; y++) for (let x = ox; x < ox + ow; x++) taken.add(idx(x, y))
+
+    const OFF = 1.9 // distance from the cell centre to the seam (wall face is at 2.5)
+    const spot = (m: MazeCell, wx: number, wz: number): [number, number] | null =>
+      m.w ? [wx - OFF, wz] : m.e ? [wx + OFF, wz] : m.n ? [wx, wz + OFF] : m.s ? [wx, wz - OFF] : null
+    const cand = maze
+      .map((m, i) => ({ i, m, d: m.d }))
+      .filter((e) => !taken.has(e.i) && spot(e.m, 0, 0) !== null)
+      .sort((a, b) => b.d - a.d)
+    // stride the list so the seams spread through the maze instead of clumping
+    // in the deepest corner
+    const n = Math.min(wantVeins, cand.length)
+    for (let v = 0; v < n; v++) {
+      const e = cand[Math.floor((v / n) * cand.length)]!
+      const [x, z] = spot(e.m, WX(e.i % cols), WZ((e.i / cols) | 0))!
+      c.vein(x, z, veinKinds[v % veinKinds.length]!)
+    }
+  }
+  // ── alchemy plants on the CORRIDOR floors ─────────────────────────────────
+  // Same reasoning as the seams: the dead-end pool is scarce and already spoken
+  // for, and a plant reads fine growing in a passage. Deepest cells first, then
+  // strided, so the ladder's better tier lands further in and the spots spread.
+  const plantKinds = opts.plantKinds ?? []
+  const wantPlants = plantKinds.length ? (opts.plantCount ?? 0) : 0
+  if (wantPlants > 0) {
+    const busy = new Set<number>([0, exitI])
+    for (let k = 0; k < cur; k++) busy.add(dead[k]!.i)
+    for (const [ox, oy, ow, oh] of opts.chambers)
+      for (let y = oy; y < oy + oh; y++) for (let x = ox; x < ox + ow; x++) busy.add(idx(x, y))
+    const cand = maze.map((m, i) => ({ i, d: m.d })).filter((e) => !busy.has(e.i)).sort((a, b) => b.d - a.d)
+    const n = Math.min(wantPlants, cand.length)
+    for (let p = 0; p < n; p++) {
+      const e = cand[Math.floor((p / n) * cand.length)]!
+      const [x, z] = pos(e.i)
+      // offset off the cell centre so a plant never shares a spot with a vein's
+      // wall face or sit dead-centre in the walking line
+      c.forage.push({ kind: plantKinds[p % plantKinds.length]!, x: x - 1.3, z: z + 1.3 })
+    }
+  }
   // monsters spread through the deeper corridors
   const spots = maze.map((m, i) => ({ i, d: m.d })).filter((e) => e.d > 2 && e.i !== exitI).sort((a, b) => a.d - b.d)
   for (let k = 0; k < opts.mobCount && spots.length; k++) {
@@ -841,7 +1046,12 @@ const buildFloor4Crypt = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPorta
     floorMat: tiledMaterial('cave-floor', 12, 12),
     chambers: [[2, 2, 2, 2], [4, 4, 3, 3]],
     chestPrefix: 'dchest-4',
-    mobKinds: ['wight', 'wight', 'revenant'], mobCount: 9
+    mobKinds: ['wight', 'wight', 'revenant'], mobCount: 9,
+    veinKinds: ['iron', 'stone'], veinCount: 4, // still iron country
+    // the ladder's middle rung — tier 2 both schools. The crypt is also the
+    // first floor whose plants come from the corridor pass, so unlike the
+    // legacy dead-end loop it actually yields something here.
+    plantKinds: ['healHerb', 'manaHerb', 'healHerb', 'swiftLeaf'], plantCount: 6
   })
 }
 
@@ -855,7 +1065,11 @@ const buildFloor5Depths = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPort
     chambers: [[1, 1, 2, 2], [5, 2, 2, 2], [2, 5, 2, 2], [6, 6, 3, 3]], // the last is the boss hall (far corner)
     chestPrefix: 'dchest-5',
     mobKinds: ['hellhound', 'hellhound', 'dreadKnight', 'shadowBear'], mobCount: 14,
-    bossKind: 'abyssalTitan'
+    bossKind: 'abyssalTitan',
+    veinKinds: ['gold', 'iron', 'stone'], veinCount: 5, // the first gold shows this deep
+    // KING'S SORREL first appears here — deepest cells first, so it sits far
+    // in. This is the floor that unlocks permanent elixirs at all.
+    plantKinds: ['kingsSorrel', 'healHerb', 'manaHerb', 'swiftLeaf', 'healHerb'], plantCount: 7
   })
 }
 
@@ -870,7 +1084,10 @@ const buildFloor6Fungal = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPort
     chambers: [[1, 1, 2, 2], [7, 2, 3, 2], [2, 7, 2, 3], [5, 5, 2, 2], [8, 8, 3, 3]], // last = boss hall
     chestPrefix: 'dchest-6',
     mobKinds: ['sporeling', 'sporeling', 'myconid', 'dragonfly'], mobCount: 22,
-    bossKind: 'sporeColossus'
+    bossKind: 'sporeColossus',
+    veinKinds: ['gold', 'stone'], veinCount: 5,
+    // the fungal deeps grow the mana line best — and the first tier-3 plants
+    plantKinds: ['kingsSorrel', 'manaRoot', 'manaHerb', 'healHerb', 'manaHerb', 'swiftLeaf'], plantCount: 8
   })
 }
 
@@ -963,6 +1180,19 @@ const buildFloor7Volcano = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPor
   c.chests.push({ id: 'dchest-7-h0', x: P(11), z: P(-46), valuable: true })
   c.chests.push({ id: 'dchest-7-r0', x: P(14), z: P(-28), valuable: false })
   c.forage.push({ kind: 'mushroomRed', x: P(-8), z: P(-3) }, { kind: 'mushroomCave', x: P(13), z: P(-42) })
+  // deep: tier 3 only. The Caldera's heat grows the fire-root line best.
+  c.forage.push({ kind: 'healRoot', x: P(-14), z: P(-20) }, { kind: 'manaRoot', x: P(10), z: P(-14) },
+    { kind: 'manaRoot', x: P(-5), z: P(-50) }, { kind: 'healRoot', x: P(16), z: P(-56) })
+  // KING'S SORREL — the gate on every permanent elixir. Two on this floor, hand
+  // placed and never rolled, so a run either finds them or does not. See
+  // alchemy-job.md for why the perm plant is deep-only.
+  c.forage.push({ kind: 'kingsSorrel', x: P(-17), z: P(-45) }, { kind: 'kingsSorrel', x: P(15), z: P(-8) })
+  // gold seams baked out of the crater rock — all on SAFE crust: the two southern
+  // shelves, the rock neck between the entrance lakes, and the deep west bank
+  c.vein(-20, -2, 'gold')
+  c.vein(20, -2, 'stone')
+  c.vein(13, -18, 'stone') // the isthmus between the west and east lakes
+  c.vein(-38, -42, 'gold') // the deep west bank, between the central sea and the west channel
   c.bounds = { x0: -X + 0.8, z0: ZN + 0.8, x1: X - 0.8, z1: ZS - 0.8 }
   return { entrance, exit }
 }
@@ -1091,6 +1321,15 @@ const buildFloor8Glacier = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPor
   c.chests.push({ id: 'dchest-8-r0', x: 30, z: -30, valuable: false })
   c.chests.push({ id: 'dchest-8-a', x: -30, z: -2, valuable: false })
   c.forage.push({ kind: 'mushroomCave', x: -20, z: -4 }, { kind: 'herb', x: 22, z: -40 })
+  c.forage.push({ kind: 'healRoot', x: -26, z: -18 }, { kind: 'manaRoot', x: 24, z: -12 },
+    { kind: 'healRoot', x: 8, z: -52 }, { kind: 'manaRoot', x: -10, z: -58 })
+  c.forage.push({ kind: 'kingsSorrel', x: -28, z: -46 })
+  // seams thawed out of the basin's west wall — the deepest one sits in the
+  // Ice Golem's cove, so the richest gold on the floor is the boss's to guard
+  c.vein(-26, -2, 'stone')
+  c.vein(8, -2, 'stone')
+  c.vein(-30, -34, 'gold') // west bank, between the south sea and ridge #2
+  c.vein(-30, -62, 'gold') // in the cove, under the Ice Golem's nose
   c.bounds = { x0: -X + 0.8, z0: ZN + 0.8, x1: X - 0.8, z1: ZS - 0.8 }
   return { entrance, exit }
 }
@@ -1140,7 +1379,7 @@ const challengeDef = (type: ChallengeType, tier: number): ChallengeDef => {
   }
 }
 export const buildChallenge = (type: ChallengeType, tier: number): DungeonWorld => {
-  const c = makeCtx((type.charCodeAt(0) * 977 + tier * 41 + 13) | 0)
+  const c = makeCtx((type.charCodeAt(0) * 977 + tier * 41 + 13) | 0, `ch-${type}-${tier}`)
   const d = challengeDef(type, tier)
   const ends = buildLabyrinth(c, {
     cols: d.cols, rows: d.rows, wallMat: d.wall, floorMat: d.floor, chambers: d.chambers,
@@ -1151,7 +1390,7 @@ export const buildChallenge = (type: ChallengeType, tier: number): DungeonWorld 
     npcPos: new THREE.Vector3(0, 0, 0), waterTexture: null, bounds: c.bounds,
     floor: 0, theme: d.theme, entrance: ends.entrance, exit: ends.exit,
     monsters: c.monsters, chests: c.chests, torches: c.torches, pois: c.pois, forage: c.forage,
-    hazards: c.hazards, slowZones: c.slowZones, traps: c.traps, keyDrops: c.keyDrops
+    veins: c.veins, hazards: c.hazards, slowZones: c.slowZones, traps: c.traps, keyDrops: c.keyDrops
   }
 }
 
@@ -1270,6 +1509,15 @@ const buildFloor9Swamp = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPorta
   c.chests.push({ id: 'dchest-9-a', x: -30, z: -2, valuable: false })
 
   c.forage.push({ kind: 'mushroomBrown', x: -20, z: -4 }, { kind: 'herb', x: 22, z: -40 }, { kind: 'mushroomRed', x: -6, z: -30 })
+  c.forage.push({ kind: 'healRoot', x: -24, z: -14 }, { kind: 'manaRoot', x: 26, z: -20 },
+    { kind: 'healRoot', x: 12, z: -56 }, { kind: 'manaRoot', x: -14, z: -50 })
+  // the mire hides the last of them — the deepest floor, the densest sorrel
+  c.forage.push({ kind: 'kingsSorrel', x: -30, z: -34 }, { kind: 'kingsSorrel', x: 28, z: -48 })
+  // seams in the mire's dry banks — never in a bog lake, where you couldn't swing
+  c.vein(-26, -2, 'stone')
+  c.vein(10, -2, 'stone')
+  c.vein(30, -30, 'gold') // the east bank pocket behind the first tree ridge
+  c.vein(-30, -68, 'gold') // the deep cove past the boss
   c.bounds = { x0: -X + 0.8, z0: ZN + 0.8, x1: X - 0.8, z1: ZS - 0.8 }
   return { entrance, exit }
 }
@@ -1292,7 +1540,7 @@ const applyFloorLocks = (c: Ctx, floor: number): void => {
 }
 
 export const buildDungeonWorld = (floor = 1): DungeonWorld => {
-  const c = makeCtx(floor * 131 + 7)
+  const c = makeCtx(floor * 131 + 7, `d${floor}`)
   let theme: DungeonWorld['theme']
   let ends: { entrance: DungeonPortal; exit: DungeonPortal }
   if (floor === 2) { theme = 'mountain'; ends = buildFloor2Mountain(c) }
@@ -1323,6 +1571,7 @@ export const buildDungeonWorld = (floor = 1): DungeonWorld => {
     torches: c.torches,
     pois: c.pois,
     forage: c.forage,
+    veins: c.veins,
     hazards: c.hazards,
     slowZones: c.slowZones,
     traps: c.traps,

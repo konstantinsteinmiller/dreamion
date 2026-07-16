@@ -3,6 +3,12 @@
  * nose, glinting yellow eyes, sharp teeth, crude leather rags/loincloth and a
  * little rusty dagger. UPRIGHT + FRONT-FACING (head top, two arms, two legs,
  * feet on the bottom edge) like the town villager sprite. Canvas ~26×34.
+ *
+ * The BACK frame is mandatory for an upright front-facing creature: reusing the
+ * front (mirrored) shows his face, eyes and grin while he walks away. It keeps
+ * the exact same silhouette and palette — ears seen from behind, a knobbly
+ * spine and shoulder blades, the strap carrying on across his back — so the
+ * slab can flip between the two without any visible pop.
  */
 import { Img, hex, shade, mix, mulberry32 } from '../lib/spritegen.mjs'
 
@@ -22,10 +28,10 @@ const RUST = hex('#7a4a2a')
 const GRIP = hex('#3a2412')
 const OUT = [16, 22, 10, 255]     // green-black outline
 
-const draw = (walk) => (S) => {
+const draw = (walk, back) => (S) => {
   const W = 26 * S, H = 34 * S
   const img = new Img(W, H)
-  const rnd = mulberry32(walk ? 7102 : 7101)
+  const rnd = mulberry32(walk ? 7102 : back ? 7103 : 7101)
   const R = (x, y, w, h, c) => img.rect(x * S, y * S, w * S, h * S, c)
   const P = (x, y, c) => img.rect(x * S, y * S, S, S, c)
 
@@ -59,14 +65,25 @@ const draw = (walk) => (S) => {
   R(8, 11, 10, 9, SKIN)
   R(8, 11, 2, 9, SKIN_D)                 // left flank shadow
   R(16, 11, 2, 9, SKIN_D)                // right flank shadow
-  img.ellipse(13 * S, 17 * S, 5 * S, 3.5 * S, SKIN)   // rounded belly
-  img.ellipse(13 * S, 16 * S, 4 * S, 2 * S, SKIN_L)   // belly highlight
-  R(9, 11, 8, 2, SKIN_L)                 // hunched-shoulder highlight
-  // ribs / collarbone shading
-  P(11, 13, SKIN_D); P(14, 13, SKIN_D); P(13, 15, SKIN_D)
-  img.speckle(rnd, SKIN_D, 0.08, 8 * S, 12 * S, 18 * S, 19 * S)
-  // a crude strap across the chest
-  for (let i = 0; i < 8; i++) P(9 + i, 12 + i * 0.5, i % 2 ? RAG : RAG_D)
+  img.ellipse(13 * S, 17 * S, 5 * S, 3.5 * S, SKIN)   // rounded belly / back mass
+  R(9, 11, 8, 2, SKIN_L)                 // hunched-shoulder highlight (reads either way)
+  if (!back) {
+    img.ellipse(13 * S, 16 * S, 4 * S, 2 * S, SKIN_L)   // belly highlight
+    // ribs / collarbone shading
+    P(11, 13, SKIN_D); P(14, 13, SKIN_D); P(13, 15, SKIN_D)
+    img.speckle(rnd, SKIN_D, 0.08, 8 * S, 12 * S, 18 * S, 19 * S)
+    // a crude strap across the chest
+    for (let i = 0; i < 8; i++) P(9 + i, 12 + i * 0.5, i % 2 ? RAG : RAG_D)
+  } else {
+    // knobbly spine + jutting shoulder blades instead of belly/ribs
+    for (let i = 0; i < 8; i++) P(13, 12 + i, i % 2 ? SKIN_D : SKIN_DD)
+    img.ellipse(10.5 * S, 14 * S, 2 * S, 1.8 * S, SKIN_D)  // left shoulder blade
+    img.ellipse(15.5 * S, 14 * S, 2 * S, 1.8 * S, SKIN_D)  // right shoulder blade
+    img.ellipse(13 * S, 18 * S, 3.5 * S, 1.6 * S, SKIN_D)  // small of the back
+    img.speckle(rnd, SKIN_D, 0.08, 8 * S, 12 * S, 18 * S, 19 * S)
+    // the same crude strap, carrying on across his back
+    for (let i = 0; i < 8; i++) P(9 + i, 15 - i * 0.5, i % 2 ? RAG : RAG_D)
+  }
 
   // ── arms: thin, long, dangling (goblins hunch with low shoulders) ──
   // left arm hangs, right arm holds the dagger up
@@ -91,42 +108,69 @@ const draw = (walk) => (S) => {
 
   // ── head: big, sunk low between the shoulders (hunched) ──
   img.ellipse(13 * S, 7 * S, 5 * S, 4.5 * S, SKIN)
-  img.ellipse(13 * S, 8.5 * S, 4.5 * S, 3 * S, SKIN_D)   // heavy jaw/cheek shadow
-  img.ellipse(13 * S, 5.5 * S, 4 * S, 2.2 * S, SKIN_L)   // brow highlight
-  R(11, 10, 5, 2, SKIN_D)                                 // under-chin
+  if (!back) {
+    img.ellipse(13 * S, 8.5 * S, 4.5 * S, 3 * S, SKIN_D)   // heavy jaw/cheek shadow
+    img.ellipse(13 * S, 5.5 * S, 4 * S, 2.2 * S, SKIN_L)   // brow highlight
+    R(11, 10, 5, 2, SKIN_D)                                 // under-chin
+  } else {
+    // rounded back of the skull: lit on the crown, shadowed into the nape
+    img.ellipse(13 * S, 5.5 * S, 4 * S, 2.2 * S, SKIN_L)    // crown catch-light
+    img.ellipse(13 * S, 8.5 * S, 4.5 * S, 3 * S, SKIN_D)    // nape shadow
+    img.ellipse(13 * S, 7.5 * S, 2.6 * S, 2.2 * S, mix(SKIN, SKIN_D, 0.5)) // occipital bulge
+    R(11, 10, 5, 2, SKIN_DD)                                // deep neck shadow
+  }
   R(11, 3, 5, 1, SKIN_L)
 
-  // ── big pointed ears sticking out sideways ──
+  // ── big pointed ears sticking out sideways (silhouette — both views) ──
   img.tri(8 * S, 4 * S, 1 * S, 2 * S, 8 * S, 9 * S, SKIN)          // left ear
-  img.tri(7 * S, 5 * S, 2.5 * S, 3.5 * S, 7 * S, 8 * S, SKIN_D)    // left inner
   img.tri(18 * S, 4 * S, 25 * S, 2 * S, 18 * S, 9 * S, SKIN)       // right ear
-  img.tri(19 * S, 5 * S, 23.5 * S, 3.5 * S, 19 * S, 8 * S, SKIN_L) // right inner (lit)
-  if (S >= 2) { img.set(3 * S, 3 * S, SKIN_L); img.set(23 * S, 3 * S, SKIN_D) }
+  if (!back) {
+    img.tri(7 * S, 5 * S, 2.5 * S, 3.5 * S, 7 * S, 8 * S, SKIN_D)    // left inner
+    img.tri(19 * S, 5 * S, 23.5 * S, 3.5 * S, 19 * S, 8 * S, SKIN_L) // right inner (lit)
+    if (S >= 2) { img.set(3 * S, 3 * S, SKIN_L); img.set(23 * S, 3 * S, SKIN_D) }
+  } else {
+    // the BACKS of the ears: no pink hollow, just taut skin over cartilage
+    img.tri(7.5 * S, 4.5 * S, 2 * S, 2.8 * S, 7.5 * S, 8.5 * S, SKIN_D)
+    img.tri(18.5 * S, 4.5 * S, 24 * S, 2.8 * S, 18.5 * S, 8.5 * S, SKIN_D)
+    if (S >= 2) {
+      img.line(6.5 * S, 4 * S, 2.5 * S, 3 * S, SKIN_DD, 1)   // cartilage ridge
+      img.line(19.5 * S, 4 * S, 23.5 * S, 3 * S, SKIN_DD, 1)
+    }
+  }
 
-  // ── large hooked nose (signature) ──
-  R(12, 6, 2, 4, SKIN)                   // bridge
-  R(12, 6, 1, 4, SKIN_L)                 // lit side of nose
-  R(13, 6, 1, 4, SKIN_D)
-  R(12, 9, 3, 2, SKIN_D)                 // bulbous hooked tip curling down
-  P(14, 10, SKIN_DD)                     // hook underside
-  P(11, 9, SKIN_D)                       // nostril shadow
+  if (!back) {
+    // ── large hooked nose (signature) ──
+    R(12, 6, 2, 4, SKIN)                   // bridge
+    R(12, 6, 1, 4, SKIN_L)                 // lit side of nose
+    R(13, 6, 1, 4, SKIN_D)
+    R(12, 9, 3, 2, SKIN_D)                 // bulbous hooked tip curling down
+    P(14, 10, SKIN_DD)                     // hook underside
+    P(11, 9, SKIN_D)                       // nostril shadow
 
-  // ── glinting yellow eyes, deep-set under a heavy brow ──
-  R(9, 6, 2, 2, EYE); R(15, 6, 2, 2, EYE)
-  P(9, 6, EYE_D); P(16, 6, EYE_D)        // pupils / outer
-  R(9, 5, 2, 1, SKIN_D); R(15, 5, 2, 1, SKIN_D)   // brow ridge
-  if (S >= 2) { img.set(10 * S, 6 * S, [255, 250, 200, 255]); img.set(16 * S, 6 * S, [255, 250, 200, 255]) }
+    // ── glinting yellow eyes, deep-set under a heavy brow ──
+    R(9, 6, 2, 2, EYE); R(15, 6, 2, 2, EYE)
+    P(9, 6, EYE_D); P(16, 6, EYE_D)        // pupils / outer
+    R(9, 5, 2, 1, SKIN_D); R(15, 5, 2, 1, SKIN_D)   // brow ridge
+    if (S >= 2) { img.set(10 * S, 6 * S, [255, 250, 200, 255]); img.set(16 * S, 6 * S, [255, 250, 200, 255]) }
 
-  // ── sharp fanged grin ──
-  R(10, 11, 6, 1, hex('#2a1810'))        // mouth line
-  for (const tx of [10, 12, 14, 15]) P(tx, 11, TOOTH)   // teeth
-  if (S >= 2) { P(11, 11, hex('#c8c2a8')); P(13, 11, hex('#c8c2a8')) }
+    // ── sharp fanged grin ──
+    R(10, 11, 6, 1, hex('#2a1810'))        // mouth line
+    for (const tx of [10, 12, 14, 15]) P(tx, 11, TOOTH)   // teeth
+    if (S >= 2) { P(11, 11, hex('#c8c2a8')); P(13, 11, hex('#c8c2a8')) }
+  } else {
+    // ── nape: a few lank strands over the neck. NO nose, eyes or grin. ──
+    if (S >= 2) {
+      for (let i = 0; i < 5; i++) img.set((10.5 + i * 1.2) * S, (9.5 + (i % 2) * 0.8) * S, SKIN_DD)
+      img.set(13 * S, 10 * S, shade(SKIN_DD, 0.85))  // top of the spine
+    }
+  }
 
   img.outline(OUT)
   return img
 }
 
 export const sprites = [
-  { name: 'monster-goblin', draw: draw(false) },
-  { name: 'monster-goblin-walk', draw: draw(true) }
+  { name: 'monster-goblin', draw: draw(false, false) },
+  { name: 'monster-goblin-walk', draw: draw(true, false) },
+  { name: 'monster-goblin-back', draw: draw(false, true) }
 ]

@@ -1,0 +1,118 @@
+import type { SkillId } from '../stats'
+import type { TrainableAttribute } from '../systems/progression'
+
+/**
+ * Teachers — the people who train the player for Learning Points.
+ *
+ * Gothic 2 never had a "trainer" interactable: you *talked* to a person, asked
+ * "Can you teach me something?", they answered, and only then did the learning
+ * menu open. So these tables are pure data (no Vue, no component import) and are
+ * shared by three consumers:
+ *
+ *   • the `DIA_*` teaching topics, which emit `trainer:open` with the id below,
+ *   • `WorldScene.vue` / `GauntletScene.vue`, which listen and show `TrainerPanel`,
+ *   • `TrainerPanel.vue`, which renders the offers.
+ *
+ * The panel used to own these types and the scenes declared the tables inline —
+ * which meant a DIA file could not name a trainer. Hence this module.
+ */
+
+export interface TrainerOffer {
+  kind: 'attribute' | 'skill' | 'talent' | 'circle'
+  what?: TrainableAttribute | SkillId
+  /** Trainer-side ceiling for `attribute`/`skill` offers (G2 teachers only teach
+   *  up to their own mastery). */
+  cap?: number
+  /** Flat LP price for `talent`/`circle` offers. */
+  cost?: number
+  /** How often a talent can be learned — 1 = a simple on/off talent, >1 = tiers
+   *  (e.g. `armorCraft` 1..3 = light → medium → heavy armour). */
+  maxTier?: number
+  maxCircle?: number
+}
+
+export interface TrainerInfo {
+  id: string
+  name: string
+  offers: TrainerOffer[]
+}
+
+/**
+ * The town's teachers, keyed by the world spot's `trainer:` id (which is also
+ * the `npcId` of their `DIA_*` file, so the teaching topic and the panel agree).
+ */
+export const TRAINERS: Record<string, TrainerInfo> = {
+  // The guild's teachers — each trains a cluster of related attributes/skills
+  // for Learning Points (earned by levelling up on monster XP).
+  theodor: {
+    id: 'theodor',
+    name: 'Theodor',
+    offers: [
+      { kind: 'attribute', what: 'strength', cap: 100 },
+      { kind: 'skill', what: 'oneHand', cap: 60 },
+      { kind: 'skill', what: 'twoHand', cap: 60 }
+    ]
+  },
+  leoniras: {
+    id: 'leoniras',
+    name: 'Leoniras',
+    offers: [
+      { kind: 'attribute', what: 'dexterity', cap: 100 },
+      { kind: 'skill', what: 'bow', cap: 60 },
+      { kind: 'skill', what: 'crossbow', cap: 60 }
+    ]
+  },
+  konstantin: {
+    id: 'konstantin',
+    name: 'Konstantin',
+    offers: [
+      { kind: 'attribute', what: 'manaMax', cap: 120 },
+      { kind: 'circle', cost: 10, maxCircle: 6 }
+    ]
+  },
+  // The Armoury's craftsman — the whole hide chain, from the beast to the plate:
+  // skin it, cut the trophy, tan it, harden it, then assemble the armour.
+  armorer: {
+    id: 'armorer',
+    name: 'Armourer',
+    offers: [
+      { kind: 'talent', what: 'skinning', cost: 2, maxTier: 1 },
+      { kind: 'talent', what: 'hornCutting', cost: 2, maxTier: 1 },
+      { kind: 'talent', what: 'tanning', cost: 1, maxTier: 1 },
+      { kind: 'talent', what: 'hardening', cost: 2, maxTier: 1 },
+      { kind: 'talent', what: 'armorCraft', cost: 2, maxTier: 3 }
+    ]
+  }
+}
+
+/** The gauntlet dev scene's two sandbox trainers (kept out of `TRAINERS` — they
+ *  are test fixtures, not townsfolk). */
+export const GAUNTLET_TRAINERS: Record<string, TrainerInfo> = {
+  brutus: {
+    id: 'brutus',
+    name: 'Brutus (Weapon Master)',
+    offers: [
+      { kind: 'attribute', what: 'strength', cap: 90 },
+      { kind: 'skill', what: 'oneHand', cap: 60 },
+      { kind: 'skill', what: 'twoHand', cap: 60 },
+      { kind: 'talent', what: 'acrobatics', cost: 5, maxTier: 1 }
+    ]
+  },
+  sylvia: {
+    id: 'sylvia',
+    name: 'Sylvia (Arcanist)',
+    offers: [
+      { kind: 'attribute', what: 'dexterity', cap: 90 },
+      { kind: 'attribute', what: 'manaMax', cap: 90 },
+      { kind: 'skill', what: 'bow', cap: 60 },
+      { kind: 'circle', cost: 10, maxCircle: 3 },
+      { kind: 'talent', what: 'sneak', cost: 5, maxTier: 1 },
+      { kind: 'talent', what: 'lockpicking', cost: 5, maxTier: 1 }
+    ]
+  }
+}
+
+/** Look a teacher up by id across both registries (the scenes each only ever
+ *  reference their own, but the DIA layer does not care which scene it is in). */
+export const trainerById = (id: string): TrainerInfo | null =>
+  TRAINERS[id] ?? GAUNTLET_TRAINERS[id] ?? null

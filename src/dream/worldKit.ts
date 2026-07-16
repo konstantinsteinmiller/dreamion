@@ -15,12 +15,38 @@ import { tiledMaterial, cutoutMaterial, loadPixelTexture } from './textures'
 /** A collision box. Optional `y0`/`y1` make it HEIGHT-AWARE: it only blocks the
  *  player when their body overlaps [y0,y1] (so a 2nd-floor wall doesn't block the
  *  ground floor). Omit both = full-height (blocks at any elevation — the default
- *  for every existing collider). */
-export interface Aabb { x0: number; z0: number; x1: number; z1: number; y0?: number; y1?: number }
+ *  for every existing collider).
+ *
+ *  `wall` marks the box as a piece of structure rather than a prop. It exists for
+ *  CURVED walls: `validateWorld` infers wall-ness from "long + thin", but a round
+ *  shell is built from many short tangential chords that individually look like
+ *  furniture, and adjacent chords necessarily overlap at their corners — so they
+ *  get reported as prop-in-prop bugs. Setting this opts out of that inference
+ *  instead of loosening the shared heuristic (which would start excusing real
+ *  furniture clashes). Collision itself ignores this field. */
+export interface Aabb { x0: number; z0: number; x1: number; z1: number; y0?: number; y1?: number; wall?: boolean }
 
 /** A ladder/climb volume: standing inside it, the player ascends/descends
  *  instead of falling (capped at `top` metres). */
 export interface ClimbZone extends Aabb { top: number }
+
+/**
+ * Forageable plant kinds. Structurally the `ForageKind` of
+ * `game/systems/forage.ts`, restated here because the dream layer deliberately
+ * keeps no dependency on the game layer (same convention as `DungeonVein`'s
+ * `VeinKind`) — but shared from the KIT rather than from one world builder, so
+ * the town and the dungeon can both name it without importing each other.
+ *
+ * The alchemy plants run in three ascending tiers per school: tier 1 grows in
+ * the town outskirts and the shallow floors, tier 3 only deep. `kingsSorrel` is
+ * the rarest thing that grows — it gates every permanent elixir, so it appears
+ * on a handful of deep floors and NOWHERE in the overworld. See alchemy-job.md.
+ */
+export type ForageKind =
+  | 'mushroomBrown' | 'mushroomRed' | 'mushroomCave' | 'herb' | 'berry'
+  | 'healPlant' | 'healHerb' | 'healRoot'
+  | 'manaNettle' | 'manaHerb' | 'manaRoot'
+  | 'swiftLeaf' | 'kingsSorrel'
 
 /** A walkable elevated surface — a flat platform (yAt0===yAt1) or a ramp/stair
  *  whose height interpolates yAt0→yAt1 along `axis`. The player rests on the
