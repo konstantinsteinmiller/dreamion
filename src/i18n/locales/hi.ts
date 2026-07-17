@@ -454,7 +454,7 @@ export default {
       'rawSteel': 'कच्चा इस्पात', 'heatedSteel': 'तपाया इस्पात', 'roughBlade': 'कच्चा फल',
       'herb': 'घास की जड़ी', 'flask': 'खाली शीशी', 'stew': 'भरपूर शोरबा',
       'pickaxe': 'कुदाल', 'ironOre': 'लोहे का अयस्क', 'goldOre': 'सोने का अयस्क', 'stoneChunk': 'पत्थर का टुकड़ा',
-      'lumberAxe': 'लकड़हारे की कुल्हाड़ी', 'woodStem': 'लकड़ी का तना',
+      'lumberAxe': 'लकड़हारे की कुल्हाड़ी', 'woodStem': 'लकड़ी का तना', 'woodStick': 'लकड़ी की छड़ें',
       'rice': 'चावल', 'berry': 'जामुन',
       'riceBread': 'चावल की रोटी', 'fruitSalad': 'फलों का सलाद', 'meatHangover': 'मांस का हैंगओवर',
       'mushroomStew': 'मशरूम शोरबा', 'heartyRoast': 'भरपूर भुना मांस', 'arcaneBroth': 'गूढ़ शोरबा',
@@ -475,7 +475,7 @@ export default {
     },
     'craft': {
       'woodwork': 'काष्ठकला बेंच',
-      'carveArrows': 'तीर तराशें', 'carveBolts': 'बोल्ट तराशें', 'carveTorches': 'मशालें बनाएँ',
+      'splitSticks': 'छड़ें चीरें', 'fletchBolts': 'बोल्ट बनाएँ', 'fletchArrows': 'तीर बनाएँ', 'carveLockpicks': 'ताला-तोड़क तराशें',
       'forge': 'भट्ठी', 'anvil': 'निहाई', 'grindstone': 'सान',
       'alchemy': 'कीमिया मेज़', 'cauldron': 'कड़ाही', 'bed': 'बिस्तर',
       'tanningRack': 'चर्मशोधन ढाँचा', 'workbench': 'कार्यमेज',

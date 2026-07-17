@@ -454,7 +454,7 @@ export default {
       'rawSteel': 'Thép thô', 'heatedSteel': 'Thép nung', 'roughBlade': 'Lưỡi thô',
       'herb': 'Cỏ đồng', 'flask': 'Lọ rỗng', 'stew': 'Món hầm no bụng',
       'pickaxe': 'Cuốc chim', 'ironOre': 'Quặng sắt', 'goldOre': 'Quặng vàng', 'stoneChunk': 'Tảng đá',
-      'lumberAxe': 'Rìu đốn gỗ', 'woodStem': 'Khúc gỗ',
+      'lumberAxe': 'Rìu đốn gỗ', 'woodStem': 'Khúc gỗ', 'woodStick': 'Que gỗ',
       'rice': 'Gạo', 'berry': 'Quả mọng',
       'riceBread': 'Bánh mì gạo', 'fruitSalad': 'Salad trái cây', 'meatHangover': 'Thịt giã rượu',
       'mushroomStew': 'Món hầm nấm', 'heartyRoast': 'Món quay no bụng', 'arcaneBroth': 'Nước dùng huyền bí',
@@ -475,7 +475,7 @@ export default {
     },
     'craft': {
       'woodwork': 'Bàn mộc',
-      'carveArrows': 'Vót mũi tên', 'carveBolts': 'Vót đạn nỏ', 'carveTorches': 'Làm đuốc',
+      'splitSticks': 'Chẻ que gỗ', 'fletchBolts': 'Làm đạn nỏ', 'fletchArrows': 'Làm mũi tên', 'carveLockpicks': 'Vót que móc khóa',
       'forge': 'Lò rèn', 'anvil': 'Đe', 'grindstone': 'Đá mài',
       'alchemy': 'Bàn giả kim', 'cauldron': 'Vạc', 'bed': 'Giường',
       'tanningRack': 'Giá thuộc da', 'workbench': 'Bàn thợ',

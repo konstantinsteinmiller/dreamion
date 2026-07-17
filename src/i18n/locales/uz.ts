@@ -454,7 +454,7 @@ export default {
       'rawSteel': 'Xom poʻlat', 'heatedSteel': 'Qizdirilgan poʻlat', 'roughBlade': 'Dagʻal tigʻ',
       'herb': 'O\'tloq o\'ti', 'flask': 'Boʻsh kolba', 'stew': 'Toʻyimli shoʻorva',
       'pickaxe': 'Kirka', 'ironOre': 'Temir rudasi', 'goldOre': 'Oltin rudasi', 'stoneChunk': 'Tosh boʻlagi',
-      'lumberAxe': 'Oʻtin boltasi', 'woodStem': 'Yogʻoch gʻoʻlasi',
+      'lumberAxe': 'Oʻtin boltasi', 'woodStem': 'Yogʻoch gʻoʻlasi', 'woodStick': 'Yogʻoch tayoqchalar',
       'rice': 'Guruch', 'berry': 'Rezavor mevalar',
       'riceBread': 'Guruchli non', 'fruitSalad': 'Meva salati', 'meatHangover': 'Goʻshtli xumor',
       'mushroomStew': 'Qoʻziqorin shoʻrvasi', 'heartyRoast': 'Toʻyimli qovurma', 'arcaneBroth': 'Sirli shoʻrva',
@@ -475,7 +475,7 @@ export default {
     },
     'craft': {
       'woodwork': 'Duradgorlik dastgohi',
-      'carveArrows': 'Oʻq yoʻnish', 'carveBolts': 'Kamon oʻqi yoʻnish', 'carveTorches': 'Mashʼal yasash',
+      'splitSticks': 'Tayoqcha yorish', 'fletchBolts': 'Kamon oʻqi yasash', 'fletchArrows': 'Oʻq yasash', 'carveLockpicks': 'Qulf ochgich yoʻnish',
       'forge': 'Bosxona', 'anvil': 'Sandon', 'grindstone': 'Charxtosh',
       'alchemy': 'Alkimyo stoli', 'cauldron': 'Qozon', 'bed': 'Karavot',
       'tanningRack': 'Oshlash dastgohi', 'workbench': 'Ish stoli',

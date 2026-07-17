@@ -405,9 +405,24 @@ const defs: ItemDef[] = [
     category: 'docs',
     value: 60,
     icon: 'map',
-    use: { kind: 'read' },
+    use: { kind: 'openMap', mapId: 'town' },
     consumable: false
   },
+  // dungeon floor maps — one per floor, bought from Bartok or found below. Priced
+  // up with depth (a deeper survey is dearer). Reuse the `map` icon.
+  ...Array.from({ length: 9 }, (_, i) => ({
+    id: `mapFloor${i + 1}`,
+    nameKey: `mapFloor${i + 1}`,
+    category: 'docs' as const,
+    value: 40 + i * 20,
+    icon: 'map',
+    use: { kind: 'openMap' as const, mapId: `floor${i + 1}` },
+    consumable: false
+  })),
+  // ── readable books & message scrolls (open a parchment reader; see books.ts) ──
+  { id: 'bookFounding', nameKey: 'bookFounding', category: 'docs', value: 45, icon: 'book', use: { kind: 'openBook', bookId: 'bookFounding' }, consumable: false },
+  { id: 'bookDescents', nameKey: 'bookDescents', category: 'docs', value: 45, icon: 'book', use: { kind: 'openBook', bookId: 'bookDescents' }, consumable: false },
+  { id: 'noticeBounty', nameKey: 'noticeBounty', category: 'docs', value: 5, icon: 'note', use: { kind: 'openBook', bookId: 'noticeBounty' }, consumable: false },
   {
     id: 'tabletDex',
     nameKey: 'tabletDex',
@@ -518,6 +533,16 @@ const defs: ItemDef[] = [
     category: 'misc',
     value: 5,
     icon: 'wood-stem',
+    stackable: true
+  },
+  {
+    // The bench splits one stem into 20 sticks — the shared shaft stock for
+    // bolts, arrows and lockpicks. Priced so 20 sticks ≈ one stem (value 5).
+    id: 'woodStick',
+    nameKey: 'woodStick',
+    category: 'misc',
+    value: 1,
+    icon: 'wood-stick',
     stackable: true
   },
   // ── crafting materials + intermediates (P11) ──

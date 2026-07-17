@@ -454,7 +454,7 @@ export default {
       'rawSteel': 'فولاذ خام', 'heatedSteel': 'فولاذ محمّى', 'roughBlade': 'نصل خشن',
       'herb': 'عشب المروج', 'flask': 'قارورة فارغة', 'stew': 'يخنة دسمة',
       'pickaxe': 'معول', 'ironOre': 'خام الحديد', 'goldOre': 'خام الذهب', 'stoneChunk': 'كتلة حجرية',
-      'lumberAxe': 'فأس حطاب', 'woodStem': 'جذع خشب',
+      'lumberAxe': 'فأس حطاب', 'woodStem': 'جذع خشب', 'woodStick': 'عصي خشبية',
       'rice': 'أرز', 'berry': 'توت',
       'riceBread': 'خبز الأرز', 'fruitSalad': 'سلطة فواكه', 'meatHangover': 'خمار اللحم',
       'mushroomStew': 'يخنة الفطر', 'heartyRoast': 'شواء دسم', 'arcaneBroth': 'مرق غامض',
@@ -475,7 +475,7 @@ export default {
     },
     'craft': {
       'woodwork': 'طاولة نجارة',
-      'carveArrows': 'نحت السهام', 'carveBolts': 'نحت سهام القوس', 'carveTorches': 'صنع المشاعل',
+      'splitSticks': 'شق العصي', 'fletchBolts': 'صنع سهام القوس', 'fletchArrows': 'صنع السهام', 'carveLockpicks': 'صنع أدوات فتح الأقفال',
       'forge': 'الكور', 'anvil': 'السندان', 'grindstone': 'حجر السن',
       'alchemy': 'طاولة الخيمياء', 'cauldron': 'المرجل', 'bed': 'السرير',
       'tanningRack': 'مشجب الدباغة', 'workbench': 'منضدة العمل',

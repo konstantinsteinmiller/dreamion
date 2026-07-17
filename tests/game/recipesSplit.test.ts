@@ -37,9 +37,10 @@ const EXPECTED_IDS = [
   'craftArmorLight',
   'craftArmorMedium',
   'craftArmorHeavy',
-  'carveArrows',
-  'carveBolts',
-  'carveTorches'
+  'splitSticks',
+  'fletchBolts',
+  'fletchArrows',
+  'carveLockpicks'
 ].sort()
 
 const LEARNABLE_ALCHEMY = ['brewMana', 'brewStrongHealing', 'brewElixirStr', 'brewElixirDex', 'brewElixirHp', 'brewElixirMana']

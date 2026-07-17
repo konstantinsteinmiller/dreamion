@@ -34,7 +34,14 @@ function addBarrel(g: THREE.Object3D, cx: number, cz: number, s = 1): void {
   cyl(g, cx, h + 0.02 * s, cz, r * 0.96, r * 0.96, 0.05 * s, 18, lidM)
 }
 
-/** A planked shipping crate centered at (cx,cy,cz) with corner battens. */
+/** A planked shipping crate centered at (cx,cy,cz) with corner battens.
+ *
+ *  Every batten STRADDLES the crate face it sits on rather than stopping flush
+ *  with it. The old corner battens ended exactly on the body faces (outer face
+ *  at `hx`/`hz`), and the mid bands' side edges landed exactly on the corners —
+ *  coplanar surfaces the depth test can't order, which is the dithered flicker
+ *  the crate showed. Centring each batten ON the face plane makes the volumes
+ *  interpenetrate (proud outside, biting in), so no two faces ever coincide. */
 function addCrate(
   g: THREE.Object3D, cx: number, cy: number, cz: number,
   sx: number, sy: number, sz: number, faceName = 'crate-a'
@@ -42,20 +49,25 @@ function addCrate(
   const face = tex(faceName, 1, 1)
   const batten = tex('wood-dark', 1, 1)
   box(g, cx, cy, cz, sx, sy, sz, face)
-  const t = 0.06
+  const t = 0.07
   const hx = sx / 2
   const hz = sz / 2
-  // 4 vertical corner battens
+  // 4 vertical corner battens — centred ON each corner so they stand proud of
+  // BOTH adjoining faces and bite in, never flush. Taller than the body so the
+  // top/bottom caps also clear the crate faces.
   for (const dx of [-1, 1]) {
     for (const dz of [-1, 1]) {
-      box(g, cx + dx * (hx - t / 2), cy, cz + dz * (hz - t / 2), t, sy + 0.01, t, batten)
+      box(g, cx + dx * hx, cy, cz + dz * hz, t, sy + 0.06, t, batten)
     }
   }
-  // horizontal mid band on the four faces
-  box(g, cx, cy, cz + hz, sx + 0.01, t, 0.02, batten)
-  box(g, cx, cy, cz - hz, sx + 0.01, t, 0.02, batten)
-  box(g, cx + hx, cy, cz, 0.02, t, sz + 0.01, batten)
-  box(g, cx - hx, cy, cz, 0.02, t, sz + 0.01, batten)
+  // horizontal mid band, centred ON each face plane (straddles it). Kept SHORTER
+  // than the body span so its ends tuck between the corner battens instead of
+  // meeting them edge-on.
+  const bandLen = sx - t
+  box(g, cx, cy, cz + hz, bandLen, t, 0.03, batten)
+  box(g, cx, cy, cz - hz, bandLen, t, 0.03, batten)
+  box(g, cx + hx, cy, cz, 0.03, t, sz - t, batten)
+  box(g, cx - hx, cy, cz, 0.03, t, sz - t, batten)
 }
 
 /** A spoked wheel (plane in y-z, rolls along z) centered at (cx,cy,cz). */

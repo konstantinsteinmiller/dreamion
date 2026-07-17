@@ -8,7 +8,7 @@ import { buildDreamisWorld, type DreamisWorld, type DreamisTree, type WorldTreeK
 import { setSkyTime } from '@/dream/worldKit'
 import { isGamePaused } from '@/use/useGamePause'
 import { startGameplay, stopGameplay } from '@/use/useCrazyGames'
-import useSounds from '@/use/useSound'
+import useSounds, { startAmbientMusic, stopAmbientMusic } from '@/use/useSound'
 import { mobileCheck } from '@/utils/function'
 import { detailLevel } from '@/use/useDetailLevel'
 import { prependBaseUrl } from '@/utils/function'
@@ -16,10 +16,12 @@ import { detailAssetSuffix } from '@/use/useDetailLevel'
 // game systems
 import { registerInteractable, unregisterInteractable, clearInteractables, getInteractable, type Interactable } from '@/game/interactables'
 import { playerStats } from '@/game/stats'
-import { effectiveStat } from '@/game/systems/equipment'
+import { effectiveStat, equipped } from '@/game/systems/equipment'
 import { tickBuffs, speedMultiplier, clearBuffs } from '@/game/systems/buffs'
 import { goldCount, addGold, addItem, countOf } from '@/game/systems/inventory'
 import { defineTree, chopStep, treeState } from '@/game/systems/lumber'
+import { townMap, mapById } from '@/game/data/maps'
+import { bookById } from '@/game/data/books'
 import { ALL_G2_PROPS } from '@/dream/g2props'
 import { hasGuestPass, grantGuestPass, INN_NIGHT_COST, INN_PASS_COST, refreshSomeBounties } from '@/game/systems/guild'
 import { itemDef } from '@/game/data/items'
@@ -78,6 +80,7 @@ import { endWorldTransition } from '@/use/useWorldTransition'
 import FMuteButton from '@/components/atoms/FMuteButton.vue'
 import TouchControls from '@/components/game/TouchControls.vue'
 import InventoryPanel from '@/components/game/InventoryPanel.vue'
+import MapOverlay from '@/components/game/MapOverlay.vue'
 import CharacterSheet from '@/components/game/CharacterSheet.vue'
 import TrainerPanel from '@/components/game/TrainerPanel.vue'
 import { TRAINERS, type TrainerInfo } from '@/game/data/trainers'
@@ -112,6 +115,39 @@ const showSheet = ref(false)
 const showTrainer = ref(false)
 const activeTrainer = ref<TrainerInfo | null>(null)
 const showJournal = ref(false)
+// map (M) — the town parchment map, gated on owning it
+const showMap = ref(false)
+const activeMapId = ref<string | null>(null)
+const mapPose = ref({ x: 0, z: 0, yaw: 0 })
+// book / message-scroll reader (opened from the inventory)
+const showBook = ref(false)
+const activeBookId = ref<string | null>(null)
+// draw-from-pocket viewmodel: an item slides up before its overlay opens
+const drawingItem = ref<string | null>(null)
+let drawTimer: number | undefined
+const playDrawThen = (icon: string, then: () => void): void => {
+  drawingItem.value = icon
+  if (drawTimer) clearTimeout(drawTimer)
+  drawTimer = window.setTimeout(() => { drawingItem.value = null; then() }, 300)
+}
+const openMapById = (mapId: string): void => {
+  const def = mapById(mapId)
+  if (!def) return
+  if (countOf(def.itemId) < 1) { toast(t('dream.map.none')); return }
+  if (document.pointerLockElement) document.exitPointerLock()
+  mapPose.value = { x: engine?.player.x ?? 0, z: engine?.player.z ?? 0, yaw: engine?.player.yaw ?? 0 }
+  activeMapId.value = mapId
+  playDrawThen('map', () => { showMap.value = true })
+}
+// M in town always means the town map; toggle if already open
+const openTownMap = (): void => { if (showMap.value) { showMap.value = false; return } openMapById(townMap().id) }
+// open a book/scroll (from using its item) — leaves the inventory for the reader
+const openBook = (bookId: string): void => {
+  showInventory.value = false
+  if (document.pointerLockElement) document.exitPointerLock()
+  activeBookId.value = bookId
+  playDrawThen(bookById(bookId)?.kind === 'scroll' ? 'note' : 'book', () => { showBook.value = true })
+}
 
 const showSettings = ref(false)
 const torchDrawn = ref(false)
@@ -173,6 +209,8 @@ watch([weaponMode, () => combatRef.value?.weaponIcon ?? null], ([mode, icon]) =>
   if (axeDrawn.value) return
   engine?.setAvatarWeapon(icon as string | null, mode === 'melee')
 })
+// a melee weapon equipped (in the slot) hangs sheathed at the hip until drawn
+watch(() => equipped.value.melee, (m) => engine?.setEquippedMelee(!!m))
 watch(() => combatRef.value?.swingTick ?? 0, (v, o) => {
   if (v === o) return
   engine?.swingWeapon()
@@ -1030,10 +1068,12 @@ const projectBarks = (): void => {
 }
 
 const anyPanelOpen = computed(() =>
-  showInventory.value || showSheet.value || showJournal.value || showSettings.value ||
+  showInventory.value || showSheet.value || showJournal.value || showSettings.value || showMap.value ||
   dialogueActive.value || tradeActive.value || chapterCard.value.visible || !!poiInput.value || showContainer.value ||
   showCraft.value || showSleep.value || showGuild.value || showInn.value || showTrainer.value
 )
+// using a map item in the inventory opens its overlay
+const offMapOpen = gameEvents.on('map:open', ({ mapId }) => openMapById(mapId))
 // the receptionist's "see the board" choice opens the guild panel once dialogue closes
 const offGuild = gameEvents.on('guild:open', () => { showGuild.value = true })
 // a teacher's "Can you teach me something?" topic hands off to the learning menu
@@ -1090,6 +1130,7 @@ const onGameKey = (e: KeyboardEvent): void => {
     case 'inventory': showInventory.value = !showInventory.value; exitLock(showInventory.value); break
     case 'character': showSheet.value = !showSheet.value; exitLock(showSheet.value); break
     case 'journal': showJournal.value = !showJournal.value; exitLock(showJournal.value); break
+    case 'map': openTownMap(); break
     case 'settings': showSettings.value = !showSettings.value; exitLock(showSettings.value); break
     case 'torch': torchDrawn.value = !torchDrawn.value; break
     case 'sneak': if (engine) toast(engine.toggleSneak() ? t('dream.ai.sneakOn') : t('dream.ai.sneakOff')); break
@@ -1117,6 +1158,8 @@ watch(dialogueActive, (active) => {
 onMounted(() => {
   const canvas = canvasRef.value
   if (!canvas) return
+  // Gothic-2 Khorinis day theme, converted to a seamless quiet loop.
+  startAmbientMusic('town')
   engine = new DreamEngine(canvas, [], {
     onShardCollected: () => {},
     onNpcNear: () => {},
@@ -1177,6 +1220,10 @@ onMounted(() => {
     onPlayerDeath: () => { playerStats.value.hp = effectiveStat('hpMax'); engine && (engine.player.x = world!.spawn.x, engine.player.z = world!.spawn.z); resetTownAnger(); toast(t('dream.dungeon.defeated')) }
   })
   combatRef.value = combat
+  engine.setEquippedMelee(!!equipped.value.melee) // seed the hip sheath for the loaded loadout
+  // DEV-only QA handle (like window.__dreamEngine): lets headless smoke scripts
+  // grant an item to exercise inventory-gated UI (maps, books). Never in prod.
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__dreamQA = { give: (id: string, n = 1) => addItem(id, n) }
   // the town militia fights the player through the shared fight manager
   fightManager.clear()
   fightManager.init({
@@ -1241,6 +1288,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   stopGameplay()
+  stopAmbientMusic()
   clearBuffs() // a timed buff must not survive the scene that granted it
   if (axeStowTimer) clearTimeout(axeStowTimer)
   if (axeHitTimer) clearTimeout(axeHitTimer)
@@ -1266,6 +1314,7 @@ onUnmounted(() => {
   offTravel()
   offMonsterSleep()
   offGuild()
+  offMapOpen()
   offTrainer()
   offCraft()
   for (let i = projectiles.length - 1; i >= 0; i--) removeProjectile(i)
@@ -1347,11 +1396,17 @@ onUnmounted(() => {
         div.torch-stick
         div.torch-flame
 
+      //- drawing a map/book from the pocket — slides up before its overlay opens
+      transition(name="draw-pop")
+        div.dg-drawpocket(v-if="drawingItem")
+          img.dg-drawpocket-img(:src="prependBaseUrl(`/images/dream/item-${drawingItem}${detailAssetSuffix}.png`)" alt="")
+
     //- panels
     InventoryPanel(:open="showInventory" @close="showInventory = false")
     CharacterSheet(:open="showSheet" @close="showSheet = false")
     TrainerPanel(:open="showTrainer" :trainer="activeTrainer" @close="showTrainer = false" @feedback="toast")
     JournalPanel(:open="showJournal" @close="showJournal = false")
+    MapOverlay(:open="showMap" :map-id="activeMapId" :pose="mapPose" @close="showMap = false")
     SettingsMenu(:open="showSettings" @close="showSettings = false" @exit="onExitGame")
     DialogueBox
     SvmSubtitle
@@ -1515,6 +1570,34 @@ onUnmounted(() => {
     transform: scale(1)
   to
     transform: scale(1.14)
+
+// drawing a map/book from the pocket — the item rises into view then the overlay opens
+.dg-drawpocket
+  position: absolute
+  left: 50%
+  bottom: 8%
+  width: 26vmin
+  max-width: 15rem
+  pointer-events: none
+  transform-origin: 50% 100%
+  filter: drop-shadow(-4px 6px 10px rgba(0,0,0,0.6))
+  animation: dg-drawpocket 0.3s cubic-bezier(0.2, 0.85, 0.3, 1) both
+.dg-drawpocket-img
+  width: 100%
+  image-rendering: pixelated
+@keyframes dg-drawpocket
+  0%
+    transform: translate(-50%, 120%) rotate(-18deg) scale(0.8)
+    opacity: 0
+  60%
+    opacity: 1
+  100%
+    transform: translate(-50%, 0) rotate(-6deg) scale(1)
+    opacity: 1
+.draw-pop-leave-active
+  transition: opacity 0.14s ease
+.draw-pop-leave-to
+  opacity: 0
 
 // off-hand torch (left) — a haft + a flickering flame
 .torch-vm

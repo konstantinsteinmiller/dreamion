@@ -454,7 +454,7 @@ export default {
       'rawSteel': '生钢', 'heatedSteel': '烧红的钢', 'roughBlade': '粗坯剑刃',
       'herb': '野草', 'flask': '空瓶', 'stew': '浓香炖菜',
       'pickaxe': '镐', 'ironOre': '铁矿石', 'goldOre': '金矿石', 'stoneChunk': '石块',
-      'lumberAxe': '伐木斧', 'woodStem': '木段',
+      'lumberAxe': '伐木斧', 'woodStem': '木段', 'woodStick': '木棍',
       'rice': '大米', 'berry': '浆果',
       'riceBread': '米面包', 'fruitSalad': '水果沙拉', 'meatHangover': '解酒肉',
       'mushroomStew': '蘑菇炖菜', 'heartyRoast': '浓香烤肉', 'arcaneBroth': '奥术浓汤',
@@ -475,7 +475,7 @@ export default {
     },
     'craft': {
       'woodwork': '木工台',
-      'carveArrows': '削制箭矢', 'carveBolts': '削制弩矢', 'carveTorches': '制作火把',
+      'splitSticks': '劈制木棍', 'fletchBolts': '制作弩矢', 'fletchArrows': '制作箭矢', 'carveLockpicks': '削制撬锁器',
       'forge': '锻炉', 'anvil': '铁砧', 'grindstone': '磨石',
       'alchemy': '炼金台', 'cauldron': '大锅', 'bed': '床',
       'tanningRack': '鞣皮架', 'workbench': '工作台',

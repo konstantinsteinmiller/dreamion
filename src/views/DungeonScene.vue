@@ -12,13 +12,13 @@ import { tickBuffs, speedMultiplier, clearBuffs } from '@/game/systems/buffs'
 import { recordKill, completeRankup, rankupInProgress } from '@/game/systems/guild'
 import { isGamePaused } from '@/use/useGamePause'
 import { startGameplay, stopGameplay } from '@/use/useCrazyGames'
-import useSounds from '@/use/useSound'
+import useSounds, { startAmbientMusic, stopAmbientMusic } from '@/use/useSound'
 import { mobileCheck, prependBaseUrl } from '@/utils/function'
 import { detailLevel, detailAssetSuffix } from '@/use/useDetailLevel'
 import { registerInteractable, unregisterInteractable, clearInteractables, getInteractable, type Interactable } from '@/game/interactables'
 import { playerStats, setSkill } from '@/game/stats'
 import { grantXp } from '@/game/systems/progression'
-import { effectiveStat, equipItem } from '@/game/systems/equipment'
+import { effectiveStat, equipItem, equipped } from '@/game/systems/equipment'
 import { goldCount, addItem, countOf } from '@/game/systems/inventory'
 import { itemDef } from '@/game/data/items'
 import { hasTrophies, harvestTrophies, resetTrophyGuard } from '@/game/data/trophies'
@@ -54,6 +54,8 @@ import { playSvm, clearSvm } from '@/game/systems/svm'
 import { setSvmListener } from '@/game/systems/speech'
 import TouchControls from '@/components/game/TouchControls.vue'
 import InventoryPanel from '@/components/game/InventoryPanel.vue'
+import MapOverlay from '@/components/game/MapOverlay.vue'
+import { floorMap, mapById } from '@/game/data/maps'
 import CharacterSheet from '@/components/game/CharacterSheet.vue'
 import JournalPanel from '@/components/game/JournalPanel.vue'
 import SettingsMenu from '@/components/game/SettingsMenu.vue'
@@ -97,6 +99,33 @@ const showInventory = ref(false)
 const showSheet = ref(false)
 const showJournal = ref(false)
 const showSettings = ref(false)
+// map (M) — the current floor's parchment map, gated on owning it
+const showMap = ref(false)
+const activeMapId = ref<string | null>(null)
+const mapPose = ref({ x: 0, z: 0, yaw: 0 })
+const drawingItem = ref<string | null>(null)
+let drawTimer: number | undefined
+const playDrawThen = (icon: string, then: () => void): void => {
+  drawingItem.value = icon
+  if (drawTimer) clearTimeout(drawTimer)
+  drawTimer = window.setTimeout(() => { drawingItem.value = null; then() }, 300)
+}
+const openMapById = (mapId: string): void => {
+  const def = mapById(mapId)
+  if (!def) return
+  if (countOf(def.itemId) < 1) { toast(t('dream.map.none')); return }
+  if (document.pointerLockElement) document.exitPointerLock()
+  mapPose.value = { x: engine?.player.x ?? 0, z: engine?.player.z ?? 0, yaw: engine?.player.yaw ?? 0 }
+  activeMapId.value = mapId
+  playDrawThen('map', () => { showMap.value = true })
+}
+// M in the dungeon opens THIS floor's map (challenges have no chart)
+const openFloorMap = (): void => {
+  if (showMap.value) { showMap.value = false; return }
+  const def = isChallenge ? undefined : floorMap(floor)
+  if (!def) { toast(t('dream.map.none')); return }
+  openMapById(def.id)
+}
 const showContainer = ref(false)
 const containerTarget = ref<string | null>(null)
 const dead = ref(false)
@@ -161,6 +190,8 @@ watch([weaponMode, () => combatRef.value?.weaponIcon ?? null], ([mode, icon]) =>
   if (pickDrawn.value) return
   engine?.setAvatarWeapon(icon as string | null, mode === 'melee')
 })
+// a melee weapon equipped (in the slot) hangs sheathed at the hip until drawn
+watch(() => equipped.value.melee, (m) => engine?.setEquippedMelee(!!m))
 watch(() => combatRef.value?.swingTick ?? 0, (v, o) => {
   if (v === o) return
   engine?.swingWeapon()
@@ -929,7 +960,7 @@ const projectEnemyBars = (): void => {
   enemyBars.value = p.visible ? [{ id: tid, hp: tg.hp, hpMax: tg.hpMax, x: p.xPct, y: p.yPct }] : []
 }
 
-const anyPanelOpen = computed(() => showInventory.value || showSheet.value || showJournal.value || showSettings.value || showContainer.value || showLockpick.value || dead.value)
+const anyPanelOpen = computed(() => showInventory.value || showSheet.value || showJournal.value || showSettings.value || showMap.value || showContainer.value || showLockpick.value || dead.value)
 const onCanvasClick = (): void => {
   if (isTouch || anyPanelOpen.value) return
   if (document.pointerLockElement !== canvasRef.value) canvasRef.value?.requestPointerLock()
@@ -1087,6 +1118,7 @@ const onGameKey = (e: KeyboardEvent): void => {
     case 'inventory': showInventory.value = !showInventory.value; exitLock(showInventory.value); break
     case 'character': showSheet.value = !showSheet.value; exitLock(showSheet.value); break
     case 'journal': showJournal.value = !showJournal.value; exitLock(showJournal.value); break
+    case 'map': openFloorMap(); break
     case 'settings': showSettings.value = !showSettings.value; exitLock(showSettings.value); break
     case 'torch': torchDrawn.value = !torchDrawn.value; break
     case 'sneak': if (engine) toast(engine.toggleSneak() ? t('dream.ai.sneakOn') : t('dream.ai.sneakOff')); break
@@ -1106,12 +1138,16 @@ watch(detailLevel, () => engine?.resize())
 watch(keybinds, () => engine?.setCameraKeys(bindToken('camera'), bindToken('lookBack'), [bindToken('sprint')]), { deep: true })
 // a Scroll of Return used here just re-centres us at the entrance
 const offTravel = gameEvents.on('travel', ({ dest }) => { if (dest === 'dungeon' && engine && world) { engine.player.x = world.entrance.x; engine.player.z = world.entrance.z - 2; toast(t('dream.dungeon.returned')) } })
+// using a map item in the inventory opens its overlay
+const offMapOpen = gameEvents.on('map:open', ({ mapId }) => openMapById(mapId))
 
 let torchPhase = 0
 
 onMounted(() => {
   const canvas = canvasRef.value
   if (!canvas) return
+  // Gothic-2 Xardas-tower theme, converted to a seamless quiet loop.
+  startAmbientMusic('dungeon')
   engine = new DreamEngine(canvas, [], {
     onShardCollected: () => {},
     onNpcNear: () => {},
@@ -1174,6 +1210,8 @@ onMounted(() => {
     onPlayerDeath
   })
   combatRef.value = combat
+  engine.setEquippedMelee(!!equipped.value.melee) // seed the hip sheath for the loaded loadout
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__dreamQA = { give: (id: string, n = 1) => addItem(id, n) }
   spawnMonsters(world)
   setupContentEntities(world)
   for (const f of world.forage) spawnForage(engine, f.kind, f.x, f.z, {
@@ -1225,10 +1263,13 @@ onMounted(() => {
 
 onUnmounted(() => {
   stopGameplay()
+  stopAmbientMusic()
   clearBuffs() // a timed buff must not survive the scene that granted it
   cheatDispose?.()
   clearSvm()
   offTravel()
+  offMapOpen()
+  if (drawTimer) clearTimeout(drawTimer)
   if (vmSwingTimer) clearTimeout(vmSwingTimer)
   if (pickStowTimer) clearTimeout(pickStowTimer)
   if (pickHitTimer) clearTimeout(pickHitTimer)
@@ -1315,6 +1356,11 @@ void mobsiState
           div.dg-rune-ring(v-if="charging" :style="{ background: `conic-gradient(#ffe27a ${chargeProgress * 360}deg, rgba(18,14,8,0.6) 0deg)` }")
           img.dg-rune-img(v-if="weaponIconSrc" :src="weaponIconSrc" alt="")
 
+      //- drawing a map/book from the pocket — slides up before its overlay opens
+      transition(name="draw-pop")
+        div.dg-drawpocket(v-if="drawingItem")
+          img.dg-drawpocket-img(:src="prependBaseUrl(`/images/dream/item-${drawingItem}${detailAssetSuffix}.png`)" alt="")
+
       //- bog-snare struggle meter (floor 9): mash WASD to break free
       Transition(name="dg-fade")
         div.dg-trap.absolute.left-0.right-0.flex.flex-col.items-center.gap-2(v-if="trapped" class="top-[44%]")
@@ -1338,6 +1384,7 @@ void mobsiState
     InventoryPanel(:open="showInventory" @close="showInventory = false")
     CharacterSheet(:open="showSheet" @close="showSheet = false")
     JournalPanel(:open="showJournal" @close="showJournal = false")
+    MapOverlay(:open="showMap" :map-id="activeMapId" :pose="mapPose" :world-bounds="world?.bounds ?? null" @close="showMap = false")
     SettingsMenu(:open="showSettings" @close="showSettings = false" @exit="onExitGame")
     ContainerPanel(:open="showContainer" :mobsi-id="containerTarget" :title-key="containerTarget && containerTarget.startsWith('corpse-') ? 'dream.dungeon.plunder' : 'dream.mobsi.chest'" @close="onContainerClose" @taken="toast")
     LockpickPanel(:open="showLockpick" :sequence="lockpickSequence" @close="showLockpick = false" @unlocked="onLockpickUnlocked" @feedback="toast")
@@ -1642,6 +1689,33 @@ void mobsiState
     transform: scale(1)
   to
     transform: scale(1.14)
+// drawing a map/book from the pocket — the item rises into view then the overlay opens
+.dg-drawpocket
+  position: absolute
+  left: 50%
+  bottom: 8%
+  width: 26vmin
+  max-width: 15rem
+  pointer-events: none
+  transform-origin: 50% 100%
+  filter: drop-shadow(-4px 6px 10px rgba(0,0,0,0.6))
+  animation: dg-drawpocket 0.3s cubic-bezier(0.2, 0.85, 0.3, 1) both
+.dg-drawpocket-img
+  width: 100%
+  image-rendering: pixelated
+@keyframes dg-drawpocket
+  0%
+    transform: translate(-50%, 120%) rotate(-18deg) scale(0.8)
+    opacity: 0
+  60%
+    opacity: 1
+  100%
+    transform: translate(-50%, 0) rotate(-6deg) scale(1)
+    opacity: 1
+.draw-pop-leave-active
+  transition: opacity 0.14s ease
+.draw-pop-leave-to
+  opacity: 0
 .dg-bubble
   font-family: 'Courier New', ui-monospace, monospace
   font-weight: 700

@@ -3,6 +3,7 @@ import { buildWorld, type DreamWorld } from './world'
 import { PlayerController, EYE_HEIGHT, type MoveInput } from './player'
 import { cutoutMaterial, disposeTextureCache, setMaxAnisotropy, getTextureDetailLevel, type DetailLevel } from './textures'
 import { findFocus, triggerInteract, type Interactable } from '@/game/interactables'
+import { swingPose, SWING_MS, GUARD_SHOULDER } from './swingAnim'
 
 /**
  * The Dreamion render/logic engine.
@@ -30,6 +31,9 @@ const RENDER_DETAIL: Record<DetailLevel, { pixelScale: number; maxInternalWidth:
 }
 const SHARD_PICKUP_RADIUS = 1.3
 const NPC_NEAR_RADIUS = 3.2
+/** Resting wrist angle for the drawn-but-idle sword carry — lifts the blade tip
+ *  forward-and-up (a ready stance) so it isn't hanging limp to the floor. */
+const IDLE_WRIST = 0.95
 
 interface Shard {
   id: string
@@ -100,10 +104,22 @@ export class DreamEngine {
   private sprintKeys: string[] = ['ShiftLeft', 'ShiftRight']
   private avatarFront: THREE.Mesh | null = null
   private avatarBack: THREE.Mesh | null = null
-  private avatarWeapon: THREE.Object3D | null = null
-  private avatarBlade: THREE.Mesh | null = null
+  // the sword arm is a rig, not a floating card: a shoulder pivot carries the
+  // upper+fore arm, a hand pivot at its end carries the blade. The swing rotates
+  // the shoulder through a big arc (grip travels) with a wrist snap at the hand.
+  private avatarWeapon: THREE.Object3D | null = null // shoulder pivot (the rig root)
+  private avatarHand: THREE.Object3D | null = null // hand pivot (wrist)
+  private avatarArm: THREE.Mesh | null = null // upper/fore arm sprite
+  private avatarBlade: THREE.Mesh | null = null // the sword
+  private avatarTrail: THREE.Mesh | null = null // additive swing-arc swoosh
+  private avatarSheath: THREE.Mesh | null = null // scabbard worn at the hip when a melee weapon is equipped but sheathed
+  private avatarEquippedMelee = false // a melee weapon is EQUIPPED (drives the hip sheath even when not drawn)
+  private avatarWristCur = 0 // damped wrist angle, smooths the idle-carry ↔ swing hand-off
   private armed = false
   private swingStart = -1 // performance.now() of the last melee swing
+  /** QA hook: when set, pins the swing arc at this progress (0..1) regardless of
+   *  the clock, so a headless filmstrip can capture any frame. null = normal. */
+  swingProgressOverride: number | null = null
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -125,6 +141,7 @@ export class DreamEngine {
     // QA handle (same pattern as window.__saveManager): lets smoke scripts /
     // live QA reposition the player and inspect engine state.
     ;(window as unknown as { __dreamEngine?: DreamEngine }).__dreamEngine = this
+    ;(window as unknown as { THREE?: typeof THREE }).THREE = THREE // QA: screen-projection in capture harnesses
     this.scene.add(this.world.group)
     this.buildShards(collectedShardIds)
     this.buildSparklePool()
@@ -294,18 +311,75 @@ export class DreamEngine {
     }
     this.avatarFront = mk('npc')
     this.avatarBack = mk('npc-back')
-    // a sword in the avatar's hand (shown while a weapon is drawn)
-    const wgeo = new THREE.PlaneGeometry(0.32, 0.8)
-    wgeo.translate(0, 0.28, 0)
-    const w = new THREE.Group()
-    const blade = new THREE.Mesh(wgeo, cutoutMaterial('weapon-sword', { doubleSide: true }))
-    blade.position.x = 0.32 // held out to the avatar's side
-    w.add(blade)
-    w.renderOrder = 0 // draw before the body so depth-test lets the torso occlude it
-    w.visible = false
-    this.scene.add(w)
-    this.avatarWeapon = w
+    // ── the sword-ARM rig ──────────────────────────────────────────────────
+    // shoulder pivot (rig root) → arm sprite reaching down to the hand → hand
+    // pivot → blade. Built along local -Y (arm hangs DOWN at guard); the swing
+    // rotates the shoulder so the arm sweeps up over the shoulder then down
+    // across the body, carrying the blade with it. All sub-sprites lie in the
+    // billboard's screen plane, so a single group.rotation.y billboards the lot.
+    const shoulder = new THREE.Group()
+    const ARM_LEN = 0.62
+    // The rig is the NEAR arm holding the sword toward the camera, so it must
+    // always draw OVER the body — a depth-tested arm at the same world position
+    // as the torso billboard z-fights or gets occluded (the old code even shoved
+    // the blade behind the body on purpose). depthTest:false + a high renderOrder
+    // composite the whole arm on top, in the right screen place, every frame.
+    const overlay = (mat: THREE.Material): THREE.Material => {
+      const m = mat as THREE.MeshBasicMaterial
+      m.depthTest = false
+      m.depthWrite = false
+      return m
+    }
+    const RIG_ORDER = 20 // above the body (1) and its cores
+    // upper+fore arm as one tapered sprite from the shoulder to the fist
+    const armGeo = new THREE.PlaneGeometry(0.2, ARM_LEN)
+    armGeo.translate(0, -ARM_LEN / 2, 0) // extends DOWN from the shoulder pivot
+    const arm = new THREE.Mesh(armGeo, overlay(cutoutMaterial('swing-arm', { doubleSide: true })))
+    arm.renderOrder = RIG_ORDER
+    shoulder.add(arm)
+    // hand pivot at the arm's end
+    const hand = new THREE.Group()
+    hand.position.y = -ARM_LEN
+    shoulder.add(hand)
+    // the sword, gripped at the fist and reaching out along the forearm line
+    const bgeo = new THREE.PlaneGeometry(0.34, 0.92)
+    bgeo.translate(0, -0.34, 0) // hilt at the hand, blade points down past it at guard
+    const blade = new THREE.Mesh(bgeo, overlay(cutoutMaterial('weapon-sword', { doubleSide: true })))
+    blade.renderOrder = RIG_ORDER + 1 // the blade over the arm
+    hand.add(blade)
+    shoulder.renderOrder = RIG_ORDER
+    shoulder.visible = false
+    this.scene.add(shoulder)
+    this.avatarWeapon = shoulder
+    this.avatarHand = hand
+    this.avatarArm = arm
     this.avatarBlade = blade
+    // the SWING TRAIL — an additive crescent that flashes along the blade's path
+    // through the strike, so the eye reads the arc the sword carved. A separate
+    // top-level mesh (not a rig child) so it can be oriented to the cut and faded
+    // on its own envelope. Drawn UNDER the blade, OVER the body.
+    const tgeo = new THREE.PlaneGeometry(1.7, 1.7)
+    const tmat = cutoutMaterial('swing-trail', { doubleSide: true }) as THREE.MeshBasicMaterial
+    tmat.blending = THREE.AdditiveBlending
+    tmat.depthTest = false
+    tmat.depthWrite = false
+    tmat.transparent = true
+    const trail = new THREE.Mesh(tgeo, tmat)
+    trail.renderOrder = RIG_ORDER - 1
+    trail.visible = false
+    this.scene.add(trail)
+    this.avatarTrail = trail
+    // the HIP SHEATH — a scabbard worn at the belt when a melee weapon is
+    // EQUIPPED but not drawn. Its own billboarded mesh, hung DOWN from a belt
+    // pivot at the top (hilt) so a diagonal tilt reads as worn at the hip. Draws
+    // over the torso like the rig (a hip item is always in front of the body).
+    const shGeo = new THREE.PlaneGeometry(0.17, 0.62)
+    shGeo.translate(0, -0.31, 0) // pivot at the belt (top), scabbard hangs below
+    const sheath = new THREE.Mesh(shGeo, overlay(cutoutMaterial('sword-sheath', { doubleSide: true })))
+    sheath.renderOrder = RIG_ORDER
+    sheath.visible = false
+    this.scene.add(sheath)
+    this.avatarSheath = sheath
     this.applyAvatarWeapon()
   }
 
@@ -317,12 +391,19 @@ export class DreamEngine {
     // melee → the dedicated sword sprite; ranged/magic → the drawn item's icon
     // (bow, rune, scroll…) so the avatar holds what's actually selected; magic
     // with no held item → empty hand (cast from the palm), never a stray sword
+    // the ARM rig is the melee swing; ranged/magic just holds the item icon at
+    // the hand with no arc, so hide the arm sprite for those
+    if (this.avatarArm) this.avatarArm.visible = this.avatarWeaponMelee
+    // the blade draws OVER the body like the arm (see buildAvatar) — reassigning
+    // the material here must re-apply the depth-overlay flags or the swing hides
+    // behind the torso
+    const overlay = (m: THREE.MeshBasicMaterial): THREE.MeshBasicMaterial => { m.depthTest = false; m.depthWrite = false; return m }
     if (this.avatarWeaponMelee) {
       this.avatarBlade.visible = true
-      this.avatarBlade.material = cutoutMaterial('weapon-sword', { doubleSide: true })
+      this.avatarBlade.material = overlay(cutoutMaterial('weapon-sword', { doubleSide: true }) as THREE.MeshBasicMaterial)
     } else if (icon) {
       this.avatarBlade.visible = true
-      this.avatarBlade.material = cutoutMaterial(`item-${icon}`, { doubleSide: true })
+      this.avatarBlade.material = overlay(cutoutMaterial(`item-${icon}`, { doubleSide: true }) as THREE.MeshBasicMaterial)
     } else {
       this.avatarBlade.visible = false
     }
@@ -338,8 +419,15 @@ export class DreamEngine {
 
   /** A weapon is drawn (shows the weapon on the third-person avatar). */
   setArmed(armed: boolean): void { this.armed = armed; if (armed && !this.avatarWeapon) this.buildAvatar() }
+  /** A melee weapon is EQUIPPED (in the slot) — shows the scabbard at the hip
+   *  while it is not drawn. Independent of `setArmed`: equipped-and-sheathed shows
+   *  the sheath, drawn shows the blade in-hand and hides the sheath. */
+  setEquippedMelee(present: boolean): void { this.avatarEquippedMelee = present; if (present && !this.avatarSheath) this.buildAvatar() }
   /** Kick off a melee swing animation on the avatar's sword. */
   swingWeapon(): void { this.swingStart = performance.now() }
+  /** The swing's total length (ms) — exposed so QA/verification harnesses can
+   *  step the arc frame by frame (they pin `swingStart` to a chosen progress). */
+  get swingDurationMs(): number { return SWING_MS }
 
   /** The world this engine is running (gauntlet scenes read extra fields). */
   getWorld(): DreamWorld {
@@ -491,24 +579,111 @@ export class DreamEngine {
         this.avatarFront.visible = !showBack
         this.avatarBack.visible = showBack
         const bill = Math.atan2(this.camera.position.x - p.x, this.camera.position.z - p.z)
+        // ── the swing pose (drives BOTH the arm rig and the body) ──
+        // `swingProgressOverride` (QA only) pins the arc at a fixed progress so a
+        // headless harness can screenshot any frame without racing the clock.
+        const prog = this.swingProgressOverride != null
+          ? this.swingProgressOverride
+          : this.swingStart >= 0 ? (performance.now() - this.swingStart) / SWING_MS : 2
+        const swinging = prog >= 0 && prog < 1
+        const pose = swinging ? swingPose(prog) : null
+        // the arm hangs on the RIGHT of the front sprite, LEFT of the back — so
+        // the swing must mirror when the camera sees the character's back, or a
+        // right-handed cut would flip to the wrong shoulder.
+        const hand = showBack ? -1 : 1
+        // body: lean forward into the strike (a small screen-plane tilt) and step
+        // the whole avatar forward along its facing at contact
+        const lean = pose ? pose.lean * 0.28 * hand : 0
+        const step = pose ? pose.step * 0.28 : 0
+        const sfx = -Math.sin(p.yaw), sfz = -Math.cos(p.yaw) // avatar facing
         for (const av of [this.avatarFront, this.avatarBack]) {
-          av.position.set(p.x, p.bobOffset, p.z)
+          av.position.set(p.x + sfx * step, p.bobOffset, p.z + sfz * step)
           av.rotation.y = bill
+          av.rotation.z = lean
         }
-        // the drawn sword in the avatar's hand, swinging on attack — pushed
-        // just BEHIND the body plane so the torso occludes the part crossing it
-        // (otherwise the blade renders through the character's chest)
-        if (this.avatarWeapon) {
-          this.avatarWeapon.visible = this.armed
-          if (this.armed) {
-            const dl = Math.hypot(p.x - this.camera.position.x, p.z - this.camera.position.z) || 1
-            const bx = (p.x - this.camera.position.x) / dl
-            const bz = (p.z - this.camera.position.z) / dl
-            this.avatarWeapon.position.set(p.x + bx * 0.3, p.bobOffset + 0.55, p.z + bz * 0.3)
+        // the drawn sword ARM, swinging on attack. Positioned at the shoulder,
+        // just in front of the body plane; the shoulder pivot carries the arm
+        // through the swing arc, the hand adds the wrist snap.
+        if (this.avatarWeapon && this.avatarHand) {
+          const showArm = this.armed && this.avatarWeaponMelee
+          this.avatarWeapon.visible = showArm
+          if (showArm) {
+            // work in the BILLBOARD's own basis so the arm always sits IN FRONT
+            // of the body plane (never occluded) and on the correct screen side.
+            // rotation.y = bill sends local +z toward the camera and local +x to
+            // screen-right, so: toward-cam = (sin bill, cos bill); screen-right =
+            // (cos bill, -sin bill).
+            const tcx = Math.sin(bill), tcz = Math.cos(bill) // toward camera
+            const srx = Math.cos(bill), srz = -Math.sin(bill) // screen right
+            // shoulder: chest height, offset to the hand side, and pulled a hair
+            // TOWARD the camera so the whole arm renders over the torso
+            const sideX = srx * 0.16 * hand, sideZ = srz * 0.16 * hand
+            const frontX = tcx * 0.12, frontZ = tcz * 0.12
+            this.avatarWeapon.position.set(
+              p.x + sfx * step + sideX + frontX,
+              p.bobOffset + 1.02,
+              p.z + sfz * step + sideZ + frontZ
+            )
             this.avatarWeapon.rotation.y = bill
-            const se = (performance.now() - this.swingStart) / 1000
-            const swinging = this.swingStart >= 0 && se < 0.26
-            this.avatarWeapon.rotation.z = swinging ? -1.0 + Math.sin((se / 0.26) * Math.PI) * 2.4 : -0.5
+            // shoulder angle from the pose (mirrored for the back view); at rest a
+            // hair of idle sway. The arm is built hanging DOWN, so +shoulder swings
+            // it up over the shoulder, matching swingAnim's guard≈-0.35 → cocked≈+1.5.
+            const shoulderAng = pose ? pose.shoulder : GUARD_SHOULDER + Math.sin(performance.now() * 0.0018) * 0.04
+            this.avatarWeapon.rotation.z = shoulderAng * hand
+            // WRIST: mid-swing the target is the pose's snap; at rest it is a fixed
+            // lift so the blade is carried FORWARD-AND-UP at the ready, not hanging
+            // limp to the floor (which read as a sword stuck between the legs). The
+            // wrist is a SECONDARY joint, so damping it toward the target smooths the
+            // idle↔swing hand-off (no blade flick at swing start/end) while the
+            // shoulder — the main arc — stays exact so the strike still snaps.
+            const wristTarget = pose ? pose.wrist : IDLE_WRIST
+            this.avatarWristCur += (wristTarget - this.avatarWristCur) * 0.5
+            this.avatarHand.rotation.z = this.avatarWristCur * hand
+            // ── the swing trail: a crescent flashing along the cut path, only
+            //    through the strike window, fading in and out ──
+            if (this.avatarTrail) {
+              // envelope peaks mid-strike (t≈0.5) and is zero outside 0.3..0.66
+              const tp = pose ? pose.t : 2
+              const env = tp > 0.28 && tp < 0.68 ? Math.sin(((tp - 0.28) / 0.4) * Math.PI) : 0
+              this.avatarTrail.visible = env > 0.02
+              if (env > 0.02) {
+                ;(this.avatarTrail.material as THREE.MeshBasicMaterial).opacity = env * 1.35
+                // sit the crescent over the swing centre (a little below/ahead of
+                // the shoulder), billboarded, its arc rolled to face the cut. `hand`
+                // mirrors it for the back-view swing; scaleX flips the crescent so
+                // its leading edge points the way the blade travels.
+                this.avatarTrail.position.set(
+                  p.x + sfx * step + sideX * 0.6 + frontX,
+                  p.bobOffset + 0.72,
+                  p.z + sfz * step + sideZ * 0.6 + frontZ
+                )
+                this.avatarTrail.rotation.y = bill
+                this.avatarTrail.rotation.z = (-0.4 - shoulderAng * 0.5) * hand
+                this.avatarTrail.scale.x = hand
+              }
+            }
+          } else if (this.avatarTrail) {
+            this.avatarTrail.visible = false
+          }
+        }
+        // ── the HIP SHEATH: shown when a melee weapon is EQUIPPED but not drawn.
+        //    Hangs at the character's RIGHT hip (the side opposite the sword arm),
+        //    tilted so the hilt sits high-back and the tip points down-forward.
+        if (this.avatarSheath) {
+          const showSheath = this.avatarEquippedMelee && !this.armed
+          this.avatarSheath.visible = showSheath
+          if (showSheath) {
+            const srx = Math.cos(bill), srz = -Math.sin(bill) // screen right
+            const tcx = Math.sin(bill), tcz = Math.cos(bill) // toward camera
+            const hipSide = -hand // right hip: screen-left on front, screen-right on back
+            const off = 0.19
+            this.avatarSheath.position.set(
+              p.x + srx * off * hipSide + tcx * 0.1,
+              p.bobOffset + 0.6,
+              p.z + srz * off * hipSide + tcz * 0.1
+            )
+            this.avatarSheath.rotation.y = bill
+            this.avatarSheath.rotation.z = 0.32 * hipSide
           }
         }
       }
@@ -519,6 +694,8 @@ export class DreamEngine {
       if (this.avatarFront) this.avatarFront.visible = false
       if (this.avatarBack) this.avatarBack.visible = false
       if (this.avatarWeapon) this.avatarWeapon.visible = false
+      if (this.avatarTrail) this.avatarTrail.visible = false
+      if (this.avatarSheath) this.avatarSheath.visible = false
     }
 
     // Y-billboard every sprite toward the camera

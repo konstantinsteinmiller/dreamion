@@ -454,7 +454,7 @@ export default {
       'rawSteel': 'Acier brut', 'heatedSteel': 'Acier chauffé', 'roughBlade': 'Lame brute',
       'herb': 'Herbe des prés', 'flask': 'Fiole vide', 'stew': 'Ragoût nourrissant',
       'pickaxe': 'Pioche', 'ironOre': 'Minerai de fer', 'goldOre': 'Minerai d’or', 'stoneChunk': 'Bloc de pierre',
-      'lumberAxe': 'Hache de bûcheron', 'woodStem': 'Rondin de bois',
+      'lumberAxe': 'Hache de bûcheron', 'woodStem': 'Rondin de bois', 'woodStick': 'Bâtons de bois',
       'rice': 'Riz', 'berry': 'Baies',
       'riceBread': 'Pain de riz', 'fruitSalad': 'Salade de fruits', 'meatHangover': 'Remède de gueule de bois',
       'mushroomStew': 'Ragoût de champignons', 'heartyRoast': 'Rôti nourrissant', 'arcaneBroth': 'Bouillon arcanique',
@@ -475,7 +475,7 @@ export default {
     },
     'craft': {
       'woodwork': 'Établi de menuisier',
-      'carveArrows': 'Tailler des flèches', 'carveBolts': 'Tailler des carreaux', 'carveTorches': 'Fabriquer des torches',
+      'splitSticks': 'Fendre des bâtons', 'fletchBolts': 'Empenner des carreaux', 'fletchArrows': 'Empenner des flèches', 'carveLockpicks': 'Tailler des crochets',
       'forge': 'Forge', 'anvil': 'Enclume', 'grindstone': 'Meule',
       'alchemy': 'Table d’alchimie', 'cauldron': 'Chaudron', 'bed': 'Lit',
       'tanningRack': 'Chevalet de tannage', 'workbench': 'Établi',

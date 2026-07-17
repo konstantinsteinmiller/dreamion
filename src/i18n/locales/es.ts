@@ -454,7 +454,7 @@ export default {
       'rawSteel': 'Acero en bruto', 'heatedSteel': 'Acero al rojo', 'roughBlade': 'Hoja tosca',
       'herb': 'Hierba de prado', 'flask': 'Frasco vacío', 'stew': 'Guiso sustancioso',
       'pickaxe': 'Pico', 'ironOre': 'Mineral de hierro', 'goldOre': 'Mineral de oro', 'stoneChunk': 'Trozo de piedra',
-      'lumberAxe': 'Hacha de leñador', 'woodStem': 'Tronco de madera',
+      'lumberAxe': 'Hacha de leñador', 'woodStem': 'Tronco de madera', 'woodStick': 'Palos de madera',
       'rice': 'Arroz', 'berry': 'Bayas',
       'riceBread': 'Pan de arroz', 'fruitSalad': 'Macedonia de frutas', 'meatHangover': 'Resaca de carne',
       'mushroomStew': 'Guiso de setas', 'heartyRoast': 'Asado sustancioso', 'arcaneBroth': 'Caldo arcano',
@@ -475,7 +475,7 @@ export default {
     },
     'craft': {
       'woodwork': 'Banco de carpintería',
-      'carveArrows': 'Tallar flechas', 'carveBolts': 'Tallar virotes', 'carveTorches': 'Hacer antorchas',
+      'splitSticks': 'Partir palos', 'fletchBolts': 'Emplumar virotes', 'fletchArrows': 'Emplumar flechas', 'carveLockpicks': 'Tallar ganzúas',
       'forge': 'Fragua', 'anvil': 'Yunque', 'grindstone': 'Muela',
       'alchemy': 'Mesa de alquimia', 'cauldron': 'Caldero', 'bed': 'Cama',
       'tanningRack': 'Bastidor de curtido', 'workbench': 'Banco de trabajo',

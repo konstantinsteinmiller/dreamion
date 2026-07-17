@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { cutoutMaterial } from '@/dream/textures'
 import { surfaceHeightAt } from '@/dream/world'
+import { swingPose, GUARD_SHOULDER, SWING_MS } from '@/dream/swingAnim'
 import type { WalkSurface } from '@/dream/world'
 import type { NpcAgent } from './agent'
 
@@ -55,8 +56,14 @@ interface AgentSprite {
   lunge: number
   tint: number
   dead: boolean
-  /** A world-space held weapon that swings on attack (armed humanoids only). */
+  /** The shoulder-pivot ROOT of the sword-arm rig (armed humanoids only), the
+   *  NPC mirror of the player's third-person viewmodel. `null` for creatures. */
   weapon: THREE.Group | null
+  /** The hand/wrist pivot at the end of the arm, carrying the blade — driven by
+   *  `pose.wrist` for the tip-leading snap through contact. */
+  weaponHand: THREE.Group | null
+  /** The additive motion crescent that flashes along the blade's path mid-strike. */
+  weaponTrail: THREE.Mesh | null
   /** 1→0 while a melee swing plays out. */
   swing: number
   /** True while the weapon is drawn (shown resting between swings). */
@@ -78,6 +85,11 @@ export class AgentSpriteSet {
   private surfaces: WalkSurface[] = []
   private sleepSpots: SleepSpot[] = []
   private _c = new THREE.Color()
+  /** QA/verification hook (mirrors `engine.swingProgressOverride`): when non-null,
+   *  every drawn weapon rig is PINNED at this swing progress (0..1) instead of
+   *  playing its own clock, so a headless harness can screenshot any frame of the
+   *  arc without racing the animation. Leave null in normal play. */
+  swingProgressOverride: number | null = null
 
   /** Give the set the world's walkable surfaces so NPCs stand on raised floors. */
   setSurfaces(surfaces: WalkSurface[]): void { this.surfaces = surfaces }
@@ -100,7 +112,12 @@ export class AgentSpriteSet {
   }
   // `billboards` kept for signature compatibility (extruded sprites are
   // yaw-oriented, so they are NOT registered for camera billboarding)
-  constructor(private group: THREE.Group, private _billboards: THREE.Mesh[]) { void _billboards }
+  constructor(private group: THREE.Group, private _billboards: THREE.Mesh[]) {
+    void _billboards
+    // QA: expose the live set so the headless swing-verification harness can find
+    // a drawn NPC and pin `swingProgressOverride`. Dev/verification only.
+    if (typeof window !== 'undefined') (window as unknown as { __agentSprites?: AgentSpriteSet }).__agentSprites = this
+  }
 
   add(agent: NpcAgent, idleTex: string, walkTex: string, w: number, h: number, backTex?: string, weaponTex?: string): void {
     const group = new THREE.Group()
@@ -144,28 +161,78 @@ export class AgentSpriteSet {
       const c = Math.round((0.86 - i * 0.06) * 255) // subtle depth shading
       cores.push(plane(idleTex, z, { tint: (c << 16) | (c << 8) | c, core: true }))
     }
-    // a held weapon (a real sprite in front of the body) that swings on attack,
-    // mirroring the player's viewmodel — armed humanoids only
+    // ── the sword-ARM rig ──────────────────────────────────────────────────
+    // The NPC mirror of the player's third-person viewmodel (engine.buildAvatar):
+    // a shoulder pivot at the right shoulder → a tapered arm sprite hanging DOWN
+    // to the fist → a hand/wrist pivot → the blade, plus an additive `swing-trail`
+    // crescent. Unlike the player's billboard, this rig lives in the group's LOCAL
+    // frame — the slab is a real yaw-oriented 3D object, so the arm's on-screen
+    // side AND its rotation sense flip naturally between the front and back views
+    // (physically correct: a right-handed cut you watch from behind is mirrored),
+    // and no manual `hand = ±1` mirror is needed. Armed humanoids only.
     let weapon: THREE.Group | null = null
+    let weaponHand: THREE.Group | null = null
+    let weaponTrail: THREE.Mesh | null = null
     if (weaponTex) {
-      const len = h * 0.62
-      const wgeo = new THREE.PlaneGeometry(len * 0.42, len)
-      wgeo.translate(0, len * 0.32, 0) // pivot near the hilt so it swings from the grip
-      const blade = new THREE.Mesh(wgeo, cutoutMaterial(weaponTex, { doubleSide: true }))
-      const pivot = new THREE.Group()
-      pivot.add(blade)
-      pivot.position.set(w * 0.34, h * 0.5, DEPTH / 2 + 0.06) // right hand, clear of the body
-      pivot.rotation.z = -0.5 // resting angle
-      pivot.visible = false
-      group.add(pivot)
-      weapon = pivot
+      // depth-overlay: the near arm/blade must always composite OVER the torso
+      // (a depth-tested sprite at the body plane z-fights or, from the back view,
+      // hides behind the back plane). depthTest:false + a high renderOrder draws
+      // the whole rig on top, in the right screen place — exactly as the player does.
+      const overlay = (mat: THREE.Material): THREE.Material => {
+        const m = mat as THREE.MeshBasicMaterial
+        m.depthTest = false
+        m.depthWrite = false
+        return m
+      }
+      const RIG_ORDER = 20 // above the body (default 0) and its cores
+      const ARM_LEN = h * 0.4
+      const FRONT_Z = DEPTH / 2 + 0.08 // a hair in front of the body plane
+      // shoulder pivot at the character's right shoulder (local +X), chest height
+      const shoulder = new THREE.Group()
+      shoulder.position.set(w * 0.17, h * 0.66, FRONT_Z)
+      // upper+fore arm as one tapered sprite, extending DOWN from the shoulder
+      const armGeo = new THREE.PlaneGeometry(ARM_LEN * 0.33, ARM_LEN)
+      armGeo.translate(0, -ARM_LEN / 2, 0)
+      const arm = new THREE.Mesh(armGeo, overlay(cutoutMaterial('swing-arm', { doubleSide: true })))
+      arm.renderOrder = RIG_ORDER
+      shoulder.add(arm)
+      // hand/wrist pivot at the arm's end, carrying the blade
+      const hand = new THREE.Group()
+      hand.position.y = -ARM_LEN
+      shoulder.add(hand)
+      const bladeLen = h * 0.6
+      const bgeo = new THREE.PlaneGeometry(bladeLen * 0.37, bladeLen)
+      bgeo.translate(0, -bladeLen * 0.37, 0) // hilt at the fist, blade points down past it at guard
+      const blade = new THREE.Mesh(bgeo, overlay(cutoutMaterial(weaponTex, { doubleSide: true })))
+      blade.renderOrder = RIG_ORDER + 1 // the blade over the arm
+      hand.add(blade)
+      shoulder.renderOrder = RIG_ORDER
+      shoulder.visible = false
+      group.add(shoulder)
+      // the SWING TRAIL — an additive crescent flashing along the cut path, only
+      // through the strike window. A group child (local frame) rolled to face the
+      // cut and faded on its own envelope; drawn UNDER the blade, OVER the body.
+      const tgeo = new THREE.PlaneGeometry(h * 1.1, h * 1.1)
+      const tmat = cutoutMaterial('swing-trail', { doubleSide: true }) as THREE.MeshBasicMaterial
+      tmat.blending = THREE.AdditiveBlending
+      tmat.depthTest = false
+      tmat.depthWrite = false
+      tmat.transparent = true
+      const trail = new THREE.Mesh(tgeo, tmat)
+      trail.renderOrder = RIG_ORDER - 1
+      trail.position.set(w * 0.17 * 0.6, h * 0.46, FRONT_Z - 0.01)
+      trail.visible = false
+      group.add(trail)
+      weapon = shoulder
+      weaponHand = hand
+      weaponTrail = trail
     }
     group.position.set(agent.x, agent.y, agent.z)
     this.group.add(group)
     const all = [front, walk, back, ...cores]
     // seed groundY from the agent's floor so an NPC spawned upstairs (mezzanine/
     // office at y≈3.9) renders on that floor instead of snapping to the ground
-    this.sprites.push({ agent, group, front, walk, back, cores, all, h, flash: 0, block: 0, jolt: 0, lunge: 0, tint: 0xffffff, dead: false, weapon, swing: 0, weaponDrawn: false, lie: 0, bed: null, groundY: agent.y })
+    this.sprites.push({ agent, group, front, walk, back, cores, all, h, flash: 0, block: 0, jolt: 0, lunge: 0, tint: 0xffffff, dead: false, weapon, weaponHand, weaponTrail, swing: 0, weaponDrawn: false, lie: 0, bed: null, groundY: agent.y })
   }
 
   /** Show/hide an agent's held weapon (drawn when it enters a fight). */
@@ -201,6 +268,7 @@ export class AgentSpriteSet {
       s.front.visible = true; s.walk.visible = false; s.back.visible = false
       for (const c of s.cores) c.visible = false
       if (s.weapon) s.weapon.visible = false // drop the blade
+      if (s.weaponTrail) s.weaponTrail.visible = false
     }
   }
 
@@ -240,15 +308,41 @@ export class AgentSpriteSet {
       s.block = Math.max(0, s.block - dt * 4)
       s.jolt = Math.max(0, s.jolt - dt * 1.6)
       s.lunge = Math.max(0, s.lunge - dt * 3.5)
-      s.swing = Math.max(0, s.swing - dt * 3.8)
-      // held weapon: rest at the hip when drawn, sweep a real overhead arc on a
-      // swing (same roll-through-arc as the player's viewmodel)
-      if (s.weapon) {
-        const shown = s.weaponDrawn || s.swing > 0
+      // decay the swing over exactly SWING_MS so a guard's cut runs on the SAME
+      // clock as the hero's (both consume swingPose) — not the old faster windmill.
+      s.swing = Math.max(0, s.swing - dt * (1000 / SWING_MS))
+      // ── the sword-ARM rig, driven by the SHARED swingPose so an NPC and the
+      //    hero cut with identical timing (swingAnim.ts). `s.swing` runs 1→0 as a
+      //    strike plays, so progress = 1 - s.swing; the QA override pins it for
+      //    headless capture. No hand-mirror: the slab is a real 3D object, so the
+      //    front and back views mirror the cut on their own (physically correct). ──
+      const ov = this.swingProgressOverride
+      const prog = ov != null ? ov : s.swing > 0 ? 1 - s.swing : 2
+      const pose = prog >= 0 && prog < 1 ? swingPose(prog) : null
+      if (s.weapon && s.weaponHand) {
+        const shown = s.weaponDrawn || s.swing > 0 || ov != null
         s.weapon.visible = shown
         if (shown) {
-          if (s.swing > 0) s.weapon.rotation.z = -1.0 + Math.sin((1 - s.swing) * Math.PI) * 2.4
-          else s.weapon.rotation.z = -0.5 + Math.sin(s.agent.animPhase * 0.5) * 0.05 // idle sway
+          // shoulder carries the whole arc (grip TRAVELS up over the shoulder then
+          // down across the body); the wrist snaps the tip through contact. At rest
+          // (drawn, not cutting) hold GUARD with a hair of idle sway.
+          const shoulderAng = pose ? pose.shoulder : GUARD_SHOULDER + Math.sin(s.agent.animPhase * 0.5) * 0.04
+          s.weapon.rotation.z = shoulderAng
+          s.weaponHand.rotation.z = pose ? pose.wrist : 0
+          // the crescent trail flashes only through the strike window (t≈0.28..0.68),
+          // peaking mid-cut, rolled to lie along the blade's path — same envelope
+          // as the player's viewmodel trail.
+          if (s.weaponTrail) {
+            const tp = pose ? pose.t : 2
+            const env = tp > 0.28 && tp < 0.68 ? Math.sin(((tp - 0.28) / 0.4) * Math.PI) : 0
+            s.weaponTrail.visible = env > 0.02
+            if (env > 0.02) {
+              ;(s.weaponTrail.material as THREE.MeshBasicMaterial).opacity = env * 1.3
+              s.weaponTrail.rotation.z = -0.4 - shoulderAng * 0.5
+            }
+          }
+        } else if (s.weaponTrail) {
+          s.weaponTrail.visible = false
         }
       }
       // feet stay planted on the ground: sitting only dips slightly (it used
@@ -256,9 +350,14 @@ export class AgentSpriteSet {
       // the ground" bug). BASE_Y lifts the feet just above the paving so the
       // ground plane never clips the ankles.
       const drop = s.agent.anim === 'sit' ? 0.06 : 0
-      // recoil (hit) back along facing; lunge (attack) forward along facing
+      // recoil (hit) back along facing; lunge (attack) forward along facing. The
+      // swing's own weight-STEP (pose.step) drives the body forward THROUGH the
+      // strike too, so the cut lands with the whole body behind it (like the hero).
       const lungeF = Math.sin(s.lunge * Math.PI) * 0.5
-      const fwd = s.jolt - lungeF
+      // only armed humanoids get the swing's weight-STEP folded in — monsters
+      // (no weapon rig) keep their existing lunge-only attack, unchanged.
+      const stepF = pose && s.weapon ? pose.step * 0.16 : 0
+      const fwd = s.jolt - lungeF - stepF
       const rx = Math.sin(s.agent.yaw) * fwd
       const rz = Math.cos(s.agent.yaw) * fwd
       let px = s.agent.x + rx
@@ -279,9 +378,11 @@ export class AgentSpriteSet {
       // orient the slab to the agent's facing (front faces forward)
       s.group.position.set(px, py, pz)
       s.group.rotation.y = s.agent.yaw + Math.PI
-      // tip over into the bed while lying down; the block flinch only reads
-      // while the agent is still on its feet
-      s.group.rotation.z = lie * LIE_ANGLE + (1 - lie) * s.block * -0.22
+      // tip over into the bed while lying down; the block flinch and the swing's
+      // torso tilt (coil back on the cock, drive forward through the cut) only
+      // read while the agent is still on its feet.
+      const swingLean = pose && s.weapon ? pose.lean * 0.09 : 0
+      s.group.rotation.z = lie * LIE_ANGLE + (1 - lie) * (s.block * -0.22 + swingLean)
       const punch = 1 + s.flash * 0.1
       s.group.scale.set(punch, 1 + s.flash * 0.05, punch)
       // colour: base tint, flashed red on hit / blue on block (front + back)

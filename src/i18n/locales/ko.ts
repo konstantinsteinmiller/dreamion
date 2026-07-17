@@ -454,7 +454,7 @@ export default {
       'rawSteel': '거친 강철', 'heatedSteel': '달군 강철', 'roughBlade': '거친 검신',
       'herb': '들풀', 'flask': '빈 병', 'stew': '든든한 스튜',
       'pickaxe': '곡괭이', 'ironOre': '철광석', 'goldOre': '금광석', 'stoneChunk': '돌덩이',
-      'lumberAxe': '나무꾼 도끼', 'woodStem': '통나무',
+      'lumberAxe': '나무꾼 도끼', 'woodStem': '통나무', 'woodStick': '나무 막대기',
       'rice': '쌀', 'berry': '산딸기',
       'riceBread': '쌀빵', 'fruitSalad': '과일 샐러드', 'meatHangover': '해장 고기',
       'mushroomStew': '버섯 스튜', 'heartyRoast': '든든한 구이', 'arcaneBroth': '비전의 육수',
@@ -475,7 +475,7 @@ export default {
     },
     'craft': {
       'woodwork': '목공 작업대',
-      'carveArrows': '화살 깎기', 'carveBolts': '볼트 깎기', 'carveTorches': '횃불 만들기',
+      'splitSticks': '막대기 쪼개기', 'fletchBolts': '볼트 제작', 'fletchArrows': '화살 제작', 'carveLockpicks': '자물쇠 따개 깎기',
       'forge': '화로', 'anvil': '모루', 'grindstone': '숫돌',
       'alchemy': '연금술 탁자', 'cauldron': '가마솥', 'bed': '침대',
       'tanningRack': '무두질 틀', 'workbench': '작업대',

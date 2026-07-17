@@ -92,6 +92,7 @@ const BIND_LABEL_KEY: Record<BindAction, string> = {
   settings: 'dream.settings.title',
   sneak: 'dream.talents.sneak',
   torch: 'dream.settings.torch',
+  map: 'dream.settings.map',
   hotbar1: 'dream.settings.hotbar',
   hotbar2: 'dream.settings.hotbar',
   hotbar3: 'dream.settings.hotbar',

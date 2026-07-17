@@ -11,7 +11,7 @@ import { DREAM_KEYBINDS_KEY } from '@/keys'
 
 export type BindAction =
   | 'inventory' | 'journal' | 'character' | 'settings'
-  | 'interact' | 'sneak' | 'torch' | 'jump'
+  | 'interact' | 'sneak' | 'torch' | 'jump' | 'map'
   | 'sprint' | 'camera' | 'lookBack' | 'placePoi'
   | 'hotbar1' | 'hotbar2' | 'hotbar3' | 'hotbar4'
   | 'quickSave' | 'quickLoad'
@@ -25,6 +25,7 @@ export const DEFAULT_BINDS: Record<BindAction, string> = {
   interact: 'KeyE',
   sneak: 'KeyC',
   torch: 'KeyT',
+  map: 'KeyM',
   jump: 'Space',
   sprint: 'ShiftLeft',
   camera: 'KeyG',
@@ -41,7 +42,7 @@ export const DEFAULT_BINDS: Record<BindAction, string> = {
 /** Order + labels for the settings list. */
 export const BIND_ORDER: BindAction[] = [
   'interact', 'jump', 'sprint', 'camera', 'lookBack', 'inventory', 'character', 'journal',
-  'settings', 'sneak', 'torch', 'placePoi', 'hotbar1', 'hotbar2', 'hotbar3', 'hotbar4',
+  'map', 'settings', 'sneak', 'torch', 'placePoi', 'hotbar1', 'hotbar2', 'hotbar3', 'hotbar4',
   'quickSave', 'quickLoad'
 ]
 

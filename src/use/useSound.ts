@@ -66,6 +66,44 @@ export const setMusicIntensity = (intensity: number): void => {
   setMusicRate(1 + clamped * 0.15)
 }
 
+/** Fade the battle track's element down to silence, then `onDone`. Module-
+ *  level (not inside the hook) so the ambient player below can retire the
+ *  battle track without a component context. */
+const fadeOutBgMusic = (onDone?: () => void) => {
+  if (!bgMusic.value) {
+    onDone?.()
+    return
+  }
+  const interval = setInterval(() => {
+    if (!bgMusic.value) {
+      clearInterval(interval)
+      onDone?.()
+      return
+    }
+    const v = bgMusic.value.volume
+    if (v > 0.005) {
+      bgMusic.value.volume = Math.max(0, v - 0.005)
+    } else {
+      bgMusic.value.volume = 0
+      clearInterval(interval)
+      onDone?.()
+    }
+  }, 50)
+}
+
+/** Module-level twin of `stopBattleMusic`: drop the play intent and fade the
+ *  battle track out. `startAmbientMusic` calls this so the trance/cozy loop
+ *  can never keep playing UNDER a scene's ambient track — exactly one music
+ *  source is audible at a time. */
+const fadeOutBattleTrack = (): void => {
+  if (!shouldPlay.value && (!bgMusic.value || bgMusic.value.paused)) return
+  shouldPlay.value = false
+  fadeOutBgMusic(() => {
+    bgMusic.value?.pause()
+    isPlaying.value = false
+  })
+}
+
 export const useMusic = () => {
   const { userMusicVolume, userMusicTrack } = useUser()
 
@@ -175,6 +213,9 @@ export const useMusic = () => {
 
   const startBattleMusic = () => {
     if (!bgMusic.value) return
+    // The battle track replaces any scene ambience (and vice versa) — the
+    // "two tracks at once" bug was exactly these two elements coexisting.
+    stopAmbientMusic()
     // Already playing a battle track — leave it alone so we don't restart
     // mid-fight on extra calls.
     if (shouldPlay.value && isPlaying.value) return
@@ -183,12 +224,7 @@ export const useMusic = () => {
   }
 
   const stopBattleMusic = () => {
-    shouldPlay.value = false
-    if (!bgMusic.value) return
-    fadeOut(() => {
-      bgMusic.value?.pause()
-      isPlaying.value = false
-    })
+    fadeOutBattleTrack()
   }
 
   const playWithFade = () => {
@@ -244,30 +280,178 @@ export const useMusic = () => {
     }, 50)
   }
 
-  const fadeOut = (onDone?: () => void) => {
-    if (!bgMusic.value) {
+  return { initMusic, isLoaded, isPlaying, isMusicPlaying, pauseMusic, continueMusic, startBattleMusic, stopBattleMusic }
+}
+
+// ─── Ambient scene music (Gothic-2 DirectMusic conversions) ─────────────────
+//
+// Quiet exploration loops for the town and dungeon scenes. The source pieces
+// are DirectMusic segments rendered offline to ogg and loop-crossfaded so the
+// two-minute wrap point is inaudible — the goal is a track the player stops
+// noticing, not foreground music.
+//
+// Deliberately a second element rather than a reuse of `bgMusic`: the battle
+// track above carries GameScene-specific semantics (restart per round, tempo
+// driven by run speed). The ambient player is scene-scoped — a scene starts
+// its track on mount and stops it on unmount — and obeys the same global
+// gates: ad/tab suspend (registerHtmlAudio), the `isGamePaused` choke point
+// and the mobile hard-mute.
+
+export type AmbientTrack = 'town' | 'dungeon'
+export const AMBIENT_TRACK_FILES: Record<AmbientTrack, string> = {
+  town: 'ambient-town.ogg',
+  dungeon: 'ambient-dungeon.ogg'
+}
+
+// Fraction of the user music volume the ambient loop plays at — roughly half
+// the battle track's level, so it always sits under SFX and voice-over.
+const AMBIENT_VOLUME_RATIO = 0.06
+
+let ambientEl: HTMLAudioElement | null = null
+let ambientShouldPlay = false
+let ambientTrack: AmbientTrack | null = null
+let ambientFadeTimer: ReturnType<typeof setInterval> | null = null
+
+const ambientTargetVolume = (): number => {
+  const { userMusicVolume } = useUser()
+  return Math.max(0, Math.min(1, (userMusicVolume.value ?? 0.6) * AMBIENT_VOLUME_RATIO))
+}
+
+const clearAmbientFade = (): void => {
+  if (ambientFadeTimer) {
+    clearInterval(ambientFadeTimer)
+    ambientFadeTimer = null
+  }
+}
+
+/** Slow linear fade toward `target` over `seconds` — ambience should swell
+ *  and recede, never pop. Any running fade is superseded. */
+const ambientFadeTo = (target: number, seconds: number, onDone?: () => void): void => {
+  if (!ambientEl) {
+    onDone?.()
+    return
+  }
+  clearAmbientFade()
+  const stepMs = 50
+  const step = Math.max(0.0005, Math.abs(target - ambientEl.volume) / ((seconds * 1000) / stepMs))
+  ambientFadeTimer = setInterval(() => {
+    if (!ambientEl) {
+      clearAmbientFade()
       onDone?.()
       return
     }
-    const interval = setInterval(() => {
-      if (!bgMusic.value) {
-        clearInterval(interval)
-        onDone?.()
-        return
-      }
-      const v = bgMusic.value.volume
-      if (v > 0.005) {
-        bgMusic.value.volume = Math.max(0, v - 0.005)
-      } else {
-        bgMusic.value.volume = 0
-        clearInterval(interval)
-        onDone?.()
-      }
-    }, 50)
+    const v = ambientEl.volume
+    if (Math.abs(target - v) <= step) {
+      ambientEl.volume = target
+      clearAmbientFade()
+      onDone?.()
+    } else {
+      ambientEl.volume = Math.max(0, Math.min(1, v + Math.sign(target - v) * step))
+    }
+  }, stepMs)
+}
+
+const tryPlayAmbient = (): void => {
+  if (!ambientEl || !ambientShouldPlay) return
+  // Same hard guard as `playWithFade`: never start under an ad/pause or the
+  // mobile hard-mute — the watchers armed in `ensureAmbientEl` re-fire this
+  // on the false edge, so the track resumes the moment the gate clears.
+  if (isGamePaused.value || isMobileAudioMuted.value) return
+  ambientEl.play()?.then(() => {
+    // A stop may have landed between play() and this microtask (scene
+    // unmounted immediately after mounting) — don't fade a dead track in.
+    if (!ambientShouldPlay) {
+      ambientEl?.pause()
+      return
+    }
+    ambientFadeTo(ambientTargetVolume(), 3)
+  }).catch(() => {
+    // Autoplay blocked — retry on the first user gesture.
+    window.addEventListener('click', () => {
+      if (ambientShouldPlay && ambientEl && ambientEl.paused) tryPlayAmbient()
+    }, { once: true })
+  })
+}
+
+const ensureAmbientEl = (): HTMLAudioElement => {
+  if (ambientEl) return ambientEl
+  const el = new Audio()
+  el.loop = true
+  el.volume = 0
+  el.preload = 'auto'
+  ambientEl = el
+  // Ad-show / tab-hide suspend pauses the element and resumes it after —
+  // the same registry the battle track and looping SFX use.
+  registerHtmlAudio(el)
+  // App-lifetime watchers — the ambient element is a module singleton, so
+  // these are armed exactly once: resume when the pause gate or the mobile
+  // mute clears while a scene still wants its track, and live-retune the
+  // volume when the player moves the music slider.
+  watch(isGamePaused, (paused) => {
+    if (!paused && ambientShouldPlay && ambientEl?.paused) tryPlayAmbient()
+  })
+  watch(isMobileAudioMuted, (muted) => {
+    if (!muted && ambientShouldPlay && ambientEl?.paused) tryPlayAmbient()
+  })
+  const { userMusicVolume } = useUser()
+  watch(userMusicVolume, () => {
+    // Skip while a fade owns the volume — the fade's target already reads
+    // the fresh slider value on its next start.
+    if (ambientEl && !ambientFadeTimer && !ambientEl.paused) {
+      ambientEl.volume = ambientTargetVolume()
+    }
+  })
+  return el
+}
+
+/** Start (or switch to) a scene's ambient loop with a slow fade-in.
+ *  Safe to call repeatedly — a play() on an already-playing element is a
+ *  no-op and just re-settles the fade toward the current target. */
+export const startAmbientMusic = (track: AmbientTrack): void => {
+  // Exactly one music source at a time: an ambient scene taking over fades
+  // out whatever battle track is still looping (e.g. arriving from a
+  // GameScene run that never saw its stop hook).
+  fadeOutBattleTrack()
+  const el = ensureAmbientEl()
+  ambientShouldPlay = true
+  if (ambientTrack !== track) {
+    ambientTrack = track
+    el.src = prependBaseUrl('audio/music/' + AMBIENT_TRACK_FILES[track])
+    el.volume = 0
   }
+  tryPlayAmbient()
+}
 
+/** Fade the ambient loop out and pause it. Scenes call this on unmount. */
+export const stopAmbientMusic = (): void => {
+  ambientShouldPlay = false
+  if (!ambientEl || ambientEl.paused) return
+  ambientFadeTo(0, 1.5, () => {
+    // Only pause if nothing re-requested ambience during the fade (a scene
+    // switch stops the old track and immediately starts the next one).
+    if (!ambientShouldPlay) ambientEl?.pause()
+  })
+}
 
-  return { initMusic, isLoaded, isPlaying, isMusicPlaying, pauseMusic, continueMusic, startBattleMusic, stopBattleMusic }
+// Dev-only: when Vite hot-replaces this module, the old instance's singleton
+// elements would keep looping with nothing able to reach them — the "two
+// music tracks at once" bug. Kill them before the new module takes over.
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    clearAmbientFade()
+    if (ambientEl) {
+      ambientEl.pause()
+      ambientEl.removeAttribute('src')
+      unregisterHtmlAudio(ambientEl)
+      ambientEl = null
+    }
+    if (bgMusic.value) {
+      bgMusic.value.pause()
+      bgMusic.value.removeAttribute('src')
+      unregisterHtmlAudio(bgMusic.value)
+      bgMusic.value = null
+    }
+  })
 }
 
 // ─── SFX playback ──────────────────────────────────────────────────────────

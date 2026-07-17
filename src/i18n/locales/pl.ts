@@ -454,7 +454,7 @@ export default {
       'rawSteel': 'Surowa stal', 'heatedSteel': 'Rozgrzana stal', 'roughBlade': 'Surowe ostrze',
       'herb': 'Ziele łąkowe', 'flask': 'Pusta fiolka', 'stew': 'Sycący gulasz',
       'pickaxe': 'Kilof', 'ironOre': 'Ruda żelaza', 'goldOre': 'Ruda złota', 'stoneChunk': 'Bryła kamienia',
-      'lumberAxe': 'Siekiera drwala', 'woodStem': 'Kłoda drewna',
+      'lumberAxe': 'Siekiera drwala', 'woodStem': 'Kłoda drewna', 'woodStick': 'Patyki drewniane',
       'rice': 'Ryż', 'berry': 'Jagody',
       'riceBread': 'Chleb ryżowy', 'fruitSalad': 'Sałatka owocowa', 'meatHangover': 'Mięsny kac',
       'mushroomStew': 'Gulasz grzybowy', 'heartyRoast': 'Sycąca pieczeń', 'arcaneBroth': 'Tajemny wywar',
@@ -475,7 +475,7 @@ export default {
     },
     'craft': {
       'woodwork': 'Stół stolarski',
-      'carveArrows': 'Struganie strzał', 'carveBolts': 'Struganie bełtów', 'carveTorches': 'Wyrób pochodni',
+      'splitSticks': 'Rozłupywanie patyków', 'fletchBolts': 'Wyrób bełtów', 'fletchArrows': 'Wyrób strzał', 'carveLockpicks': 'Struganie wytrychów',
       'forge': 'Palenisko', 'anvil': 'Kowadło', 'grindstone': 'Kamień szlifierski',
       'alchemy': 'Stół alchemiczny', 'cauldron': 'Kocioł', 'bed': 'Łóżko',
       'tanningRack': 'Stelaż garbarski', 'workbench': 'Stół warsztatowy',

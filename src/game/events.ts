@@ -38,6 +38,10 @@ export interface GameEventMap {
    * (WorldScene / GauntletScene) opens the panel, exactly like `guild:open`.
    */
   'craft:open': { kind: StationKind }
+  /** Open a parchment map overlay by id (from using a map item in the inventory). */
+  'map:open': { mapId: string }
+  /** Open the book / message-scroll reader by id (from using a book item). */
+  'book:open': { bookId: string }
 }
 
 type Handler<K extends keyof GameEventMap> = (payload: GameEventMap[K]) => void

@@ -454,7 +454,7 @@ export default {
       'rawSteel': 'Rohstahl', 'heatedSteel': 'Erhitzter Stahl', 'roughBlade': 'Rohe Klinge',
       'herb': 'Wiesenkraut', 'flask': 'Leere Phiole', 'stew': 'Deftiger Eintopf',
       'pickaxe': 'Spitzhacke', 'ironOre': 'Eisenerz', 'goldOre': 'Golderz', 'stoneChunk': 'Steinbrocken',
-      'lumberAxe': 'Holzfälleraxt', 'woodStem': 'Holzstamm',
+      'lumberAxe': 'Holzfälleraxt', 'woodStem': 'Holzstamm', 'woodStick': 'Holzstäbe',
       'rice': 'Reis', 'berry': 'Beeren',
       'riceBread': 'Reisbrot', 'fruitSalad': 'Obstsalat', 'meatHangover': 'Katerfrühstück',
       'mushroomStew': 'Pilzeintopf', 'heartyRoast': 'Deftiger Braten', 'arcaneBroth': 'Arkane Brühe',
@@ -475,7 +475,7 @@ export default {
     },
     'craft': {
       'woodwork': 'Holzwerkbank',
-      'carveArrows': 'Pfeile schnitzen', 'carveBolts': 'Bolzen schnitzen', 'carveTorches': 'Fackeln fertigen',
+      'splitSticks': 'Stäbe spalten', 'fletchBolts': 'Bolzen fertigen', 'fletchArrows': 'Pfeile fertigen', 'carveLockpicks': 'Dietriche fertigen',
       'forge': 'Schmiedeesse', 'anvil': 'Amboss', 'grindstone': 'Schleifstein',
       'alchemy': 'Alchemietisch', 'cauldron': 'Kessel', 'bed': 'Bett',
       'tanningRack': 'Gerbgestell', 'workbench': 'Werkbank',

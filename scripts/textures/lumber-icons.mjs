@@ -236,7 +236,68 @@ const drawWoodStem = (S) => {
   return img
 }
 
+// ─── WOOD STICKS — a tied bundle of split staves ─────────────────────────────
+// The stem's OUTPUT: one trunk splits into a faggot of thin sticks. Must read as
+// a BUNDLE (many thin parallel rods + a binding cord), the opposite silhouette
+// of the single fat stem billet so the two never blur together in the grid.
+const drawWoodStick = (S) => {
+  const rnd = mulberry32(6413)
+  const img = new Img(16 * S, 16 * S)
+
+  // four thin staves fanning diagonally, lower-left → upper-right, each offset
+  // across the bundle's short axis so the pile has depth.
+  const ax = 13 * S, ay = 3.5 * S // upper (far) ends
+  const bx = 3 * S, by = 12.5 * S // lower (near) ends
+  const ux = (bx - ax), uy = (by - ay)
+  const ulen = Math.hypot(ux, uy)
+  const nx = -uy / ulen, ny = ux / ulen // unit normal across the bundle
+  const offs = [-2.3, -0.6, 1.0, 2.6]
+  const rad = 1.05 * S
+  // paint back-to-front so nearer staves overlap the farther ones
+  offs.forEach((o, i) => {
+    const sx = ax + nx * o * S, sy = ay + ny * o * S
+    const ex = bx + nx * o * S, ey = by + ny * o * S
+    const tone = i % 2 === 0 ? p.bark : p.barkL
+    stroke(img, sx, sy, ex, ey, rad, tone)
+    // top-lit flank down each rod (light from upper-left)
+    const n = Math.round(ulen)
+    for (let k = 0; k <= n; k++) {
+      const t = k / n
+      const cxp = sx + (ex - sx) * t, cyp = sy + (ey - sy) * t
+      const lx = Math.round(cxp + nx * rad * 0.5), ly = Math.round(cyp + ny * rad * 0.5)
+      if (at(img, lx, ly)[3] > 0) img.set(lx, ly, p.barkL)
+      const dx2 = Math.round(cxp - nx * rad * 0.5), dy2 = Math.round(cyp - ny * rad * 0.5)
+      if (at(img, dx2, dy2)[3] > 0) img.set(dx2, dy2, p.barkD)
+    }
+    // pale end-grain dot at the far (cut) tip
+    if (S >= 2) disc(img, Math.round(sx), Math.round(sy), 0.7 * S, p.grain)
+  })
+
+  // binding cord cinching the bundle at its middle
+  const mx = (ax + bx) / 2, my = (ay + by) / 2
+  for (const cw of [-0.9, 0, 0.9]) {
+    const c0x = mx + ux / ulen * cw * S - nx * 3.2 * S
+    const c0y = my + uy / ulen * cw * S - ny * 3.2 * S
+    const c1x = mx + ux / ulen * cw * S + nx * 3.2 * S
+    const c1y = my + uy / ulen * cw * S + ny * 3.2 * S
+    stroke(img, c0x, c0y, c1x, c1y, 0.55 * S, p.woodD)
+  }
+
+  if (S >= 4) {
+    // faint length grain flecks on the staves
+    for (let i = 0; i < 40 * S; i++) {
+      const x = Math.floor(rnd() * 16 * S), y = Math.floor(rnd() * 16 * S)
+      const u = at(img, x, y)
+      if (u[3] === 0) continue
+      img.set(x, y, shade(u, rnd() < 0.5 ? 0.86 : 1.14))
+    }
+  }
+  img.outline()
+  return img
+}
+
 export const textures = [
   { name: 'item-lumber-axe', wrap: false, draw: drawLumberAxe, authored4x: true },
-  { name: 'item-wood-stem', wrap: false, draw: drawWoodStem, authored4x: true }
+  { name: 'item-wood-stem', wrap: false, draw: drawWoodStem, authored4x: true },
+  { name: 'item-wood-stick', wrap: false, draw: drawWoodStick, authored4x: true }
 ]

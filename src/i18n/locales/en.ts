@@ -209,6 +209,27 @@ export default {
     'hotbar': {
       'empty': 'Nothing to use'
     },
+    'map': {
+      'none': 'You have no map of this area.',
+      'close': 'Press M or click to close',
+      'town': 'Dreamis & Surrounds',
+      'floor1': 'Dungeon — The Caves',
+      'floor2': 'Dungeon — The Mountain',
+      'floor3': 'Dungeon — The Forest',
+      'floor4': 'Dungeon — The Crypt',
+      'floor5': 'Dungeon — The Abyss',
+      'floor6': 'Dungeon — The Fungal Deep',
+      'floor7': 'Dungeon — The Volcano',
+      'floor8': 'Dungeon — The Frozen Waste',
+      'floor9': 'Dungeon — The Rotting Mire',
+      'lm': {
+        'barracks': 'Barracks', 'prison': 'Prison', 'trader': 'Trader', 'tavern': 'Tavern',
+        'smithy': 'Smithy', 'armoury': 'Armoury', 'alchemist': 'Alchemist', 'huntersLodge': "Hunter's Lodge",
+        'courthouse': 'Courthouse', 'mayorManor': 'Mayor Manor', 'fineGoods': 'Fine Goods', 'estate': 'Estate',
+        'mageTower': 'Mage Tower', 'guild': 'Adventurers Guild', 'farmhouse': 'Farmhouse',
+        'entrance': 'Entrance', 'exit': 'Descent', 'boss': 'Lair'
+      }
+    },
     'save': {
       'saved': 'Quick-saved',
       'loaded': 'Quick-loaded',
@@ -398,6 +419,7 @@ export default {
       'lookBack': 'Look back',
       'placePoi': 'Place marker',
       'torch': 'Torch',
+      'map': 'Map',
       'hotbar': 'Hotbar',
       'quickSave': 'Quick save',
       'quickLoad': 'Quick load'
@@ -454,11 +476,14 @@ export default {
  'fell': 'Pelt',
  'monsterHorn': 'Monster Horn',
       'map': 'Map of the Dreamland', 'tabletDex': 'Ancient Stone Tablet',
+      'mapFloor1': 'Map — The Caves', 'mapFloor2': 'Map — The Mountain', 'mapFloor3': 'Map — The Forest',
+      'mapFloor4': 'Map — The Crypt', 'mapFloor5': 'Map — The Abyss', 'mapFloor6': 'Map — The Fungal Deep',
+      'mapFloor7': 'Map — The Volcano', 'mapFloor8': 'Map — The Frozen Waste', 'mapFloor9': 'Map — The Rotting Mire',
       'keyRusty': 'Rusty Key', 'keyAbyssVault': 'Abyssal Vault Key', 'keyGlacierVault': 'Glacier Vault Key', 'lockpick': 'Lockpick', 'torch': 'Torch', 'gold': 'Gold Coins',
       'rawSteel': 'Raw Steel', 'heatedSteel': 'Heated Steel', 'roughBlade': 'Rough Blade',
       'herb': 'Meadow Herb', 'flask': 'Empty Flask', 'stew': 'Hearty Stew',
       'pickaxe': 'Pickaxe', 'ironOre': 'Iron Ore', 'goldOre': 'Gold Ore', 'stoneChunk': 'Stone Chunk',
-      'lumberAxe': 'Lumber Axe', 'woodStem': 'Wood Stem',
+      'lumberAxe': 'Lumber Axe', 'woodStem': 'Wood Stem', 'woodStick': 'Wood Sticks',
       'rice': 'Rice', 'berry': 'Berries',
       'riceBread': 'Rice Bread', 'fruitSalad': 'Fruit Salad', 'meatHangover': 'Meat Hangover',
       'mushroomStew': 'Mushroom Stew', 'heartyRoast': 'Hearty Roast', 'arcaneBroth': 'Arcane Broth',
@@ -479,7 +504,7 @@ export default {
     },
     'craft': {
       'woodwork': 'Woodworking Bench',
-      'carveArrows': 'Carve arrows', 'carveBolts': 'Carve bolts', 'carveTorches': 'Make torches',
+      'splitSticks': 'Split sticks', 'fletchBolts': 'Fletch bolts', 'fletchArrows': 'Fletch arrows', 'carveLockpicks': 'Carve lockpicks',
       'forge': 'Forge', 'anvil': 'Anvil', 'grindstone': 'Grindstone',
       'alchemy': 'Alchemy Bench', 'cauldron': 'Cauldron', 'bed': 'Bed',
       'tanningRack': 'Tanning Rack', 'workbench': 'Workbench',

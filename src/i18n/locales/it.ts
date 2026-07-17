@@ -454,7 +454,7 @@ export default {
       'rawSteel': 'Acciaio grezzo', 'heatedSteel': 'Acciaio rovente', 'roughBlade': 'Lama grezza',
       'herb': 'Erba di prato', 'flask': 'Fiala vuota', 'stew': 'Stufato sostanzioso',
       'pickaxe': 'Piccone', 'ironOre': 'Minerale di ferro', 'goldOre': 'Minerale d’oro', 'stoneChunk': 'Blocco di pietra',
-      'lumberAxe': 'Ascia da taglialegna', 'woodStem': 'Tronco di legno',
+      'lumberAxe': 'Ascia da taglialegna', 'woodStem': 'Tronco di legno', 'woodStick': 'Bastoni di legno',
       'rice': 'Riso', 'berry': 'Bacche',
       'riceBread': 'Pane di riso', 'fruitSalad': 'Macedonia di frutta', 'meatHangover': 'Sbornia di carne',
       'mushroomStew': 'Stufato di funghi', 'heartyRoast': 'Arrosto sostanzioso', 'arcaneBroth': 'Brodo arcano',
@@ -475,7 +475,7 @@ export default {
     },
     'craft': {
       'woodwork': 'Banco da falegname',
-      'carveArrows': 'Intagliare frecce', 'carveBolts': 'Intagliare quadrelli', 'carveTorches': 'Fare torce',
+      'splitSticks': 'Spaccare bastoni', 'fletchBolts': 'Impennare quadrelli', 'fletchArrows': 'Impennare frecce', 'carveLockpicks': 'Intagliare grimaldelli',
       'forge': 'Forgia', 'anvil': 'Incudine', 'grindstone': 'Mola',
       'alchemy': 'Banco alchemico', 'cauldron': 'Calderone', 'bed': 'Letto',
       'tanningRack': 'Telaio da concia', 'workbench': 'Banco da lavoro',

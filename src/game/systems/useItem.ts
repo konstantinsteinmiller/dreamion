@@ -19,7 +19,7 @@ import { gameEvents } from '../events'
 export type UseItemEffect =
   | 'restoreHp' | 'restoreMana' | 'nourish' | 'sprint'
   | 'permStrength' | 'permDexterity' | 'permHpMax' | 'permManaMax'
-  | 'learnRecipe' | 'read' | 'returnToDungeon'
+  | 'learnRecipe' | 'read' | 'openMap' | 'openBook' | 'returnToDungeon'
 
 export type UseItemResult =
   /** `amount` = what the use actually delivered. For the flat kinds that is the
@@ -90,13 +90,20 @@ export const useItem = (id: string): UseItemResult => {
       break
     case 'read':
       break
+    case 'openMap':
+      gameEvents.emit('map:open', { mapId: use.mapId })
+      break
+    case 'openBook':
+      gameEvents.emit('book:open', { bookId: use.bookId })
+      break
     case 'returnToDungeon':
       // teleport back into the dungeon (the active scene handles navigation)
       gameEvents.emit('travel', { dest: 'dungeon' })
       break
   }
 
-  const consumed = def.consumable !== false && use.kind !== 'read'
+  const nonConsumingKinds = new Set(['read', 'openMap', 'openBook'])
+  const consumed = def.consumable !== false && !nonConsumingKinds.has(use.kind)
   if (consumed) removeItem(id, 1)
   return {
     ok: true,

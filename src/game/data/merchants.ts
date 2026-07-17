@@ -126,7 +126,13 @@ export const MERCHANTS: Readonly<Record<string, MerchantDef>> = {
       { id: 'rice', count: 12 },
       { id: 'berry', count: 8 },
       { id: 'recipeRiceBread', count: 1 },
-      { id: 'recipeFruitSalad', count: 1 }
+      { id: 'recipeFruitSalad', count: 1 },
+      // the cartographer's shelf: the town map + a survey of every dungeon floor.
+      // Bartok is the general-goods trader, so charts of the realm belong here.
+      { id: 'map', count: 1 },
+      { id: 'mapFloor1', count: 1 }, { id: 'mapFloor2', count: 1 }, { id: 'mapFloor3', count: 1 },
+      { id: 'mapFloor4', count: 1 }, { id: 'mapFloor5', count: 1 }, { id: 'mapFloor6', count: 1 },
+      { id: 'mapFloor7', count: 1 }, { id: 'mapFloor8', count: 1 }, { id: 'mapFloor9', count: 1 }
     ]
   },
   /** Cook Hedda — the guild kitchen. She is the SAFETY NET for the deep recipe

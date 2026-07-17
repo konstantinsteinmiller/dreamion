@@ -454,7 +454,7 @@ export default {
       'rawSteel': 'Ham çelik', 'heatedSteel': 'Kızgın çelik', 'roughBlade': 'Kaba namlu',
       'herb': 'Çayır otu', 'flask': 'Boş şişe', 'stew': 'Doyurucu güveç',
       'pickaxe': 'Kazma', 'ironOre': 'Demir Cevheri', 'goldOre': 'Altın Cevheri', 'stoneChunk': 'Taş Parçası',
-      'lumberAxe': 'Oduncu Baltası', 'woodStem': 'Odun Kütüğü',
+      'lumberAxe': 'Oduncu Baltası', 'woodStem': 'Odun Kütüğü', 'woodStick': 'Tahta çubuklar',
       'rice': 'Pirinç', 'berry': 'Orman meyveleri',
       'riceBread': 'Pirinç ekmeği', 'fruitSalad': 'Meyve salatası', 'meatHangover': 'Akşamdan kalma eti',
       'mushroomStew': 'Mantar güveci', 'heartyRoast': 'Doyurucu kızartma', 'arcaneBroth': 'Gizemli çorba',
@@ -475,7 +475,7 @@ export default {
     },
     'craft': {
       'woodwork': 'Marangoz Tezgâhı',
-      'carveArrows': 'Ok yont', 'carveBolts': 'Kısa ok yont', 'carveTorches': 'Meşale yap',
+      'splitSticks': 'Çubuk yar', 'fletchBolts': 'Kısa ok yap', 'fletchArrows': 'Ok yap', 'carveLockpicks': 'Maymuncuk yont',
       'forge': 'Ocak', 'anvil': 'Örs', 'grindstone': 'Bileği taşı',
       'alchemy': 'Simya tezgâhı', 'cauldron': 'Kazan', 'bed': 'Yatak',
       'tanningRack': 'Tabaklama sehpası', 'workbench': 'Tezgâh',

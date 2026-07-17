@@ -59,6 +59,10 @@ export type UseEffect =
   | { kind: 'permHpMax'; amount: number }
   | { kind: 'permManaMax'; amount: number }
   | { kind: 'read' }
+  /** Opens a parchment map overlay (the town or a dungeon floor). Never consumed. */
+  | { kind: 'openMap'; mapId: string }
+  /** Opens a book / message-scroll reader overlay. Never consumed. */
+  | { kind: 'openBook'; bookId: string }
   | { kind: 'returnToDungeon' }
 
 export interface ItemDef {

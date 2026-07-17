@@ -454,7 +454,7 @@ export default {
       'rawSteel': 'เหล็กกล้าดิบ', 'heatedSteel': 'เหล็กกล้าเผาร้อน', 'roughBlade': 'ใบมีดหยาบ',
       'herb': 'หญ้าทุ่ง', 'flask': 'ขวดเปล่า', 'stew': 'สตูว์แน่นท้อง',
       'pickaxe': 'อีเต้อ', 'ironOre': 'แร่เหล็ก', 'goldOre': 'แร่ทอง', 'stoneChunk': 'ก้อนหิน',
-      'lumberAxe': 'ขวานตัดไม้', 'woodStem': 'ท่อนไม้',
+      'lumberAxe': 'ขวานตัดไม้', 'woodStem': 'ท่อนไม้', 'woodStick': 'แท่งไม้',
       'rice': 'ข้าวสาร', 'berry': 'ผลเบอร์รี',
       'riceBread': 'ขนมปังข้าว', 'fruitSalad': 'สลัดผลไม้', 'meatHangover': 'เนื้อแก้เมาค้าง',
       'mushroomStew': 'สตูว์เห็ด', 'heartyRoast': 'เนื้อย่างแน่นท้อง', 'arcaneBroth': 'น้ำซุปลี้ลับ',
@@ -475,7 +475,7 @@ export default {
     },
     'craft': {
       'woodwork': 'โต๊ะงานไม้',
-      'carveArrows': 'เหลาลูกธนู', 'carveBolts': 'เหลาลูกหน้าไม้', 'carveTorches': 'ทำคบเพลิง',
+      'splitSticks': 'ผ่าไม้เป็นแท่ง', 'fletchBolts': 'ทำลูกหน้าไม้', 'fletchArrows': 'ทำลูกธนู', 'carveLockpicks': 'เหลาเหล็กงัดกุญแจ',
       'forge': 'เตาหลอม', 'anvil': 'ทั่ง', 'grindstone': 'หินลับ',
       'alchemy': 'โต๊ะเล่นแร่แปรธาตุ', 'cauldron': 'หม้อใหญ่', 'bed': 'เตียง',
       'tanningRack': 'ราวฟอกหนัง', 'workbench': 'โต๊ะทำงาน',

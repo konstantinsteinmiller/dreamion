@@ -454,7 +454,7 @@ export default {
       'rawSteel': 'Baja mentah', 'heatedSteel': 'Baja membara', 'roughBlade': 'Bilah kasar',
       'herb': 'Rumput padang', 'flask': 'Botol kosong', 'stew': 'Semur mengenyangkan',
       'pickaxe': 'Beliung', 'ironOre': 'Bijih Besi', 'goldOre': 'Bijih Emas', 'stoneChunk': 'Bongkah Batu',
-      'lumberAxe': 'Kapak Penebang', 'woodStem': 'Batang Kayu',
+      'lumberAxe': 'Kapak Penebang', 'woodStem': 'Batang Kayu', 'woodStick': 'Tongkat Kayu',
       'rice': 'Beras', 'berry': 'Buah beri',
       'riceBread': 'Roti beras', 'fruitSalad': 'Salad buah', 'meatHangover': 'Pengar daging',
       'mushroomStew': 'Semur jamur', 'heartyRoast': 'Panggang mengenyangkan', 'arcaneBroth': 'Kaldu gaib',
@@ -475,7 +475,7 @@ export default {
     },
     'craft': {
       'woodwork': 'Meja Kerja Kayu',
-      'carveArrows': 'Raut anak panah', 'carveBolts': 'Raut baut', 'carveTorches': 'Buat obor',
+      'splitSticks': 'Belah tongkat', 'fletchBolts': 'Buat baut', 'fletchArrows': 'Buat anak panah', 'carveLockpicks': 'Buat pengait kunci',
       'forge': 'Tempa', 'anvil': 'Landasan', 'grindstone': 'Batu asah',
       'alchemy': 'Meja alkimia', 'cauldron': 'Kuali', 'bed': 'Ranjang',
       'tanningRack': 'Rak penyamakan', 'workbench': 'Meja kerja',

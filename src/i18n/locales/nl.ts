@@ -454,7 +454,7 @@ export default {
       'rawSteel': 'Ruw staal', 'heatedSteel': 'Verhit staal', 'roughBlade': 'Ruw lemmet',
       'herb': 'Weidekruid', 'flask': 'Lege flacon', 'stew': 'Stevige stoofpot',
       'pickaxe': 'Houweel', 'ironOre': 'IJzererts', 'goldOre': 'Gouderts', 'stoneChunk': 'Steenbrok',
-      'lumberAxe': 'Houthakkersbijl', 'woodStem': 'Houtstam',
+      'lumberAxe': 'Houthakkersbijl', 'woodStem': 'Houtstam', 'woodStick': 'Houtstokken',
       'rice': 'Rijst', 'berry': 'Bessen',
       'riceBread': 'Rijstbrood', 'fruitSalad': 'Fruitsalade', 'meatHangover': 'Vleeskater',
       'mushroomStew': 'Paddenstoelenstoofpot', 'heartyRoast': 'Stevig gebraad', 'arcaneBroth': 'Arcane bouillon',
@@ -475,7 +475,7 @@ export default {
     },
     'craft': {
       'woodwork': 'Houtbewerkingsbank',
-      'carveArrows': 'Pijlen snijden', 'carveBolts': 'Bouten snijden', 'carveTorches': 'Fakkels maken',
+      'splitSticks': 'Stokken splijten', 'fletchBolts': 'Bouten maken', 'fletchArrows': 'Pijlen maken', 'carveLockpicks': 'Lopers snijden',
       'forge': 'Smidsvuur', 'anvil': 'Aambeeld', 'grindstone': 'Slijpsteen',
       'alchemy': 'Alchemietafel', 'cauldron': 'Ketel', 'bed': 'Bed',
       'tanningRack': 'Looiraam', 'workbench': 'Werkbank',

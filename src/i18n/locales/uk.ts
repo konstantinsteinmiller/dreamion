@@ -454,7 +454,7 @@ export default {
       'rawSteel': 'Необроблена сталь', 'heatedSteel': 'Розпечена сталь', 'roughBlade': 'Грубе лезо',
       'herb': 'Лучна трава', 'flask': 'Порожня колба', 'stew': 'Ситне рагу',
       'pickaxe': 'Кайло', 'ironOre': 'Залізна руда', 'goldOre': 'Золота руда', 'stoneChunk': 'Шматок каменю',
-      'lumberAxe': 'Сокира лісоруба', 'woodStem': 'Колода',
+      'lumberAxe': 'Сокира лісоруба', 'woodStem': 'Колода', 'woodStick': 'Деревʼяні палички',
       'rice': 'Рис', 'berry': 'Ягоди',
       'riceBread': 'Рисовий хліб', 'fruitSalad': 'Фруктовий салат', 'meatHangover': 'М’ясна похмілка',
       'mushroomStew': 'Грибне рагу', 'heartyRoast': 'Ситна печеня', 'arcaneBroth': 'Таємний відвар',
@@ -475,7 +475,7 @@ export default {
     },
     'craft': {
       'woodwork': 'Столярний верстат',
-      'carveArrows': 'Вистругати стріли', 'carveBolts': 'Вистругати болти', 'carveTorches': 'Зробити смолоскипи',
+      'splitSticks': 'Розколоти палички', 'fletchBolts': 'Зробити болти', 'fletchArrows': 'Зробити стріли', 'carveLockpicks': 'Вистругати відмички',
       'forge': 'Горно', 'anvil': 'Ковадло', 'grindstone': 'Точильний камінь',
       'alchemy': 'Алхімічний стіл', 'cauldron': 'Казан', 'bed': 'Ліжко',
       'tanningRack': 'Дубильна рама', 'workbench': 'Верстак',

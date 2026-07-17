@@ -454,7 +454,7 @@ export default {
       'rawSteel': 'Шикі болат', 'heatedSteel': 'Қыздырылған болат', 'roughBlade': 'Дөрекі жүз',
       'herb': 'Шалғын шөбі', 'flask': 'Бос колба', 'stew': 'Тойымды сорпа',
       'pickaxe': 'Кірке', 'ironOre': 'Темір кені', 'goldOre': 'Алтын кені', 'stoneChunk': 'Тас кесегі',
-      'lumberAxe': 'Ағаш шабатын балта', 'woodStem': 'Ағаш дөңбегі',
+      'lumberAxe': 'Ағаш шабатын балта', 'woodStem': 'Ағаш дөңбегі', 'woodStick': 'Ағаш таяқшалар',
       'rice': 'Күріш', 'berry': 'Жидек',
       'riceBread': 'Күріш наны', 'fruitSalad': 'Жеміс салаты', 'meatHangover': 'Ет емі',
       'mushroomStew': 'Саңырауқұлақ сорпасы', 'heartyRoast': 'Тойымды қуырдақ', 'arcaneBroth': 'Құпия сорпа',
@@ -475,7 +475,7 @@ export default {
     },
     'craft': {
       'woodwork': 'Ұсталық верстак',
-      'carveArrows': 'Жебе жону', 'carveBolts': 'Оқ жону', 'carveTorches': 'Алау жасау',
+      'splitSticks': 'Таяқша жару', 'fletchBolts': 'Оқ жасау', 'fletchArrows': 'Жебе жасау', 'carveLockpicks': 'Құлып ашқыш жасау',
       'forge': 'Ұста ошағы', 'anvil': 'Төс', 'grindstone': 'Қайрақ тас',
       'alchemy': 'Алхимия үстелі', 'cauldron': 'Қазан', 'bed': 'Төсек',
       'tanningRack': 'Илеу тағаны', 'workbench': 'Жұмыс үстелі',

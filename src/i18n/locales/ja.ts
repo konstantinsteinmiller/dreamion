@@ -454,7 +454,7 @@ export default {
       'rawSteel': '粗鋼', 'heatedSteel': '熱した鋼', 'roughBlade': '荒身',
       'herb': '野の草', 'flask': '空の瓶', 'stew': '具だくさんのシチュー',
       'pickaxe': 'つるはし', 'ironOre': '鉄鉱石', 'goldOre': '金鉱石', 'stoneChunk': '石塊',
-      'lumberAxe': '木こりの斧', 'woodStem': '丸太',
+      'lumberAxe': '木こりの斧', 'woodStem': '丸太', 'woodStick': '木の棒',
       'rice': '米', 'berry': 'ベリー',
       'riceBread': '米のパン', 'fruitSalad': 'フルーツサラダ', 'meatHangover': '二日酔い肉',
       'mushroomStew': 'キノコのシチュー', 'heartyRoast': 'ボリューム満点のロースト', 'arcaneBroth': '秘術のスープ',
@@ -475,7 +475,7 @@ export default {
     },
     'craft': {
       'woodwork': '木工作業台',
-      'carveArrows': '矢を削る', 'carveBolts': 'ボルトを削る', 'carveTorches': '松明を作る',
+      'splitSticks': '棒を割る', 'fletchBolts': 'ボルトを作る', 'fletchArrows': '矢を作る', 'carveLockpicks': 'ロックピックを削る',
       'forge': '炉', 'anvil': '金床', 'grindstone': '砥石',
       'alchemy': '錬金台', 'cauldron': '大鍋', 'bed': 'ベッド',
       'tanningRack': 'なめし台', 'workbench': '作業台',

@@ -311,7 +311,7 @@ every importer keeps working unchanged.
 | `recipes/alchemy.ts` | alchemy | `alchemy` | the 7 brews + `alchemyRecipeIds()` (§9) |
 | `recipes/cooking.ts` | cooking | `cauldron` | free `grillMeat`/`cookStew` + scroll-taught dishes (see `cook-job.md`) |
 | `recipes/leather.ts` | leather | `tanningRack` `workbench` | tan/harden + the armour chain (see `armorer-job.md`) |
-| `recipes/woodwork.ts` | woodwork | `woodwork` | `carve*` lumber outputs |
+| `recipes/woodwork.ts` | woodwork | `woodwork` | stem → sticks → bolts/arrows/lockpicks |
 | `recipes.ts` | — (index) | — | aggregates + re-exports; `recipeDef`, `recipesForStation` |
 
 **To add a recipe:** drop a `RecipeDef` row into the matching domain file's
