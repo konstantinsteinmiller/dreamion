@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { tiledMaterial } from './textures'
-import { box, crossSprite, makeRng, buildNightSky, type DreamWorld, type Aabb, type WalkSurface, type ForageKind } from './worldKit'
+import { box, crossSprite, makeRng, buildNightSky, SKIN, type DreamWorld, type Aabb, type WalkSurface, type ForageKind } from './worldKit'
 import { buildFire } from './fireMesh'
 import { buildPortal } from './portalMesh'
 import { buildMageTower } from './towerKit'
@@ -161,6 +161,7 @@ const FREEPOINTS: Fp[] = [
   ['SIT', 3, -22, 0, 'FOUNTAIN'], ['SIT', -2, -22, Math.PI, 'FOUNTAIN'],
   ['STAND', 2, 15, 0, 'MARKET'], ['STAND', -2, 15, 0, 'MARKET'],
   ['RAKE', 46, -6, 0, 'FIELD'], ['PICK', -46, -4, 0, 'MINE'],
+  ['SLEEP', 44, -6, 0, 'FIELD'], ['SLEEP', -44, -4, 0, 'MINE'], // labourers doss at the worksite
   // ── INTERIOR spots (entered through the door via the last `via` point) ──
   // tavern (door x12, z17): inside via (12,15). Plenty of seats + beds so the
   // whole town can dine/lodge without a queue building up at the door.
@@ -195,6 +196,21 @@ const FREEPOINTS: Fp[] = [
   // the room, not buried in a wall like the older FP_STANDs. Reached down the
   // clear z≈−40 lane from the door approach point (14,−40).
   ['COOK', 8.4, -39.95, 0, 'GUILD', [[14, -40]]],
+  // the cook's night berth — she lies down in the kitchen nook rather than trek
+  // to the inn (see `cookRoutine`). Off the stove, clear floor.
+  ['SLEEP', 10.4, -40.2, 0, 'GUILD', [[14, -40]]],
+  // ── FIXTURE posts: one unique freepoint per stationary NPC, AT its spawn, so
+  //    its routine (day stand / night lie-down) never moves it off its spot. The
+  //    three trainers stand in a row inside the guild hall; the via enters by the
+  //    door like every other guild freepoint. ──
+  ['TEACH_STR', 6, -47, Math.PI, 'GUILD', [[14, -40]]],
+  ['TEACH_BOW', 11.5, -47, Math.PI, 'GUILD', [[14, -40]]],
+  ['TEACH_MAG', 16.5, -47, Math.PI, 'GUILD', [[14, -40]]],
+  // the herald preaches in the plaza by the fountain; the warden watches the
+  // dungeon portal; the furrier keeps his Hunter's-Lodge counter
+  ['HERALD', -4.5, -23.5, 0, 'PLAZA'],
+  ['WARDEN', 10.5, -20.5, Math.PI, 'PLAZA'],
+  ['FURRIER', -13, -51.3, 0, 'GUILD_YARD', [[-13, -49]]],
   // the guildmaster's UPSTAIRS office — the GD_* waynet chain climbs the stairs
   // to reach it, so no via list is needed here
   ['STAND', 14, -61, Math.PI, 'GD_OFFICE']
@@ -262,8 +278,11 @@ const citizenRoutine = (dayWp: string): RoutineEntry[] => [
   r(7, 13, STAND, dayWp, 'STAND'),
   r(13, 14, SIT, 'TAVERN', 'EAT'),
   r(14, 20, STAND, 'MARKET', 'STAND'),
-  r(20, 23, SIT, 'TAVERN', 'EAT'),
-  r(23, 7, SLEEP, 'TAVERN', 'SLEEP')
+  r(20, 22, SIT, 'TAVERN', 'EAT'),
+  // to bed by 22:00 — the town's blanket rule (matches G2, where 22-23h is the
+  // overwhelming sleep-start). The SLEEP freepoint is by the inn beds, and a
+  // sleeper climbs the nearest one (agentSprites.nearestSleepSpot).
+  r(22, 7, SLEEP, 'TAVERN', 'SLEEP')
 ]
 /** Noble/official: hold court/office, dine, take the evening air, sleep home. */
 const nobleRoutine = (seatWp: string, seatFp: string, homeWp: string): RoutineEntry[] => [
@@ -280,11 +299,30 @@ const cookRoutine = (): RoutineEntry[] => [
   r(5, 12, WORK, 'GUILD', 'COOK'),
   r(12, 13, SIT, 'GUILD', 'EAT'),
   r(13, 21, WORK, 'GUILD', 'COOK'),
-  r(21, 5, SIT, 'GUILD', 'EAT')
+  r(21, 22, SIT, 'GUILD', 'EAT'),
+  // she beds down IN the hall (a `GUILD`/`SLEEP` freepoint by the kitchen) — she
+  // was the one routine with no sleep block at all, and trekking her across town
+  // to the inn would contradict "never leaves the hall". Lies on the floor there.
+  r(22, 5, SLEEP, 'GUILD', 'SLEEP')
+]
+/**
+ * Stationary FIXTURE NPCs (teachers, the herald, the dungeon warden, the
+ * furrier) — they hold one post all day and must NOT wander, because the player
+ * looks for them at a known spot. They still sleep: this holds them at their own
+ * freepoint by day and lies them down on it at 22:00. Day and night name the
+ * SAME freepoint, so the agent never navigates — it only swaps stand→lie in
+ * place (no cross-town pathing, no walk-through-walls risk). They have no bed, so
+ * they lie flat on the ground where they work, which G2 fixture NPCs also do.
+ */
+const fixtureRoutine = (wp: string, fp: string): RoutineEntry[] => [
+  r(7, 22, STAND, wp, fp),
+  r(22, 7, SLEEP, wp, fp)
 ]
 /** Field/mine labourer: work the site all day, sleep on-site (fallback idle). */
 const labourRoutine = (siteWp: string, workFp: string): RoutineEntry[] => [
   r(6, 20, WORK, siteWp, workFp),
+  // the farmhand/miner doss down at the worksite (a SLEEP freepoint at FIELD/MINE)
+  // — a remote labourer sleeping by his work, and no cross-map trek home at dusk
   r(20, 6, SLEEP, siteWp, 'SLEEP')
 ]
 
@@ -425,9 +463,16 @@ export const buildDreamisWorld = (): DreamisWorld => {
       const pivot = new THREE.Group()
       pivot.position.set(hingeX, 0, gz)
       const cx = -s * (halfW / 2) // plank reaches from the hinge to the centre
-      box(pivot, null, cx, 2.6, 0, halfW, 5.2, 0.32, gateMat)
-      for (const by of [1, 2.6, 4.2]) box(pivot, null, cx, by, 0.05, halfW + 0.1, 0.3, 0.42, bandMat)
-      box(pivot, null, cx, 2.6, 0.05, 0.32, 5, 0.42, bandMat)
+      const leafT = 0.32, bandT = 0.42
+      // The iron straps must BITE INTO the leaf, not sit flush with it. At the
+      // old `0.05` the band's back face landed on exactly `-leafT/2` — the leaf's
+      // own back face — so from behind the gate the two fought per-pixel and the
+      // straps dithered. Deriving the offset keeps the back edge strictly inside
+      // the plank however either thickness is tuned later.
+      const bandZ = (bandT - leafT) / 2 + SKIN * 4 // back face sits SKIN*4 inside the leaf
+      box(pivot, null, cx, 2.6, 0, halfW, 5.2, leafT, gateMat)
+      for (const by of [1, 2.6, 4.2]) box(pivot, null, cx, by, bandZ, halfW + 0.1, 0.3, bandT, bandMat)
+      box(pivot, null, cx, 2.6, bandZ, 0.32, 5, bandT, bandMat)
       group.add(pivot)
       // swing ~103° so each leaf folds back against its own tower
       const openRot = -s * foldZ * 1.8
@@ -517,11 +562,25 @@ export const buildDreamisWorld = (): DreamisWorld => {
     box(group, colliders, cx - (doorW / 2 + segW / 2), h / 2, frontZ, segW, h, t, mat)
     box(group, colliders, cx + (doorW / 2 + segW / 2), h / 2, frontZ, segW, h, t, mat)
     box(group, null, cx, (2.3 + h) / 2, frontZ, doorW, h - 2.3, t, mat) // masonry filling the wall ABOVE the door (same wall material → matching texture scale)
-    // optional half-timber accents on wood houses (corner posts + a mid rail)
+    // ── optional half-timber accents on wood houses (corner posts + a mid rail).
+    //    Every dimension here is chosen so NO face of the beam lands on a face of
+    //    the wall or the corner quoin — see SKIN in worldKit.ts. The old numbers
+    //    (`frontZ + dir * 0.08`, span exactly `w`) put the beam's front face at
+    //    frontZ+0.13, which is EXACTLY the quoin's face, and its ends exactly on
+    //    the wall's x-faces: three coplanar pairs per house, and the dithered
+    //    flicker they caused was the most visible z-fighting in the town.
+    //    They were also buried: the wall's own face is at frontZ + t/2 = +0.15,
+    //    i.e. in FRONT of the beam, so the timbering barely read at all.
     if (!stone && rng() < 0.55) {
       const beam = flat(0x3a2a1a)
-      for (const bx of [-w / 2 + 0.1, w / 2 - 0.1]) box(group, null, cx + bx, h / 2, frontZ + dir * 0.08, 0.2, h, 0.1, beam)
-      box(group, null, cx, h * 0.6, frontZ + dir * 0.08, w, 0.18, 0.1, beam)
+      const bDepth = 0.1
+      // sit PROUD of the wall, with the back edge sunk into it: overlapping
+      // volumes never z-fight, only touching faces do
+      const bz = frontZ + dir * (t / 2 + bDepth / 2 - SKIN * 3)
+      for (const bx of [-w / 2 + 0.1 + SKIN * 4, w / 2 - 0.1 - SKIN * 4]) {
+        box(group, null, cx + bx, h / 2, bz, 0.2, h, bDepth, beam) // corner posts
+      }
+      box(group, null, cx, h * 0.6, bz, w - SKIN * 8, 0.18, bDepth, beam) // mid rail
     }
     // ── base plinth: a paler dressed-stone foundation course, slightly proud, so
     //    the walls sit on a visible base instead of springing from bare dirt ──
@@ -716,6 +775,13 @@ export const buildDreamisWorld = (): DreamisWorld => {
   // it can be rearranged in editor mode. Only the shell + functional oven are
   // built here; the old solid tables that blocked the room are gone.
   building(12, 13, 9, 8, 4.2, 'Tavern')
+  // The two inn beds along the tavern's west wall are seeded as EDITOR placements
+  // (worldFurnishings `tv-bed1`/`tv-bed2`), so they draw but are not in `beds` —
+  // meaning the townfolk who lodge here (citizens, cook, shopkeepers all route to
+  // the tavern SLEEP freepoints) had no claimable bed and lay on the floor.
+  // Register the two positions as claimable sleep spots so the nearest sleepers
+  // climb them; the overflow still lies flat nearby, as a common-room inn should.
+  beds.push({ id: 'bed-tavern-1', x: 8.8, z: 12.2, owner: 'inn' }, { id: 'bed-tavern-2', x: 8.8, z: 14.8, owner: 'inn' })
 
   npcSpots.push(
     { id: 'guard-harbour-1', kind: 'guard', x: -3.7, z: 22.4, name: 'Gate Guard', routine: guardRoutine('GATE_S', 12) },
@@ -751,10 +817,11 @@ export const buildDreamisWorld = (): DreamisWorld => {
     // tanning, hardening, armour crafting) — his tanning rack + workbench stand
     // along the Armoury's back wall
     { id: 'armorer', kind: 'artisan', x: 20, z: 3.6, name: 'Armourer Dorn', dialogue: 'armorer', trainer: 'armorer', merchant: 'edgar', routine: shopRoutine('ARMOURY', STAND, 'STAND') },
-    // `town-merchant` (not `town-citizen`): the citizen factory has no trade
-    // topic, so `merchant:` alone would give her an unreachable shop — the same
-    // trap Cook Hedda hit. She is the only source of `flask` (see merchants.ts).
-    { id: 'alchemist', kind: 'artisan', x: -19, z: -9.6, name: 'Alchemist Vera', dialogue: 'town-merchant', merchant: 'alchemist', routine: shopRoutine('ALCHEMY', STAND, 'STAND') },
+    // Vera is a MERCHANT and a TRAINER (like the armourer): her bespoke
+    // `alchemist` DIA carries the trade topic AND the "What can you teach me?"
+    // topic that opens `TrainerPanel` (she teaches the alchemy brews for LP —
+    // see data/trainers.ts). She is the only source of `flask` (see merchants.ts).
+    { id: 'alchemist', kind: 'artisan', x: -19, z: -9.6, name: 'Alchemist Vera', dialogue: 'alchemist', trainer: 'alchemist', merchant: 'alchemist', routine: shopRoutine('ALCHEMY', STAND, 'STAND') },
     { id: 'citizen-a1', kind: 'citizen', x: 4, z: -4, name: 'Townswoman', dialogue: 'town-citizen', routine: citizenRoutine('ART') },
     { id: 'citizen-a2', kind: 'citizen', x: -4, z: -6, name: 'Porter', routine: citizenRoutine('ART') }
   )
@@ -931,17 +998,20 @@ export const buildDreamisWorld = (): DreamisWorld => {
     box(group, colliders, x, 1.2, z, W, 1.9, D, furnMid) // carcass
     box(group, null, x, 2.2, z, W + 0.16, 0.14, D + 0.16, furnDark) // cornice
     box(group, null, x, 0.16, z, W + 0.06, 0.24, D + 0.06, furnDark) // plinth
-    // door detail on BOTH room-facing long sides so whichever faces in looks right
+    // door detail on BOTH room-facing long sides so whichever faces in looks right.
+    // `L` is the DOOR-WIDTH axis — always the carcass's long side — so each of the
+    // two leaves gets a quarter-width offset. Without that offset both leaves land
+    // on the same spot and their (identical) recessed panels z-fight.
+    const L = alongZ ? D : W
+    const pw = L / 2 - 0.14 // recessed panel inset inside its leaf
     const faces: [number, number][] = alongZ ? [[1, 0], [-1, 0]] : [[0, 1], [0, -1]]
     for (const [fx, fz] of faces) {
       const px = x + fx * (W / 2 + 0.015), pz = z + fz * (D / 2 + 0.015)
-      const spanW = alongZ ? 0.06 : D - 0.12, spanD = alongZ ? D - 0.12 : 0.06 // along the door width
-      for (const s of [-1, 1]) { // two door panels
-        const ox = alongZ ? 0 : s * (D / 4), oz = alongZ ? s * (D / 4) : 0
-        box(group, null, px + fx * 0.02, 1.2, pz + fz * 0.02, alongZ ? 0.03 : spanW / 1.2, 1.5, alongZ ? spanD / 1.2 : 0.03, furnDark) // recessed panel
-        const hx = px + (alongZ ? 0 : -s * 0.05) + fx * 0.05, hz = pz + (alongZ ? -s * 0.05 : 0) + fz * 0.05
-        box(group, null, alongZ ? hx : px + (-s * 0.05), 1.2, alongZ ? pz + (-s * 0.05) : hz, 0.05, 0.16, 0.05, goldTrim) // handle
-        void ox; void oz
+      for (const s of [-1, 1]) { // two door leaves, one either side of the central stile
+        const ox = alongZ ? 0 : s * (L / 4), oz = alongZ ? s * (L / 4) : 0
+        box(group, null, px + ox + fx * 0.02, 1.2, pz + oz + fz * 0.02, alongZ ? 0.03 : pw, 1.5, alongZ ? pw : 0.03, furnDark) // recessed panel
+        // handles meet at the centre stile
+        box(group, null, px + (alongZ ? 0 : -s * 0.05) + fx * 0.05, 1.2, pz + (alongZ ? -s * 0.05 : 0) + fz * 0.05, 0.05, 0.16, 0.05, goldTrim)
       }
       box(group, null, px, 1.2, pz, alongZ ? 0.04 : 0.06, 1.7, alongZ ? 0.06 : 0.04, furnDark) // central stile
     }
@@ -1023,7 +1093,9 @@ export const buildDreamisWorld = (): DreamisWorld => {
     box(group, colliders, (dx1 + x1) / 2, H / 2, zB, x1 - dx1, H, t, wallMat) // back wall, EAST of the door
     // GROUND-floor doorway into the guildmaster's BACKROOM (the office's base):
     // a gap x[dx0,dx1] y[0,2.6], with masonry filling up to the office archway
-    box(group, null, cx, (2.6 + YM) / 2, zB, doorWo, YM - 2.6, t, wallMat) // masonry between the two stacked doorways
+    // top stops a SKIN below YM so it tucks UNDER the office floor slab (also at YM)
+    // instead of sharing its plane — otherwise the two tops fought at the threshold
+    box(group, null, cx, (2.6 + YM - SKIN) / 2, zB, doorWo, YM - 2.6 - SKIN, t, wallMat) // masonry between the two stacked doorways
     box(group, null, cx, 0.09, zB, doorWo, 0.18, t + 0.34, flat(0x5a5a62)) // stone threshold
     for (const jx of [dx0, dx1]) box(group, null, jx, 1.3, zB, 0.2, 2.6, t + 0.18, frameMat) // doorway jambs
     box(group, null, cx, 2.62, zB, doorWo + 0.4, 0.24, t + 0.18, frameMat) // doorway lintel
@@ -1084,7 +1156,9 @@ export const buildDreamisWorld = (): DreamisWorld => {
     surfaces.push({ x0: sX0, z0: sZ1, x1: sX1, z1: sZ0, yAt0: YM, yAt1: 0, axis: 'z' })
     const STEPS = 12, run = sZ0 - sZ1, dep = run / STEPS
     for (let i = 0; i < STEPS; i++) {
-      const h = (YM * (i + 1)) / STEPS, sz = sZ0 - dep * (i + 0.5)
+      // the top tread caps a SKIN below YM so its top tucks under the mezzanine
+      // floor slab (also at YM) rather than sharing its plane and fighting it
+      const h = Math.min((YM * (i + 1)) / STEPS, YM - SKIN), sz = sZ0 - dep * (i + 0.5)
       box(group, null, (sX0 + sX1) / 2, h / 2, sz, sX1 - sX0, h, dep + 0.04, slabMat) // tread + riser
       // stepped stringer skirt on each flank, filling the triangle below the tread
       for (const sx of [sX0 - 0.07, sX1 + 0.07]) box(group, null, sx, h / 2, sz, 0.14, h, dep + 0.04, railWood)
@@ -1150,10 +1224,15 @@ export const buildDreamisWorld = (): DreamisWorld => {
       box(group, null, px, py - 0.95 * s, pz + 0.03, 0.7 * s, 0.7 * s, 0.05, gule) // rounded point
       box(group, null, px, py + 0.9 * s, pz + 0.05, 1.62 * s, 0.14 * s, 0.04, gold) // chief border
       for (const bx of [-1, 1]) box(group, null, px + bx * 0.78 * s, py + 0.05 * s, pz + 0.05, 0.12 * s, 1.75 * s, 0.04, gold)
-      // two crossed swords, hilts down
+      // Two crossed swords, hilts down. The two are laid at DIFFERENT depths:
+      // drawn at the same z they were perfectly coplanar, so the blades diced
+      // each other into dithered facets where they cross. Swords cross by one
+      // lying over the other anyway, so the offset reads as correct, not as a
+      // fudge — `sgn` puts the right-hand blade in front.
       for (const sgn of [-1, 1]) {
-        const blade = box(group, null, px, py + 0.15 * s, pz + 0.08, 0.11 * s, 1.9 * s, 0.05, steel); blade.rotation.z = sgn * 0.62
-        const edge = box(group, null, px, py + 0.15 * s, pz + 0.075, 0.04 * s, 1.9 * s, 0.05, steelDk); edge.rotation.z = sgn * 0.62
+        const lay = sgn * SKIN * 2 // ±12 mm: under a texel, over any depth tie
+        const blade = box(group, null, px, py + 0.15 * s, pz + 0.08 + lay, 0.11 * s, 1.9 * s, 0.05, steel); blade.rotation.z = sgn * 0.62
+        const edge = box(group, null, px, py + 0.15 * s, pz + 0.075 + lay, 0.04 * s, 1.9 * s, 0.05, steelDk); edge.rotation.z = sgn * 0.62
         const guard = box(group, null, px + sgn * 0.5 * s, py - 0.62 * s, pz + 0.1, 0.5 * s, 0.12 * s, 0.05, gold); guard.rotation.z = sgn * 0.62
         const grip = box(group, null, px + sgn * 0.62 * s, py - 0.78 * s, pz + 0.1, 0.1 * s, 0.34 * s, 0.05, flat(0x3a2718)); grip.rotation.z = sgn * 0.62
         const pommel = box(group, null, px + sgn * 0.74 * s, py - 0.95 * s, pz + 0.1, 0.16 * s, 0.16 * s, 0.06, gold); pommel.rotation.z = sgn * 0.62
@@ -1206,7 +1285,11 @@ export const buildDreamisWorld = (): DreamisWorld => {
       // outer walls (ground → eave) — enclose the base tower + the office above it
       box(group, colliders, ox0, oTop / 2, ozC, t, oTop, oD, wallMat) // west
       box(group, colliders, ox1, oTop / 2, ozC, t, oTop, oD, wallMat) // east
-      box(group, colliders, cx, oTop / 2, ozB, oW + t, oTop, t, wallMat) // north
+      // North wall runs BETWEEN the two side walls (width oW, not oW+t): its ends
+      // sink t/2 into each side wall instead of stopping flush with their outer
+      // faces, so the corner is a solid interpenetration and not two coplanar
+      // faces fighting for the depth test (see SKIN in worldKit.ts).
+      box(group, colliders, cx, oTop / 2, ozB, oW, oTop, t, wallMat) // north
       // plinth band around the annex base
       box(group, null, cx, 0.26, ozB, oW + 0.3, 0.52, t + 0.3, tint('wall-stone', 3, 1, 0xa6a29a))
       for (const sx of [ox0, ox1]) box(group, null, sx, 0.26, ozC, t + 0.3, 0.52, oD, tint('wall-stone', 1, 1, 0xa6a29a))
@@ -1327,19 +1410,19 @@ export const buildDreamisWorld = (): DreamisWorld => {
   const dungeonPortal = { x: 14, z: -22 }
   buildPortal(group, colliders, dungeonPortal.x, dungeonPortal.z, 0x3aa0ff)
   npcSpots.push(
-    { id: 'dungeon-guide', kind: 'noble', x: dungeonPortal.x - 3.5, z: dungeonPortal.z + 1.5, name: 'Warden Ksenia', dialogue: 'dungeon-guide' },
+    { id: 'dungeon-guide', kind: 'noble', x: dungeonPortal.x - 3.5, z: dungeonPortal.z + 1.5, name: 'Warden Ksenia', dialogue: 'dungeon-guide', routine: fixtureRoutine('PLAZA', 'WARDEN') },
     // the HERALD — a mage-priest who preaches (SVM only) about the evil in the
     // dungeon, standing WEST of the fountain (0,-24), opposite the east portal
-    { id: 'herald', kind: 'noble', x: -4.5, z: -23.5, name: 'Herald Mordecai' },
+    { id: 'herald', kind: 'noble', x: -4.5, z: -23.5, name: 'Herald Mordecai', routine: fixtureRoutine('PLAZA', 'HERALD') },
     { id: 'guard-upper-1', kind: 'guard', x: -2, z: -63.5, name: 'Gate Guard', routine: guardRoutine('GATE_N', 13) },
     { id: 'guard-upper-2', kind: 'guard', x: 2, z: -63.5, name: 'Gate Guard', routine: guardRoutine('GATE_N', 20) },
     // the Guild Receptionist — hands out bounties + handles the rank ladder
     // the receptionist stands BEHIND the bar counter all day (isekai-guild style)
-    { id: 'guild-receptionist', kind: 'noble', x: 13.5, z: -56.6, name: 'Guildmistress Aria', dialogue: 'guild-receptionist', routine: [r(0, 24, STAND, 'GUILD', 'STAND')] },
+    { id: 'guild-receptionist', kind: 'noble', x: 13.5, z: -56.6, name: 'Guildmistress Aria', dialogue: 'guild-receptionist', routine: [r(7, 22, STAND, 'GUILD', 'STAND'), r(22, 7, SLEEP, 'GUILD', 'STAND')] },
     // adventurers dining + drinking at the ground-floor tables
-    { id: 'adventurer-1', kind: 'citizen', x: 9.5, z: -45.4, name: 'Adventurer', dialogue: 'town-citizen', routine: [r(0, 24, SIT, 'GUILD', 'EAT')] },
-    { id: 'adventurer-2', kind: 'recruit', x: 16, z: -42.6, name: 'Adventurer', routine: [r(0, 24, SIT, 'GUILD', 'EAT')] },
-    { id: 'adventurer-3', kind: 'citizen', x: 8, z: -49, name: 'Adventurer', dialogue: 'town-citizen', routine: [r(0, 24, SIT, 'GUILD', 'SIT')] },
+    { id: 'adventurer-1', kind: 'citizen', x: 9.5, z: -45.4, name: 'Adventurer', dialogue: 'town-citizen', routine: [r(7, 22, SIT, 'GUILD', 'EAT'), r(22, 7, SLEEP, 'GUILD', 'EAT')] },
+    { id: 'adventurer-2', kind: 'recruit', x: 16, z: -42.6, name: 'Adventurer', routine: [r(7, 22, SIT, 'GUILD', 'EAT'), r(22, 7, SLEEP, 'GUILD', 'EAT')] },
+    { id: 'adventurer-3', kind: 'citizen', x: 8, z: -49, name: 'Adventurer', dialogue: 'town-citizen', routine: [r(7, 22, SIT, 'GUILD', 'SIT'), r(22, 7, SLEEP, 'GUILD', 'SIT')] },
     // the GUILD COOK — the town had no cook at all, and the hall's kitchen nook
     // (`stove-guild`, the same stove interactable the player cooks at) stood
     // unmanned. She spawns ON her freepoint, so her first routine hop is a
@@ -1350,17 +1433,17 @@ export const buildDreamisWorld = (): DreamisWorld => {
     { id: 'guild-cook', kind: 'citizen', x: 8.4, z: -39.95, name: 'Cook Hedda', dialogue: 'town-merchant', merchant: 'cook', routine: cookRoutine() },
     // ── the GUILDMASTER — presides from the upstairs office (spawns on the 2nd
     //    floor at y=3.9; comes DOWN the stairs to dine at midday, then back up) ──
-    { id: 'guildmaster', kind: 'noble', x: 14, z: -61, y: 3.9, name: 'Guildmaster Aldwin', dialogue: 'guildmaster', routine: [r(0, 11, STAND, 'GD_OFFICE', 'STAND'), r(11, 12, SIT, 'GUILD', 'EAT'), r(12, 24, STAND, 'GD_OFFICE', 'STAND')] },
+    { id: 'guildmaster', kind: 'noble', x: 14, z: -61, y: 3.9, name: 'Guildmaster Aldwin', dialogue: 'guildmaster', routine: [r(0, 11, STAND, 'GD_OFFICE', 'STAND'), r(11, 12, SIT, 'GUILD', 'EAT'), r(12, 22, STAND, 'GD_OFFICE', 'STAND'), r(22, 24, SLEEP, 'GD_OFFICE', 'STAND')] },
     // ── guild TEACHERS — train attributes, weapon skills + magic for Learning Points ──
     // each greets you through their own DIA — the "teach me" topic opens the
     // learning menu (dialogue wins the interact; `trainer` keys the offer table)
-    { id: 'teacher-str', kind: 'noble', x: 6, z: -47, name: 'Theodor', dialogue: 'theodor', trainer: 'theodor' },
-    { id: 'teacher-bow', kind: 'noble', x: 11.5, z: -47, name: 'Leoniras', dialogue: 'leoniras', trainer: 'leoniras' },
-    { id: 'teacher-mag', kind: 'noble', x: 16.5, z: -47, name: 'Konstantin', dialogue: 'konstantin', trainer: 'konstantin' },
+    { id: 'teacher-str', kind: 'noble', x: 6, z: -47, name: 'Theodor', dialogue: 'theodor', trainer: 'theodor', routine: fixtureRoutine('GUILD', 'TEACH_STR') },
+    { id: 'teacher-bow', kind: 'noble', x: 11.5, z: -47, name: 'Leoniras', dialogue: 'leoniras', trainer: 'leoniras', routine: fixtureRoutine('GUILD', 'TEACH_BOW') },
+    { id: 'teacher-mag', kind: 'noble', x: 16.5, z: -47, name: 'Konstantin', dialogue: 'konstantin', trainer: 'konstantin', routine: fixtureRoutine('GUILD', 'TEACH_MAG') },
     { id: 'judge', kind: 'noble', x: -24, z: -20, name: 'Judge Halvard', dialogue: 'town-noble', routine: nobleRoutine('COURT', 'SIT', 'COURT') },
     { id: 'mayor', kind: 'noble', x: -15, z: -35, name: 'Mayor Aldric', dialogue: 'town-mayor', routine: nobleRoutine('MAYOR', 'SIT', 'MAYOR') },
     { id: 'fine-trader', kind: 'merchant', x: 24, z: -18, name: 'Isolde', merchant: 'edgar', dialogue: 'town-merchant', routine: shopRoutine('FINEGOODS', STAND, 'STAND') },
-    { id: 'furrier', kind: 'merchant', x: -13, z: -51.3, name: 'Furrier Rurik', merchant: 'edgar', dialogue: 'town-merchant' }, // Hunter's Lodge — stands behind the counter
+    { id: 'furrier', kind: 'merchant', x: -13, z: -51.3, name: 'Furrier Rurik', merchant: 'edgar', dialogue: 'town-merchant', routine: fixtureRoutine('GUILD_YARD', 'FURRIER') }, // Hunter's Lodge — stands behind the counter
     { id: 'noble-1', kind: 'noble', x: 3, z: -22, name: 'Noblewoman', dialogue: 'town-noble', routine: nobleRoutine('FOUNTAIN', 'SIT', 'TAVERN') },
     { id: 'guard-patrol', kind: 'guard', x: 0, z: -20, name: 'Town Guard', routine: [r(0, 12, STAND, 'MARKET', 'STAND'), r(12, 13, SIT, 'TAVERN', 'EAT'), r(13, 24, STAND, 'PLAZA', 'SIT')] },
     { id: 'farmer', kind: 'citizen', x: 46, z: -6, name: 'Farmhand', routine: labourRoutine('FIELD', 'RAKE') },
@@ -1394,7 +1477,11 @@ export const buildDreamisWorld = (): DreamisWorld => {
     for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.3, 0.22), hullMat); p.position.set(sx + s * 0.82, 0.72, sz - 4.0); p.rotation.y = s * 0.72; group.add(p) } // prow planks meeting at a point
     box(group, null, sx, 1.1, sz - 4.4, 0.34, 1.0, 0.5, hullMat) // stem post
     box(group, null, sx, 0.85, sz + 3.6, 3.0, 1.15, 0.34, hullMat) // transom (stern)
-    box(group, null, sx, 1.3, sz, 2.7, 0.1, 6.4, furnMid) // planked deck
+    // The deck sits INSIDE the hull footprint; at the old y its top (1.35) landed
+    // on exactly the hull rim's top (0.7 + 1.3/2 = 1.35), so the two plank surfaces
+    // fought per-pixel across the whole 17 m² deck. Lift it a SKIN so the deck reads
+    // as proud of the rim instead of coplanar with it.
+    box(group, null, sx, 1.3 + SKIN, sz, 2.7, 0.1, 6.4, furnMid) // planked deck
     for (const s of [-1, 1]) box(group, null, sx + s * 1.52, 1.5, sz, 0.14, 0.32, 6.6, furnDark) // gunwale rails
     box(group, colliders, sx, 1.95, sz + 2.5, 2.2, 1.1, 1.5, furnMid) // stern cabin
     box(group, null, sx, 2.6, sz + 2.5, 2.42, 0.2, 1.7, roofMat) // cabin roof

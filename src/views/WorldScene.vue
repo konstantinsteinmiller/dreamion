@@ -408,11 +408,51 @@ const openGate = (id: string, open: boolean, silent = false): void => {
 }
 const gateState = new Map<string, boolean>()
 
+/** Where a lying body rests on a bed: mattress top (0.55) + quilt (to 0.61). */
+const BED_LIE_Y = 0.58
+/** How near a bed an NPC must settle for that bed to be the one it lies on. A
+ *  bed is 2.0 × 1.1 m AND a collider, so the NPC beds down alongside it. */
+const BED_CLAIM_R = 1.5
+
 const applyAgentVisual = (id: string, state: TargetState): void => {
   const a = agentManager.get(id)
   if (!a) return
-  if (state === 'dead') { a.routine = []; a.clearQueue(); a.setState(getAiState('ZS_MonsterSleep')!); agentSprites?.setTint(id, 0x555555) }
+  if (state === 'dead') {
+    a.routine = []
+    a.clearQueue()
+    a.setState(getAiState('ZS_MonsterSleep')!) // freeze it — no routine, no perception
+    // …but drop it as a CORPSE, not a sleeper. Sleepers now lie down over time
+    // and climb onto any bed they died next to; a body must just fall flat.
+    agentSprites?.setDead(id)
+    agentSprites?.setTint(id, 0x555555)
+  }
 }
+
+/**
+ * Open-world monsters bed down on the ground at 22:00 and rouse at 06:00
+ * (the agent manager already drops a sleeping monster's sight cone to 25%).
+ *
+ * WORLD-SCENE ONLY, deliberately: DungeonScene has no equivalent hook, so
+ * dungeon monsters stay hostile around the clock whatever the hour says.
+ *
+ * INERT TODAY: dreamisWorld spawns no monsters and `populate` only walks
+ * `w.npcSpots` (all `species: 'human'`), so this loop currently matches
+ * nothing. It starts working the instant an open-world monster is spawned —
+ * no further wiring needed.
+ */
+const worldMonstersSleep = (): void => {
+  const night = clockHour.value >= 22 || clockHour.value < 6
+  const want = night ? 'ZS_MonsterSleep' : 'ZS_Wander'
+  for (const a of agentManager.all()) {
+    if (a.species === 'human') continue // townsfolk keep their own daily routine
+    if (a.routine.length) continue // an authored routine table wins over this
+    if (getTarget(a.id)?.state === 'dead') continue // let the dead lie
+    if (fightManager.get(a.id)) continue // never doze off mid-fight
+    if (a.currentStateId === want) continue
+    a.setState(getAiState(want)!)
+  }
+}
+const offMonsterSleep = gameEvents.on('clock:hour', worldMonstersSleep)
 
 const npcAgents: NpcAgent[] = []
 let talkingAgent: NpcAgent | null = null
@@ -1005,6 +1045,14 @@ const offTrainer = gameEvents.on('trainer:open', ({ id }) => {
   activeTrainer.value = trainer
   showTrainer.value = true
 })
+// an editor-placed crafting station opens the CraftPanel scoped to its kind —
+// same panel the hard-built `w.stations` open, just reached via the event bus
+const offCraft = gameEvents.on('craft:open', ({ kind }) => {
+  if (document.pointerLockElement) document.exitPointerLock()
+  craftStation.value = kind
+  craftStationName.value = t(`dream.craft.${kind}`)
+  showCraft.value = true
+})
 
 const onCanvasClick = (): void => {
   if (isTouch || anyPanelOpen.value) return
@@ -1115,6 +1163,9 @@ onMounted(() => {
   world.group.add(colliderOverlay)
   agentSprites = new AgentSpriteSet(world.group, world.billboards)
   agentSprites.setSurfaces(world.surfaces ?? []) // NPCs stand on raised floors
+  // an NPC that beds down climbs ONTO its bed as it lies over: the mattress top
+  // sits at y 0.55 and the quilt on top of it at 0.61, so the body rests at 0.58
+  agentSprites.setSleepSpots(world.beds.map((b) => ({ x: b.x, z: b.z, y: BED_LIE_Y, r: BED_CLAIM_R })))
   combat = createPlayerCombat({
     engine: () => engine,
     playSound: (n, r, p) => playSound(n, r, p),
@@ -1137,6 +1188,7 @@ onMounted(() => {
     worldColliders: () => world?.colliders ?? [] // no hitting through walls
   })
   populate(world)
+  worldMonstersSleep() // seed the night state for whatever hour we loaded into
   for (const poi of poisForWorld(WORLD_ID)) addPoiMarker(poi) // restore saved markers
   // spawn the player: normally at the harbour dock, but just in front of the
   // town's dungeon portal when returning up from the dungeon (one-shot flag)
@@ -1212,8 +1264,10 @@ onUnmounted(() => {
   clearSvm()
   closeTrade()
   offTravel()
+  offMonsterSleep()
   offGuild()
   offTrainer()
+  offCraft()
   for (let i = projectiles.length - 1; i >= 0; i--) removeProjectile(i)
   engine?.dispose()
   engine = null

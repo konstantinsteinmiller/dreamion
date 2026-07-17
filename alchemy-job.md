@@ -180,6 +180,11 @@ town already registers. No new station kind.
 Brewing always beats eating: 3 `healPlant` grazed is 30 HP, the same plants in a
 flask are 50. That margin is why the bench exists.
 
+**Only `brewHealing` is known from the start.** The other six carry `learned: true`
+and are **taught by Alchemist Vera for LP** — they stay hidden at the bench until
+you learn them (see §9). `brewHealing` is the free starter brew every alchemist
+knows, so the bench is never empty.
+
 Each elixir takes **one King's Sorrel plus the tier-3 plant of its own school**,
 so the two lines the player has been grazing all game turn out to have a second,
 better use. `brewElixirDex` takes `swiftLeaf` rather than a root — dexterity is
@@ -230,8 +235,18 @@ They wire up `permHpMax` and `permManaMax`, two `UseEffect` kinds that existed i
 6. **i18n** — `dream.items.<nameKey>` in **all 21 locales**, en first.
 
 ### Adding a recipe
-`src/game/data/recipes.ts` with `station: 'alchemy'` and a `dream.craft.<nameKey>`
-in all 21 locales. Nothing else: `canCraft` is generic over `RECIPES`.
+The recipe definitions now live **per-domain** under `src/game/data/recipes/`
+(see §8.1). An alchemy brew is a row in **`src/game/data/recipes/alchemy.ts`**
+(`ALCHEMY_RECIPES`) with `station: 'alchemy'` and a `dream.craft.<nameKey>` in
+all 21 locales. Nothing else on the crafting side: `canCraft` is generic over the
+aggregated `RECIPES`. Two extra steps if the brew should be **taught by Vera**
+rather than free:
+
+- add `learned: true` to the recipe (CraftPanel then hides it until learned), and
+- add its id to `alchemyRecipeIds()` in the same file, in teach order — Vera's
+  trainer table (`data/trainers.ts`) reads that list, so the recipe shows up in
+  her teach modal automatically. Leave both off for a free, always-known brew
+  (only `brewHealing` is free today).
 
 ---
 
@@ -250,11 +265,10 @@ in all 21 locales. Nothing else: `canCraft` is generic over `RECIPES`.
   is nothing to distil"* rather than *"you need a King's Sorrel"*. The talent
   gate has a `needTalent` note in `CraftPanel`; the ingredient gate has no
   equivalent. Worth a follow-up.
-- **Nobody sells any of the plants**, and no NPC mentions them. The Alchemist
-  (`dreamisWorld.ts`, `merchant: 'edgar'`) shares the generic stock and has no
-  bespoke DIA, so there is no in-game way to learn that King's Sorrel matters —
-  the player has to notice the 500-gold price tag. That is the biggest content
-  gap in this chain.
+- **Nobody sells any of the plants.** Alchemist Vera now has a bespoke DIA and
+  teaches the brews (§9), but the plants themselves are still not on any stock,
+  so there is no in-game way to learn that King's Sorrel matters beyond noticing
+  its 500-gold price tag. That is the remaining content gap in this chain.
 - **`herb`'s rename is display-only** and does not touch saves, but any external
   screenshot or wiki page calling `herb` "Healing Herb" is now stale.
 - Pre-existing, unrelated, still true: `dchest-9-boss` falls through the boss
@@ -271,7 +285,7 @@ in all 21 locales. Nothing else: `canCraft` is generic over `RECIPES`.
 | `src/game/defs/ItemDef.ts` | the `sprint` `UseEffect` kind |
 | `src/game/systems/useItem.ts` | `sprint` handling |
 | `src/game/data/items.ts` | 9 plants, 3 new elixirs |
-| `src/game/data/recipes.ts` | 6 new `alchemy` recipes |
+| `src/game/data/recipes/alchemy.ts` | the 7 `alchemy` recipes + `alchemyRecipeIds()` |
 | `src/game/systems/forage.ts` | `ForageKind` + the `DEF` table |
 | `src/dream/worldKit.ts` | the shared dream-layer `ForageKind` |
 | `src/dream/dreamisWorld.ts` | outskirts placement (tier 1 only) |
@@ -281,3 +295,58 @@ in all 21 locales. Nothing else: `canCraft` is generic over `RECIPES`.
 | `scripts/textures/plant-sprites.mjs` | 8 world cutouts |
 | `scripts/textures/plant-icons.mjs` | 11 inventory icons |
 | `tests/game/buffs.test.ts` | sprint + plant-tier tests |
+
+### 8.1 The recipe files
+
+`RECIPES` used to be one array in `recipes.ts`. It is now split **per domain**
+under `src/game/data/recipes/`, and `recipes.ts` is a thin **index** that
+concatenates the domain arrays and re-exports the same public surface
+(`RECIPES`, `recipeDef`, `recipesForStation`, `StationKind`, `RecipeDef`), so
+every importer keeps working unchanged.
+
+| file | domain | stations | recipes |
+|---|---|---|---|
+| `recipes/types.ts` | — (shared) | — | `StationKind`, `RecipeDef` |
+| `recipes/smithing.ts` | smithing | `forge` `anvil` `grindstone` | fletching salvage, ore smelting, the raw-steel → sword chain |
+| `recipes/alchemy.ts` | alchemy | `alchemy` | the 7 brews + `alchemyRecipeIds()` (§9) |
+| `recipes/cooking.ts` | cooking | `cauldron` | free `grillMeat`/`cookStew` + scroll-taught dishes (see `cook-job.md`) |
+| `recipes/leather.ts` | leather | `tanningRack` `workbench` | tan/harden + the armour chain (see `armorer-job.md`) |
+| `recipes/woodwork.ts` | woodwork | `woodwork` | `carve*` lumber outputs |
+| `recipes.ts` | — (index) | — | aggregates + re-exports; `recipeDef`, `recipesForStation` |
+
+**To add a recipe:** drop a `RecipeDef` row into the matching domain file's
+exported array (import `RecipeDef` from `./types`). It is picked up by `RECIPES`
+automatically — no edit to `recipes.ts` — and the same `dream.craft.<nameKey>`
+i18n rule in all 21 locales applies. For an alchemy brew that Vera should teach,
+also do the two `learned` / `alchemyRecipeIds()` steps in §"Adding a recipe" above.
+
+---
+
+## 9. Learning brews from Alchemist Vera
+
+The six advanced brews are `learned: true`, so they are hidden at the alchemy
+bench until the player learns them. **Alchemist Vera teaches them for LP** — the
+same trainer machinery the armorer and Theodor already use, wired up separately
+(her dialogue, the `alchemist` trainer table, and the `recipe` trainer-offer kind
+are the neighbouring agent's work; this section describes the flow the recipe
+data feeds).
+
+The flow:
+
+1. **Talk to Vera** (the town alchemist). Her dialogue offers a **"What can you
+   teach me?"** topic; when the line finishes it opens the trainer panel
+   (`gameEvents.emit('trainer:open', { id: 'alchemist' })` from `onFinished`, so
+   the panel appears *after* the spoken line).
+2. **The teach modal** lists every learnable alchemy recipe — sourced from
+   `alchemyRecipeIds()` in `recipes/alchemy.ts`, so the modal and the bench can
+   never drift apart — each shown by its output name with a **"Learn (cost LP)"**
+   button. Cheap brews first, permanent elixirs last (teach order).
+3. **Learn for LP.** Buying spends LP and adds the recipe to the cookbook
+   (`knowsRecipe(id)` becomes true); a recipe already known is disabled/hidden,
+   and a purchase you cannot afford is refused.
+4. **Craft at the bench.** Once learned, the recipe appears at any `alchemy`
+   station (the town bench, or an editor-placed one) exactly like `brewHealing` —
+   CraftPanel's `!r.learned || knowsRecipe(r.id)` filter now lets it through.
+
+Vera stays a **merchant as well** (she still sells flasks, plants and elixirs
+via her `trade` topic) — she is both merchant and trainer, like the armorer.

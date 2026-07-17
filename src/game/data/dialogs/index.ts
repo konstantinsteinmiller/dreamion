@@ -4,6 +4,7 @@ import { DIA_THEODOR } from './DIA_THEODOR'
 import { DIA_LEONIRAS } from './DIA_LEONIRAS'
 import { DIA_KONSTANTIN } from './DIA_KONSTANTIN'
 import { DIA_ARMORER } from './DIA_ARMORER'
+import { DIA_ALCHEMIST } from './DIA_ALCHEMIST'
 import { DIA_BARRACKS_OFFICER } from './DIA_BARRACKS_OFFICER'
 
 // Translation tables (parallel scripts) — a bare side-effect import registers
@@ -25,6 +26,8 @@ export const NPC_DIALOGS: DialogueDef[] = [
   ...DIA_LEONIRAS,
   ...DIA_KONSTANTIN,
   ...DIA_ARMORER,
+  // Alchemist Vera — merchant AND trainer: teaches the alchemy brews for LP
+  ...DIA_ALCHEMIST,
   // the officer of the watch — the raised-arms fine is settled in conversation
   ...DIA_BARRACKS_OFFICER
 ]

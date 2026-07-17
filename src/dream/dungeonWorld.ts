@@ -3,7 +3,7 @@ import { tiledMaterial, cutoutMaterial } from './textures'
 import { box, crossSprite, buildNightSky, makeRng, type DreamWorld, type Aabb, type ForageKind } from './worldKit'
 import { buildFire } from './fireMesh'
 import { buildPortal } from './portalMesh'
-import { groundShadow, lightPool } from './decals'
+import { groundShadow, lightPool, DECAL_OFFSET } from './decals'
 
 /**
  * DUNGEON — five descending floors, each a different biome, growing in danger,
@@ -167,7 +167,7 @@ const swampRockMat = ((): THREE.MeshBasicMaterial => {
   return m
 })()
 const swampWaterMat = ((): THREE.MeshBasicMaterial => {
-  const m = new THREE.MeshBasicMaterial({ color: 0x2f3d2a, transparent: true, opacity: 0.82, depthWrite: false })
+  const m = new THREE.MeshBasicMaterial({ color: 0x2f3d2a, transparent: true, opacity: 0.82, depthWrite: false, ...DECAL_OFFSET })
   return m
 })() // murky green bog water (floor 9 slow-lakes)
 
@@ -1435,7 +1435,7 @@ const swampLake = (c: Ctx, x0: number, z0: number, x1: number, z1: number): void
  *  gives a wary player a chance to spot and skirt it. */
 const addBogTrap = (c: Ctx, x: number, z: number): void => {
   const r = 1.5
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 16), new THREE.MeshBasicMaterial({ color: 0x231d13, transparent: true, opacity: 0.9, depthWrite: false }))
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 16), new THREE.MeshBasicMaterial({ color: 0x231d13, transparent: true, opacity: 0.9, depthWrite: false, ...DECAL_OFFSET }))
   disc.rotation.x = -Math.PI / 2
   disc.position.set(x, 0.06, z)
   c.group.add(disc)

@@ -19,6 +19,26 @@ const FLASH_BLUE = new THREE.Color(0x60a0ff)
 const DEPTH = 0.2 // slab thickness (metres)
 const CORE_LAYERS = 3
 const BASE_Y = 0.06 // lift feet just above the paving so ground doesn't clip them
+/** Flat-on-the-back roll (rad) — the pose `setDead` uses for a corpse, reused
+ *  as the END of the lie-down (a sleeper lies down, it does not slump). */
+const LIE_ANGLE = 1.52
+/** Real seconds for the whole upright→flat lie-down. Getting up is the SAME
+ *  tween run backwards at the same rate, so the two read as one animation. */
+const LIE_SECONDS = 1.2
+
+/**
+ * A bed (or bedroll) a sleeper settles ONTO instead of lying on the floor.
+ * The scene supplies these — the world hands over its beds, the dungeon hands
+ * over nothing, so dungeon/open-world monsters lie flat where they stand.
+ */
+export interface SleepSpot {
+  x: number
+  z: number
+  /** World y the lying body rests at (mattress/quilt top). */
+  y: number
+  /** How near a sleeper must be for this bed to be the one it climbs into (m). */
+  r: number
+}
 
 interface AgentSprite {
   agent: NpcAgent
@@ -41,6 +61,13 @@ interface AgentSprite {
   swing: number
   /** True while the weapon is drawn (shown resting between swings). */
   weaponDrawn: boolean
+  /** Lie-down progress: 0 = upright, 1 = lying flat asleep. Runs up while the
+   *  agent's anim is `sleep` and back down when it isn't — so waking plays the
+   *  going-to-bed animation in reverse. */
+  lie: number
+  /** The bed this sleeper is lying on, resolved once as the lie-down starts
+   *  (null = it sleeps on the ground where it stands, like a monster). */
+  bed: SleepSpot | null
   /** Tracked walkable-surface height under the agent (so NPCs stand on floors
    *  they are on; step-gated so they don't snap onto an overhead platform). */
   groundY?: number
@@ -49,10 +76,28 @@ interface AgentSprite {
 export class AgentSpriteSet {
   private sprites: AgentSprite[] = []
   private surfaces: WalkSurface[] = []
+  private sleepSpots: SleepSpot[] = []
   private _c = new THREE.Color()
 
   /** Give the set the world's walkable surfaces so NPCs stand on raised floors. */
   setSurfaces(surfaces: WalkSurface[]): void { this.surfaces = surfaces }
+
+  /** Beds a sleeper climbs onto as it lies down. Leave unset (the dungeon does)
+   *  and every sleeper lies flat on the ground instead. */
+  setSleepSpots(spots: SleepSpot[]): void { this.sleepSpots = spots }
+
+  /** The nearest bed in claiming range of (x,z), or null → sleep on the floor. */
+  private nearestSleepSpot(x: number, z: number): SleepSpot | null {
+    let best: SleepSpot | null = null
+    let bestD = Infinity
+    for (const sp of this.sleepSpots) {
+      const d = Math.hypot(sp.x - x, sp.z - z)
+      if (d > sp.r || d >= bestD) continue
+      bestD = d
+      best = sp
+    }
+    return best
+  }
   // `billboards` kept for signature compatibility (extruded sprites are
   // yaw-oriented, so they are NOT registered for camera billboarding)
   constructor(private group: THREE.Group, private _billboards: THREE.Mesh[]) { void _billboards }
@@ -120,7 +165,7 @@ export class AgentSpriteSet {
     const all = [front, walk, back, ...cores]
     // seed groundY from the agent's floor so an NPC spawned upstairs (mezzanine/
     // office at y≈3.9) renders on that floor instead of snapping to the ground
-    this.sprites.push({ agent, group, front, walk, back, cores, all, h, flash: 0, block: 0, jolt: 0, lunge: 0, tint: 0xffffff, dead: false, weapon, swing: 0, weaponDrawn: false, groundY: agent.y })
+    this.sprites.push({ agent, group, front, walk, back, cores, all, h, flash: 0, block: 0, jolt: 0, lunge: 0, tint: 0xffffff, dead: false, weapon, swing: 0, weaponDrawn: false, lie: 0, bed: null, groundY: agent.y })
   }
 
   /** Show/hide an agent's held weapon (drawn when it enters a fight). */
@@ -172,10 +217,25 @@ export class AgentSpriteSet {
         s.group.rotation.z = 1.52
         continue
       }
+      // ── lie-down / get-up ──────────────────────────────────────────────
+      // `sleep` is a TIMED pose change, not a snap: the slab tips from upright
+      // to flat over LIE_SECONDS, easing into the bed. Dropping the anim runs
+      // the identical tween backwards, so standing up IS the lie-down reversed.
+      const sleeping = s.agent.anim === 'sleep'
+      if (sleeping && s.lie === 0) s.bed = this.nearestSleepSpot(s.agent.x, s.agent.z)
+      s.lie = Math.max(0, Math.min(1, s.lie + ((sleeping ? dt : -dt) / LIE_SECONDS)))
+      if (s.lie === 0) s.bed = null
+      const lie = s.lie * s.lie * (3 - 2 * s.lie) // smoothstep — settle, don't snap
+      // past the halfway tilt the π-flipped back plane and the interior depth
+      // layers fan out into banding once the slab is edge-up (the same reason
+      // setDead drops them for a corpse) — hide them for the flat half.
+      const flat = lie > 0.5
       const walking = s.agent.anim === 'walk'
       const stepUp = walking && Math.floor(s.agent.animPhase) % 2 === 1
       s.front.visible = !(walking && stepUp)
       s.walk.visible = walking && stepUp
+      s.back.visible = !flat
+      for (const c of s.cores) c.visible = !flat
       s.flash = Math.max(0, s.flash - dt * 5)
       s.block = Math.max(0, s.block - dt * 4)
       s.jolt = Math.max(0, s.jolt - dt * 1.6)
@@ -191,21 +251,37 @@ export class AgentSpriteSet {
           else s.weapon.rotation.z = -0.5 + Math.sin(s.agent.animPhase * 0.5) * 0.05 // idle sway
         }
       }
-      // feet stay planted on the ground: sit/sleep only dip slightly (they used
+      // feet stay planted on the ground: sitting only dips slightly (it used
       // to sink the sprite half a body into the floor — the "falling through
       // the ground" bug). BASE_Y lifts the feet just above the paving so the
       // ground plane never clips the ankles.
-      const drop = s.agent.anim === 'sleep' || s.agent.anim === 'sit' ? 0.06 : 0
+      const drop = s.agent.anim === 'sit' ? 0.06 : 0
       // recoil (hit) back along facing; lunge (attack) forward along facing
       const lungeF = Math.sin(s.lunge * Math.PI) * 0.5
       const fwd = s.jolt - lungeF
       const rx = Math.sin(s.agent.yaw) * fwd
       const rz = Math.cos(s.agent.yaw) * fwd
+      let px = s.agent.x + rx
+      let pz = s.agent.z + rz
+      let py = gy + BASE_Y - drop - s.flash * 0.04
+      if (s.bed) {
+        // Ride up onto the mattress as the body tips over, so the sleeper ends
+        // lying ON the bed instead of standing beside it or floating over it.
+        // The slab's spine runs from its origin (the feet) along local +Y, which
+        // once flat points along world (−cos φ, 0, sin φ) with φ = rotation.y —
+        // so parking the feet half a body-length back from the bed centre lands
+        // the body centred on the mattress, head to one end, feet to the other.
+        const phi = s.agent.yaw + Math.PI
+        px += (s.bed.x + Math.cos(phi) * s.h * 0.5 - px) * lie
+        pz += (s.bed.z - Math.sin(phi) * s.h * 0.5 - pz) * lie
+        py += (s.bed.y - py) * lie
+      }
       // orient the slab to the agent's facing (front faces forward)
-      s.group.position.set(s.agent.x + rx, gy + BASE_Y - drop - s.flash * 0.04, s.agent.z + rz)
+      s.group.position.set(px, py, pz)
       s.group.rotation.y = s.agent.yaw + Math.PI
-      // sleepers slump back against the wall rather than sinking into the floor
-      s.group.rotation.z = s.agent.anim === 'sleep' ? 0.85 : s.block * -0.22
+      // tip over into the bed while lying down; the block flinch only reads
+      // while the agent is still on its feet
+      s.group.rotation.z = lie * LIE_ANGLE + (1 - lie) * s.block * -0.22
       const punch = 1 + s.flash * 0.1
       s.group.scale.set(punch, 1 + s.flash * 0.05, punch)
       // colour: base tint, flashed red on hit / blue on block (front + back)

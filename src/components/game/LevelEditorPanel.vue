@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { editorCatalog, editorSelected } from '@/game/systems/levelEditor'
+import { editorCatalog, editorSelected, exportScenePlacementsToClipboard } from '@/game/systems/levelEditor'
+import type { ExportMode } from '@/game/systems/levelEditor'
 import { thumbCache, ensureThumbnails } from '@/dream/thumbnails'
 import { deName } from '@/dream/g2props/deNames'
 import { PROP_CATEGORY_LABELS, PROP_CATEGORY_ORDER } from '@/dream/g2props/kit'
@@ -39,6 +40,20 @@ const toggle = (cat: PropCategory): void => {
   if (s.has(cat)) s.delete(cat); else s.add(cat)
   collapsed.value = s
 }
+
+// ── EXPORT: print the live scene as worldFurnishings.ts source, so an in-game
+//    edit can be committed and reach EVERY player instead of only this browser's
+//    localStorage. DELTA = just what changed vs. the shipped defaults (what you
+//    normally want); FULL = a whole WORLD_PLACEMENTS replacement.
+//    This panel is a dev tool behind a code word, so its copy stays untranslated
+//    like the rest of it. ──
+const exportMsg = ref('')
+let msgTimer: ReturnType<typeof setTimeout> | null = null
+const runExport = async (mode: ExportMode): Promise<void> => {
+  exportMsg.value = await exportScenePlacementsToClipboard(mode)
+  if (msgTimer) clearTimeout(msgTimer)
+  msgTimer = setTimeout(() => { exportMsg.value = '' }, 6000)
+}
 </script>
 
 <template lang="pug">
@@ -54,6 +69,10 @@ const toggle = (cat: PropCategory): void => {
     | Aim an object: #[b F] pick up · #[b X] delete
     br
     | Holding: #[b G] drop · #[b X] delete · #[b wheel] / #[b Q] / #[b E] rotate
+  .ed-export
+    button.ed-export-btn(title="Copy what changed vs. the shipped defaults as worldFurnishings.ts source" @click="runExport('delta')" @pointerdown.stop) ⤓ Export changes
+    button.ed-export-btn.alt(title="Copy the WHOLE scene as a WORLD_PLACEMENTS replacement" @click="runExport('all')" @pointerdown.stop) full
+  .ed-export-msg(v-if="exportMsg") {{ exportMsg }}
   .ed-list
     template(v-for="g in groups" :key="g.cat")
       button.ed-cat(@click="toggle(g.cat)")
@@ -114,6 +133,36 @@ const toggle = (cat: PropCategory): void => {
   font-size: 0.64rem
   color: #8fa0c0
   margin-bottom: 0.4rem
+.ed-export
+  display: flex
+  gap: 0.25rem
+  margin-bottom: 0.35rem
+.ed-export-btn
+  flex: 1 1 auto
+  background: #223a2c
+  border: 1px solid #3d6b4b
+  border-radius: 3px
+  color: #bfe8cd
+  font-family: inherit
+  font-size: 0.66rem
+  font-weight: 700
+  padding: 0.26rem 0.4rem
+  cursor: pointer
+  &:hover
+    background: #2c4c39
+  &.alt
+    flex: 0 0 auto
+    background: #2a3040
+    border-color: #445068
+    color: #a9b8d4
+    font-weight: 400
+    &:hover
+      background: #343c50
+.ed-export-msg
+  font-size: 0.62rem
+  color: #9fe0b4
+  margin-bottom: 0.35rem
+  word-break: break-word
 .ed-list
   overflow-y: auto
   display: flex

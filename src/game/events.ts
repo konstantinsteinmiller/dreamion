@@ -10,6 +10,8 @@
  * subscriber side.
  */
 
+import type { StationKind } from '@/game/data/recipes'
+
 export interface GameEventMap {
   'clock:minute': { day: number; hour: number; minute: number }
   'clock:hour': { day: number; hour: number }
@@ -28,6 +30,14 @@ export interface GameEventMap {
    * this from `onFinished`, never from `run`. `id` keys `TRAINERS`.
    */
   'trainer:open': { id: string }
+  /**
+   * Open the CraftPanel scoped to a crafting station `kind` (from an
+   * editor-placed station prop — see `STATION_PROP_KINDS` in
+   * `game/systems/levelEditor.ts`). The hard-built town stations open the panel
+   * directly; a placed prop has no scene wiring, so it emits this and the scene
+   * (WorldScene / GauntletScene) opens the panel, exactly like `guild:open`.
+   */
+  'craft:open': { kind: StationKind }
 }
 
 type Handler<K extends keyof GameEventMap> = (payload: GameEventMap[K]) => void

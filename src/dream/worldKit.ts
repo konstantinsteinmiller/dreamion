@@ -26,6 +26,27 @@ import { tiledMaterial, cutoutMaterial, loadPixelTexture } from './textures'
  *  furniture clashes). Collision itself ignores this field. */
 export interface Aabb { x0: number; z0: number; x1: number; z1: number; y0?: number; y1?: number; wall?: boolean }
 
+/**
+ * Z-FIGHT SKIN — the minimum gap between two surfaces that must not share a plane.
+ *
+ * Two faces at EXACTLY the same coordinate flicker: the depth test has no basis
+ * to choose between them, so which one wins is decided per-pixel by floating-point
+ * noise, and it changes as the camera moves. That is the dithered checkerboard
+ * you see on a wall, and NO renderer setting fixes it — the depth buffer here is
+ * already 24-bit (sub-millimetre precision at 20 m), so the problem is not
+ * precision, it is that the two planes are genuinely identical.
+ *
+ * There are only two real cures, and this is the second one:
+ *   1. Make the volumes INTERPENETRATE — a decorative beam should sink INTO the
+ *      wall it sits on, not stop flush against it. Prefer this; it cannot drift.
+ *   2. Where they must merely touch, separate them by at least SKIN.
+ *
+ * 6 mm is chosen to be invisible at the game's texel density (a 64px texture over
+ * a ~2 m wall is ~3 cm/texel, so SKIN is a fifth of a texel) while being ~25x the
+ * depth buffer's resolution at the far plane — far too big to ever be a tie.
+ */
+export const SKIN = 0.006
+
 /** A ladder/climb volume: standing inside it, the player ascends/descends
  *  instead of falling (capped at `top` metres). */
 export interface ClimbZone extends Aabb { top: number }

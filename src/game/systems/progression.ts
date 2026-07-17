@@ -1,4 +1,5 @@
 import { playerStats, addAttribute, setAttribute, setSkill, type SkillId } from '../stats'
+import { knowsRecipe, learnRecipe } from './cookbook'
 
 /**
  * Character progression — the exact LP economy from the design doc
@@ -130,6 +131,22 @@ export const learnTalent = (talent: SkillId, cost: number, maxTier: number): Tra
   setAttribute('lp', playerStats.value.lp - cost)
   setSkill(talent, current + 1)
   return { ok: true, cost, newValue: current + 1 }
+}
+
+/**
+ * Learn an alchemy recipe from a teacher (Alchemist Vera) for a flat LP price.
+ * Mirrors `learnTalent`/`learnCircle`: refuses if the recipe is already known
+ * (`capReached` — the row is already maxed) or the player cannot afford it
+ * (`noLp`); otherwise spends the LP and teaches the recipe to the cookbook, so
+ * it appears at the alchemy bench (CraftPanel unlocks `learned` recipes once
+ * `knowsRecipe` is true).
+ */
+export const learnRecipeForLp = (recipeId: string, cost: number): TrainResult => {
+  if (knowsRecipe(recipeId)) return { ok: false, reason: 'capReached' }
+  if (playerStats.value.lp < cost) return { ok: false, reason: 'noLp' }
+  setAttribute('lp', playerStats.value.lp - cost)
+  learnRecipe(recipeId)
+  return { ok: true, cost, newValue: 1 }
 }
 
 /** Debug helper for the gauntlet shrine. */

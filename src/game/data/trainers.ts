@@ -1,5 +1,6 @@
 import type { SkillId } from '../stats'
 import type { TrainableAttribute } from '../systems/progression'
+import { alchemyRecipeIds } from './recipes'
 
 /**
  * Teachers — the people who train the player for Learning Points.
@@ -18,23 +19,38 @@ import type { TrainableAttribute } from '../systems/progression'
  */
 
 export interface TrainerOffer {
-  kind: 'attribute' | 'skill' | 'talent' | 'circle'
+  kind: 'attribute' | 'skill' | 'talent' | 'circle' | 'recipe'
   what?: TrainableAttribute | SkillId
   /** Trainer-side ceiling for `attribute`/`skill` offers (G2 teachers only teach
    *  up to their own mastery). */
   cap?: number
-  /** Flat LP price for `talent`/`circle` offers. */
+  /** Flat LP price for `talent`/`circle`/`recipe` offers. */
   cost?: number
   /** How often a talent can be learned — 1 = a simple on/off talent, >1 = tiers
    *  (e.g. `armorCraft` 1..3 = light → medium → heavy armour). */
   maxTier?: number
   maxCircle?: number
+  /** For `recipe` offers — the `RecipeDef.id` taught (added to the cookbook), a
+   *  once-only purchase gated by `knowsRecipe`. Its LP price is `cost`. */
+  recipeId?: string
 }
 
 export interface TrainerInfo {
   id: string
   name: string
   offers: TrainerOffer[]
+}
+
+/** LP price per alchemy recipe Vera teaches — the two plain brews are cheap, the
+ *  four permanent elixirs cost more (the Hp/Mana ones are the fussiest recipes,
+ *  so they top the scale). */
+const ALCHEMY_RECIPE_COST: Record<string, number> = {
+  brewMana: 2,
+  brewStrongHealing: 3,
+  brewElixirStr: 5,
+  brewElixirDex: 5,
+  brewElixirHp: 6,
+  brewElixirMana: 6
 }
 
 /**
@@ -82,6 +98,19 @@ export const TRAINERS: Record<string, TrainerInfo> = {
       { kind: 'talent', what: 'hardening', cost: 2, maxTier: 1 },
       { kind: 'talent', what: 'armorCraft', cost: 2, maxTier: 3 }
     ]
+  },
+  // Alchemist Vera — she teaches her brews. Each recipe is a once-only `recipe`
+  // offer added to the cookbook for LP; the price scales with potency (a plain
+  // brew is cheap, a PERMANENT elixir is dear). `brewHealing` is the free
+  // starter brew every alchemist knows, so it is not on this table.
+  alchemist: {
+    id: 'alchemist',
+    name: 'Alchemist Vera',
+    offers: alchemyRecipeIds().map((recipeId) => ({
+      kind: 'recipe' as const,
+      recipeId,
+      cost: ALCHEMY_RECIPE_COST[recipeId] ?? 5
+    }))
   }
 }
 

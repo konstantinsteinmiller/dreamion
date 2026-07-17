@@ -1417,6 +1417,14 @@ const showCraft = ref(false)
 const craftStation = ref<StationKind | null>(null)
 const craftStationName = ref('')
 const showSleep = ref(false)
+// an editor-placed crafting station opens the CraftPanel scoped to its kind —
+// same panel the showcase stations open, just reached via the event bus
+const offCraft = gameEvents.on('craft:open', ({ kind }) => {
+  if (document.pointerLockElement) document.exitPointerLock()
+  craftStation.value = kind
+  craftStationName.value = t(`dream.craft.${kind}`)
+  showCraft.value = true
+})
 
 const setupStation11 = (world: GauntletWorld): void => {
   const x11 = stationX(11)
@@ -2099,6 +2107,7 @@ onUnmounted(() => {
   clearBarks()
   clearDialogues()
   offTrainer()
+  offCraft()
   closeTrade()
   agentManager.clear()
   fightManager.clear()

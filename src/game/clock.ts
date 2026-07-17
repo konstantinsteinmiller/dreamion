@@ -8,12 +8,17 @@ import { gameEvents } from './events'
  * ranges, merchant restocks all key off it in later phases).
  *
  * One game day = `GAME_DAY_REAL_MINUTES` real minutes at speed ×1 (Gothic 2
- * used ~6; we start at 10 and keep it tunable). The clock only advances
- * while the engine sim ticks (`tickClock` is called from the scene's onTick
- * hook), so pause/ads/modals freeze game time for free.
+ * used ~6; we run 24, i.e. one real minute per game hour, and keep it
+ * tunable). The clock only advances while the engine sim ticks (`tickClock`
+ * is called from the scene's onTick hook), so pause/ads/modals freeze game
+ * time for free.
+ *
+ * NOTHING may assume a particular length for a game hour: routines are driven
+ * by `clock:hour` edges and `applyRoutine()`, never by real-time timers, so
+ * this constant is safe to retune.
  */
 
-export const GAME_DAY_REAL_MINUTES = 10
+export const GAME_DAY_REAL_MINUTES = 24
 const GAME_MINUTES_PER_REAL_SECOND = (24 * 60) / (GAME_DAY_REAL_MINUTES * 60)
 
 interface ClockState { day: number; hour: number; minute: number }

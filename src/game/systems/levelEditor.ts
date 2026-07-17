@@ -3,6 +3,8 @@ import * as THREE from 'three'
 import type { DreamEngine } from '@/dream/engine'
 import type { Aabb } from '@/dream/worldKit'
 import { registerInteractable, unregisterInteractable } from '@/game/interactables'
+import { gameEvents } from '@/game/events'
+import type { StationKind } from '@/game/data/recipes'
 import { ALL_G2_PROPS } from '@/dream/g2props'
 import type { G2Prop } from '@/dream/g2props/kit'
 import type { WalkSurface } from '@/dream/worldKit'
@@ -102,6 +104,24 @@ export const PROP_COLLIDERS: Record<string, { hw: number; hd: number; h: number;
   noticeBoard: { hw: 0.75, hd: 0.18, h: 2.0 },
   marketStall: { hw: 1.3, hd: 0.7, h: 1.04, walk: true },
   handCart: { hw: 0.7, hd: 1.1, h: 0.86, walk: true }
+}
+
+/** Editor-placed crafting-station props → the `StationKind` whose CraftPanel
+ *  they open. These are exactly the `crafting`/`kitchen` category station props
+ *  in `g2props/smithy.ts` + `arcane.ts` that back a recipe station. A placed
+ *  prop in this map becomes a FUNCTIONAL station: outside editor mode its [E]
+ *  emits `craft:open` and the scene opens the same panel the hard-built town
+ *  `world.stations` use (see WorldScene / GauntletScene). Props absent here
+ *  (bellows, smelter, quench trough, ore heap…) stay decorative. */
+export const STATION_PROP_KINDS: Record<string, StationKind> = {
+  forge: 'forge',
+  anvil: 'anvil',
+  grindstone: 'grindstone',
+  alchemyBench: 'alchemy',
+  cauldron: 'cauldron',
+  workbench: 'workbench',
+  woodworkBench: 'woodwork',
+  tanningRack: 'tanningRack'
 }
 interface Placed { id: string; node: THREE.Object3D; colliders: Aabb[]; surfaces: WalkSurface[]; desc: Placement }
 let placed: Placed[] = []
@@ -323,10 +343,20 @@ const spawnPlacement = (desc: Placement): string | null => {
     const collider: Aabb = { x0: desc.x - r, z0: desc.z - r, x1: desc.x + r, z1: desc.z + r }
     world.colliders.push(collider); addedColliders.push(collider)
   }
+  // a placed crafting station becomes FUNCTIONAL: outside editor mode its [E]
+  // opens the CraftPanel scoped to its kind (the scene listens for `craft:open`,
+  // exactly as the hard-built town stations open the panel directly). In editor
+  // mode it stays a placement — the emit is gated so [E]/Ctrl+Click stay editing.
+  const stationKind = STATION_PROP_KINDS[desc.propId]
   registerInteractable({
     id, kind: 'prop', x: desc.x, z: desc.z, y: desc.y ?? 0, labelY: 1.0, radius: r + 1.8,
     focusName: () => prop.name,
-    prompt: () => (editorMode.value ? 'Ctrl+Click move · Shift+Click / X remove' : prop.usage)
+    prompt: () => (editorMode.value
+      ? 'Ctrl+Click move · Shift+Click / X remove'
+      : (stationKind ? `[E] ${prop.name}` : prop.usage)),
+    onInteract: stationKind
+      ? () => { if (!editorMode.value) gameEvents.emit('craft:open', { kind: stationKind }) }
+      : undefined
   })
   placed.push({ id, node, colliders: addedColliders, surfaces: addedSurfaces, desc })
   return prop.name
@@ -395,6 +425,241 @@ export const removePlaced = (id: string): boolean => {
 
 /** Is this interactable id a placed editor object (so [E] removes it)? */
 export const isPlaced = (id: string): boolean => placed.some((p) => p.id === id)
+
+// ═══ EXPORT — turn the live scene into shippable worldFurnishings.ts source ═══
+//
+// Editor edits land in the EDITING BROWSER'S localStorage (`dream_editor`), so
+// they are invisible to every other player. The only thing every player loads is
+// the SEEDED DEFAULTS (`WORLD_PLACEMENTS` + `WORLD_FURNISH_VERSION`). This
+// exporter closes that gap: it prints the live scene back out as `p(...)` source
+// to paste into src/dream/worldFurnishings.ts, so an in-game edit becomes a
+// reviewable git diff and ships to everyone on the next build.
+
+/** Rounding. Positions land on the centimetre (the raw floats carry the aim
+ *  ray's noise, which is neither readable nor meaningful); angles keep 4 dp
+ *  (~0.006°) because the wheel rotates in 1° notches. `+ 0` normalises −0 → 0. */
+const r2 = (n: number): number => Math.round(n * 100) / 100 + 0
+const r4 = (n: number): number => Math.round(n * 10000) / 10000 + 0
+const TAU = Math.PI * 2
+/** Wrap to (−π, π] so a prop turned all the way round prints as a cardinal
+ *  (−HALF) instead of a bare 4.7124. */
+const wrapAngle = (a: number): number => { const x = ((a % TAU) + TAU) % TAU; return x > Math.PI ? x - TAU : x }
+/** worldFurnishings.ts' angle vocabulary: S = 0 (face +z), HALF = E = +π/2,
+ *  N = π, −HALF = W. Anything else prints as raw radians. */
+const ROT_NAMES: [number, string][] = [[0, 'S'], [Math.PI / 2, 'HALF'], [Math.PI, 'N'], [-Math.PI / 2, '-HALF']]
+const rotLit = (rot: number): string => {
+  const a = wrapAngle(rot)
+  for (const [v, name] of ROT_NAMES) if (Math.abs(a - v) < 1e-4) return name
+  return String(r4(a))
+}
+/** The guild hall's mezzanine height — mirrors `GUILD_MEZZ_Y` in
+ *  worldFurnishings.ts, which is what its `pm()` helper bakes in. */
+const MEZZ_Y = 3.9
+
+/** One placement as a line of worldFurnishings.ts source. `p()` covers the
+ *  ground floor and `pm()` the guild mezzanine; anything else (another storey —
+ *  the mage tower's floors — or an explicit `solid` flag) has no helper, so it
+ *  prints as a plain descriptor. */
+export const placementLine = (pl: Placement): string => {
+  const y = r2(pl.y ?? 0)
+  const args = `'${pl.propId}', ${r2(pl.x)}, ${r2(pl.z)}, ${rotLit(pl.rot)}, '${pl.seedId}'`
+  if (pl.solid === undefined) {
+    if (y === 0) return `p(${args}),`
+    if (y === MEZZ_Y) return `pm(${args}),`
+  }
+  const extra = `${y !== 0 ? `, y: ${y}` : ''}${pl.solid !== undefined ? `, solid: ${pl.solid}` : ''}`
+  return `{ propId: '${pl.propId}', x: ${r2(pl.x)}, z: ${r2(pl.z)}, rot: ${rotLit(pl.rot)}, seedId: '${pl.seedId}'${extra} },`
+}
+
+/** Placements grouped by prop, each group headed by a `// bookshelf ×3` comment
+ *  and ordered west→east so a group reads geographically. */
+const groupLines = (list: Placement[], indent: string): string[] => {
+  const byProp = new Map<string, Placement[]>()
+  for (const pl of list) { const a = byProp.get(pl.propId) ?? []; a.push(pl); byProp.set(pl.propId, a) }
+  const out: string[] = []
+  for (const [propId, items] of [...byProp.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    items.sort((a, b) => a.x - b.x || a.z - b.z)
+    out.push(`${indent}// ${propId} ×${items.length}`)
+    for (const pl of items) out.push(indent + placementLine(pl))
+  }
+  return out
+}
+
+/** Prefix for every seedId this exporter mints. No shipped default uses it (they
+ *  are prefixed per-area: tv- bk- mt- lamp- stall- sign- cart- …), so an export
+ *  can never shadow a hand-authored id. */
+const EXPORT_SEED_PREFIX = 'ed'
+const slug = (s: string): string => s.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase()
+
+/** Every seedId already spoken for — across EVERY scene's defaults, every
+ *  scene's saved placements, and every tombstone. Tombstones are included on
+ *  purpose: a recycled id would be suppressed on load for any player still
+ *  carrying `dream_editor_seed.removed` from the prop that used to own it. */
+const takenSeedIds = (extra: Placement[] = []): Set<string> => {
+  const taken = new Set<string>()
+  const add = (id?: string): void => { if (id) taken.add(id) }
+  for (const def of sceneDefaults.values()) for (const d of def.items) add(d.seedId)
+  const saved = getState<Record<string, Placement[]>>(DREAM_EDITOR_KEY, {})
+  for (const list of Object.values(saved)) for (const d of list ?? []) add(d.seedId)
+  for (const meta of Object.values(readSeedMeta())) for (const id of meta?.removed ?? []) add(id)
+  for (const d of extra) add(d.seedId)
+  return taken
+}
+
+/** Give every player-placed prop (no seedId — that is exactly what distinguishes
+ *  it from a seeded default) a stable, unique, readable id: `ed-<propId>-<n>`.
+ *  MUTATES the descriptors, so the caller can persist them and a re-export mints
+ *  the same ids. Minting order is sorted, not insertion order, so even a fresh
+ *  mint over the same layout is reproducible. Returns how many were minted. */
+export const mintSeedIds = (list: Placement[], taken: Set<string>): number => {
+  const fresh = list.filter((pl) => !pl.seedId)
+  fresh.sort((a, b) => a.propId.localeCompare(b.propId) || a.x - b.x || a.z - b.z)
+  const counters = new Map<string, number>()
+  for (const pl of fresh) {
+    const base = `${EXPORT_SEED_PREFIX}-${slug(pl.propId)}`
+    let i = (counters.get(base) ?? 0) + 1
+    while (taken.has(`${base}-${i}`)) i++
+    pl.seedId = `${base}-${i}`
+    taken.add(pl.seedId)
+    counters.set(base, i)
+  }
+  return fresh.length
+}
+
+export type ExportMode = 'delta' | 'all'
+export interface SourceInput {
+  scene: string
+  /** The live scene's placements — every one already carrying a seedId. */
+  live: Placement[]
+  /** What `registerSceneDefaults` was given, i.e. what the source file says. */
+  defaults: Placement[]
+  version: number
+  /** `dream_editor_seed[scene].removed` — the player's deletion tombstones. */
+  removed: string[]
+  mode: ExportMode
+}
+export interface ExportResult { text: string; minted: number; added: number; moved: number; deleted: number }
+
+/** Do two placements describe the same prop at the same (rounded) transform? */
+const sameTransform = (a: Placement, b: Placement): boolean =>
+  a.propId === b.propId && r2(a.x) === r2(b.x) && r2(a.z) === r2(b.z) &&
+  r2(a.y ?? 0) === r2(b.y ?? 0) && rotLit(a.rot) === rotLit(b.rot)
+
+/** Diff the live scene against the shipped defaults and print the result as
+ *  worldFurnishings.ts source. Pure — no engine, no storage — so the round trip
+ *  is testable. */
+export const buildPlacementSource = (o: SourceInput): ExportResult => {
+  const defById = new Map(o.defaults.filter((d) => d.seedId).map((d) => [d.seedId!, d]))
+  const liveIds = new Set(o.live.map((pl) => pl.seedId!))
+  const added = o.live.filter((pl) => !defById.has(pl.seedId!))
+  const moved = o.live.filter((pl) => { const d = defById.get(pl.seedId!); return d && !sameTransform(pl, d) })
+  const tomb = new Set(o.removed)
+  // A default missing from the live scene AND tombstoned = a deliberate deletion.
+  const deleted = o.defaults.filter((d) => d.seedId && !liveIds.has(d.seedId) && tomb.has(d.seedId))
+  // Missing but NOT tombstoned = this browser never seeded it (its saved seed
+  // version already matched, so a source-side addition was never applied). That
+  // is a stale save, not an edit — never report it as a deletion.
+  const stale = o.defaults.filter((d) => d.seedId && !liveIds.has(d.seedId) && !tomb.has(d.seedId))
+  const next = o.version + 1
+  const L: string[] = []
+  const stamp = new Date().toISOString().slice(0, 10)
+
+  L.push(`// ═══ Level-editor export · scene "${o.scene}" · ${stamp} · ${o.mode.toUpperCase()} ═══`)
+  L.push(`// Paste into src/dream/worldFurnishings.ts and bump the version:`)
+  L.push(`//     export const WORLD_FURNISH_VERSION = ${next}   // was ${o.version}`)
+  L.push(`// The bump is what makes existing players re-seed; without it nobody`)
+  L.push(`// but a fresh save ever sees these changes.`)
+  if (stale.length) {
+    L.push(`//`)
+    L.push(`// ⚠ ${stale.length} shipped default(s) are absent from this scene but NOT tombstoned —`)
+    L.push(`//   this browser's seed version is stale, so its layout may not reflect the`)
+    L.push(`//   current source. Bump the version + reload before trusting a full export.`)
+    L.push(`//   ${stale.map((d) => d.seedId).join(' · ')}`)
+  }
+  L.push('')
+
+  if (o.mode === 'all') {
+    L.push(`// A FULL replacement for WORLD_PLACEMENTS' contents (${o.live.length} placements).`)
+    L.push(`// NOTE: this flattens every DERIVED layout — the mage tower's tp() polar math,`)
+    L.push(`// faceCenter(), the streetlamp cadence — into literal x/z, losing the reasoning`)
+    L.push(`// those helpers encode. Prefer the DELTA export unless you really mean to`)
+    L.push(`// replace the whole file. Deleted defaults are simply ABSENT below.`)
+    L.push(`export const WORLD_PLACEMENTS: Placement[] = [`)
+    L.push(...groupLines(o.live, '  '))
+    L.push(`]`)
+  } else {
+    if (!added.length && !moved.length && !deleted.length) L.push(`// No differences from the shipped defaults — nothing to export.`)
+    if (added.length) {
+      L.push(`// ── ADDED · ${added.length} — paste into the matching group in worldFurnishings.ts ──`)
+      L.push(...groupLines(added, '  '))
+      L.push('')
+    }
+    if (moved.length) {
+      L.push(`// ── MOVED · ${moved.length} — REPLACE the existing line with the same seedId ──`)
+      L.push(...groupLines(moved, '  '))
+      L.push('')
+    }
+    if (deleted.length) {
+      // The shipped source is the single source of truth; a tombstone only hides
+      // a prop from the ONE player who deleted it. So a deletion must be spelled
+      // as "delete the source line", and the id must then never be reused.
+      L.push(`// ── DELETED · ${deleted.length} — DELETE these lines from worldFurnishings.ts ──`)
+      L.push(`//    (they are tombstoned in this browser only; every other player still has`)
+      L.push(`//     them. Do NOT reuse these seedIds for anything else — this editor's`)
+      L.push(`//     tombstone would suppress the new prop.)`)
+      for (const d of deleted) L.push(`  // ${placementLine(d)}`)
+      L.push('')
+    }
+  }
+  return { text: L.join('\n'), minted: 0, added: added.length, moved: moved.length, deleted: deleted.length }
+}
+
+const copyToClipboard = async (text: string): Promise<boolean> => {
+  try { await navigator.clipboard.writeText(text); return true } catch { /* not focused / denied */ }
+  try {
+    const ta = document.createElement('textarea')
+    ta.value = text
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0'
+    document.body.appendChild(ta)
+    ta.select()
+    const ok = document.execCommand('copy')
+    ta.remove()
+    return ok
+  } catch { return false }
+}
+
+/** Export the CURRENT scene as worldFurnishings.ts source: mints seedIds for the
+ *  player-placed props, writes them back into `dream_editor` (so the ids are
+ *  stable across re-exports AND so the exporting browser does not end up with a
+ *  duplicate of every new prop once the version bump re-seeds them — a
+ *  seedId-less placement survives the re-seed, a seeded one is replaced), then
+ *  builds the source and logs it. */
+export const exportScenePlacements = (mode: ExportMode = 'delta'): ExportResult => {
+  const def = sceneDefaults.get(sceneKey)
+  const live = placed.map((pl) => pl.desc)
+  if (held) console.warn('[editor] you are HOLDING an object — it is not in the export. Drop it (Ctrl+Click / G) and export again.')
+  const minted = mintSeedIds(live, takenSeedIds(live))
+  if (minted) savePlacements()
+  const res = buildPlacementSource({
+    scene: sceneKey,
+    live,
+    defaults: def?.items ?? [],
+    version: def?.version ?? 0,
+    removed: readSeedMeta()[sceneKey]?.removed ?? [],
+    mode
+  })
+  res.minted = minted
+  console.log(res.text)
+  return res
+}
+
+/** Panel action: export + copy to the clipboard. Returns a short status line. */
+export const exportScenePlacementsToClipboard = async (mode: ExportMode = 'delta'): Promise<string> => {
+  const r = exportScenePlacements(mode)
+  const ok = await copyToClipboard(r.text)
+  const counts = mode === 'all' ? `${r.added + r.moved} lines` : `+${r.added} ~${r.moved} −${r.deleted}`
+  return `${ok ? 'Copied' : 'In console (copy failed)'} · ${counts}${r.minted ? ` · ${r.minted} id(s) minted` : ''}`
+}
 
 export const clearEditor = (): void => {
   removePreview()

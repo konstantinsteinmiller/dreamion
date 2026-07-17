@@ -1,16 +1,35 @@
 <script setup lang="ts">
-import { currentSvm } from '@/game/systems/svm'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { currentSvm, svmSubtitleVisible } from '@/game/systems/svm'
 
 /**
  * Ambient monolog (SVM) caption — a small, non-blocking subtitle that fades in
  * near the top of the screen when an NPC or monster barks a one-liner. Purely
  * presentational; timing + voice-over live in `svm.ts` / `speech.ts`.
+ *
+ * A positional SVM (speaker with world x/z) is only shown while the live player
+ * is within range of the speaker — the box vanishes as the player walks away
+ * and reappears if they come back while the line is still up. Non-positional
+ * barks (e.g. the hero's own combat shout) always show. We poll the live player
+ * position each frame via rAF into a reactive `visible` flag; the DOM node only
+ * exists while a line is active (`currentSvm`), so this is cheap.
  */
+const visible = ref(false)
+let raf = 0
+
+const tick = (): void => {
+  const player = (window as unknown as { __dreamEngine?: { player?: { x: number; z: number } } }).__dreamEngine?.player
+  visible.value = svmSubtitleVisible(currentSvm.value, player ?? null)
+  raf = requestAnimationFrame(tick)
+}
+
+onMounted(() => { raf = requestAnimationFrame(tick) })
+onBeforeUnmount(() => { if (raf) cancelAnimationFrame(raf) })
 </script>
 
 <template lang="pug">
   Transition(name="svm-fade")
-    div.svm-wrap.pointer-events-none(v-if="currentSvm" class="z-[104]")
+    div.svm-wrap.pointer-events-none(v-if="currentSvm && visible" class="z-[104]")
       div.svm-caption
         span.svm-speaker(v-if="currentSvm.speaker") {{ currentSvm.speaker }}:&nbsp;
         span.svm-text {{ currentSvm.text }}

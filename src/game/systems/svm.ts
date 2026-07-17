@@ -14,7 +14,7 @@ const registry = new Map<string, SvmLine>(SVM_LINES.map((l) => [l.id, l]))
 /** All SVM lines — used by the voice-over tooling. */
 export const allSvmLines = (): SvmLine[] => [...registry.values()]
 
-export interface ActiveSvm { id: string; text: string; speaker: string }
+export interface ActiveSvm { id: string; text: string; speaker: string; x?: number; z?: number }
 export const currentSvm = ref<ActiveSvm | null>(null)
 
 let hideTimer: number | null = null
@@ -40,7 +40,7 @@ export const playSvm = (id: string, opts: PlaySvmOpts = {}): void => {
   if (now - lastAt < (opts.throttleMs ?? 900)) return
   lastAt = now
 
-  currentSvm.value = { id, text: line.text, speaker: opts.speaker ?? '' }
+  currentSvm.value = { id, text: line.text, speaker: opts.speaker ?? '', x: opts.x, z: opts.z }
   if (hideTimer != null) window.clearTimeout(hideTimer)
 
   // subtitle stays up for the voice length, or a text-length fallback
@@ -52,6 +52,27 @@ export const playSvm = (id: string, opts: PlaySvmOpts = {}): void => {
   hide(fallbackMs)
   const src = opts.x !== undefined && opts.z !== undefined ? { x: opts.x, z: opts.z } : null
   void playSvmSpeech(id, () => hide(150), 'svm', src).then((durMs) => { if (durMs) hide(durMs + 200) })
+}
+
+/** Max distance (metres) at which a positional SVM's subtitle box is shown. */
+export const SVM_SUBTITLE_RANGE = 10
+
+/**
+ * Whether the SVM subtitle box should be visible given the live player position.
+ * Non-positional barks (no x/z) always show. Positional ones show only while the
+ * player is within {@link SVM_SUBTITLE_RANGE} metres of the speaker, so the box
+ * disappears as the player walks away and reappears if they return.
+ */
+export const svmSubtitleVisible = (
+  svm: ActiveSvm | null,
+  player: { x: number; z: number } | null | undefined,
+): boolean => {
+  if (!svm) return false
+  if (svm.x === undefined || svm.z === undefined) return true
+  if (!player) return true
+  const dx = player.x - svm.x
+  const dz = player.z - svm.z
+  return dx * dx + dz * dz <= SVM_SUBTITLE_RANGE * SVM_SUBTITLE_RANGE
 }
 
 /** Pick a random SVM id from a set (e.g. greeting variants). */

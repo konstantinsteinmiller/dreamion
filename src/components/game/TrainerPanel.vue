@@ -7,9 +7,13 @@ import {
   train,
   learnCircle,
   learnTalent,
+  learnRecipeForLp,
   trainingCost,
   type TrainableAttribute
 } from '@/game/systems/progression'
+import { recipeDef } from '@/game/data/recipes'
+import { itemDef } from '@/game/data/items'
+import { knowsRecipe } from '@/game/systems/cookbook'
 
 /**
  * Trainer menu — the learning screen a teacher hands you off to.
@@ -43,6 +47,13 @@ const valueOf = (offer: TrainerOffer): number => {
 
 const labelOf = (offer: TrainerOffer): string => {
   if (offer.kind === 'circle') return t('dream.talents.circle')
+  if (offer.kind === 'recipe') {
+    // Show the brewed OUTPUT the recipe makes (that is what the player recognises),
+    // resolved recipe → output item → its i18n name.
+    const outId = recipeDef(offer.recipeId ?? '')?.output.id
+    const nameKey = outId ? itemDef(outId)?.nameKey : undefined
+    return nameKey ? t(`dream.items.${nameKey}`) : (offer.recipeId ?? '')
+  }
   const what = offer.what as string
   if (what === 'strength') return t('dream.inv.str')
   if (what === 'dexterity') return t('dream.inv.dex')
@@ -59,14 +70,23 @@ const labelOf = (offer: TrainerOffer): string => {
  *  meaningless without its ceiling — a bare "1" reads as "learned" when it
  *  actually means "one of three". Show "1 / 3" for those. */
 const progressOf = (offer: TrainerOffer): string => {
+  // A recipe is a once-only purchase — no numeric progress; its known state is
+  // conveyed by the disabled Learn button (avoids a bespoke i18n label here).
+  if (offer.kind === 'recipe') return ''
   const v = valueOf(offer)
   const max = offer.kind === 'circle' ? offer.maxCircle ?? 3 : offer.kind === 'talent' ? offer.maxTier ?? 1 : 0
   return max > 1 ? `${v} / ${max}` : String(v)
 }
 
+/** Has the player already learned this recipe offer? (Reactive off the cookbook
+ *  ref, so the button disables the instant it is bought — mirrors a maxed talent.) */
+const recipeKnown = (offer: TrainerOffer): boolean => knowsRecipe(offer.recipeId ?? '')
+
 const buy = (offer: TrainerOffer, amount: 1 | 5): void => {
   let res
-  if (offer.kind === 'circle') {
+  if (offer.kind === 'recipe') {
+    res = learnRecipeForLp(offer.recipeId ?? '', offer.cost ?? 5)
+  } else if (offer.kind === 'circle') {
     res = learnCircle(offer.cost ?? 10, offer.maxCircle ?? 3)
   } else if (offer.kind === 'talent') {
     res = learnTalent(offer.what as SkillId, offer.cost ?? 5, offer.maxTier ?? 1)
@@ -88,7 +108,7 @@ const buy = (offer: TrainerOffer, amount: 1 | 5): void => {
           div.tp-text {{ t('dream.progress.lp') }}: {{ lp }}
         div.flex.items-center.gap-2(v-for="(offer, i) in trainer.offers" :key="i")
           span.tp-text.flex-1 {{ labelOf(offer) }}
-            span.opacity-70  · {{ progressOf(offer) }}
+            span.opacity-70(v-if="progressOf(offer)")  · {{ progressOf(offer) }}
           template(v-if="offer.kind === 'attribute' || offer.kind === 'skill'")
             button.tp-btn(
               :disabled="valueOf(offer) >= (offer.cap ?? 100) || lp < trainingCost(valueOf(offer), 1)"
@@ -98,6 +118,11 @@ const buy = (offer: TrainerOffer, amount: 1 | 5): void => {
               :disabled="valueOf(offer) >= (offer.cap ?? 100) || lp < trainingCost(valueOf(offer), 5)"
               @click="buy(offer, 5)"
             ) +5 ({{ trainingCost(valueOf(offer), 5) }})
+          template(v-else-if="offer.kind === 'recipe'")
+            button.tp-btn(
+              :disabled="recipeKnown(offer) || lp < (offer.cost ?? 5)"
+              @click="buy(offer, 1)"
+            ) {{ t('dream.progress.learn') }} ({{ offer.cost ?? 5 }})
           template(v-else)
             button.tp-btn(
               :disabled="offer.kind === 'circle' ? valueOf(offer) >= (offer.maxCircle ?? 3) : valueOf(offer) >= (offer.maxTier ?? 1)"
