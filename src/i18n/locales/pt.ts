@@ -182,6 +182,28 @@ export default {
         'progress': 'Lobos abatidos: {n}/{total}.',
         'cleared': 'A matilha está morta.',
         'done': 'Bran me pagou por eliminar os lobos.'
+      },
+      'kingsProving': {
+        'name': 'A Prova do Rei',
+        'e1': 'O rei Osmund pesará o meu valor. Primeiro: percorrer o Pântano Pútrido, a nona profundeza, e cortar um chifre das feras do abismo como prova.',
+        'e2': 'O Rei aceitou o chifre. Segunda pesagem: silenciar seis harpias do Pântano — os gritos delas tiram o sono das sentinelas.',
+        'e3': 'Seis harpias não gritarão mais. O Rei confiou-me um escrito selado para o prefeito Aldric — nas mãos dele SOMENTE, estritamente à noite, quando a cidade trancou as portas. Deu-me gazuas junto.',
+        'e4': 'O escrito está nas mãos do prefeito Aldric, entregue à noite com o selo intacto. O Rei aguarda-me para a audiência final.',
+        'done': 'O rei Osmund nomeou-me Espada da Corte e apertou o próprio sinete na minha palma — força e astúcia num só anel.'
+      },
+      'queensFavour': {
+        'name': 'O Favor da Rainha',
+        'e1': 'A rainha Ysolde requer coisas finas que uma coroa não pode ser vista a regatear. Primeiro: um caule de Azeda do Rei — Vera guarda um sob vidro; as profundezas criam mais.',
+        'e2': 'A Rainha acertou a conta com juros. A seguir: três Essências de Cura para o asilo do porto — Bartok e Vera vendem-nas.',
+        'e3': 'Os remédios foram entregues. Por fim, o mais caro: uma pele de urso para o manto de inverno. Os ursos usam-na; o Arsenal ensina a esfolar.',
+        'done': 'Uma flor, caridade e um urso. A rainha Ysolde deu-me o amuleto do próprio pescoço — que todo o planalto veja o meu lugar junto dela.'
+      },
+      'heirsGauntlet': {
+        'name': 'A Manopla da Herdeira',
+        'e1': 'A princesa Ravenna oferece a sua manopla: três degraus, sem vénias. Primeiro — valer vinte e cinco, em força ou destreza. Theodor e Leoniras ensinam na guilda.',
+        'e2': 'A Princesa mediu a minha postura e fez-me subir. Segundo degrau: oito wargs da escuridão da Montanha, pela minha própria mão — o livro da guilda atesta.',
+        'e3': 'Oito wargs abatidos, e ela já tinha conferido o livro. Último degrau: quatro lobos de gelo do Ermo Gelado — mais rápidos, mais frios, e também caçam.',
+        'done': 'Venci os três degraus da Manopla. Ravenna entregou-me a sua própria poção do vencedor — e prometeu-me um duelo a sério.'
       }
     },
     'trade': {
@@ -200,6 +222,19 @@ export default {
       'sneaking': 'Furtivo',
       'sneakOn': 'Você começa a se esgueirar.',
       'sneakOff': 'Você se levanta.'
+    },
+    'map': {
+      'none': 'Você não tem um mapa desta área.',
+      'close': 'Pressione M ou clique para fechar',
+      'town': 'Dreamis e Arredores',
+      'floor1': 'As Cavernas', 'floor2': 'A Montanha', 'floor3': 'A Floresta', 'floor4': 'A Cripta', 'floor5': 'O Abismo', 'floor6': 'A Profundeza Fúngica', 'floor7': 'O Vulcão', 'floor8': 'O Ermo Gelado', 'floor9': 'O Pântano Pútrido',
+      'lm': { 'barracks': 'Quartel', 'prison': 'Prisão', 'trader': 'Comerciante', 'tavern': 'Taverna', 'smithy': 'Ferraria', 'armoury': 'Armaria', 'alchemist': 'Alquimista', 'huntersLodge': 'Cabana do Caçador', 'courthouse': 'Tribunal', 'mayorManor': 'Casa do Prefeito', 'fineGoods': 'Artigos Finos', 'estate': 'Propriedade', 'mageTower': 'Torre do Mago', 'guild': 'Guilda dos Aventureiros', 'farmhouse': 'Fazenda', 'entrance': 'Entrada', 'exit': 'Descida', 'boss': 'Covil' }
+    },
+    'books': {
+      'close': 'Pressione Esc ou clique para fechar',
+      'bookFounding': { 'title': 'A Fundação de Dreamis' },
+      'bookDescents': { 'title': 'Sobre as Nove Descidas' },
+      'noticeBounty': { 'title': 'Aviso da Milícia' }
     },
     'hotbar': {
       'empty': 'Nada para usar'
@@ -347,6 +382,7 @@ export default {
       'gateNowClosed': 'O portão se fecha com estrondo.',
       'doorOpen': 'Abrir a porta',
       'doorClose': 'Fechar a porta',
+      'doorPick': 'Arrombar a fechadura',
       'labels': {
         'barracks': 'Quartel',
         'prison': 'Prisão',
@@ -392,6 +428,7 @@ export default {
       'camera': 'Câmera',
       'lookBack': 'Olhar para trás',
       'placePoi': 'Colocar marca',
+      'map': 'Mapa',
       'torch': 'Tocha',
       'hotbar': 'Atalhos',
       'quickSave': 'Save rápido',
@@ -416,6 +453,7 @@ export default {
       'drop': 'Largar',
       'equipped': 'Equipado',
       'ready': 'Preparar',
+      'open': 'Abrir',
       'readied': 'Pronta',
       'damage': 'Dano',
       'protection': 'Proteção',
@@ -441,6 +479,7 @@ export default {
       'runeIce': 'Runa da seta de gelo', 'scrollFireball': 'Pergaminho de bola de fogo',
  'runeFireStorm': 'Runa de chuva de fogo', 'scrollFireStorm': 'Pergaminho de chuva de fogo', 'scrollReturn': 'Pergaminho de retorno',
       'ringStr': 'Anel de força', 'ringDex': 'Anel de destreza', 'amuletMana': 'Amuleto de poder',
+      'kingsSignet': 'O Sinete do Rei', 'royalWrit': 'Escrito real selado',
       'potionHp': 'Essência de cura', 'potionMana': 'Essência de mana', 'elixirStr': 'Elixir de força',
       'apple': 'Maçã', 'bread': 'Pão', 'meat': 'Carne crua', 'grilledMeat': 'Carne grelhada', 'mushroom': 'Cogumelo',
  'skin': 'Pele crua',
@@ -448,6 +487,7 @@ export default {
  'hardenedLeather': 'Couro endurecido',
  'fell': 'Pele',
  'monsterHorn': 'Chifre de monstro',
+      'mapFloor1': 'Mapa — As Cavernas', 'mapFloor2': 'Mapa — A Montanha', 'mapFloor3': 'Mapa — A Floresta', 'mapFloor4': 'Mapa — A Cripta', 'mapFloor5': 'Mapa — O Abismo', 'mapFloor6': 'Mapa — A Profundeza Fúngica', 'mapFloor7': 'Mapa — O Vulcão', 'mapFloor8': 'Mapa — O Ermo Gelado', 'mapFloor9': 'Mapa — O Pântano Pútrido', 'bookFounding': 'A Fundação de Dreamis', 'bookDescents': 'Sobre as Nove Descidas', 'noticeBounty': 'Aviso da Milícia',
       'map': 'Mapa do mundo dos sonhos', 'tabletDex': 'Antiga tábua de pedra',
       'keyRusty': 'Chave enferrujada', 'lockpick': 'Gazua', 'torch': 'Tocha', 'gold': 'Moedas de ouro',
       'keyAbyssVault': 'Chave do Cofre Abissal', 'keyGlacierVault': 'Chave do Cofre Glacial',

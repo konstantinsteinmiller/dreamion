@@ -182,6 +182,28 @@ export default {
         'progress': 'Wölfe erlegt: {n}/{total}.',
         'cleared': 'Das Wolfsrudel ist tot.',
         'done': 'Bran bezahlte mich für die erledigten Wölfe.'
+      },
+      'kingsProving': {
+        'name': 'Die Bewährung des Königs',
+        'e1': 'König Osmund will meinen Wert wiegen. Zuerst: den Faulsumpf, die neunte Tiefe, durchschreiten und als Beweis ein Horn von den Bestien der Tiefe schneiden.',
+        'e2': 'Der König nahm das Horn an. Zweite Wägung: sechs Harpyien des Sumpfes zum Schweigen bringen — ihr Kreischen raubt seinen Wachen den Schlaf.',
+        'e3': 'Sechs Harpyien schreien nie wieder. Der König vertraute mir ein versiegeltes Schreiben für Bürgermeister Aldric an — in seine Hände ALLEIN, streng bei Nacht, wenn die Stadt ihre Türen verriegelt hat. Dietriche gab er mir dazu.',
+        'e4': 'Das Schreiben liegt in Aldrics Händen, bei Nacht überbracht, das Siegel unversehrt. Der König erwartet mich zur letzten Audienz.',
+        'done': 'König Osmund ernannte mich zum Schwert des Hofes und drückte mir seinen eigenen Siegelring in die Hand — Stärke und List in einem Band.'
+      },
+      'queensFavour': {
+        'name': 'Die Gunst der Königin',
+        'e1': 'Königin Ysolde benötigt feine Dinge, bei deren Feilschen eine Krone nicht gesehen werden darf. Zuerst: ein Stängel Königssauerampfer — Vera hält einen unter Glas, die Tiefe lässt mehr wachsen.',
+        'e2': 'Die Königin beglich die Rechnung mit Zinsen. Als Nächstes: drei Essenzen der Heilung für das Armenhaus am Hafen — Bartok und Vera führen sie.',
+        'e3': 'Die Armentränke sind übergeben. Zuletzt, am teuersten: ein Bärenfell für ihren Wintermantel. Bären tragen sie; die Waffenkammer lehrt das Häuten.',
+        'done': 'Eine Blume, Barmherzigkeit und ein Bär. Königin Ysolde gab mir das Amulett von ihrem eigenen Hals — damit das ganze Plateau sieht, wie ich bei ihr stehe.'
+      },
+      'heirsGauntlet': {
+        'name': 'Der Spießrutenlauf der Erbin',
+        'e1': 'Prinzessin Ravenna bietet ihren Spießrutenlauf: drei Sprossen, kein Verbeugen. Sprosse eins — fünfundzwanzig wert werden, Stärke oder Geschick. Theodor und Leoniras lehren in der Gilde.',
+        'e2': 'Die Prinzessin maß meinen Stand und ließ mich aufsteigen. Sprosse zwei: acht Warge aus dem Bergdunkel, von eigener Hand — das Buch der Gilde bürgt.',
+        'e3': 'Acht Warge erlegt, und sie hatte das Buch längst geprüft. Letzte Sprosse: vier Eiswölfe der Frostöde — schneller, kälter, und sie jagen zurück.',
+        'done': 'Alle drei Sprossen bestanden. Ravenna reichte mir ihren eigenen Siegertrunk — und versprach mir einen echten Übungskampf.'
       }
     },
     'trade': {
@@ -200,6 +222,19 @@ export default {
       'sneaking': 'Schleichen',
       'sneakOn': 'Du beginnst zu schleichen.',
       'sneakOff': 'Du richtest dich auf.'
+    },
+    'map': {
+      'none': 'Du hast keine Karte dieser Gegend.',
+      'close': 'M drücken oder klicken zum Schließen',
+      'town': 'Dreamis & Umland',
+      'floor1': 'Die Höhlen', 'floor2': 'Der Berg', 'floor3': 'Der Wald', 'floor4': 'Die Gruft', 'floor5': 'Der Abgrund', 'floor6': 'Die Pilztiefe', 'floor7': 'Der Vulkan', 'floor8': 'Die Frostöde', 'floor9': 'Der Faulsumpf',
+      'lm': { 'barracks': 'Kaserne', 'prison': 'Gefängnis', 'trader': 'Händler', 'tavern': 'Taverne', 'smithy': 'Schmiede', 'armoury': 'Waffenkammer', 'alchemist': 'Alchemist', 'huntersLodge': 'Jägerhütte', 'courthouse': 'Gerichtshaus', 'mayorManor': 'Bürgermeisterhaus', 'fineGoods': 'Feine Waren', 'estate': 'Anwesen', 'mageTower': 'Magierturm', 'guild': 'Abenteurergilde', 'farmhouse': 'Bauernhof', 'entrance': 'Eingang', 'exit': 'Abstieg', 'boss': 'Höhle' }
+    },
+    'books': {
+      'close': 'Esc drücken oder klicken zum Schließen',
+      'bookFounding': { 'title': 'Die Gründung von Dreamis' },
+      'bookDescents': { 'title': 'Über die Neun Abstiege' },
+      'noticeBounty': { 'title': 'Miliz-Aushang' }
     },
     'hotbar': {
       'empty': 'Nichts zu benutzen'
@@ -347,6 +382,7 @@ export default {
       'gateNowClosed': 'Das Tor fällt krachend zu.',
       'doorOpen': 'Tür öffnen',
       'doorClose': 'Tür schließen',
+      'doorPick': 'Schloss knacken',
       'labels': {
         'barracks': 'Kaserne',
         'prison': 'Kerker',
@@ -392,6 +428,7 @@ export default {
       'camera': 'Kamera',
       'lookBack': 'Zurückblicken',
       'placePoi': 'Marke setzen',
+      'map': 'Karte',
       'torch': 'Fackel',
       'hotbar': 'Schnellwahl',
       'quickSave': 'Schnellspeichern',
@@ -416,6 +453,7 @@ export default {
       'drop': 'Wegwerfen',
       'equipped': 'Angelegt',
       'ready': 'Bereithalten',
+      'open': 'Öffnen',
       'readied': 'Bereit',
       'damage': 'Schaden',
       'protection': 'Schutz',
@@ -441,6 +479,7 @@ export default {
       'runeIce': 'Eispfeil-Rune', 'scrollFireball': 'Feuerball-Schriftrolle',
  'runeFireStorm': 'Feuerschnuppe-Rune', 'scrollFireStorm': 'Feuerschnuppe-Schriftrolle', 'scrollReturn': 'Rückkehr-Schriftrolle',
       'ringStr': 'Ring der Kraft', 'ringDex': 'Ring der Geschicklichkeit', 'amuletMana': 'Amulett der Macht',
+      'kingsSignet': 'Der Siegelring des Königs', 'royalWrit': 'Versiegeltes königliches Schreiben',
       'potionHp': 'Heilessenz', 'potionMana': 'Manaessenz', 'elixirStr': 'Elixier der Stärke',
       'apple': 'Apfel', 'bread': 'Laib Brot', 'meat': 'Rohes Fleisch', 'grilledMeat': 'Gegrilltes Fleisch', 'mushroom': 'Pilz',
  'skin': 'Tierhaut',
@@ -448,6 +487,7 @@ export default {
  'hardenedLeather': 'Gehärtetes Leder',
  'fell': 'Fell',
  'monsterHorn': 'Monsterhorn',
+      'mapFloor1': 'Karte — Die Höhlen', 'mapFloor2': 'Karte — Der Berg', 'mapFloor3': 'Karte — Der Wald', 'mapFloor4': 'Karte — Die Gruft', 'mapFloor5': 'Karte — Der Abgrund', 'mapFloor6': 'Karte — Die Pilztiefe', 'mapFloor7': 'Karte — Der Vulkan', 'mapFloor8': 'Karte — Die Frostöde', 'mapFloor9': 'Karte — Der Faulsumpf', 'bookFounding': 'Die Gründung von Dreamis', 'bookDescents': 'Über die Neun Abstiege', 'noticeBounty': 'Miliz-Aushang',
       'map': 'Karte des Traumlands', 'tabletDex': 'Uralte Steintafel',
       'keyRusty': 'Rostiger Schlüssel', 'lockpick': 'Dietrich', 'torch': 'Fackel', 'gold': 'Goldmünzen',
       'keyAbyssVault': 'Schlüssel zum Abgrund-Gewölbe', 'keyGlacierVault': 'Schlüssel zum Gletscher-Gewölbe',

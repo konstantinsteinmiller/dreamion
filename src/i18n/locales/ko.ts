@@ -182,6 +182,28 @@ export default {
         'progress': '처치한 늑대: {n}/{total}.',
         'cleared': '늑대 무리가 죽었다.',
         'done': '브란이 늑대 처치에 대한 값을 치렀다.'
+      },
+      'kingsProving': {
+        'name': '왕의 시험',
+        'e1': '오스문드 왕이 내 가치를 저울질하겠다 한다. 먼저: 아홉 번째 심층 ‘썩은 늪’을 밟고, 증거로 심연의 짐승에게서 뿔을 잘라 올 것.',
+        'e2': '왕이 뿔을 받아들였다. 두 번째 저울질: 늪의 하피 여섯을 침묵시킬 것 — 그 비명이 보초들의 잠을 앗아간다.',
+        'e3': '하피 여섯은 다시 울지 않는다. 왕은 시장 알드릭에게 갈 봉인된 칙서를 맡겼다 — 오직 그의 손에, 도시가 문을 잠근 밤에만. 자물쇠 따개도 함께 주었다.',
+        'e4': '칙서는 봉인이 온전한 채 밤에 시장 알드릭의 손에 전해졌다. 왕이 마지막 알현을 기다린다.',
+        'done': '오스문드 왕이 나를 ‘궁정의 검’으로 명하고 자신의 인장 반지를 내 손바닥에 눌러 주었다 — 한 고리에 힘과 지략.'
+      },
+      'queensFavour': {
+        'name': '왕비의 은혜',
+        'e1': '이졸데 왕비는 왕관이 흥정하는 모습을 보일 수 없는 귀한 것들을 원한다. 먼저: 왕의 수영 한 줄기 — 베라가 유리 아래 한 줄기를 두었고, 심층에는 더 자란다.',
+        'e2': '왕비가 이자까지 쳐서 값을 치렀다. 다음: 항구 구빈원에 치유의 정수 세 병 — 바르톡과 베라가 판다.',
+        'e3': '구호약을 전달했다. 마지막이자 가장 값진 것: 겨울 망토를 위한 곰 모피 한 장. 곰이 입고 있다; 무기고에서 가죽 벗기기를 가르친다.',
+        'done': '꽃과 자비와 곰. 이졸데 왕비가 자신의 목에서 부적을 풀어 주었다 — 고원 전체가 내 자리를 보도록.'
+      },
+      'heirsGauntlet': {
+        'name': '후계자의 시험대',
+        'e1': '라벤나 공주가 시험대를 내민다: 세 계단, 절은 없다. 첫째 — 힘이든 민첩이든 25가 될 것. 길드에서 테오도르와 레오니라스가 가르친다.',
+        'e2': '공주가 내 자세를 재고 한 계단 올렸다. 둘째: 산의 어둠에서 와르그 여덟, 내 손으로 — 길드 장부가 증인이다.',
+        'e3': '와르그 여덟이 쓰러졌고, 그녀는 이미 장부를 확인했다. 마지막 계단: 얼어붙은 황무지의 얼음 늑대 넷 — 더 빠르고, 더 차갑고, 저쪽도 사냥한다.',
+        'done': '시험대의 세 계단을 모두 넘었다. 라벤나가 자신의 승자의 영약을 건네며 — 진짜 대련을 약속했다.'
       }
     },
     'trade': {
@@ -200,6 +222,19 @@ export default {
       'sneaking': '은신',
       'sneakOn': '몸을 낮춰 숨어 움직인다.',
       'sneakOff': '몸을 일으킨다.'
+    },
+    'map': {
+      'none': '이 지역의 지도가 없습니다.',
+      'close': 'M 키 또는 클릭하여 닫기',
+      'town': '드리미스와 주변',
+      'floor1': '동굴', 'floor2': '산', 'floor3': '숲', 'floor4': '묘소', 'floor5': '심연', 'floor6': '균류 심연', 'floor7': '화산', 'floor8': '얼어붙은 황무지', 'floor9': '썩은 늪',
+      'lm': { 'barracks': '병영', 'prison': '감옥', 'trader': '상인', 'tavern': '선술집', 'smithy': '대장간', 'armoury': '무기고', 'alchemist': '연금술사', 'huntersLodge': '사냥꾼 오두막', 'courthouse': '법원', 'mayorManor': '시장 저택', 'fineGoods': '고급품점', 'estate': '저택', 'mageTower': '마법사 탑', 'guild': '모험가 길드', 'farmhouse': '농가', 'entrance': '입구', 'exit': '하강', 'boss': '소굴' }
+    },
+    'books': {
+      'close': 'Esc 또는 클릭하여 닫기',
+      'bookFounding': { 'title': '드리미스의 건립' },
+      'bookDescents': { 'title': '아홉 하강에 관하여' },
+      'noticeBounty': { 'title': '민병대 공고' }
     },
     'hotbar': {
       'empty': '쓸 것이 없다'
@@ -347,6 +382,7 @@ export default {
       'gateNowClosed': '문이 쾅 닫힌다.',
       'doorOpen': '문 열기',
       'doorClose': '문 닫기',
+      'doorPick': '자물쇠 따기',
       'labels': {
         'barracks': '병영',
         'prison': '감옥',
@@ -392,6 +428,7 @@ export default {
       'camera': '카메라',
       'lookBack': '뒤돌아보기',
       'placePoi': '표식 놓기',
+      'map': '지도',
       'torch': '횃불',
       'hotbar': '단축칸',
       'quickSave': '빠른 저장',
@@ -416,6 +453,7 @@ export default {
       'drop': '버리기',
       'equipped': '장착됨',
       'ready': '준비',
+      'open': '열기',
       'readied': '준비됨',
       'damage': '공격력',
       'protection': '방어력',
@@ -441,6 +479,7 @@ export default {
       'runeIce': '얼음 볼트 룬', 'scrollFireball': '화염구 두루마리',
  'runeFireStorm': '화염 세례 룬', 'scrollFireStorm': '화염 세례 두루마리', 'scrollReturn': '귀환 두루마리',
       'ringStr': '힘의 반지', 'ringDex': '민첩의 반지', 'amuletMana': '마나의 부적',
+      'kingsSignet': '왕의 인장 반지', 'royalWrit': '봉인된 왕실 칙서',
       'potionHp': '치유의 정수', 'potionMana': '마나의 정수', 'elixirStr': '힘의 비약',
       'apple': '사과', 'bread': '빵', 'meat': '날고기', 'grilledMeat': '구운 고기', 'mushroom': '버섯',
  'skin': '짐승 가죽',
@@ -448,6 +487,7 @@ export default {
  'hardenedLeather': '경화 가죽',
  'fell': '모피',
  'monsterHorn': '마수의 뿔',
+      'mapFloor1': '지도 — 동굴', 'mapFloor2': '지도 — 산', 'mapFloor3': '지도 — 숲', 'mapFloor4': '지도 — 묘소', 'mapFloor5': '지도 — 심연', 'mapFloor6': '지도 — 균류 심연', 'mapFloor7': '지도 — 화산', 'mapFloor8': '지도 — 얼어붙은 황무지', 'mapFloor9': '지도 — 썩은 늪', 'bookFounding': '드리미스의 건립', 'bookDescents': '아홉 하강에 관하여', 'noticeBounty': '민병대 공고',
       'map': '꿈나라 지도', 'tabletDex': '고대 석판',
       'keyRusty': '녹슨 열쇠', 'lockpick': '자물쇠 따개', 'torch': '횃불', 'gold': '금화',
       'keyAbyssVault': 'Abyssal Vault Key', 'keyGlacierVault': 'Glacier Vault Key',

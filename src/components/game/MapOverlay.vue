@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { mapById } from '@/game/data/maps'
+import { mapById, FIELD } from '@/game/data/maps'
+import { exploredGrid } from '@/game/systems/dungeonFog'
 import { prependBaseUrl } from '@/utils/function'
 
 /**
@@ -56,6 +57,61 @@ const labels = computed(() =>
     return { text: t(`dream.map.lm.${lm.key}`), left: `${p.left}%`, top: `${p.top}%` }
   })
 )
+
+// ── FOG OF WAR on the full DUNGEON floor map ─────────────────────────────────
+// Buying a floor plan doesn't hand you the whole labyrinth: the same explored
+// grid that drives the minimap masks this parchment too, so only ground you've
+// actually walked shows through. Town maps are never fogged. The game is paused
+// while the map is open, so the mask is a one-shot build on open (no live loop).
+const FOG_RES = 640
+const fogCanvas = ref<HTMLCanvasElement | null>(null)
+const fogged = computed(() => props.open && def.value?.scene === 'dungeon' && def.value?.floor != null)
+
+const drawFog = (): void => {
+  const canvas = fogCanvas.value
+  const d = def.value
+  if (!canvas || !d || d.floor == null) return
+  const g = canvas.getContext('2d')
+  if (!g) return
+  const W = FOG_RES
+  g.clearRect(0, 0, W, W)
+  // dark curtain over just the playfield (FIELD) — leave the parchment border
+  const fx = FIELD.x * W
+  const fy = FIELD.y * W
+  const fw = FIELD.w * W
+  const fh = FIELD.h * W
+  g.fillStyle = 'rgba(9, 7, 4, 0.94)'
+  g.fillRect(fx, fy, fw, fh)
+
+  const grid = exploredGrid(d.floor)
+  if (!grid) return
+  // punch explored cells out of the curtain (soft-edged via scaled smoothing)
+  const mask = document.createElement('canvas')
+  mask.width = grid.cols
+  mask.height = grid.rows
+  const mg = mask.getContext('2d')!
+  const id = mg.createImageData(grid.cols, grid.rows)
+  for (let i = 0; i < grid.cells.length; i++) {
+    if (grid.cells[i]) {
+      id.data[i * 4 + 0] = 255
+      id.data[i * 4 + 1] = 255
+      id.data[i * 4 + 2] = 255
+      id.data[i * 4 + 3] = 255
+    }
+  }
+  mg.putImageData(id, 0, 0)
+  g.globalCompositeOperation = 'destination-out'
+  g.imageSmoothingEnabled = true
+  g.drawImage(mask, fx, fy, fw, fh)
+  g.globalCompositeOperation = 'source-over'
+}
+
+// rebuild whenever the overlay opens (or the map/floor changes while open)
+watch([() => props.open, () => props.mapId], async () => {
+  if (!fogged.value) return
+  await nextTick()
+  drawFog()
+}, { immediate: true })
 </script>
 
 <template lang="pug">
@@ -65,6 +121,8 @@ transition(name="map-fade")
       .map-title {{ title }}
       .map-imgwrap
         img.map-img(:src="src" :alt="title" draggable="false")
+        //- fog of war (dungeon floors only): dark curtain over unexplored ground
+        canvas.map-fog(v-if="fogged" ref="fogCanvas" :width="FOG_RES" :height="FOG_RES")
         //- registered place names, drawn as crisp i18n text over the ink art
         .map-label(v-for="(lb, i) in labels" :key="i" :style="{ left: lb.left, top: lb.top }") {{ lb.text }}
         //- the player marker: a bright arrow with a dark halo for contrast
@@ -113,6 +171,14 @@ transition(name="map-fade")
   object-fit: contain;
   image-rendering: auto;
   user-select: none;
+}
+.map-fog {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  image-rendering: auto;
 }
 .map-label {
   position: absolute;

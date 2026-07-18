@@ -108,11 +108,11 @@ const selectCategory = (cat: ItemCategory): void => {
 const selectedIsSpell = computed(() => (selectedId.value ? isSpellItem(selectedId.value) : false))
 const selectedSpellActive = computed(() => (selectedId.value ? isItemActiveSpell(selectedId.value) : false))
 
-const primaryAction = computed<'use' | 'equip' | 'unequip' | 'ready' | null>(() => {
+const primaryAction = computed<'use' | 'open' | 'equip' | 'unequip' | 'ready' | null>(() => {
   const def = selectedDef.value
   if (!def) return null
   if (selectedIsSpell.value) return selectedSpellActive.value ? 'unequip' : 'ready'
-  if (def.use) return 'use'
+  if (def.use) return (def.use.kind === 'openMap' || def.use.kind === 'openBook') ? 'open' : 'use'
   if (def.equipKind) return selectedEquippedSlot.value ? 'unequip' : 'equip'
   return null
 })
@@ -140,7 +140,10 @@ const doPrimary = (): void => {
       return
     }
     const name = t(`dream.items.${def.nameKey}`)
-    if (res.effect === 'learnRecipe') {
+    if (res.effect === 'openMap' || res.effect === 'openBook') {
+      // the scene opens the reader/map overlay — no toast, and the panel closes
+      emit('close')
+    } else if (res.effect === 'learnRecipe') {
       const r = res.recipeId ? recipeDef(res.recipeId) : undefined
       emit('feedback', t('dream.craft.learnedRecipe', { recipe: r ? t(`dream.craft.${r.nameKey}`) : name }))
     } else {

@@ -52,7 +52,9 @@ const TOWN_LANDMARKS = [
 
 // The registered playfield inside every parchment (same border inset for all),
 // so the ink art is authored into this sub-rect and the transform matches.
-const FIELD: MapRect = { x: 0.085, y: 0.085, w: 0.83, h: 0.83 }
+// EXPORTED so the fog-of-war layers (minimap + full-map mask) register their
+// grid to the exact same sub-rect the ink art was drawn into.
+export const FIELD: MapRect = { x: 0.085, y: 0.085, w: 0.83, h: 0.83 }
 
 export const MAPS: readonly MapDef[] = [
   {
@@ -82,3 +84,13 @@ export const MAPS: readonly MapDef[] = [
 export const mapById = (id: string): MapDef | undefined => MAPS.find((m) => m.id === id)
 export const townMap = (): MapDef => MAPS[0]!
 export const floorMap = (floor: number): MapDef | undefined => MAPS.find((m) => m.floor === floor)
+
+/** All dungeon-floor maps (the "series of floors"), in floor order. Derived from
+ *  MAPS so it scales automatically when more floors (and their maps) are added —
+ *  nothing here hardcodes the count. The fog-of-war grids key off these. */
+export const dungeonMaps = (): MapDef[] =>
+  MAPS.filter((m) => m.scene === 'dungeon').sort((a, b) => (a.floor ?? 0) - (b.floor ?? 0))
+
+/** The world rect a floor's fog grid is registered against — the same bounds the
+ *  floor's ART was authored to, so revealed cells line up with the ink plan. */
+export const floorFogBounds = (floor: number): MapBounds | undefined => floorMap(floor)?.world

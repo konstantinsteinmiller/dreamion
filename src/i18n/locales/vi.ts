@@ -182,6 +182,28 @@ export default {
         'progress': 'Sói đã giết: {n}/{total}.',
         'cleared': 'Bầy sói đã chết.',
         'done': 'Bran trả công cho ta vì dẹp sạch bầy sói.'
+      },
+      'kingsProving': {
+        'name': 'Thử Thách Của Nhà Vua',
+        'e1': 'Vua Osmund sẽ cân giá trị của ta. Trước hết: băng qua Đầm Lầy Thối Rữa, tầng sâu thứ chín, và cắt một chiếc sừng từ quái thú vực sâu làm bằng chứng.',
+        'e2': 'Nhà Vua đã nhận chiếc sừng. Lần cân thứ hai: bịt miệng sáu harpy của Đầm Lầy — tiếng rít của chúng cướp giấc ngủ lính canh.',
+        'e3': 'Sáu harpy sẽ không còn rít nữa. Nhà Vua giao ta bức thư niêm phong cho Thị trưởng Aldric — CHỈ vào tay ông ấy, nghiêm ngặt vào ban đêm, khi thành phố đã khóa cửa. Ngài còn đưa kèm dụng cụ mở khóa.',
+        'e4': 'Bức thư đã trong tay Thị trưởng Aldric, giao ban đêm, niêm phong nguyên vẹn. Nhà Vua chờ ta cho buổi triều kiến cuối.',
+        'done': 'Vua Osmund phong ta là Thanh Kiếm Của Triều Đình và ấn chiếc nhẫn ấn của chính ngài vào lòng bàn tay ta — sức mạnh và mưu trí trong một chiếc nhẫn.'
+      },
+      'queensFavour': {
+        'name': 'Ân Huệ Của Hoàng Hậu',
+        'e1': 'Hoàng hậu Ysolde cần những món tinh xảo mà vương miện không thể bị thấy mặc cả. Trước hết: một nhành Chua Me Vua — Vera giữ một nhành dưới lồng kính; vực sâu mọc nhiều hơn.',
+        'e2': 'Hoàng hậu thanh toán sòng phẳng kèm lãi. Tiếp theo: ba Tinh Chất Hồi Phục cho nhà tế bần cạnh bến cảng — Bartok và Vera đều bán.',
+        'e3': 'Thuốc đã trao. Cuối cùng và đắt nhất: một tấm da gấu cho áo choàng mùa đông. Gấu mặc nó; Kho Vũ Khí dạy nghề lột da.',
+        'done': 'Một đóa hoa, lòng nhân từ và một con gấu. Hoàng hậu Ysolde trao ta chiếc bùa từ chính cổ bà — để cả cao nguyên thấy vị thế của ta bên bà.'
+      },
+      'heirsGauntlet': {
+        'name': 'Găng Thép Của Người Kế Vị',
+        'e1': 'Công chúa Ravenna đưa ra thử thách: ba bậc, không cúi chào. Bậc một — đạt hai mươi lăm, sức mạnh hoặc khéo léo. Theodor và Leoniras dạy ở hội.',
+        'e2': 'Công chúa đo thế đứng của ta và cho lên bậc. Bậc hai: tám warg từ bóng tối Ngọn Núi, bằng chính tay ta — sổ cái của hội làm chứng.',
+        'e3': 'Tám warg đã ngã, và nàng đã soát sổ từ trước. Bậc cuối: bốn sói băng của Hoang Mạc Băng Giá — nhanh hơn, lạnh hơn, và chúng săn ngược lại.',
+        'done': 'Ta vượt cả ba bậc của Găng Thép. Ravenna trao ta chính bình thuốc chiến thắng của nàng — và hứa một trận đấu tập thực thụ.'
       }
     },
     'trade': {
@@ -200,6 +222,19 @@ export default {
       'sneaking': 'Ẩn nấp',
       'sneakOn': 'Bạn bắt đầu lén lút.',
       'sneakOff': 'Bạn đứng dậy.'
+    },
+    'map': {
+      'none': 'Bạn không có bản đồ khu vực này.',
+      'close': 'Nhấn M hoặc bấm để đóng',
+      'town': 'Dreamis và Vùng phụ cận',
+      'floor1': 'Hang Động', 'floor2': 'Ngọn Núi', 'floor3': 'Khu Rừng', 'floor4': 'Hầm Mộ', 'floor5': 'Vực Thẳm', 'floor6': 'Vực Nấm', 'floor7': 'Núi Lửa', 'floor8': 'Hoang Mạc Băng Giá', 'floor9': 'Đầm Lầy Thối Rữa',
+      'lm': { 'barracks': 'Doanh Trại', 'prison': 'Nhà Tù', 'trader': 'Thương Nhân', 'tavern': 'Quán Rượu', 'smithy': 'Lò Rèn', 'armoury': 'Kho Vũ Khí', 'alchemist': 'Nhà Giả Kim', 'huntersLodge': 'Lều Thợ Săn', 'courthouse': 'Tòa Án', 'mayorManor': 'Dinh Thị Trưởng', 'fineGoods': 'Hàng Cao Cấp', 'estate': 'Điền Trang', 'mageTower': 'Tháp Pháp Sư', 'guild': 'Hội Phiêu Lưu', 'farmhouse': 'Nông Trại', 'entrance': 'Lối Vào', 'exit': 'Lối Xuống', 'boss': 'Hang Ổ' }
+    },
+    'books': {
+      'close': 'Nhấn Esc hoặc bấm để đóng',
+      'bookFounding': { 'title': 'Sự Thành Lập Dreamis' },
+      'bookDescents': { 'title': 'Về Chín Lối Xuống' },
+      'noticeBounty': { 'title': 'Cáo Thị Dân Quân' }
     },
     'hotbar': {
       'empty': 'Không có gì để dùng'
@@ -347,6 +382,7 @@ export default {
       'gateNowClosed': 'Cổng đóng sầm lại.',
       'doorOpen': 'Mở cửa',
       'doorClose': 'Đóng cửa',
+      'doorPick': 'Cạy khóa',
       'labels': {
         'barracks': 'Doanh trại',
         'prison': 'Nhà tù',
@@ -392,6 +428,7 @@ export default {
       'camera': 'Máy quay',
       'lookBack': 'Nhìn lại',
       'placePoi': 'Đặt mốc',
+      'map': 'Bản đồ',
       'torch': 'Đuốc',
       'hotbar': 'Thanh nhanh',
       'quickSave': 'Lưu nhanh',
@@ -416,6 +453,7 @@ export default {
       'drop': 'Vứt',
       'equipped': 'Đang trang bị',
       'ready': 'Chuẩn bị',
+      'open': 'Mở',
       'readied': 'Sẵn sàng',
       'damage': 'Sát thương',
       'protection': 'Phòng thủ',
@@ -441,6 +479,7 @@ export default {
       'runeIce': 'Rune tia băng', 'scrollFireball': 'Cuộn giấy cầu lửa',
  'runeFireStorm': 'Rune mưa lửa', 'scrollFireStorm': 'Cuộn giấy mưa lửa', 'scrollReturn': 'Cuộn giấy hồi quy',
       'ringStr': 'Nhẫn sức mạnh', 'ringDex': 'Nhẫn khéo léo', 'amuletMana': 'Bùa mana',
+      'kingsSignet': 'Nhẫn Ấn Của Nhà Vua', 'royalWrit': 'Chiếu thư niêm phong',
       'potionHp': 'Tinh chất hồi máu', 'potionMana': 'Tinh chất mana', 'elixirStr': 'Tiên dược sức mạnh',
       'apple': 'Táo', 'bread': 'Ổ bánh mì', 'meat': 'Thịt sống', 'grilledMeat': 'Thịt nướng', 'mushroom': 'Nấm',
  'skin': 'Da sống',
@@ -448,6 +487,7 @@ export default {
  'hardenedLeather': 'Da thuộc cứng',
  'fell': 'Da lông',
  'monsterHorn': 'Sừng quái vật',
+      'mapFloor1': 'Bản đồ — Hang Động', 'mapFloor2': 'Bản đồ — Ngọn Núi', 'mapFloor3': 'Bản đồ — Khu Rừng', 'mapFloor4': 'Bản đồ — Hầm Mộ', 'mapFloor5': 'Bản đồ — Vực Thẳm', 'mapFloor6': 'Bản đồ — Vực Nấm', 'mapFloor7': 'Bản đồ — Núi Lửa', 'mapFloor8': 'Bản đồ — Hoang Mạc Băng Giá', 'mapFloor9': 'Bản đồ — Đầm Lầy Thối Rữa', 'bookFounding': 'Sự Thành Lập Dreamis', 'bookDescents': 'Về Chín Lối Xuống', 'noticeBounty': 'Cáo Thị Dân Quân',
       'map': 'Bản đồ xứ mộng', 'tabletDex': 'Phiến đá cổ',
       'keyRusty': 'Chìa khóa gỉ', 'lockpick': 'Que móc khóa', 'torch': 'Đuốc', 'gold': 'Tiền vàng',
       'keyAbyssVault': 'Abyssal Vault Key', 'keyGlacierVault': 'Glacier Vault Key',

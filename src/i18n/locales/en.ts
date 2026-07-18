@@ -187,6 +187,28 @@ export default {
         'progress': 'Wolves slain: {n}/{total}.',
         'cleared': 'The wolf pack is dead.',
         'done': 'Bran paid me for clearing the wolves.'
+      },
+      'kingsProving': {
+        'name': "The King's Proving",
+        'e1': 'King Osmund will weigh my worth. First: walk the Rotting Mire, the ninth depth, and cut a horn from the beasts of the deep as proof.',
+        'e2': 'The King accepted the horn. Second weighing: silence six harpies of the Mire — his sentries lose sleep to their screaming.',
+        'e3': 'Six harpies scream no more. The King entrusted me with a sealed writ for Mayor Aldric — into his hands ALONE, strictly by night, when the town has locked its doors. He gave me lockpicks with it.',
+        'e4': 'The writ is in Mayor Aldric\'s hands, delivered by night with the seal unbroken. The King awaits me for a final audience.',
+        'done': 'King Osmund named me Sword of the Court and pressed his own signet into my palm — strength and cunning in one band.'
+      },
+      'queensFavour': {
+        'name': "The Queen's Favour",
+        'e1': 'Queen Ysolde requires certain fine things a crown cannot be seen haggling for. First: a stem of King\'s Sorrel — Vera keeps one under glass, the deep grows more.',
+        'e2': 'The Queen settled the sorrel account with interest. Next: three Essences of Healing for the poorhouse by the harbour — Bartok and Vera both stock them.',
+        'e3': 'The alms draughts are delivered. Last and dearest: one bear\'s fell for her winter mantle. Bears wear them; the Armoury teaches the skinning that takes them.',
+        'done': 'A flower, mercy, and a bear. Queen Ysolde gave me the amulet from her own throat — so the whole plateau can see where I stand with her.'
+      },
+      'heirsGauntlet': {
+        'name': "The Heir's Gauntlet",
+        'e1': 'Princess Ravenna offers her gauntlet: three rungs, no bowing. Rung one — come back worth twenty-five, strength or dexterity. Theodor and Leoniras teach at the guild.',
+        'e2': 'The Princess measured my stance and moved me up. Rung two: eight wargs from the Mountain dark, by my own hand — the guild\'s ledger will vouch.',
+        'e3': 'Eight wargs down, and she had already checked the ledger. Final rung: four ice wolves of the Frozen Waste — faster, colder, and they hunt back.',
+        'done': 'I beat all three rungs of the Heir\'s Gauntlet. Ravenna handed me her own victor\'s draught — and promised me a real spar.'
       }
     },
     'trade': {
@@ -228,6 +250,23 @@ export default {
         'courthouse': 'Courthouse', 'mayorManor': 'Mayor Manor', 'fineGoods': 'Fine Goods', 'estate': 'Estate',
         'mageTower': 'Mage Tower', 'guild': 'Adventurers Guild', 'farmhouse': 'Farmhouse',
         'entrance': 'Entrance', 'exit': 'Descent', 'boss': 'Lair'
+      }
+    },
+    'books': {
+      'close': 'Press Esc or click to close',
+      'bookFounding': {
+        'title': 'The Founding of Dreamis',
+        'p1': 'In the years after the Great Sundering, when the old roads lay broken and the coast was black with wreck-timber, a band of survivors put in at this sheltered bay and would go no further.\n\nThey raised a palisade against the wolves, dug a well in what is now the fountain square, and named the place Dreamis — for they said the land had come to them in a dream, and would not let them wake until they built upon it.',
+        'p2': 'The wall came stone by stone, each family answering for a span of it. The smithy was first of the trades, then the tavern, then the market — and last the Guild, whose adventurers keep the deep places from spilling their horrors up into the light.\n\nRemember this when you walk the streets: every cobble was laid by a hand that meant to stay.'
+      },
+      'bookDescents': {
+        'title': 'On the Nine Descents',
+        'p1': 'Beneath the town the earth is hollow, and hollow in nine layers, each darker and older than the last. The scholars name them the Nine Descents.\n\nThe upper caves are only beasts and damp. Below them the mountain hall, the whispering forest, and the crypt where the dead do not lie still. Deeper yet the Abyss, and things that were sealed there for good reason.',
+        'p2': 'No survey of the lower floors is complete, for few who chart them return. What maps exist are dear, and dearer still is the sense to turn back.\n\nCarry light. Carry a blade you trust. And when the air turns cold and sweet at once, know that you have gone deep enough.'
+      },
+      'noticeBounty': {
+        'title': 'Notice — By Order of the Militia',
+        'p1': 'BE IT KNOWN to all who pass:\n\nDrawing a blade within the walls of Dreamis is a crime against the peace. Offenders will be fined at the barracks, and repeat offenders gaoled.\n\nThe Guild pays honest coin for honest work below. Take your steel to the depths, not to your neighbours.\n\n— Captain of the Watch'
       }
     },
     'save': {
@@ -373,6 +412,7 @@ export default {
       'gateNowClosed': 'The gate slams shut.',
       'doorOpen': 'Open the door',
       'doorClose': 'Close the door',
+      'doorPick': 'Pick the lock',
       'labels': {
         'barracks': 'Barracks',
         'prison': 'Prison',
@@ -440,6 +480,7 @@ export default {
       'equip': 'Equip',
       'unequip': 'Unequip',
       'use': 'Use',
+      'open': 'Open',
       'drop': 'Drop',
       'equipped': 'Equipped',
       'ready': 'Ready',
@@ -468,6 +509,7 @@ export default {
       'runeIce': 'Ice Bolt Rune', 'scrollFireball': 'Fireball Scroll',
  'runeFireStorm': 'Fire Shower Rune', 'scrollFireStorm': 'Fire Shower Scroll', 'scrollReturn': 'Scroll of Return',
       'ringStr': 'Ring of Strength', 'ringDex': 'Ring of Dexterity', 'amuletMana': 'Amulet of Power',
+      'kingsSignet': 'The King\'s Signet', 'royalWrit': 'Sealed Royal Writ',
       'potionHp': 'Essence of Healing', 'potionMana': 'Essence of Mana', 'elixirStr': 'Elixir of Strength',
       'apple': 'Apple', 'bread': 'Loaf of Bread', 'meat': 'Raw Meat', 'grilledMeat': 'Grilled Meat', 'mushroom': 'Mushroom',
  'skin': 'Animal Skin',
@@ -479,6 +521,7 @@ export default {
       'mapFloor1': 'Map — The Caves', 'mapFloor2': 'Map — The Mountain', 'mapFloor3': 'Map — The Forest',
       'mapFloor4': 'Map — The Crypt', 'mapFloor5': 'Map — The Abyss', 'mapFloor6': 'Map — The Fungal Deep',
       'mapFloor7': 'Map — The Volcano', 'mapFloor8': 'Map — The Frozen Waste', 'mapFloor9': 'Map — The Rotting Mire',
+      'bookFounding': 'The Founding of Dreamis', 'bookDescents': 'On the Nine Descents', 'noticeBounty': 'Militia Notice',
       'keyRusty': 'Rusty Key', 'keyAbyssVault': 'Abyssal Vault Key', 'keyGlacierVault': 'Glacier Vault Key', 'lockpick': 'Lockpick', 'torch': 'Torch', 'gold': 'Gold Coins',
       'rawSteel': 'Raw Steel', 'heatedSteel': 'Heated Steel', 'roughBlade': 'Rough Blade',
       'herb': 'Meadow Herb', 'flask': 'Empty Flask', 'stew': 'Hearty Stew',

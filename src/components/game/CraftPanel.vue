@@ -67,7 +67,7 @@ const doCraft = (recipeId: string): void => {
   const res = craft(recipeId, props.station)
   if (res.ok) {
     playSound('level-up', 0.05)
-    emit('crafted', `+ ${nameOf(res.output)}`)
+    emit('crafted', `+${res.count} ${nameOf(res.output)}`)
   }
 }
 </script>
@@ -93,6 +93,8 @@ const doCraft = (recipeId: string): void => {
           div.flex.items-center.gap-1
             img.cr-icon(:src="iconSrc(r.output.id)" :alt="nameOf(r.output.id)")
             span.cr-name {{ nameOf(r.output.id) }}
+            //- yield: how many units one craft produces (hidden for 1 — no noise)
+            span.cr-count.cr-yield(v-if="r.output.count > 1") ×{{ r.output.count }}
           div.cr-locked.cr-unmet(v-if="blockedBy(r.id)") {{ blockedBy(r.id) }}
         button.cr-btn.mt-1(@click="emit('close')") {{ t('close') }}
 </template>
@@ -120,6 +122,10 @@ const doCraft = (recipeId: string): void => {
 
 .cr-count
   font-size: 0.66rem
+
+// the output yield reads as a bonus, not a requirement — gold like the title
+.cr-yield
+  color: #e8b23a
 
 .cr-unmet
   color: #ff6a5a

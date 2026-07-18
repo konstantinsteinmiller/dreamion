@@ -6,12 +6,18 @@ import { DIA_KONSTANTIN } from './DIA_KONSTANTIN'
 import { DIA_ARMORER } from './DIA_ARMORER'
 import { DIA_ALCHEMIST } from './DIA_ALCHEMIST'
 import { DIA_BARRACKS_OFFICER } from './DIA_BARRACKS_OFFICER'
+import { DIA_KING } from './DIA_KING'
+import { DIA_QUEEN } from './DIA_QUEEN'
+import { DIA_PRINCESS } from './DIA_PRINCESS'
 
 // Translation tables (parallel scripts) — a bare side-effect import registers
 // each locale's `{ ID: text }` map with the dialogue translation registry. Add a
 // `DIA_<NPC>.<locale>.ts` file and import it here; text + voice-over then switch
 // with the UI language. `pnpm dia:translate <locale>` emits the ID stubs.
 import './DIA_GUILDMASTER.de'
+import './DIA_KING.de'
+import './DIA_QUEEN.de'
+import './DIA_PRINCESS.de'
 
 /**
  * Registry of the hand-authored, voice-over-ready NPC dialogs (Gothic-2 inline
@@ -29,5 +35,11 @@ export const NPC_DIALOGS: DialogueDef[] = [
   // Alchemist Vera — merchant AND trainer: teaches the alchemy brews for LP
   ...DIA_ALCHEMIST,
   // the officer of the watch — the raised-arms fine is settled in conversation
-  ...DIA_BARRACKS_OFFICER
+  ...DIA_BARRACKS_OFFICER,
+  // the ROYAL FAMILY at the castle gate on the rich plateau — the King's
+  // Proving (incl. the night-writ info hosted on `town-mayor`), the Queen's
+  // Favour, and the Heir's Gauntlet
+  ...DIA_KING,
+  ...DIA_QUEEN,
+  ...DIA_PRINCESS
 ]

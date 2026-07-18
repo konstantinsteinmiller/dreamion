@@ -43,7 +43,7 @@ export interface G2Prop {
 //    fit the ACTUAL catalog (a big smithy/crafting cluster + lots of nature). ──
 export type PropCategory =
   | 'seating' | 'tables' | 'beds' | 'storage' | 'shelving' | 'lighting'
-  | 'kitchen' | 'crafting' | 'arms' | 'decor' | 'outdoor' | 'nature'
+  | 'kitchen' | 'crafting' | 'arms' | 'decor' | 'outdoor' | 'nature' | 'houses'
 
 /** Display names for each category header. */
 export const PROP_CATEGORY_LABELS: Record<PropCategory, string> = {
@@ -58,12 +58,13 @@ export const PROP_CATEGORY_LABELS: Record<PropCategory, string> = {
   arms: 'Arms & Armor',
   decor: 'Decoration',
   outdoor: 'Outdoor',
-  nature: 'Nature'
+  nature: 'Nature',
+  houses: 'Houses & Landmarks'
 }
 
 /** The order categories are shown in the palette (top → bottom). */
 export const PROP_CATEGORY_ORDER: PropCategory[] = [
-  'seating', 'tables', 'beds', 'storage', 'shelving', 'lighting',
+  'houses', 'seating', 'tables', 'beds', 'storage', 'shelving', 'lighting',
   'kitchen', 'crafting', 'arms', 'decor', 'outdoor', 'nature'
 ]
 

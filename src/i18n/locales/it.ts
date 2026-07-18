@@ -182,6 +182,28 @@ export default {
         'progress': 'Lupi uccisi: {n}/{total}.',
         'cleared': 'Il branco è morto.',
         'done': 'Bran mi ha pagato per aver eliminato i lupi.'
+      },
+      'kingsProving': {
+        'name': 'La Prova del Re',
+        'e1': 'Re Osmund peserà il mio valore. Primo: attraversare la Palude Putrida, la nona profondità, e tagliare un corno alle bestie degli abissi come prova.',
+        'e2': 'Il Re ha accettato il corno. Seconda pesatura: zittire sei arpie della Palude — le loro urla tolgono il sonno alle sue sentinelle.',
+        'e3': 'Sei arpie non urleranno più. Il Re mi ha affidato uno scritto sigillato per il sindaco Aldric — nelle sue mani SOLTANTO, rigorosamente di notte, quando la città ha sprangato le porte. Con esso mi ha dato dei grimaldelli.',
+        'e4': 'Lo scritto è nelle mani del sindaco Aldric, consegnato di notte con il sigillo intatto. Il Re mi attende per l’udienza finale.',
+        'done': 'Re Osmund mi ha nominato Spada della Corte e mi ha premuto in mano il suo stesso sigillo — forza e astuzia in un solo anello.'
+      },
+      'queensFavour': {
+        'name': 'Il Favore della Regina',
+        'e1': 'La regina Ysolde richiede cose raffinate per cui una corona non può farsi vedere a mercanteggiare. Primo: uno stelo di Acetosa del Re — Vera ne tiene uno sotto vetro; gli abissi ne coltivano altri.',
+        'e2': 'La Regina ha saldato il conto con gli interessi. Poi: tre Essenze di Guarigione per l’ospizio del porto — Bartok e Vera le vendono.',
+        'e3': 'I rimedi sono consegnati. Ultimo e più caro: una pelliccia d’orso per il suo manto invernale. Gli orsi la indossano; l’Armeria insegna a scuoiare.',
+        'done': 'Un fiore, la carità e un orso. La regina Ysolde mi ha dato l’amuleto dal suo stesso collo — che tutto l’altopiano veda dove sto presso di lei.'
+      },
+      'heirsGauntlet': {
+        'name': 'Il Guanto dell’Erede',
+        'e1': 'La principessa Ravenna offre il suo guanto di sfida: tre pioli, niente inchini. Primo — valere venticinque, in forza o destrezza. Theodor e Leoniras insegnano alla gilda.',
+        'e2': 'La Principessa ha misurato la mia guardia e mi ha promosso. Secondo piolo: otto warg dal buio della Montagna, di mia mano — il registro della gilda ne fa fede.',
+        'e3': 'Otto warg abbattuti, e lei aveva già controllato il registro. Ultimo piolo: quattro lupi dei ghiacci della Landa Gelata — più veloci, più freddi, e cacciano anche loro.',
+        'done': 'Ho superato tutti e tre i pioli del Guanto. Ravenna mi ha porto la sua stessa pozione del vincitore — e mi ha promesso un vero duello.'
       }
     },
     'trade': {
@@ -200,6 +222,19 @@ export default {
       'sneaking': 'Furtivo',
       'sneakOn': 'Inizi a muoverti furtivamente.',
       'sneakOff': 'Ti rialzi.'
+    },
+    'map': {
+      'none': 'Non hai una mappa di questa zona.',
+      'close': 'Premi M o clicca per chiudere',
+      'town': 'Dreamis e dintorni',
+      'floor1': 'Le Caverne', 'floor2': 'La Montagna', 'floor3': 'La Foresta', 'floor4': 'La Cripta', 'floor5': 'L’Abisso', 'floor6': 'La Profondità Fungina', 'floor7': 'Il Vulcano', 'floor8': 'La Landa Gelata', 'floor9': 'La Palude Putrida',
+      'lm': { 'barracks': 'Caserma', 'prison': 'Prigione', 'trader': 'Mercante', 'tavern': 'Taverna', 'smithy': 'Fucina', 'armoury': 'Armeria', 'alchemist': 'Alchimista', 'huntersLodge': 'Capanno del Cacciatore', 'courthouse': 'Tribunale', 'mayorManor': 'Palazzo del Sindaco', 'fineGoods': 'Merci Pregiate', 'estate': 'Tenuta', 'mageTower': 'Torre del Mago', 'guild': 'Gilda degli Avventurieri', 'farmhouse': 'Fattoria', 'entrance': 'Ingresso', 'exit': 'Discesa', 'boss': 'Tana' }
+    },
+    'books': {
+      'close': 'Premi Esc o clicca per chiudere',
+      'bookFounding': { 'title': 'La Fondazione di Dreamis' },
+      'bookDescents': { 'title': 'Sulle Nove Discese' },
+      'noticeBounty': { 'title': 'Avviso della Milizia' }
     },
     'hotbar': {
       'empty': 'Niente da usare'
@@ -347,6 +382,7 @@ export default {
       'gateNowClosed': 'Il cancello si chiude di colpo.',
       'doorOpen': 'Apri la porta',
       'doorClose': 'Chiudi la porta',
+      'doorPick': 'Scassina la serratura',
       'labels': {
         'barracks': 'Caserma',
         'prison': 'Prigione',
@@ -392,6 +428,7 @@ export default {
       'camera': 'Camera',
       'lookBack': 'Guarda indietro',
       'placePoi': 'Metti segnale',
+      'map': 'Mappa',
       'torch': 'Torcia',
       'hotbar': 'Scorciatoie',
       'quickSave': 'Salvataggio rapido',
@@ -416,6 +453,7 @@ export default {
       'drop': 'Getta',
       'equipped': 'Equipaggiato',
       'ready': 'Prepara',
+      'open': 'Apri',
       'readied': 'Pronta',
       'damage': 'Danno',
       'protection': 'Protezione',
@@ -441,6 +479,7 @@ export default {
       'runeIce': 'Runa dardo di ghiaccio', 'scrollFireball': 'Pergamena palla di fuoco',
  'runeFireStorm': 'Runa di pioggia di fuoco', 'scrollFireStorm': 'Pergamena di pioggia di fuoco', 'scrollReturn': 'Pergamena del ritorno',
       'ringStr': 'Anello della forza', 'ringDex': 'Anello della destrezza', 'amuletMana': 'Amuleto del potere',
+      'kingsSignet': 'Il Sigillo del Re', 'royalWrit': 'Scritto reale sigillato',
       'potionHp': 'Essenza curativa', 'potionMana': 'Essenza di mana', 'elixirStr': 'Elisir di forza',
       'apple': 'Mela', 'bread': 'Pagnotta', 'meat': 'Carne cruda', 'grilledMeat': 'Carne alla griglia', 'mushroom': 'Fungo',
  'skin': 'Pelle grezza',
@@ -448,6 +487,7 @@ export default {
  'hardenedLeather': 'Cuoio indurito',
  'fell': 'Pelliccia',
  'monsterHorn': 'Corno di mostro',
+      'mapFloor1': 'Mappa — Le Caverne', 'mapFloor2': 'Mappa — La Montagna', 'mapFloor3': 'Mappa — La Foresta', 'mapFloor4': 'Mappa — La Cripta', 'mapFloor5': 'Mappa — L’Abisso', 'mapFloor6': 'Mappa — La Profondità Fungina', 'mapFloor7': 'Mappa — Il Vulcano', 'mapFloor8': 'Mappa — La Landa Gelata', 'mapFloor9': 'Mappa — La Palude Putrida', 'bookFounding': 'La Fondazione di Dreamis', 'bookDescents': 'Sulle Nove Discese', 'noticeBounty': 'Avviso della Milizia',
       'map': 'Mappa del mondo dei sogni', 'tabletDex': 'Antica tavola di pietra',
       'keyRusty': 'Chiave arrugginita', 'lockpick': 'Grimaldello', 'torch': 'Torcia', 'gold': 'Monete d’oro',
       'keyAbyssVault': 'Chiave della Cripta Abissale', 'keyGlacierVault': 'Chiave della Cripta Glaciale',

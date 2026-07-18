@@ -98,6 +98,7 @@ import { detailLevel, setDetailLevel, DETAIL_LEVELS } from '@/use/useDetailLevel
 import { isDebug } from '@/use/useMatch'
 import { mobileCheck } from '@/utils/function'
 import useSounds from '@/use/useSound'
+import { lootToast } from '@/use/useLootToasts'
 import TouchControls from '@/components/game/TouchControls.vue'
 import InventoryPanel from '@/components/game/InventoryPanel.vue'
 import FMuteButton from '@/components/atoms/FMuteButton.vue'
@@ -246,7 +247,7 @@ const spawnStationItem = (id: string, x: number, z: number, opts: { count?: numb
     prompt: () => t('dream.actions.pickUp'),
     onPickedUp: (pickedId, count) => {
       playSound('level-up', 0.05)
-      toast(`+ ${itemName(pickedId, count)}`)
+      lootToast(`+ ${itemName(pickedId, count)}`)
     }
   })
 }
@@ -806,7 +807,7 @@ const stickArrow = (mesh: THREE.Object3D, x: number, y: number, z: number): void
     prompt: () => t('dream.actions.pickUp'),
     onInteract: () => {
       addItem(itemId, 1)
-      toast(`+1 ${t(`dream.items.${itemId}`)}`)
+      lootToast(`+1 ${t(`dream.items.${itemId}`)}`)
       world.group.remove(mesh)
       mesh.traverse((o) => { if ((o as THREE.Mesh).geometry) (o as THREE.Mesh).geometry.dispose() })
       unregisterInteractable(id)
@@ -950,7 +951,7 @@ const setupStation4 = (world: GauntletWorld): void => {
     onInteract: () => {
       setAttribute('mana', effectiveStat('manaMax'))
       playSound('level-up', 0.05)
-      toast(`+ Mana (${effectiveStat('manaMax')})`)
+      lootToast(`+ Mana (${effectiveStat('manaMax')})`)
     }
   })
 }
@@ -1014,7 +1015,7 @@ const setupStation5 = (world: GauntletWorld): void => {
     onInteract: () => {
       const levels = grantXp(250)
       playSound('level-up', 0.05)
-      toast(levels > 0 ? t('dream.progress.levelUp') : '+250 XP')
+      lootToast(levels > 0 ? t('dream.progress.levelUp') : '+250 XP')
     }
   })
   // trainers
@@ -1856,9 +1857,31 @@ const applyCameraKeys = (): void => {
 }
 watch(keybinds, applyCameraKeys, { deep: true })
 
+/** ESC closes the top-most open panel (highest overlay first) instead of opening
+ *  the settings menu over it. Mirrors `isSimPaused`'s panel list minus
+ *  showSettings — the toggle in onInventoryKey closes that one. */
+const closeEscTopPanel = (): boolean => {
+  if (chapterCard.value.visible) { dismissChapterCard(); return true }
+  if (tradeActive.value) { closeTrade(); return true }
+  if (dialogueActive.value) return true // DialogueBox's own Escape handler aborts the conversation
+  if (showContainer.value) { showContainer.value = false; return true }
+  if (showLockpick.value) { showLockpick.value = false; return true }
+  if (showTrainer.value) { showTrainer.value = false; return true }
+  if (showCraft.value) { showCraft.value = false; return true }
+  if (showSleep.value) { showSleep.value = false; return true }
+  if (showInventory.value) { showInventory.value = false; return true }
+  if (showSheet.value) { showSheet.value = false; return true }
+  if (showJournal.value) { showJournal.value = false; return true }
+  return false
+}
+
 const onInventoryKey = (e: KeyboardEvent): void => {
   const tgt = e.target
   if (tgt instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tgt.tagName)) return
+  // a panel's own capture-phase Escape handler (inventory/dialogue/container/…)
+  // already closed it this keypress — stopPropagation() can't stop OTHER window
+  // listeners, so without this guard the same press would reopen settings on top
+  if (e.code === 'Escape' && e.defaultPrevented) return
   // level editor: G places the selected object at the crosshair
   if (editorMode.value && e.code === 'KeyG') { e.preventDefault(); const n = placeSelected(); toast(n ? `Placed ${n}` : 'Pick an object from the palette'); return }
   if (editorMode.value && (e.code === 'KeyQ' || e.code === 'KeyE')) { e.preventDefault(); rotatePreview(e.code === 'KeyE' ? 90 : -90); return }
@@ -1875,7 +1898,9 @@ const onInventoryKey = (e: KeyboardEvent): void => {
     case 'inventory': toggleInventory(); break
     case 'character': openPanelExitLock((v) => { showSheet.value = v }, showSheet.value); break
     case 'journal': openPanelExitLock((v) => { showJournal.value = v }, showJournal.value); break
-    case 'settings': openPanelExitLock((v) => { showSettings.value = v }, showSettings.value); break
+    // ESC closes the top-most open panel first; only with nothing open does it
+    // toggle the settings menu (which a second ESC then closes)
+    case 'settings': if (!closeEscTopPanel()) openPanelExitLock((v) => { showSettings.value = v }, showSettings.value); break
     case 'sneak':
       sneaking.value = !sneaking.value
       engine?.setSneaking(sneaking.value)
@@ -2036,7 +2061,7 @@ onMounted(() => {
     addStat: addAttribute,
     setSkill: (s: SkillId, v: number) => setSkill(s, v),
     giveItem: (id: string, count = 1) => {
-      if (addItem(id, count)) toast(`+ ${itemName(id, count)}`)
+      if (addItem(id, count)) lootToast(`+ ${itemName(id, count)}`)
       else toast(`unknown item id: ${id}`)
     },
     toggleInventory,
@@ -2483,7 +2508,7 @@ onUnmounted(() => {
       :station="craftStation"
       :station-name="craftStationName"
       @close="showCraft = false"
-      @crafted="toast"
+      @crafted="lootToast"
     )
 
     SleepOverlay(

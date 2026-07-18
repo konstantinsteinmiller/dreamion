@@ -182,6 +182,28 @@ export default {
         'progress': 'Öldürülen kurt: {n}/{total}.',
         'cleared': 'Kurt sürüsü öldü.',
         'done': 'Bran kurtları temizlediğim için ödedi.'
+      },
+      'kingsProving': {
+        'name': 'Kralın Sınavı',
+        'e1': 'Kral Osmund değerimi tartacak. Önce: dokuzuncu derinlik Çürüyen Bataklık’ı geçmek ve kanıt olarak derinlik canavarlarından bir boynuz kesmek.',
+        'e2': 'Kral boynuzu kabul etti. İkinci tartı: Bataklığın altı harpisini susturmak — çığlıkları nöbetçilerinin uykusunu kaçırıyor.',
+        'e3': 'Altı harpi bir daha çığlık atmayacak. Kral, Belediye Başkanı Aldric için mühürlü bir ferman emanet etti — YALNIZCA onun eline, kesinlikle geceleyin, şehir kapılarını kilitlediğinde. Yanında maymuncuk da verdi.',
+        'e4': 'Ferman, gece teslim edildi ve mühür bozulmadı; Başkan Aldric’in elinde. Kral son huzura kabul için beni bekliyor.',
+        'done': 'Kral Osmund beni Sarayın Kılıcı ilan etti ve kendi mühür yüzüğünü avucuma bastı — tek halkada güç ve kurnazlık.'
+      },
+      'queensFavour': {
+        'name': 'Kraliçenin Lütfu',
+        'e1': 'Kraliçe Ysolde, bir tacın pazarlık ederken görülemeyeceği ince şeyler istiyor. Önce: bir sap Kral Kuzukulağı — Vera birini cam altında saklıyor; derinlikte dahası yetişiyor.',
+        'e2': 'Kraliçe hesabı faiziyle kapattı. Sonra: liman yanındaki düşkünler evi için üç Şifa Özü — Bartok da Vera da satıyor.',
+        'e3': 'İlaçlar teslim edildi. Son ve en pahalısı: kışlık kaftanı için bir ayı postu. Onu ayılar taşır; Cephanelik yüzmeyi öğretir.',
+        'done': 'Bir çiçek, merhamet ve bir ayı. Kraliçe Ysolde kendi boynundaki tılsımı bana verdi — bütün yayla onun yanındaki yerimi görsün.'
+      },
+      'heirsGauntlet': {
+        'name': 'Vârisin Eldiveni',
+        'e1': 'Prenses Ravenna eldivenini sunuyor: üç basamak, reverans yok. Birinci basamak — güç ya da çeviklikte yirmi beşe ulaşmak. Theodor ile Leoniras loncada ders veriyor.',
+        'e2': 'Prenses duruşumu ölçtü ve beni yükseltti. İkinci basamak: Dağ karanlığından sekiz warg, kendi elimle — loncanın defteri tanıktır.',
+        'e3': 'Sekiz warg düştü; o defteri çoktan kontrol etmişti. Son basamak: Donmuş Çorak’ın dört buz kurdu — daha hızlı, daha soğuk, ve onlar da avlanır.',
+        'done': 'Eldivenin üç basamağını da geçtim. Ravenna kendi zafer iksirini uzattı — ve gerçek bir idman dövüşü sözü verdi.'
       }
     },
     'trade': {
@@ -200,6 +222,19 @@ export default {
       'sneaking': 'Gizlilik',
       'sneakOn': 'Sinsice hareket etmeye başlıyorsun.',
       'sneakOff': 'Doğruluyorsun.'
+    },
+    'map': {
+      'none': 'Bu bölgenin haritası sende yok.',
+      'close': 'Kapatmak için M’ye bas veya tıkla',
+      'town': 'Dreamis ve Çevresi',
+      'floor1': 'Mağaralar', 'floor2': 'Dağ', 'floor3': 'Orman', 'floor4': 'Mezar', 'floor5': 'Uçurum', 'floor6': 'Mantar Derinliği', 'floor7': 'Yanardağ', 'floor8': 'Donmuş Çorak', 'floor9': 'Çürüyen Bataklık',
+      'lm': { 'barracks': 'Kışla', 'prison': 'Zindan', 'trader': 'Tüccar', 'tavern': 'Meyhane', 'smithy': 'Demirci', 'armoury': 'Cephanelik', 'alchemist': 'Simyacı', 'huntersLodge': 'Avcı Kulübesi', 'courthouse': 'Adliye', 'mayorManor': 'Belediye Konağı', 'fineGoods': 'İnce Mallar', 'estate': 'Malikâne', 'mageTower': 'Büyücü Kulesi', 'guild': 'Maceracı Loncası', 'farmhouse': 'Çiftlik Evi', 'entrance': 'Giriş', 'exit': 'İniş', 'boss': 'İn' }
+    },
+    'books': {
+      'close': 'Kapatmak için Esc’e bas veya tıkla',
+      'bookFounding': { 'title': 'Dreamis’in Kuruluşu' },
+      'bookDescents': { 'title': 'Dokuz İniş Üzerine' },
+      'noticeBounty': { 'title': 'Milis Duyurusu' }
     },
     'hotbar': {
       'empty': 'Kullanılacak bir şey yok'
@@ -347,6 +382,7 @@ export default {
       'gateNowClosed': 'Kapı çarparak kapanıyor.',
       'doorOpen': 'Kapıyı aç',
       'doorClose': 'Kapıyı kapat',
+      'doorPick': 'Kilidi maymuncukla aç',
       'labels': {
         'barracks': 'Kışla',
         'prison': 'Zindan',
@@ -392,6 +428,7 @@ export default {
       'camera': 'Kamera',
       'lookBack': 'Arkaya bak',
       'placePoi': 'İşaret koy',
+      'map': 'Harita',
       'torch': 'Meşale',
       'hotbar': 'Kısayol',
       'quickSave': 'Hızlı kaydet',
@@ -416,6 +453,7 @@ export default {
       'drop': 'At',
       'equipped': 'Kuşanıldı',
       'ready': 'Hazırla',
+      'open': 'Aç',
       'readied': 'Hazır',
       'damage': 'Hasar',
       'protection': 'Koruma',
@@ -441,6 +479,7 @@ export default {
       'runeIce': 'Buz oku rünü', 'scrollFireball': 'Ateş topu parşömeni',
  'runeFireStorm': 'Ateş yağmuru rünü', 'scrollFireStorm': 'Ateş yağmuru parşömeni', 'scrollReturn': 'Dönüş parşömeni',
       'ringStr': 'Güç yüzüğü', 'ringDex': 'Çeviklik yüzüğü', 'amuletMana': 'Kudret tılsımı',
+      'kingsSignet': 'Kralın Mührü', 'royalWrit': 'Mühürlü kraliyet fermanı',
       'potionHp': 'Şifa özü', 'potionMana': 'Mana özü', 'elixirStr': 'Güç iksiri',
       'apple': 'Elma', 'bread': 'Somun ekmek', 'meat': 'Çiğ et', 'grilledMeat': 'Izgara et', 'mushroom': 'Mantar',
  'skin': 'Ham deri',
@@ -448,6 +487,7 @@ export default {
  'hardenedLeather': 'Sertleştirilmiş deri',
  'fell': 'Post',
  'monsterHorn': 'Canavar boynuzu',
+      'mapFloor1': 'Harita — Mağaralar', 'mapFloor2': 'Harita — Dağ', 'mapFloor3': 'Harita — Orman', 'mapFloor4': 'Harita — Mezar', 'mapFloor5': 'Harita — Uçurum', 'mapFloor6': 'Harita — Mantar Derinliği', 'mapFloor7': 'Harita — Yanardağ', 'mapFloor8': 'Harita — Donmuş Çorak', 'mapFloor9': 'Harita — Çürüyen Bataklık', 'bookFounding': 'Dreamis’in Kuruluşu', 'bookDescents': 'Dokuz İniş Üzerine', 'noticeBounty': 'Milis Duyurusu',
       'map': 'Rüya diyarı haritası', 'tabletDex': 'Kadim taş tablet',
       'keyRusty': 'Paslı anahtar', 'lockpick': 'Maymuncuk', 'torch': 'Meşale', 'gold': 'Altın sikkeler',
       'keyAbyssVault': 'Uçurum Kasası Anahtarı', 'keyGlacierVault': 'Buzul Kasası Anahtarı',

@@ -116,7 +116,7 @@ describe('cookbook — the craft gate', () => {
   it('learning the recipe unlocks the craft', () => {
     addItem('meat', 1)
     learnRecipe(TEST_RECIPE)
-    expect(craft(TEST_RECIPE, 'cauldron')).toEqual({ ok: true, recipeId: TEST_RECIPE, output: 'stew' })
+    expect(craft(TEST_RECIPE, 'cauldron')).toEqual({ ok: true, recipeId: TEST_RECIPE, output: 'stew', count: 1 })
     expect(countOf('stew')).toBe(1)
   })
 

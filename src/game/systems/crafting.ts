@@ -14,7 +14,7 @@ import { setClock, clockHour } from '../clock'
  */
 
 export type CraftResult =
-  | { ok: true; recipeId: string; output: string }
+  | { ok: true; recipeId: string; output: string; count: number }
   | { ok: false; reason: 'missingInputs' | 'wrongStation' | 'talent' | 'notLearned' | 'unknown' }
 
 export const canCraft = (recipe: RecipeDef, station: StationKind): CraftResult => {
@@ -28,7 +28,7 @@ export const canCraft = (recipe: RecipeDef, station: StationKind): CraftResult =
   for (const inp of recipe.inputs) {
     if (countOf(inp.id) < inp.count) return { ok: false, reason: 'missingInputs' }
   }
-  return { ok: true, recipeId: recipe.id, output: recipe.output.id }
+  return { ok: true, recipeId: recipe.id, output: recipe.output.id, count: recipe.output.count }
 }
 
 /** List recipes the player could attempt at a station (knows, and has inputs
@@ -46,7 +46,7 @@ export const craft = (recipeId: string, station: StationKind): CraftResult => {
   if (!check.ok) return check
   for (const inp of recipe.inputs) removeItem(inp.id, inp.count)
   addItem(recipe.output.id, recipe.output.count)
-  return { ok: true, recipeId, output: recipe.output.id }
+  return { ok: true, recipeId, output: recipe.output.id, count: recipe.output.count }
 }
 
 /**

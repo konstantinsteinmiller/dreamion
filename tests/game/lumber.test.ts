@@ -220,7 +220,11 @@ describe('lumber — the axe is buyable, the stems are usable', () => {
   it('the woodworking bench turns stems into something', () => {
     const wood = RECIPES.filter((r) => r.station === 'woodwork')
     expect(wood.length).toBeGreaterThan(0)
-    // every woodwork recipe must actually consume the thing trees give up
-    for (const r of wood) expect(r.inputs.some((i) => i.id === STEM_ITEM)).toBe(true)
+    // the bench is a two-step lumber chain: one recipe splits the felled STEM into
+    // sticks, the rest consume those sticks. So every woodwork recipe must consume
+    // a lumber-derived material (the stem itself or the sticks it yields), and at
+    // least one must take the raw stem.
+    for (const r of wood) expect(r.inputs.some((i) => i.id === STEM_ITEM || i.id === 'woodStick')).toBe(true)
+    expect(wood.some((r) => r.inputs.some((i) => i.id === STEM_ITEM))).toBe(true)
   })
 })

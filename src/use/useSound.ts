@@ -4,7 +4,7 @@ import { getAudioContext, loadAudioBuffer, resourceCache, registerHtmlAudio, unr
 import { isGamePaused } from '@/use/useGamePause'
 import { isMobileAudioMuted } from '@/use/useMobileAudioMute'
 
-import { ref, onMounted, watch, onUnmounted } from 'vue'
+import { ref, onMounted, watch, onUnmounted, effectScope, type EffectScope } from 'vue'
 
 // We keep the audio instance outside the hook so it's a true Singleton
 const bgMusic = ref<HTMLAudioElement | null>(null)
@@ -107,9 +107,15 @@ const fadeOutBattleTrack = (): void => {
 export const useMusic = () => {
   const { userMusicVolume, userMusicTrack } = useUser()
 
+  // Single source of truth for the battle track's playing level — the volume
+  // watcher below and `fadeIn` MUST agree, otherwise a slider change (or the
+  // desktop mute's restore) lands on a different loudness than the fade-in.
+  const battleTargetVolume = (): number =>
+    Math.max(0, Math.min(1, (userMusicVolume.value ?? 0.6) * 0.125))
+
   watch(userMusicVolume, () => {
     if (!bgMusic.value) return
-    bgMusic.value.volume = Math.max(0, Math.min(1, (userMusicVolume.value ?? 0.6) * 0.025))
+    bgMusic.value.volume = battleTargetVolume()
   })
 
   // Live-swap the background track when the player picks a different one in
@@ -264,17 +270,24 @@ export const useMusic = () => {
 
   const fadeIn = () => {
     if (!bgMusic.value) return
-    let vol = 0
-    const target = Math.max(0, Math.min(1, (userMusicVolume.value ?? 0.6) * 0.125))
     const interval = setInterval(() => {
       if (!bgMusic.value || !shouldPlay.value) {
         clearInterval(interval)
         return
       }
-      if (vol < target) {
-        vol += 0.005
-        bgMusic.value.volume = Math.min(vol, target)
+      // Re-read the target EVERY tick and ramp the element's real volume.
+      // The old version captured the target once and ramped a local counter —
+      // so a mute mid-fade (the desktop FMuteButton zeroes `userMusicVolume`,
+      // whose watcher sets volume 0) was overwritten by the next tick and the
+      // music faded right back in. Re-reading makes a mid-fade mute land
+      // immediately: target drops to 0, current volume is above it, we snap
+      // down and stop.
+      const target = battleTargetVolume()
+      const v = bgMusic.value.volume
+      if (v < target) {
+        bgMusic.value.volume = Math.min(v + 0.005, target)
       } else {
+        bgMusic.value.volume = target
         clearInterval(interval)
       }
     }, 50)
@@ -311,6 +324,8 @@ let ambientEl: HTMLAudioElement | null = null
 let ambientShouldPlay = false
 let ambientTrack: AmbientTrack | null = null
 let ambientFadeTimer: ReturnType<typeof setInterval> | null = null
+// Detached scope owning the ambient watchers — see `ensureAmbientEl`.
+let ambientScope: EffectScope | null = null
 
 const ambientTargetVolume = (): number => {
   const { userMusicVolume } = useUser()
@@ -387,19 +402,37 @@ const ensureAmbientEl = (): HTMLAudioElement => {
   // these are armed exactly once: resume when the pause gate or the mobile
   // mute clears while a scene still wants its track, and live-retune the
   // volume when the player moves the music slider.
-  watch(isGamePaused, (paused) => {
-    if (!paused && ambientShouldPlay && ambientEl?.paused) tryPlayAmbient()
-  })
-  watch(isMobileAudioMuted, (muted) => {
-    if (!muted && ambientShouldPlay && ambientEl?.paused) tryPlayAmbient()
-  })
-  const { userMusicVolume } = useUser()
-  watch(userMusicVolume, () => {
-    // Skip while a fade owns the volume — the fade's target already reads
-    // the fresh slider value on its next start.
-    if (ambientEl && !ambientFadeTimer && !ambientEl.paused) {
+  //
+  // ⚠️ They MUST live in a DETACHED effect scope. `ensureAmbientEl` first runs
+  // inside a scene's `onMounted` (WorldScene calls `startAmbientMusic` there),
+  // and Vue 3.4+ activates the component's effect scope around lifecycle
+  // hooks — a bare `watch()` here silently binds to that scene component and
+  // is DISPOSED when it unmounts. The singleton element then has no volume /
+  // resume watchers for the rest of the session, so the mute button (desktop
+  // mutes by zeroing `userMusicVolume`) can never silence the ambient loop
+  // after the first scene switch. `effectScope(true)` opts out of that
+  // parent-ownership so the watchers really are app-lifetime.
+  ambientScope = effectScope(true)
+  ambientScope.run(() => {
+    watch(isGamePaused, (paused) => {
+      if (!paused && ambientShouldPlay && ambientEl?.paused) tryPlayAmbient()
+    })
+    watch(isMobileAudioMuted, (muted) => {
+      if (!muted && ambientShouldPlay && ambientEl?.paused) tryPlayAmbient()
+    })
+    const { userMusicVolume } = useUser()
+    watch(userMusicVolume, () => {
+      // A volume change must land IMMEDIATELY — the desktop mute button IS
+      // `userMusicVolume = 0`. The old code skipped while a fade owned the
+      // volume, but `ambientFadeTo` captures its target at fade start, so a
+      // mute during the 3-second fade-in was dropped and the loop kept
+      // fading in to the OLD audible level. Supersede any running fade-IN
+      // instead. A fade-OUT (`ambientShouldPlay === false`) keeps ownership:
+      // it is already heading to 0 and must reach its `pause()` callback.
+      if (!ambientEl || ambientEl.paused || !ambientShouldPlay) return
+      clearAmbientFade()
       ambientEl.volume = ambientTargetVolume()
-    }
+    })
   })
   return el
 }
@@ -439,6 +472,11 @@ export const stopAmbientMusic = (): void => {
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
     clearAmbientFade()
+    // The detached watcher scope survives everything by design — stop it
+    // explicitly or each HMR cycle stacks another set of watchers driving
+    // the (new) singleton from stale closures.
+    ambientScope?.stop()
+    ambientScope = null
     if (ambientEl) {
       ambientEl.pause()
       ambientEl.removeAttribute('src')

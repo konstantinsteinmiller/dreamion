@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { cutoutMaterial } from '@/dream/textures'
 import { surfaceHeightAt } from '@/dream/world'
-import { swingPose, GUARD_SHOULDER, SWING_MS } from '@/dream/swingAnim'
+import { swingPose, GUARD_SHOULDER, IDLE_WRIST, SWING_MS } from '@/dream/swingAnim'
 import type { WalkSurface } from '@/dream/world'
 import type { NpcAgent } from './agent'
 
@@ -54,6 +54,12 @@ interface AgentSprite {
   block: number
   jolt: number
   lunge: number
+  /** 1→0 while the CREATURE bite VFX plays out (weapon-less monsters only) — the
+   *  creature counterpart to a humanoid's `swing`. Drives the maw's clench. */
+  bite: number
+  /** The teeth-clenching "bite" maw pinned at a creature's head, flashed on an
+   *  attack. `null` for armed humanoids (they swing a blade instead). */
+  biteMesh: THREE.Mesh | null
   tint: number
   dead: boolean
   /** The shoulder-pivot ROOT of the sword-arm rig (armed humanoids only), the
@@ -64,8 +70,19 @@ interface AgentSprite {
   weaponHand: THREE.Group | null
   /** The additive motion crescent that flashes along the blade's path mid-strike. */
   weaponTrail: THREE.Mesh | null
+  /** The scabbard worn at the hip while the weapon is NOT drawn (armed humanoids
+   *  only) — the NPC mirror of the player's `avatarSheath`. */
+  sheath: THREE.Mesh | null
   /** 1→0 while a melee swing plays out. */
   swing: number
+  /** Damped wrist angle — smooths the idle-carry ↔ swing hand-off (see IDLE_WRIST). */
+  wristCur: number
+  /** Shoulder-pivot x at the true shoulder (swing) and pushed OUT to the side
+   *  (idle rest, so the lowered sword sits beside the leg, not between them); plus
+   *  the damped current x for a smooth slide in/out of a cut. */
+  weaponHomeX: number
+  weaponRestX: number
+  weaponXCur: number
   /** True while the weapon is drawn (shown resting between swings). */
   weaponDrawn: boolean
   /** Lie-down progress: 0 = upright, 1 = lying flat asleep. Runs up while the
@@ -173,14 +190,17 @@ export class AgentSpriteSet {
     let weapon: THREE.Group | null = null
     let weaponHand: THREE.Group | null = null
     let weaponTrail: THREE.Mesh | null = null
+    let sheath: THREE.Mesh | null = null
     if (weaponTex) {
-      // depth-overlay: the near arm/blade must always composite OVER the torso
-      // (a depth-tested sprite at the body plane z-fights or, from the back view,
-      // hides behind the back plane). depthTest:false + a high renderOrder draws
-      // the whole rig on top, in the right screen place — exactly as the player does.
+      // rig compositing: the near arm/blade must draw OVER the torso, which it
+      // does by GEOMETRY — every rig sprite sits at FRONT_Z, a hair in front of
+      // the body plane, so an ordinary depth test already resolves it (no
+      // z-fight). depthWrite stays off so the pieces layer by renderOrder
+      // (trail < arm < blade) without self-occlusion. depthTest stays ON —
+      // turning it off drew the whole rig through solid walls (hip swords
+      // visible from outside the barracks).
       const overlay = (mat: THREE.Material): THREE.Material => {
         const m = mat as THREE.MeshBasicMaterial
-        m.depthTest = false
         m.depthWrite = false
         return m
       }
@@ -193,8 +213,12 @@ export class AgentSpriteSet {
       // upper+fore arm as one tapered sprite, extending DOWN from the shoulder
       const armGeo = new THREE.PlaneGeometry(ARM_LEN * 0.33, ARM_LEN)
       armGeo.translate(0, -ARM_LEN / 2, 0)
+      // the arm sprite is HIDDEN: the body slab already carries its own arms, so a
+      // rig arm reads as a spurious third limb. Only the blade shows — its grip
+      // still travels through the swing via the shoulder pivot (no windscreen-wiper).
       const arm = new THREE.Mesh(armGeo, overlay(cutoutMaterial('swing-arm', { doubleSide: true })))
       arm.renderOrder = RIG_ORDER
+      arm.visible = false
       shoulder.add(arm)
       // hand/wrist pivot at the arm's end, carrying the blade
       const hand = new THREE.Group()
@@ -203,6 +227,12 @@ export class AgentSpriteSet {
       const bladeLen = h * 0.6
       const bgeo = new THREE.PlaneGeometry(bladeLen * 0.37, bladeLen)
       bgeo.translate(0, -bladeLen * 0.37, 0) // hilt at the fist, blade points down past it at guard
+      // the weapon texture is authored TIP-UP (grip at the image's bottom), but
+      // this plane hangs DOWN from the fist — un-flipped, the GRIP rendered at
+      // the far (ground) end and the sword read as planted in the dirt. Mirror
+      // the V coordinates so the hilt lands at the fist and the tip leads the arc.
+      const buv = bgeo.attributes.uv
+      if (buv) { for (let i = 0; i < buv.count; i++) buv.setY(i, 1 - buv.getY(i)); buv.needsUpdate = true }
       const blade = new THREE.Mesh(bgeo, overlay(cutoutMaterial(weaponTex, { doubleSide: true })))
       blade.renderOrder = RIG_ORDER + 1 // the blade over the arm
       hand.add(blade)
@@ -215,8 +245,7 @@ export class AgentSpriteSet {
       const tgeo = new THREE.PlaneGeometry(h * 1.1, h * 1.1)
       const tmat = cutoutMaterial('swing-trail', { doubleSide: true }) as THREE.MeshBasicMaterial
       tmat.blending = THREE.AdditiveBlending
-      tmat.depthTest = false
-      tmat.depthWrite = false
+      tmat.depthWrite = false // depth-TESTED like the rig, so walls occlude the crescent
       tmat.transparent = true
       const trail = new THREE.Mesh(tgeo, tmat)
       trail.renderOrder = RIG_ORDER - 1
@@ -226,13 +255,52 @@ export class AgentSpriteSet {
       weapon = shoulder
       weaponHand = hand
       weaponTrail = trail
+      // the HIP SHEATH — the scabbard worn at the belt while the weapon is NOT
+      // drawn (the NPC mirror of the player's avatarSheath). Hung DOWN from a
+      // belt pivot at its top so the diagonal tilt reads as worn at the hip; on
+      // the LEFT hip (local −X, opposite the sword arm — a right-hander draws
+      // across the body). Same depth-overlay treatment as the arm rig so it
+      // composites over the torso from every angle.
+      const shLen = h * 0.4
+      const shGeo = new THREE.PlaneGeometry(shLen * 0.27, shLen)
+      shGeo.translate(0, -shLen / 2, 0) // pivot at the belt (top), scabbard hangs below
+      const sh = new THREE.Mesh(shGeo, overlay(cutoutMaterial('sword-sheath', { doubleSide: true })))
+      sh.renderOrder = RIG_ORDER
+      sh.position.set(-w * 0.17, h * 0.47, FRONT_Z)
+      sh.rotation.z = -0.32 // hilt high at the belt, tip trailing down-and-out
+      group.add(sh)
+      sheath = sh
+    }
+    // ── the CREATURE BITE VFX (weapon-less monsters only) ────────────────────
+    // A cutout maw of clenching fangs pinned in FRONT of the monster's face — the
+    // beast's equivalent of the humanoid sword swing. It lives in the slab's local
+    // frame, so it already faces the monster's forward with the yaw-oriented body
+    // (no billboarding needed). Hidden until an attack flashes it (see `update`).
+    // A sword-wielding human takes the swing path above instead and gets none.
+    let biteMesh: THREE.Mesh | null = null
+    if (!weaponTex) {
+      const big = h >= 1.1 // beasts (h≈1.3) get a bigger maw than wolves (h≈0.85)
+      const size = h * (big ? 0.56 : 0.44)
+      const bgeo = new THREE.PlaneGeometry(size, size)
+      const bmat = cutoutMaterial('monster-bite') as THREE.MeshBasicMaterial
+      bmat.transparent = true // faded on an opacity envelope through the snap
+      bmat.depthWrite = false // layered over the face by renderOrder, no self-occlusion
+      bmat.alphaTest = 0.03 // let the soft bloom ring through (0.4 would clip it)
+      bmat.opacity = 0
+      const bm = new THREE.Mesh(bgeo, bmat)
+      // at the head (near the top of the slab), a hair in front of the face plane
+      bm.position.set(0, h * 0.85, DEPTH / 2 + 0.06)
+      bm.renderOrder = 30 // above the body and (unused here) rig
+      bm.visible = false
+      group.add(bm)
+      biteMesh = bm
     }
     group.position.set(agent.x, agent.y, agent.z)
     this.group.add(group)
     const all = [front, walk, back, ...cores]
     // seed groundY from the agent's floor so an NPC spawned upstairs (mezzanine/
     // office at y≈3.9) renders on that floor instead of snapping to the ground
-    this.sprites.push({ agent, group, front, walk, back, cores, all, h, flash: 0, block: 0, jolt: 0, lunge: 0, tint: 0xffffff, dead: false, weapon, weaponHand, weaponTrail, swing: 0, weaponDrawn: false, lie: 0, bed: null, groundY: agent.y })
+    this.sprites.push({ agent, group, front, walk, back, cores, all, h, flash: 0, block: 0, jolt: 0, lunge: 0, bite: 0, biteMesh, tint: 0xffffff, dead: false, weapon, weaponHand, weaponTrail, sheath, swing: 0, wristCur: 0, weaponHomeX: w * 0.17, weaponRestX: w * 0.17 + 0.17, weaponXCur: w * 0.17, weaponDrawn: false, lie: 0, bed: null, groundY: agent.y })
   }
 
   /** Show/hide an agent's held weapon (drawn when it enters a fight). */
@@ -241,6 +309,7 @@ export class AgentSpriteSet {
       if (s.agent.id !== agentId) continue
       s.weaponDrawn = drawn
       if (s.weapon) s.weapon.visible = drawn && !s.dead
+      if (s.sheath) s.sheath.visible = !drawn && !s.dead // the scabbard empties as the blade comes out
     }
   }
 
@@ -252,7 +321,7 @@ export class AgentSpriteSet {
     for (const s of this.sprites) {
       if (s.agent.id !== agentId) continue
       if (kind === 'block') s.block = 1
-      else if (kind === 'attack') { s.lunge = 1; s.swing = 1 } // lunge + weapon swing
+      else if (kind === 'attack') { s.lunge = 1; s.swing = 1; if (s.biteMesh) s.bite = 1 } // lunge + swing (humanoid) / bite maw (creature)
       else { s.flash = 1; s.jolt = 0.22 }
     }
   }
@@ -269,6 +338,8 @@ export class AgentSpriteSet {
       for (const c of s.cores) c.visible = false
       if (s.weapon) s.weapon.visible = false // drop the blade
       if (s.weaponTrail) s.weaponTrail.visible = false
+      if (s.sheath) s.sheath.visible = false // the corpse is a single flat plane — no belt gear
+      if (s.biteMesh) { s.biteMesh.visible = false; s.bite = 0 } // no snapping from a dead beast
     }
   }
 
@@ -308,6 +379,7 @@ export class AgentSpriteSet {
       s.block = Math.max(0, s.block - dt * 4)
       s.jolt = Math.max(0, s.jolt - dt * 1.6)
       s.lunge = Math.max(0, s.lunge - dt * 3.5)
+      s.bite = Math.max(0, s.bite - dt * 3.2) // ~0.3s: a fast open-then-snap-shut
       // decay the swing over exactly SWING_MS so a guard's cut runs on the SAME
       // clock as the hero's (both consume swingPose) — not the old faster windmill.
       s.swing = Math.max(0, s.swing - dt * (1000 / SWING_MS))
@@ -322,13 +394,28 @@ export class AgentSpriteSet {
       if (s.weapon && s.weaponHand) {
         const shown = s.weaponDrawn || s.swing > 0 || ov != null
         s.weapon.visible = shown
+        // the hip scabbard shows exactly while the blade is NOT in hand (and is
+        // tucked away while lying flat — belt gear fans out once the slab tips)
+        if (s.sheath) s.sheath.visible = !shown && !flat
         if (shown) {
           // shoulder carries the whole arc (grip TRAVELS up over the shoulder then
           // down across the body); the wrist snaps the tip through contact. At rest
           // (drawn, not cutting) hold GUARD with a hair of idle sway.
           const shoulderAng = pose ? pose.shoulder : GUARD_SHOULDER + Math.sin(s.agent.animPhase * 0.5) * 0.04
           s.weapon.rotation.z = shoulderAng
-          s.weaponHand.rotation.z = pose ? pose.wrist : 0
+          // slide the shoulder pivot OUT to the side at rest (lowered sword beside
+          // the leg, not between the legs), back to the true shoulder for the cut.
+          const homeX = pose ? s.weaponHomeX : s.weaponRestX
+          s.weaponXCur += (homeX - s.weaponXCur) * 0.35
+          s.weapon.position.x = s.weaponXCur
+          // WRIST: mid-swing the pose snaps the tip through contact VERBATIM (crisp
+          // strike); at rest a fixed lift carries the blade FORWARD-AND-UP at the
+          // ready (not hanging to the floor, which read as a sword planted in the
+          // ground). The idle lift is damped in so settling out of a cut has no
+          // blade flick (the wrist is a secondary joint — a frame of lag reads as weight).
+          if (pose) s.wristCur = pose.wrist
+          else s.wristCur += (IDLE_WRIST - s.wristCur) * 0.5
+          s.weaponHand.rotation.z = s.wristCur
           // the crescent trail flashes only through the strike window (t≈0.28..0.68),
           // peaking mid-cut, rolled to lie along the blade's path — same envelope
           // as the player's viewmodel trail.
@@ -343,6 +430,33 @@ export class AgentSpriteSet {
           }
         } else if (s.weaponTrail) {
           s.weaponTrail.visible = false
+        }
+      }
+      // ── the CREATURE BITE maw: OPEN wide then SNAP shut, flashing at contact ──
+      // `s.bite` runs 1→0 over the strike; p = 1 - s.bite is the play-head. The
+      // maw looms open over the first third (scale grows), then slams shut (scale
+      // drops hard), with an opacity envelope that peaks bright right at the snap
+      // and fades out — reads as jaws clenching. In-plane (slab child), so it
+      // already faces the monster's forward.
+      if (s.biteMesh) {
+        const bmat = s.biteMesh.material as THREE.MeshBasicMaterial
+        if (s.bite <= 0) {
+          if (s.biteMesh.visible) { s.biteMesh.visible = false; bmat.opacity = 0 }
+        } else {
+          s.biteMesh.visible = true
+          const p = 1 - s.bite
+          let scl: number, op: number
+          if (p < 0.3) {
+            const t = p / 0.3 // GAPE open (ease-in)
+            scl = 0.55 + 0.9 * t * t // 0.55 → 1.45
+            op = 0.35 + 0.65 * t // fade in to full by the snap
+          } else {
+            const t = (p - 0.3) / 0.7 // SNAP shut then settle
+            scl = 1.45 - 0.78 * Math.sin(t * Math.PI * 0.5) // 1.45 → ~0.67
+            op = 1 - t * t // brightest at the snap, fading to nothing
+          }
+          s.biteMesh.scale.set(scl, scl, scl)
+          bmat.opacity = Math.max(0, Math.min(1, op))
         }
       }
       // feet stay planted on the ground: sitting only dips slightly (it used

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { RouterView } from 'vue-router'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { mobileCheck } from '@/utils/function'
 import { useMusic } from '@/use/useSound'
@@ -12,10 +12,14 @@ import FLogoProgress from '@/components/atoms/FLogoProgress.vue'
 import WorldTransition from '@/components/atoms/WorldTransition.vue'
 import FPerfMeter from '@/components/atoms/FPerfMeter.vue'
 import SaveStatusBanner from '@/components/atoms/SaveStatusBanner.vue'
+import LootToasts from '@/components/atoms/LootToasts.vue'
 import AdsBlockedModal from '@/components/atoms/AdsBlockedModal.vue'
 import VConsoleHideButton from '@/components/atoms/VConsoleHideButton.vue'
 import { useCrazyMuteSync } from '@/use/useCrazyMuteSync'
-import useCheats, { installDebugUnlock } from '@/use/useCheats'
+import useCheats, { installDebugUnlock, showItemSpawner } from '@/use/useCheats'
+// item-spawner cheat modal — async so the item registry stays out of the boot
+// bundle; the chunk loads on first Ctrl+Shift+Alt+G
+const ItemSpawnerModal = defineAsyncComponent(() => import('@/components/game/ItemSpawnerModal.vue'))
 import { isCrazyWeb, isWaveDash, isItch, isGlitch, isGameDistribution, isPlaygama, isGamepix, isGameMonetize, isYandex, isNative, orientation } from '@/use/useUser'
 import { glitchLicenseStatus } from '@/use/useGlitchLicense'
 import { resolveCapabilities } from '@/platforms/capabilities'
@@ -161,6 +165,10 @@ const plattformText = computed(() => getPlattformText())
     SaveStatusBanner
     AdsBlockedModal
     VConsoleHideButton
+    //- item/XP gain notifications (top-left, shared by every scene)
+    LootToasts
+    //- dev item-spawner cheat (Ctrl+Shift+Alt+G, gated in useCheats)
+    ItemSpawnerModal(v-if="showItemSpawner")
     //- key by full path so descending dungeon floors (/dungeon?f=N) re-mount
     RouterView(v-slot="{ Component, route: routeRec }")
       component(:is="Component" :key="routeRec.fullPath")

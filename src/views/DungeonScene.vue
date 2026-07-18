@@ -13,6 +13,7 @@ import { recordKill, completeRankup, rankupInProgress } from '@/game/systems/gui
 import { isGamePaused } from '@/use/useGamePause'
 import { startGameplay, stopGameplay } from '@/use/useCrazyGames'
 import useSounds, { startAmbientMusic, stopAmbientMusic } from '@/use/useSound'
+import { lootToast } from '@/use/useLootToasts'
 import { mobileCheck, prependBaseUrl } from '@/utils/function'
 import { detailLevel, detailAssetSuffix } from '@/use/useDetailLevel'
 import { registerInteractable, unregisterInteractable, clearInteractables, getInteractable, type Interactable } from '@/game/interactables'
@@ -55,7 +56,12 @@ import { setSvmListener } from '@/game/systems/speech'
 import TouchControls from '@/components/game/TouchControls.vue'
 import InventoryPanel from '@/components/game/InventoryPanel.vue'
 import MapOverlay from '@/components/game/MapOverlay.vue'
+import MiniMap from '@/components/game/MiniMap.vue'
+import BookOverlay from '@/components/game/BookOverlay.vue'
 import { floorMap, mapById } from '@/game/data/maps'
+import { reveal as revealFog, flushFog } from '@/game/systems/dungeonFog'
+import { bookById } from '@/game/data/books'
+import { tickLookHint, lookHintDone } from '@/game/systems/lookHint'
 import CharacterSheet from '@/components/game/CharacterSheet.vue'
 import JournalPanel from '@/components/game/JournalPanel.vue'
 import SettingsMenu from '@/components/game/SettingsMenu.vue'
@@ -103,6 +109,11 @@ const showSettings = ref(false)
 const showMap = ref(false)
 const activeMapId = ref<string | null>(null)
 const mapPose = ref({ x: 0, z: 0, yaw: 0 })
+// live player pose fed to the always-on minimap (updated each tick)
+const miniPose = ref({ x: 0, z: 0, yaw: 0 })
+const FOG_REVEAL_RADIUS = 6.5 // metres of maze the player's presence uncovers
+const showBook = ref(false)
+const activeBookId = ref<string | null>(null)
 const drawingItem = ref<string | null>(null)
 let drawTimer: number | undefined
 const playDrawThen = (icon: string, then: () => void): void => {
@@ -114,6 +125,7 @@ const openMapById = (mapId: string): void => {
   const def = mapById(mapId)
   if (!def) return
   if (countOf(def.itemId) < 1) { toast(t('dream.map.none')); return }
+  showInventory.value = false
   if (document.pointerLockElement) document.exitPointerLock()
   mapPose.value = { x: engine?.player.x ?? 0, z: engine?.player.z ?? 0, yaw: engine?.player.yaw ?? 0 }
   activeMapId.value = mapId
@@ -125,6 +137,12 @@ const openFloorMap = (): void => {
   const def = isChallenge ? undefined : floorMap(floor)
   if (!def) { toast(t('dream.map.none')); return }
   openMapById(def.id)
+}
+const openBook = (bookId: string): void => {
+  showInventory.value = false
+  if (document.pointerLockElement) document.exitPointerLock()
+  activeBookId.value = bookId
+  playDrawThen(bookById(bookId)?.kind === 'scroll' ? 'note' : 'book', () => { showBook.value = true })
 }
 const showContainer = ref(false)
 const containerTarget = ref<string | null>(null)
@@ -385,7 +403,7 @@ const applyMonsterVisual = (id: string, state: TargetState): void => {
     const md = MONSTER[mkind]
     const xp = Math.max(15, Math.round(md.hp * 0.8 + md.dmg * 3))
     const levels = grantXp(xp)
-    toast(levels > 0 ? t('dream.progress.levelUp') : t('dream.progress.xpGain', { n: xp }))
+    lootToast(levels > 0 ? t('dream.progress.levelUp') : t('dream.progress.xpGain', { n: xp }))
   }
   agentSprites?.setDead(id) // fall to the ground (the manager skips dead fighters)
   agentSprites?.setTint(id, 0x8a8a8a) // corpse pallor
@@ -853,7 +871,7 @@ const mineVein = (v: DungeonVein): void => {
     if (res.kind === 'depleted') { retireVein(v); return }
     if (res.kind !== 'yield') return
     addItem(res.itemId, 1)
-    toast(t('dream.mining.got', { item: t(`dream.items.${itemDef(res.itemId)?.nameKey ?? res.itemId}`) }))
+    lootToast(t('dream.mining.got', { item: t(`dream.items.${itemDef(res.itemId)?.nameKey ?? res.itemId}`) }))
     if (res.remaining <= 0) retireVein(v)
   }, PICK_HIT_MS)
   if (pickCooldownTimer) clearTimeout(pickCooldownTimer)
@@ -960,7 +978,7 @@ const projectEnemyBars = (): void => {
   enemyBars.value = p.visible ? [{ id: tid, hp: tg.hp, hpMax: tg.hpMax, x: p.xPct, y: p.yPct }] : []
 }
 
-const anyPanelOpen = computed(() => showInventory.value || showSheet.value || showJournal.value || showSettings.value || showMap.value || showContainer.value || showLockpick.value || dead.value)
+const anyPanelOpen = computed(() => showInventory.value || showSheet.value || showJournal.value || showSettings.value || showMap.value || showBook.value || showContainer.value || showLockpick.value || dead.value)
 const onCanvasClick = (): void => {
   if (isTouch || anyPanelOpen.value) return
   if (document.pointerLockElement !== canvasRef.value) canvasRef.value?.requestPointerLock()
@@ -1105,9 +1123,29 @@ const tickHarpies = (dt: number): void => {
 }
 
 const MOVE_CODES = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'])
+/** ESC closes the top-most open panel instead of opening the settings menu over
+ *  it. Mirrors `anyPanelOpen` minus showSettings (the toggle in onGameKey closes
+ *  it), map/book (swallowed at the top of onGameKey) and dead (not a panel). */
+const closeEscTopPanel = (): boolean => {
+  if (showContainer.value) { showContainer.value = false; return true }
+  if (showLockpick.value) { showLockpick.value = false; return true }
+  if (showInventory.value) { showInventory.value = false; return true }
+  if (showSheet.value) { showSheet.value = false; return true }
+  if (showJournal.value) { showJournal.value = false; return true }
+  return false
+}
 const onGameKey = (e: KeyboardEvent): void => {
   const tgt = e.target
   if (tgt instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tgt.tagName)) return
+  // a panel's own capture-phase Escape handler (inventory/container/lockpick)
+  // already closed it this keypress — stopPropagation() can't stop OTHER window
+  // listeners, so without this guard the same press would reopen settings on top
+  if (e.code === 'Escape' && e.defaultPrevented) return
+  // an open map/book reader swallows Escape and M — they close the overlay
+  if (showMap.value || showBook.value) {
+    if (e.code === 'Escape' || e.code === 'KeyM') { e.preventDefault(); showMap.value = false; showBook.value = false }
+    return
+  }
   // struggling out of a bog snare: every movement-key press (incl. auto-repeat) counts
   if (trapped.value && MOVE_CODES.has(e.code)) { lastStruggleAt = performance.now(); return }
   const action = actionForEvent(e)
@@ -1119,7 +1157,9 @@ const onGameKey = (e: KeyboardEvent): void => {
     case 'character': showSheet.value = !showSheet.value; exitLock(showSheet.value); break
     case 'journal': showJournal.value = !showJournal.value; exitLock(showJournal.value); break
     case 'map': openFloorMap(); break
-    case 'settings': showSettings.value = !showSettings.value; exitLock(showSettings.value); break
+    // ESC closes the top-most open panel first; only with nothing open does it
+    // toggle the settings menu (which a second ESC then closes)
+    case 'settings': if (!closeEscTopPanel()) { showSettings.value = !showSettings.value; exitLock(showSettings.value) } break
     case 'torch': torchDrawn.value = !torchDrawn.value; break
     case 'sneak': if (engine) toast(engine.toggleSneak() ? t('dream.ai.sneakOn') : t('dream.ai.sneakOff')); break
     case 'hotbar1': case 'hotbar2': case 'hotbar3': case 'hotbar4': {
@@ -1140,6 +1180,7 @@ watch(keybinds, () => engine?.setCameraKeys(bindToken('camera'), bindToken('look
 const offTravel = gameEvents.on('travel', ({ dest }) => { if (dest === 'dungeon' && engine && world) { engine.player.x = world.entrance.x; engine.player.z = world.entrance.z - 2; toast(t('dream.dungeon.returned')) } })
 // using a map item in the inventory opens its overlay
 const offMapOpen = gameEvents.on('map:open', ({ mapId }) => openMapById(mapId))
+const offBookOpen = gameEvents.on('book:open', ({ bookId }) => openBook(bookId))
 
 let torchPhase = 0
 
@@ -1152,6 +1193,7 @@ onMounted(() => {
     onShardCollected: () => {},
     onNpcNear: () => {},
     onTick: (dt) => {
+      tickLookHint(dt) // retire the "click to look" hint after the first 2 min of play
       updateProjectiles(dt)
       for (const a of fightManager.all()) { const tg = getTarget(a.targetId); if (tg && tg.state !== 'dead') { tg.x = a.agent.x; tg.z = a.agent.z } }
       tickFires(dt)
@@ -1161,6 +1203,18 @@ onMounted(() => {
       tickLeash(dt) // break off + retreat home if dragged too far from spawn
       // stop monsters from piling onto the same spot (plane-overlap flicker)
       separateBodies([...monsterAgents.entries()].filter(([id]) => getTarget(id)?.state === 'alive').map(([id, agent]) => ({ body: agent, r: BIG_BEASTS.has(monsterKind.get(id)!) ? 0.9 : 0.55 })))
+      // the player is NOT a separation body, so a dense mob can squeeze the front
+      // monster onto the player/camera. After separation, push any monster that
+      // ended too close back out along the player→monster ray — move the MONSTER,
+      // never the player (so the fight manager's standoff stays the last word).
+      {
+        const px = engine!.player.x, pz = engine!.player.z, MIN_PD = 0.85
+        for (const [id, agent] of monsterAgents) {
+          if (getTarget(id)?.state !== 'alive') continue
+          const dx = agent.x - px, dz = agent.z - pz, d = Math.hypot(dx, dz)
+          if (d > 1e-4 && d < MIN_PD) { agent.x = px + (dx / d) * MIN_PD; agent.z = pz + (dz / d) * MIN_PD }
+        }
+      }
       for (const f of fightManager.all()) { const tg = getTarget(f.targetId); if (tg && tg.state !== 'dead') { tg.x = f.agent.x; tg.z = f.agent.z } }
       // keep monster focus interactables on their agents
       for (const id of monsterIds) { const it = getInteractable(`mob-${id}`); const agent = monsterAgents.get(id); if (it && agent) { it.x = agent.x; it.z = agent.z } }
@@ -1179,6 +1233,13 @@ onMounted(() => {
       tickTraps(dt) // bog snares hold the player until they struggle free
       tickHarpies(dt) // harpies loose bio-arcane bolts at the player
       updateEnemyBolts(dt) // fly + collide enemy projectiles
+      // fog of war: uncover the maze around the player + feed the live minimap.
+      // Challenge instances are ephemeral (different layout) — don't fog them.
+      if (!isChallenge) {
+        const p = engine!.player
+        revealFog(floor, p.x, p.z, FOG_REVEAL_RADIUS)
+        miniPose.value = { x: p.x, z: p.z, yaw: p.yaw }
+      }
     },
     onFocusChange,
     onFocusScreen,
@@ -1262,6 +1323,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  flushFog() // persist any freshly-uncovered fog before leaving the floor
   stopGameplay()
   stopAmbientMusic()
   clearBuffs() // a timed buff must not survive the scene that granted it
@@ -1269,6 +1331,7 @@ onUnmounted(() => {
   clearSvm()
   offTravel()
   offMapOpen()
+  offBookOpen()
   if (drawTimer) clearTimeout(drawTimer)
   if (vmSwingTimer) clearTimeout(vmSwingTimer)
   if (pickStowTimer) clearTimeout(pickStowTimer)
@@ -1315,6 +1378,9 @@ void mobsiState
     div.absolute.inset-0.pointer-events-none
       div.dg-crosshair.absolute(class="left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2")
       div.dg-text.absolute(class="!text-xs" style="top:calc(1rem + env(safe-area-inset-top,0px));left:calc(1rem + env(safe-area-inset-left,0px))") {{ floorTitle }}
+
+      //- always-on fog-of-war minimap (dungeon floors only; hidden behind panels)
+      MiniMap(v-if="!isChallenge && !anyPanelOpen" :floor="floor" :x="miniPose.x" :z="miniPose.z" :yaw="miniPose.yaw")
 
       //- focus (enemy name / chest / portal)
       div.absolute.text-center(v-if="focusScreen.visible" class="-translate-x-1/2 -translate-y-full" :style="{ left: focusScreen.x + '%', top: focusScreen.y + '%' }")
@@ -1372,7 +1438,7 @@ void mobsiState
       div.absolute.left-0.right-0.flex.flex-col.items-center.gap-1(class="top-[62%]")
         div.dg-bubble(v-for="tst in toasts" :key="tst.id" class="!text-xs") {{ tst.text }}
 
-      div.dg-text.absolute.left-0.right-0.text-center.animate-pulse(v-if="!isTouch && !isPointerLocked && !anyPanelOpen" class="top-[58%]") {{ t('dream.clickToLook') }}
+      div.dg-text.absolute.left-0.right-0.text-center.animate-pulse(v-if="!isTouch && !isPointerLocked && !anyPanelOpen && !lookHintDone" class="top-[58%]") {{ t('dream.clickToLook') }}
 
       //- hotbar
       div.absolute.flex.gap-1(style="bottom:calc(0.6rem + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%)")
@@ -1385,6 +1451,7 @@ void mobsiState
     CharacterSheet(:open="showSheet" @close="showSheet = false")
     JournalPanel(:open="showJournal" @close="showJournal = false")
     MapOverlay(:open="showMap" :map-id="activeMapId" :pose="mapPose" :world-bounds="world?.bounds ?? null" @close="showMap = false")
+    BookOverlay(:open="showBook" :book-id="activeBookId" @close="showBook = false")
     SettingsMenu(:open="showSettings" @close="showSettings = false" @exit="onExitGame")
     ContainerPanel(:open="showContainer" :mobsi-id="containerTarget" :title-key="containerTarget && containerTarget.startsWith('corpse-') ? 'dream.dungeon.plunder' : 'dream.mobsi.chest'" @close="onContainerClose" @taken="toast")
     LockpickPanel(:open="showLockpick" :sequence="lockpickSequence" @close="showLockpick = false" @unlocked="onLockpickUnlocked" @feedback="toast")

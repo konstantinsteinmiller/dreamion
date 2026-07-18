@@ -182,6 +182,28 @@ export default {
         'progress': 'Loups tués : {n}/{total}.',
         'cleared': 'La meute est morte.',
         'done': 'Bran m’a payé pour avoir éliminé les loups.'
+      },
+      'kingsProving': {
+        'name': 'L\'Épreuve du Roi',
+        'e1': 'Le roi Osmund veut peser ma valeur. D\'abord : traverser le Marais Putride, la neuvième profondeur, et tailler une corne aux bêtes des abysses comme preuve.',
+        'e2': 'Le Roi a accepté la corne. Deuxième pesée : faire taire six harpies du Marais — leurs cris privent ses sentinelles de sommeil.',
+        'e3': 'Six harpies ne crieront plus. Le Roi m\'a confié un écrit scellé pour le maire Aldric — en mains propres, strictement de NUIT, quand la ville a verrouillé ses portes. Il m\'a donné des crochets avec.',
+        'e4': 'L\'écrit est entre les mains du maire Aldric, livré de nuit, sceau intact. Le Roi m\'attend pour une dernière audience.',
+        'done': 'Le roi Osmund m\'a nommé Épée de la Cour et a pressé son propre sceau dans ma paume — force et ruse en un seul anneau.'
+      },
+      'queensFavour': {
+        'name': 'La Faveur de la Reine',
+        'e1': 'La reine Ysolde requiert de belles choses qu\'une couronne ne saurait marchander en public. D\'abord : une tige d\'Oseille du Roi — Vera en garde une sous verre, les profondeurs en font pousser d\'autres.',
+        'e2': 'La Reine a réglé le compte avec intérêts. Ensuite : trois Essences de Soin pour l\'hospice du port — Bartok et Vera en vendent.',
+        'e3': 'Les remèdes sont livrés. Enfin, le plus cher : une fourrure d\'ours pour son manteau d\'hiver. Les ours la portent ; l\'Armurerie enseigne le dépeçage.',
+        'done': 'Une fleur, la charité et un ours. La reine Ysolde m\'a donné l\'amulette de son propre cou — que tout le plateau voie où j\'en suis auprès d\'elle.'
+      },
+      'heirsGauntlet': {
+        'name': 'Le Gantelet de l\'Héritière',
+        'e1': 'La princesse Ravenna propose son gantelet : trois échelons, sans courbette. Premier échelon — valoir vingt-cinq, en force ou en dextérité. Theodor et Leoniras enseignent à la guilde.',
+        'e2': 'La Princesse a jaugé ma garde et m\'a fait monter. Deuxième échelon : huit wargs des ténèbres de la Montagne, de ma propre main — le registre de la guilde en répond.',
+        'e3': 'Huit wargs abattus, et elle avait déjà vérifié le registre. Dernier échelon : quatre loups des glaces du Désert Gelé — plus rapides, plus froids, et ils chassent aussi.',
+        'done': 'J\'ai franchi les trois échelons du Gantelet. Ravenna m\'a tendu son propre breuvage du vainqueur — et promis un vrai duel d\'entraînement.'
       }
     },
     'trade': {
@@ -200,6 +222,19 @@ export default {
       'sneaking': 'Furtif',
       'sneakOn': 'Tu te mets à te faufiler.',
       'sneakOff': 'Tu te redresses.'
+    },
+    'map': {
+      'none': 'Tu n\'as pas de carte de cette région.',
+      'close': 'Appuie sur M ou clique pour fermer',
+      'town': 'Dreamis et alentours',
+      'floor1': 'Les Cavernes', 'floor2': 'La Montagne', 'floor3': 'La Forêt', 'floor4': 'La Crypte', 'floor5': 'L’Abîme', 'floor6': 'La Profondeur Fongique', 'floor7': 'Le Volcan', 'floor8': 'La Toundra Gelée', 'floor9': 'Le Marais Putride',
+      'lm': { 'barracks': 'Caserne', 'prison': 'Prison', 'trader': 'Marchand', 'tavern': 'Taverne', 'smithy': 'Forge', 'armoury': 'Armurerie', 'alchemist': 'Alchimiste', 'huntersLodge': 'Cabane du Chasseur', 'courthouse': 'Palais de Justice', 'mayorManor': 'Manoir du Maire', 'fineGoods': 'Belles Marchandises', 'estate': 'Domaine', 'mageTower': 'Tour du Mage', 'guild': 'Guilde des Aventuriers', 'farmhouse': 'Ferme', 'entrance': 'Entrée', 'exit': 'Descente', 'boss': 'Antre' }
+    },
+    'books': {
+      'close': 'Appuie sur Échap ou clique pour fermer',
+      'bookFounding': { 'title': 'La Fondation de Dreamis' },
+      'bookDescents': { 'title': 'Sur les Neuf Descentes' },
+      'noticeBounty': { 'title': 'Avis de la Milice' }
     },
     'hotbar': {
       'empty': 'Rien à utiliser'
@@ -347,6 +382,7 @@ export default {
       'gateNowClosed': 'La porte se referme brutalement.',
       'doorOpen': 'Ouvrir la porte',
       'doorClose': 'Fermer la porte',
+      'doorPick': 'Crocheter la serrure',
       'labels': {
         'barracks': 'Caserne',
         'prison': 'Prison',
@@ -392,6 +428,7 @@ export default {
       'camera': 'Caméra',
       'lookBack': 'Regarder derrière',
       'placePoi': 'Placer un repère',
+      'map': 'Carte',
       'torch': 'Torche',
       'hotbar': 'Raccourcis',
       'quickSave': 'Sauvegarde rapide',
@@ -416,6 +453,7 @@ export default {
       'drop': 'Jeter',
       'equipped': 'Équipé',
       'ready': 'Préparer',
+      'open': 'Ouvrir',
       'readied': 'Prêt',
       'damage': 'Dégâts',
       'protection': 'Protection',
@@ -441,6 +479,7 @@ export default {
       'runeIce': 'Rune de trait de glace', 'scrollFireball': 'Parchemin de boule de feu',
  'runeFireStorm': 'Rune de pluie de feu', 'scrollFireStorm': 'Parchemin de pluie de feu', 'scrollReturn': 'Parchemin de retour',
       'ringStr': 'Anneau de force', 'ringDex': 'Anneau de dextérité', 'amuletMana': 'Amulette de pouvoir',
+      'kingsSignet': 'Le Sceau du Roi', 'royalWrit': 'Écrit royal scellé',
       'potionHp': 'Essence de soin', 'potionMana': 'Essence de mana', 'elixirStr': 'Élixir de force',
       'apple': 'Pomme', 'bread': 'Miche de pain', 'meat': 'Viande crue', 'grilledMeat': 'Viande grillée', 'mushroom': 'Champignon',
  'skin': 'Peau brute',
@@ -448,6 +487,7 @@ export default {
  'hardenedLeather': 'Cuir durci',
  'fell': 'Fourrure',
  'monsterHorn': 'Corne de monstre',
+      'mapFloor1': 'Carte — Les Cavernes', 'mapFloor2': 'Carte — La Montagne', 'mapFloor3': 'Carte — La Forêt', 'mapFloor4': 'Carte — La Crypte', 'mapFloor5': 'Carte — L’Abîme', 'mapFloor6': 'Carte — La Profondeur Fongique', 'mapFloor7': 'Carte — Le Volcan', 'mapFloor8': 'Carte — La Toundra Gelée', 'mapFloor9': 'Carte — Le Marais Putride', 'bookFounding': 'La Fondation de Dreamis', 'bookDescents': 'Sur les Neuf Descentes', 'noticeBounty': 'Avis de la Milice',
       'map': 'Carte du monde des rêves', 'tabletDex': 'Ancienne tablette de pierre',
       'keyRusty': 'Clé rouillée', 'lockpick': 'Crochet', 'torch': 'Torche', 'gold': 'Pièces d’or',
       'keyAbyssVault': 'Clé de la Chambre Abyssale', 'keyGlacierVault': 'Clé de la Chambre Glaciaire',

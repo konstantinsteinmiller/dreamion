@@ -132,7 +132,7 @@ describe('useItem', () => {
   it('reading the map does not consume it', () => {
     addItem('map')
     const res = useItem('map')
-    expect(res).toMatchObject({ ok: true, effect: 'read', consumed: false })
+    expect(res).toMatchObject({ ok: true, effect: 'openMap', consumed: false })
     expect(countOf('map')).toBe(1)
   })
 

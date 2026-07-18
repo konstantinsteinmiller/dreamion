@@ -253,6 +253,18 @@ const defs: ItemDef[] = [
     equipKind: 'amulet',
     equipBonus: { manaMax: 10 }
   },
+  {
+    // the King's own signet — the unique final reward of the King's Proving
+    // (DIA_KING). One ring carrying BOTH martial bonuses: above either shop
+    // ring alone, priced so selling it would be a fool's trade.
+    id: 'kingsSignet',
+    nameKey: 'kingsSignet',
+    category: 'magic',
+    value: 1800,
+    icon: 'ring-str',
+    equipKind: 'ring',
+    equipBonus: { strength: 6, dexterity: 6 }
+  },
   // ── potions (ITEM_KAT_POTIONS) ─────────────────────────────────────────
   {
     id: 'potionHp',
@@ -423,6 +435,10 @@ const defs: ItemDef[] = [
   { id: 'bookFounding', nameKey: 'bookFounding', category: 'docs', value: 45, icon: 'book', use: { kind: 'openBook', bookId: 'bookFounding' }, consumable: false },
   { id: 'bookDescents', nameKey: 'bookDescents', category: 'docs', value: 45, icon: 'book', use: { kind: 'openBook', bookId: 'bookDescents' }, consumable: false },
   { id: 'noticeBounty', nameKey: 'noticeBounty', category: 'docs', value: 5, icon: 'note', use: { kind: 'openBook', bookId: 'noticeBounty' }, consumable: false },
+  // the King's sealed writ (stage 3 of the King's Proving, DIA_KING) — carried
+  // to Mayor Aldric strictly by night. Sealed: it cannot be read, only borne.
+  // Worth nothing to a fence; worth everything to the crown.
+  { id: 'royalWrit', nameKey: 'royalWrit', category: 'docs', value: 0, icon: 'note', consumable: false },
   {
     id: 'tabletDex',
     nameKey: 'tabletDex',

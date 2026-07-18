@@ -27,6 +27,13 @@ import { segmentBlocked, type Aabb } from '@/dream/worldKit'
 const DECISION_INTERVAL = 0.75
 const MOVE_DURATION = 0.5
 const ATTACK_WINDUP = 0.25
+/** Fraction of reach a closing fighter stops short at — close enough to land
+ *  hits and read as attacking, far enough that the sprite never clips the
+ *  first-person camera. */
+const STANDOFF_FRAC = 0.72
+/** Hard floor on the standoff (m) so small-reach species (wolves) still keep a
+ *  body's-worth of space out of the camera near-plane. */
+const MIN_STANDOFF = 1.0
 
 export interface Fighter {
   agent: NpcAgent
@@ -156,9 +163,17 @@ class FightManager {
       return
     }
 
-    // new decision
+    // Between committing a move and the next decision tick keep executing the
+    // current move, so locomotion (close/strafe) advances smoothly instead of
+    // freezing in the gap (MOVE_DURATION 0.5s < DECISION_INTERVAL 0.75s left a
+    // ~0.25s stall that read as a slow stop-and-go hop). Only NEW tactical
+    // decisions are gated on the decision timer; attack/parry/wait just re-face
+    // the enemy here, so the token/windup timing is untouched.
     f.vars.decisionTimer -= dt
-    if (f.vars.decisionTimer > 0) return
+    if (f.vars.decisionTimer > 0) {
+      this.executeContinuous(f, ep, dist, dt)
+      return
+    }
     f.vars.decisionTimer = DECISION_INTERVAL
     f.attacking = false
     f.parrying = false
@@ -210,12 +225,20 @@ class FightManager {
     }
   }
 
+  /** Distance a fighter holds off the enemy at — close enough to land hits and
+   *  read as attacking, far enough that the sprite never clips the first-person
+   *  camera (hard floor keeps small-reach species out of the near-plane). */
+  private standoffFor(f: Fighter): number {
+    return Math.max(fighterReach(f.agent) * STANDOFF_FRAC, MIN_STANDOFF)
+  }
+
   private executeContinuous(f: Fighter, ep: { x: number; z: number }, dist: number, dt: number): void {
     const move = f.vars.currentMove
+    const standoff = this.standoffFor(f)
     if (move === 'close') {
-      // stop at a fair standoff so the sprite never clips into the player /
-      // camera — approach a point `standoff` short of the enemy
-      const standoff = fighterReach(f.agent) * 0.9
+      // approach a point `standoff` short of the enemy. Tightened from reach*0.9
+      // so big beasts close to a visibly-attacking distance instead of hovering
+      // ~2m out.
       if (dist > standoff + 0.05) {
         const dx = ep.x - f.agent.x
         const dz = ep.z - f.agent.z
@@ -225,10 +248,25 @@ class FightManager {
         f.agent.yaw = Math.atan2(-(ep.x - f.agent.x), -(ep.z - f.agent.z))
       }
     } else if (move === 'strafe') {
-      // sidestep perpendicular to the enemy while keeping distance
-      const ang = Math.atan2(ep.z - f.agent.z, ep.x - f.agent.x) + Math.PI / 2
+      // Sidestep tangentially, THEN snap the fighter back onto the standoff
+      // circle. A straight tangent step is a chord that quietly shrinks the
+      // radius every tick, so continuous strafing used to spiral the fighter
+      // into the first-person camera; clamping the radius each tick makes it
+      // orbit at `standoff` instead — keeps small/wolf monsters off the camera.
       const dir = (f.vars.counts.strafe % 2 === 0) ? 1 : -1
+      const ang = Math.atan2(ep.z - f.agent.z, ep.x - f.agent.x) + Math.PI / 2
       this.stepToward(f, f.agent.x + Math.cos(ang) * dir * 2, f.agent.z + Math.sin(ang) * dir * 2, dt, f.agent.walkSpeed)
+      // push back OUT to the standoff circle only if the chord step drifted the
+      // fighter inside it (the spiral-in that would clip the camera). Never snap
+      // INWARD: if the enemy is farther than standoff, leave it — a hard inward
+      // snap would teleport the fighter when the player dashes away mid-strafe.
+      const rdx = f.agent.x - ep.x
+      const rdz = f.agent.z - ep.z
+      const r = Math.hypot(rdx, rdz)
+      if (r > 1e-4 && r < standoff) {
+        f.agent.x = ep.x + (rdx / r) * standoff
+        f.agent.z = ep.z + (rdz / r) * standoff
+      }
       f.agent.yaw = Math.atan2(-(ep.x - f.agent.x), -(ep.z - f.agent.z))
     } else {
       // face the enemy while attacking/parrying/waiting

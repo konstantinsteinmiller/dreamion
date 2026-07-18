@@ -182,6 +182,28 @@ export default {
         'progress': 'Zabite wilki: {n}/{total}.',
         'cleared': 'Wataha nie żyje.',
         'done': 'Bran zapłacił mi za rozprawienie się z wilkami.'
+      },
+      'kingsProving': {
+        'name': 'Próba Króla',
+        'e1': 'Król Osmund zważy moją wartość. Najpierw: przejść Gnijące Bagno, dziewiątą głębię, i uciąć róg bestiom z otchłani na dowód.',
+        'e2': 'Król przyjął róg. Druga próba: uciszyć sześć harpii z Bagna — ich wrzask odbiera sen jego wartownikom.',
+        'e3': 'Sześć harpii już nie wrzaśnie. Król powierzył mi zapieczętowane pismo dla burmistrza Aldrica — TYLKO do jego rąk, wyłącznie nocą, gdy miasto zaryglowało drzwi. Dał mi do tego wytrychy.',
+        'e4': 'Pismo jest w rękach burmistrza Aldrica, doręczone nocą z nienaruszoną pieczęcią. Król czeka na mnie na ostatnią audiencję.',
+        'done': 'Król Osmund mianował mnie Mieczem Dworu i wcisnął mi w dłoń własny sygnet — siła i spryt w jednej obrączce.'
+      },
+      'queensFavour': {
+        'name': 'Łaska Królowej',
+        'e1': 'Królowa Ysolde potrzebuje wykwintnych rzeczy, o które korona nie może targować się publicznie. Najpierw: łodyga Królewskiego Szczawiu — Vera trzyma jedną pod szkłem; głębia rodzi więcej.',
+        'e2': 'Królowa uregulowała rachunek z nawiązką. Dalej: trzy Esencje Uzdrowienia dla przytułku przy porcie — mają je Bartok i Vera.',
+        'e3': 'Leki dostarczone. Na koniec, najdroższe: jedno niedźwiedzie futro na zimowy płaszcz. Noszą je niedźwiedzie; Zbrojownia uczy skórowania.',
+        'done': 'Kwiat, miłosierdzie i niedźwiedź. Królowa Ysolde dała mi amulet z własnej szyi — niech cały płaskowyż widzi, jak u niej stoję.'
+      },
+      'heirsGauntlet': {
+        'name': 'Rękawica Następczyni',
+        'e1': 'Księżniczka Ravenna rzuca rękawicę: trzy szczeble, żadnych ukłonów. Szczebel pierwszy — być wartym dwadzieścia pięć, w sile lub zręczności. Theodor i Leoniras uczą w gildii.',
+        'e2': 'Księżniczka zmierzyła moją postawę i przepuściła dalej. Szczebel drugi: osiem wargów z Górskiego Mroku, własną ręką — księga gildii zaświadczy.',
+        'e3': 'Osiem wargów padło, a ona już sprawdziła księgę. Ostatni szczebel: cztery lodowe wilki ze Zmarzliny — szybsze, zimniejsze, i też polują.',
+        'done': 'Pokonałem wszystkie trzy szczeble Rękawicy. Ravenna wręczyła mi własny trunek zwycięzcy — i obiecała prawdziwy sparing.'
       }
     },
     'trade': {
@@ -200,6 +222,19 @@ export default {
       'sneaking': 'Skradanie',
       'sneakOn': 'Zaczynasz się skradać.',
       'sneakOff': 'Wstajesz.'
+    },
+    'map': {
+      'none': 'Nie masz mapy tego obszaru.',
+      'close': 'Naciśnij M lub kliknij, by zamknąć',
+      'town': 'Dreamis i okolice',
+      'floor1': 'Jaskinie', 'floor2': 'Góra', 'floor3': 'Las', 'floor4': 'Krypta', 'floor5': 'Otchłań', 'floor6': 'Grzybowa Głębia', 'floor7': 'Wulkan', 'floor8': 'Zmarzlina', 'floor9': 'Gnijące Bagno',
+      'lm': { 'barracks': 'Koszary', 'prison': 'Więzienie', 'trader': 'Kupiec', 'tavern': 'Karczma', 'smithy': 'Kuźnia', 'armoury': 'Zbrojownia', 'alchemist': 'Alchemik', 'huntersLodge': 'Chata Łowcy', 'courthouse': 'Sąd', 'mayorManor': 'Dwór Burmistrza', 'fineGoods': 'Wykwintne Towary', 'estate': 'Posiadłość', 'mageTower': 'Wieża Maga', 'guild': 'Gildia Poszukiwaczy', 'farmhouse': 'Gospodarstwo', 'entrance': 'Wejście', 'exit': 'Zejście', 'boss': 'Legowisko' }
+    },
+    'books': {
+      'close': 'Naciśnij Esc lub kliknij, by zamknąć',
+      'bookFounding': { 'title': 'Założenie Dreamis' },
+      'bookDescents': { 'title': 'O Dziewięciu Zejściach' },
+      'noticeBounty': { 'title': 'Obwieszczenie Milicji' }
     },
     'hotbar': {
       'empty': 'Nic do użycia'
@@ -347,6 +382,7 @@ export default {
       'gateNowClosed': 'Brama zatrzaskuje się.',
       'doorOpen': 'Otwórz drzwi',
       'doorClose': 'Zamknij drzwi',
+      'doorPick': 'Otwórz zamek wytrychem',
       'labels': {
         'barracks': 'Koszary',
         'prison': 'Więzienie',
@@ -392,6 +428,7 @@ export default {
       'camera': 'Kamera',
       'lookBack': 'Spójrz za siebie',
       'placePoi': 'Postaw znacznik',
+      'map': 'Mapa',
       'torch': 'Pochodnia',
       'hotbar': 'Skróty',
       'quickSave': 'Szybki zapis',
@@ -416,6 +453,7 @@ export default {
       'drop': 'Wyrzuć',
       'equipped': 'Założone',
       'ready': 'Przygotuj',
+      'open': 'Otwórz',
       'readied': 'Gotowe',
       'damage': 'Obrażenia',
       'protection': 'Ochrona',
@@ -441,6 +479,7 @@ export default {
       'runeIce': 'Runa lodowego pocisku', 'scrollFireball': 'Zwój kuli ognia',
  'runeFireStorm': 'Runa deszczu ognia', 'scrollFireStorm': 'Zwój deszczu ognia', 'scrollReturn': 'Zwój powrotu',
       'ringStr': 'Pierścień siły', 'ringDex': 'Pierścień zręczności', 'amuletMana': 'Amulet mocy',
+      'kingsSignet': 'Sygnet Króla', 'royalWrit': 'Zapieczętowane pismo królewskie',
       'potionHp': 'Esencja lecznicza', 'potionMana': 'Esencja many', 'elixirStr': 'Eliksir siły',
       'apple': 'Jabłko', 'bread': 'Bochenek chleba', 'meat': 'Surowe mięso', 'grilledMeat': 'Grillowane mięso', 'mushroom': 'Grzyb',
  'skin': 'Surowa skóra',
@@ -448,6 +487,7 @@ export default {
  'hardenedLeather': 'Utwardzona skóra',
  'fell': 'Futro',
  'monsterHorn': 'Róg potwora',
+      'mapFloor1': 'Mapa — Jaskinie', 'mapFloor2': 'Mapa — Góra', 'mapFloor3': 'Mapa — Las', 'mapFloor4': 'Mapa — Krypta', 'mapFloor5': 'Mapa — Otchłań', 'mapFloor6': 'Mapa — Grzybowa Głębia', 'mapFloor7': 'Mapa — Wulkan', 'mapFloor8': 'Mapa — Zmarzlina', 'mapFloor9': 'Mapa — Gnijące Bagno', 'bookFounding': 'Założenie Dreamis', 'bookDescents': 'O Dziewięciu Zejściach', 'noticeBounty': 'Obwieszczenie Milicji',
       'map': 'Mapa krainy snów', 'tabletDex': 'Starożytna kamienna tablica',
       'keyRusty': 'Zardzewiały klucz', 'lockpick': 'Wytrych', 'torch': 'Pochodnia', 'gold': 'Złote monety',
       'keyAbyssVault': 'Klucz do Otchłannego Skarbca', 'keyGlacierVault': 'Klucz do Lodowcowego Skarbca',

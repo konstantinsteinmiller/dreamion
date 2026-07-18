@@ -182,6 +182,28 @@ export default {
         'progress': 'Wolven gedood: {n}/{total}.',
         'cleared': 'De roedel is dood.',
         'done': 'Bran betaalde me voor het opruimen van de wolven.'
+      },
+      'kingsProving': {
+        'name': 'De Proeve van de Koning',
+        'e1': 'Koning Osmund zal mijn waarde wegen. Eerst: het Rottende Moeras, de negende diepte, doorkruisen en als bewijs een hoorn van de beesten der diepte snijden.',
+        'e2': 'De Koning aanvaardde de hoorn. Tweede weging: zes harpijen van het Moeras tot zwijgen brengen — hun gekrijs kost zijn wachters hun slaap.',
+        'e3': 'Zes harpijen krijsen nooit meer. De Koning vertrouwde mij een verzegeld schrijven toe voor burgemeester Aldric — in zijn handen ALLEEN, strikt bij nacht, wanneer de stad haar deuren heeft vergrendeld. Hij gaf er lopers bij.',
+        'e4': 'Het schrijven is in Aldrics handen, bij nacht bezorgd met ongebroken zegel. De Koning wacht op mij voor een laatste audiëntie.',
+        'done': 'Koning Osmund benoemde mij tot Zwaard van het Hof en drukte zijn eigen zegelring in mijn hand — kracht en list in één band.'
+      },
+      'queensFavour': {
+        'name': 'De Gunst van de Koningin',
+        'e1': 'Koningin Ysolde verlangt fijne zaken waarbij een kroon niet afdingend gezien mag worden. Eerst: een stengel Koningszuring — Vera bewaart er één onder glas; de diepte kweekt er meer.',
+        'e2': 'De Koningin vereffende de rekening met rente. Daarna: drie Essences van Genezing voor het armenhuis bij de haven — Bartok en Vera verkopen ze.',
+        'e3': 'De medicijnen zijn bezorgd. Als laatste en duurste: één berenvacht voor haar wintermantel. Beren dragen ze; de Wapenkamer leert het villen.',
+        'done': 'Een bloem, barmhartigheid en een beer. Koningin Ysolde gaf mij het amulet van haar eigen hals — zodat het hele plateau ziet waar ik bij haar sta.'
+      },
+      'heirsGauntlet': {
+        'name': 'De Handschoen van de Erfgename',
+        'e1': 'Prinses Ravenna biedt haar handschoen: drie sporten, geen buigingen. Sport één — vijfentwintig waard worden, kracht of behendigheid. Theodor en Leoniras onderwijzen in het gilde.',
+        'e2': 'De Prinses mat mijn houding en liet me klimmen. Sport twee: acht wargs uit het Bergduister, eigenhandig — het gildeboek staat er borg voor.',
+        'e3': 'Acht wargs geveld, en zij had het boek al nagekeken. Laatste sport: vier ijswolven van de Bevroren Woestenij — sneller, kouder, en ze jagen terug.',
+        'done': 'Alle drie de sporten gehaald. Ravenna reikte mij haar eigen overwinnaarsdrank aan — en beloofde een echt sparringgevecht.'
       }
     },
     'trade': {
@@ -200,6 +222,19 @@ export default {
       'sneaking': 'Sluipen',
       'sneakOn': 'Je begint te sluipen.',
       'sneakOff': 'Je staat op.'
+    },
+    'map': {
+      'none': 'Je hebt geen kaart van dit gebied.',
+      'close': 'Druk op M of klik om te sluiten',
+      'town': 'Dreamis & Omstreken',
+      'floor1': 'De Grotten', 'floor2': 'De Berg', 'floor3': 'Het Woud', 'floor4': 'De Crypte', 'floor5': 'De Afgrond', 'floor6': 'De Zwamdiepte', 'floor7': 'De Vulkaan', 'floor8': 'De Bevroren Woestenij', 'floor9': 'Het Rottende Moeras',
+      'lm': { 'barracks': 'Kazerne', 'prison': 'Gevangenis', 'trader': 'Handelaar', 'tavern': 'Taverne', 'smithy': 'Smederij', 'armoury': 'Wapenkamer', 'alchemist': 'Alchemist', 'huntersLodge': 'Jagershut', 'courthouse': 'Gerechtshof', 'mayorManor': 'Burgemeestershuis', 'fineGoods': 'Fijne Waren', 'estate': 'Landgoed', 'mageTower': 'Magiërstoren', 'guild': 'Avonturiersgilde', 'farmhouse': 'Boerderij', 'entrance': 'Ingang', 'exit': 'Afdaling', 'boss': 'Hol' }
+    },
+    'books': {
+      'close': 'Druk op Esc of klik om te sluiten',
+      'bookFounding': { 'title': 'De Stichting van Dreamis' },
+      'bookDescents': { 'title': 'Over de Negen Afdalingen' },
+      'noticeBounty': { 'title': 'Militiebericht' }
     },
     'hotbar': {
       'empty': 'Niets te gebruiken'
@@ -347,6 +382,7 @@ export default {
       'gateNowClosed': 'De poort valt dicht.',
       'doorOpen': 'Deur openen',
       'doorClose': 'Deur sluiten',
+      'doorPick': 'Slot kraken',
       'labels': {
         'barracks': 'Kazerne',
         'prison': 'Gevangenis',
@@ -392,6 +428,7 @@ export default {
       'camera': 'Camera',
       'lookBack': 'Achterom kijken',
       'placePoi': 'Markering plaatsen',
+      'map': 'Kaart',
       'torch': 'Fakkel',
       'hotbar': 'Sneltoetsen',
       'quickSave': 'Snel opslaan',
@@ -416,6 +453,7 @@ export default {
       'drop': 'Weggooien',
       'equipped': 'Uitgerust',
       'ready': 'Gereedmaken',
+      'open': 'Openen',
       'readied': 'Gereed',
       'damage': 'Schade',
       'protection': 'Bescherming',
@@ -441,6 +479,7 @@ export default {
       'runeIce': 'IJspijl-rune', 'scrollFireball': 'Vuurbal-perkament',
  'runeFireStorm': 'Vuurregenrune', 'scrollFireStorm': 'Vuurregenrol', 'scrollReturn': 'Terugkeerrol',
       'ringStr': 'Ring van kracht', 'ringDex': 'Ring van behendigheid', 'amuletMana': 'Amulet van macht',
+      'kingsSignet': 'Het Zegel van de Koning', 'royalWrit': 'Verzegeld koninklijk schrijven',
       'potionHp': 'Helende essence', 'potionMana': 'Mana-essence', 'elixirStr': 'Elixer van kracht',
       'apple': 'Appel', 'bread': 'Brood', 'meat': 'Rauw vlees', 'grilledMeat': 'Gegrild vlees', 'mushroom': 'Paddenstoel',
  'skin': 'Dierenhuid',
@@ -448,6 +487,7 @@ export default {
  'hardenedLeather': 'Gehard leer',
  'fell': 'Vacht',
  'monsterHorn': 'Monsterhoorn',
+      'mapFloor1': 'Kaart — De Grotten', 'mapFloor2': 'Kaart — De Berg', 'mapFloor3': 'Kaart — Het Woud', 'mapFloor4': 'Kaart — De Crypte', 'mapFloor5': 'Kaart — De Afgrond', 'mapFloor6': 'Kaart — De Zwamdiepte', 'mapFloor7': 'Kaart — De Vulkaan', 'mapFloor8': 'Kaart — De Bevroren Woestenij', 'mapFloor9': 'Kaart — Het Rottende Moeras', 'bookFounding': 'De Stichting van Dreamis', 'bookDescents': 'Over de Negen Afdalingen', 'noticeBounty': 'Militiebericht',
       'map': 'Kaart van de droomwereld', 'tabletDex': 'Oude stenen tablet',
       'keyRusty': 'Roestige sleutel', 'lockpick': 'Loper', 'torch': 'Toorts', 'gold': 'Goudstukken',
       'keyAbyssVault': 'Sleutel van de Afgrondkluis', 'keyGlacierVault': 'Sleutel van de Gletsjerkluis',

@@ -3,7 +3,15 @@ import useEpicConfig from '@/use/useEpicConfig'
 import useEpicGame from '@/use/useEpicGame'
 import { setState } from '@/use/useEpicState'
 import { toggleDebug } from '@/use/useMatch'
+import { debugMode } from '@/game/systems/debug'
 import { STAGE_KEY } from '@/keys'
+
+// ─── Item-spawner cheat modal (dev tooling) ─────────────────────────────────
+// Open/close state for the ItemSpawnerModal (rendered app-globally in App.vue,
+// lazy-loaded on first open). Toggled with Ctrl+Shift+Alt+G — available when
+// EITHER the localStorage `cheat` flag is set OR "cmarc" debug mode is on, so
+// it works with both dev entry points.
+export const showItemSpawner = ref(false)
 
 // `cheat` stays a top-level localStorage flag — it's an explicit dev toggle
 // that gates the whole keyboard-shortcut module, so we don't want it living
@@ -51,6 +59,33 @@ export const installDebugUnlock = (): void => {
       toggleDebug()
     }
   })
+  // Item-spawner toggle + modal key ownership. CAPTURE phase, and installed
+  // from App.vue setup — i.e. BEFORE any scene mounts — so this runs ahead of
+  // every scene's own capture keydown handler (same-phase listeners fire in
+  // registration order). That ordering is what lets the modal own Escape: we
+  // preventDefault here and the scenes' `defaultPrevented` guard then skips
+  // opening the settings menu on the same keypress.
+  window.addEventListener('keydown', (e) => {
+    // Ctrl+Shift+Alt+G — toggle the item spawner (cheat flag OR debug mode)
+    if (e.ctrlKey && e.shiftKey && e.altKey && e.code === 'KeyG') {
+      if (!isCheat.value && !debugMode.value) return
+      e.preventDefault()
+      showItemSpawner.value = !showItemSpawner.value
+      return
+    }
+    if (!showItemSpawner.value) return
+    if (e.code === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
+      showItemSpawner.value = false
+      return
+    }
+    // While the modal is open, keep non-typing keys away from the scene
+    // handlers (they don't know this app-level modal exists) — otherwise "i"
+    // in the search field is fine (scenes ignore INPUT targets) but a stray
+    // key with the list focused would toggle scene panels underneath.
+    if (!isTypingTarget(e.target)) e.stopPropagation()
+  }, { capture: true })
 }
 // Best-effort module-level install for dev (vite serve keeps side-effects);
 // App.vue also calls installDebugUnlock() in setup so production builds — where

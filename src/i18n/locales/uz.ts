@@ -182,6 +182,28 @@ export default {
         'progress': 'Oʻldirilgan boʻrilar: {n}/{total}.',
         'cleared': 'Boʻrilar toʻdasi oʻldi.',
         'done': 'Bran boʻrilarni tozalaganim uchun toʻladi.'
+      },
+      'kingsProving': {
+        'name': 'Qirol sinovi',
+        'e1': 'Qirol Osmund qadrimni tortib ko‘radi. Avval: to‘qqizinchi tublik — Chirigan botqoqdan o‘tib, isbot uchun tublik maxluqlaridan shox kesib kelish.',
+        'e2': 'Qirol shoxni qabul qildi. Ikkinchi tortish: Botqoqning olti garpiyasini jim qildirish — ularning chinqirig‘i soqchilarning uyqusini o‘g‘irlaydi.',
+        'e3': 'Olti garpiya boshqa chinqirmaydi. Qirol hokim Aldrik uchun muhrlangan maktubni ishonib topshirdi — FAQAT uning qo‘liga, shahar eshiklarini qulflagan tundagina. Qo‘shimchasiga qulf ochqichlar ham berdi.',
+        'e4': 'Maktub hokim Aldrikning qo‘lida: tunda yetkazildi, muhr but. Qirol so‘nggi qabul uchun meni kutmoqda.',
+        'done': 'Qirol Osmund meni Saroy Qilichi deb atadi va o‘z muhr uzugini kaftimga bosdi — bitta halqada kuch va hiyla.'
+      },
+      'queensFavour': {
+        'name': 'Malika iltifoti',
+        'e1': 'Malika Ysoldega toj xalq oldida savdolasha olmaydigan nafis narsalar kerak. Avval: Qirol shovulining bir poyasi — Verada shisha ostida bittasi bor; tublikda ko‘proq o‘sadi.',
+        'e2': 'Malika hisobni foizi bilan uzdi. Keyin: bandargoh yonidagi g‘ariblar uyiga uch Shifo essensiyasi — Bartok ham, Vera ham sotadi.',
+        'e3': 'Dorilar yetkazildi. So‘nggisi va eng qimmati: qishki yopinchig‘i uchun bitta ayiq terisi. Uni ayiqlar kiyib yuribdi; Qurol-aslaha omborida teri shilish o‘rgatiladi.',
+        'done': 'Gul, shafqat va ayiq. Malika Ysolde o‘z bo‘ynidagi tumorni menga berdi — butun plato uning huzuridagi o‘rnimni ko‘rsin.'
+      },
+      'heirsGauntlet': {
+        'name': 'Merosxo‘r sinovi',
+        'e1': 'Malika Ravenna sinovini tashlaydi: uch pog‘ona, ta’zim yo‘q. Birinchisi — kuch yoki chaqqonlikda yigirma beshga yetish. Theodor va Leoniras gildiyada dars beradi.',
+        'e2': 'Malika turishimni o‘lchab, yuqoriga o‘tkazdi. Ikkinchi pog‘ona: Tog‘ zulmatidan sakkiz varg, o‘z qo‘lim bilan — gildiya daftari guvoh.',
+        'e3': 'Sakkiz varg quladi, u esa daftarni allaqachon tekshirgan. So‘nggi pog‘ona: Muzlagan cho‘lning to‘rt muz bo‘risi — tezroq, sovuqroq, ular ham ovlaydi.',
+        'done': 'Sinovning uchala pog‘onasidan o‘tdim. Ravenna o‘zining g‘olib ichimligini uzatdi — va chinakam mashq jangini va’da qildi.'
       }
     },
     'trade': {
@@ -200,6 +222,19 @@ export default {
       'sneaking': 'Pisib yurish',
       'sneakOn': 'Pisib yura boshlading.',
       'sneakOff': 'Tik turding.'
+    },
+    'map': {
+      'none': 'Sizda bu hududning xaritasi yoʻq.',
+      'close': 'Yopish uchun M bosing yoki bosing',
+      'town': 'Dreamis va atrofi',
+      'floor1': 'Gʻorlar', 'floor2': 'Togʻ', 'floor3': 'Oʻrmon', 'floor4': 'Maqbara', 'floor5': 'Tubsizlik', 'floor6': 'Zamburugʻ chuqurligi', 'floor7': 'Vulqon', 'floor8': 'Muzlagan choʻl', 'floor9': 'Chirigan botqoq',
+      'lm': { 'barracks': 'Kazarma', 'prison': 'Qamoqxona', 'trader': 'Savdogar', 'tavern': 'Mayxona', 'smithy': 'Temirchi', 'armoury': 'Qurolxona', 'alchemist': 'Alkimyogar', 'huntersLodge': 'Ovchi kulbasi', 'courthouse': 'Sud', 'mayorManor': 'Hokim uyi', 'fineGoods': 'Nafis mollar', 'estate': 'Mulk', 'mageTower': 'Sehrgar minorasi', 'guild': 'Sarguzashtchilar gildiyasi', 'farmhouse': 'Fermer uyi', 'entrance': 'Kirish', 'exit': 'Tushish', 'boss': 'In' }
+    },
+    'books': {
+      'close': 'Yopish uchun Esc bosing yoki bosing',
+      'bookFounding': { 'title': 'Dreamis asos solinishi' },
+      'bookDescents': { 'title': 'Toʻqqiz tushish haqida' },
+      'noticeBounty': { 'title': 'Militsiya eʼloni' }
     },
     'hotbar': {
       'empty': 'Ishlatadigan narsa yoʻq'
@@ -347,6 +382,7 @@ export default {
       'gateNowClosed': 'Darvoza qarsillab yopiladi.',
       'doorOpen': 'Eshikni ochish',
       'doorClose': 'Eshikni yopish',
+      'doorPick': 'Qulfni buzib ochish',
       'labels': {
         'barracks': 'Kazarma',
         'prison': 'Qamoqxona',
@@ -392,6 +428,7 @@ export default {
       'camera': 'Kamera',
       'lookBack': 'Orqaga qarash',
       'placePoi': 'Belgi qoʻyish',
+      'map': 'Xarita',
       'torch': 'Mashʼal',
       'hotbar': 'Tez panel',
       'quickSave': 'Tez saqlash',
@@ -416,6 +453,7 @@ export default {
       'drop': 'Tashlash',
       'equipped': 'Jihozlangan',
       'ready': 'Tayyorla',
+      'open': 'Ochish',
       'readied': 'Tayyor',
       'damage': 'Zarar',
       'protection': 'Himoya',
@@ -441,6 +479,7 @@ export default {
       'runeIce': 'Muz oʻqi runasi', 'scrollFireball': 'Olov shari oʻrami',
  'runeFireStorm': 'Olov yomgʻiri runasi', 'scrollFireStorm': 'Olov yomgʻiri oʻrami', 'scrollReturn': 'Qaytish oʻrami',
       'ringStr': 'Kuch uzugi', 'ringDex': 'Chaqqonlik uzugi', 'amuletMana': 'Qudrat tumori',
+      'kingsSignet': 'Qirol muhr uzugi', 'royalWrit': 'Muhrlangan qirollik maktubi',
       'potionHp': 'Shifo essensiyasi', 'potionMana': 'Mana essensiyasi', 'elixirStr': 'Kuch eliksiri',
       'apple': 'Olma', 'bread': 'Non', 'meat': 'Xom goʻsht', 'grilledMeat': 'Grillangan goʻsht', 'mushroom': 'Qoʻziqorin',
  'skin': 'Xom teri',
@@ -448,6 +487,7 @@ export default {
  'hardenedLeather': 'Qattiqlangan charm',
  'fell': 'Teri',
  'monsterHorn': 'Maxluq shoxi',
+      'mapFloor1': 'Xarita — Gʻorlar', 'mapFloor2': 'Xarita — Togʻ', 'mapFloor3': 'Xarita — Oʻrmon', 'mapFloor4': 'Xarita — Maqbara', 'mapFloor5': 'Xarita — Tubsizlik', 'mapFloor6': 'Xarita — Zamburugʻ chuqurligi', 'mapFloor7': 'Xarita — Vulqon', 'mapFloor8': 'Xarita — Muzlagan choʻl', 'mapFloor9': 'Xarita — Chirigan botqoq', 'bookFounding': 'Dreamis asos solinishi', 'bookDescents': 'Toʻqqiz tushish haqida', 'noticeBounty': 'Militsiya eʼloni',
       'map': 'Tushlar olami xaritasi', 'tabletDex': 'Qadimiy tosh lavha',
       'keyRusty': 'Zanglagan kalit', 'lockpick': 'Qulf ochgich', 'torch': 'Mashʼal', 'gold': 'Oltin tangalar',
       'keyAbyssVault': 'Abyssal Vault Key', 'keyGlacierVault': 'Glacier Vault Key',

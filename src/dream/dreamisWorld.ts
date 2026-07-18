@@ -7,6 +7,7 @@ import { buildMageTower } from './towerKit'
 import { groundShadow, lightPool } from './decals'
 import { buildChest3D } from './chestMesh'
 import { SMITHY_PROPS } from './g2props/smithy'
+import { ALL_G2_PROPS } from './g2props'
 import { Waynet } from '@/game/ai/waynet'
 import type { RoutineEntry } from '@/game/ai/agent'
 
@@ -20,6 +21,9 @@ import type { RoutineEntry } from '@/game/ai/agent'
  *   • Artisans district (mid-town) — smithy, armoury, alchemist.
  *   • High district     (upper town, by the Upper Gate) — wealthy traders,
  *     the courthouse (judge) and the mayor's manor.
+ *   • The RICH PLATEAU  (east of the wall) — an elevated terrace at y 6 behind
+ *     a broken wall hole + grand staircase, crowned by the castle. The old
+ *     money promenades up there; its houses are placed via the level editor.
  *
  * The builder returns the world plus a `props` map (openable gates) and the
  * NPC/merchant/interaction spots the scene populates.
@@ -132,15 +136,53 @@ const WP: Record<string, [number, number]> = {
   GD_MEZZ2: [21, -50.5], GD_MEZZ: [14, -50.5], GD_ARCH: [14, -57], GD_OFFICE: [14, -60],
   // trading district spurs — building nodes sit OUTSIDE the door so agents
   // approach from the street and enter through the doorway (never a wall)
-  TRADER: [-24, 21.5], TAVERN: [12, 19], STALL_W: [-8, 16.8], STALL_E: [8, 16.8],
+  // STALL_E sits in open market ground, clear of the tavern's west wall
+  // (x 7.35..7.65) AND the bench at z≈17 that hem the old corner spot
+  TRADER: [-24, 21.5], TAVERN: [12, 19], STALL_W: [-8, 16.8], STALL_E: [6.5, 15],
   BARRACKS: [24, 10], YARD: [18, 22], PRISON: [23, 24],
   // artisan spurs
   SMITHY: [-15, 5], ARMOURY: [22, 6], ALCHEMY: [-22, -8.5],
   // high district spurs
-  COURT: [-24, -15], FINEGOODS: [24, -15.5], FOUNTAIN: [2, -22], MAYOR: [-15, -33],
-  ESTATE_W: [-30, -27], ESTATE_E: [22, -29],
+  // FOUNTAIN sits EAST of the basin with ≥0.5 clearance from the rim collider:
+  // agents advance a path node only within 0.18 while the solver holds them
+  // 0.3 off collider faces, so a node inside (or hugging) the rim is
+  // unreachable — the warden jammed on the fountain for exactly this.
+  // COURT + ESTATE_W sit centred in the gap between the z≈−14.5 garden fence
+  // and the building fronts (same reachability rule as FOUNTAIN above)
+  COURT: [-24, -16], FINEGOODS: [24, -15.5], FOUNTAIN: [3.2, -22], MAYOR: [-15, -33],
+  // FOUNT_W bends the main-street spine AROUND the plaza fountain: the basin
+  // (x ±2.11 · z −26.11..−21.68) sits dead-centre on the old PLAZA↔HIGH leg, so
+  // any agent walking that leg at x≈0 hit the rim face head-on — and a face-
+  // centre hit gives a push exactly anti-parallel to the motion: a deadlock
+  // (Lady Sabine froze there commuting from the plateau to the tavern; the
+  // mayor's nightly walk home had the same landmine). The dogleg passes the
+  // basin's west side with corner-graze at worst, which slides.
+  FOUNT_W: [-4.4, -24],
+  ESTATE_W: [-30, -27.6], ESTATE_E: [22, -29],
   // outskirts
-  FIELD: [46, -6], MINE: [-46, -6]
+  FIELD: [46, -6], MINE: [-46, -6],
+  // the Farm Gate post (outside the east wall, on the farmland road)
+  GATE_E: [41.5, -7],
+  // the RICH PLATEAU (the elevated terrace behind the east wall): the chain
+  // leaves the upper cross street at ESTATE_E, follows the cobble path to the
+  // broken WALL HOLE at z −36 (open ground — the old z −48 entry was crowded
+  // by the guild's east wings), climbs the grand stairs (y 0 → 6) and crosses
+  // the terrace to the castle gate. RICH_STAIRS sits ON the stairs (~y 3);
+  // RICH_TOP / RICH / CASTLE_WP live at deck height y 6.
+  RICH_PATH: [33, -31], RICH_HOLE: [40, -36], RICH_STAIRS: [46, -36],
+  RICH_TOP: [54, -36], RICH: [64, -48], CASTLE_WP: [70, -48],
+  // the ROYAL COURT posts — one personal anchor node per royal, exactly ON
+  // their fixture freepoint. A routine's enter always walks gotoWp() first,
+  // and three fixtures sharing CASTLE_WP all converged on that one node at
+  // spawn and deadlocked (advance 0.18 < separation 0.84 — the ART landmine,
+  // twice over). With a personal node at the post, nearestWaypoint() IS the
+  // post: the path is a zero-length no-op and nobody ever contests a node.
+  // The posts stand on the FORECOURT, west of the castle prop's gatehouse
+  // door plane (x ≈ 63.6 — the prop's studded-oak leaves are visual-only, but
+  // royals holding court BEHIND a shut-looking gate read as missing). A loose
+  // arc facing the stair head; every post keeps ≥2.0 clear of the RICH node
+  // (64,−48) and the plateau gentry's SIT freepoints so nothing ever jams.
+  KING_POST: [61.8, -48], QUEEN_POST: [60.9, -45.8], HEIR_POST: [60.9, -50.2]
 }
 
 /** Freepoints — [prefix, x, z, yaw, wp, via?]. `via` is a chain of doorway
@@ -151,6 +193,28 @@ const FREEPOINTS: Fp[] = [
   // ── EXTERIOR posts (clear of walls/counters) ──
   ['GUARD', -3.7, 22.4, 0, 'GATE_S'], ['GUARD', 3.7, 22.4, 0, 'GATE_S'],
   ['GUARD', -3.7, -40.4, Math.PI, 'GATE_N'], ['GUARD', 3.7, -40.4, Math.PI, 'GATE_N'],
+  // Farm Gate posts: OUTSIDE the town, flanking the road, facing east (+x =
+  // yaw −π/2) toward arriving travellers — G2 gate-watch style
+  ['GUARD', 41.5, -3.6, -Math.PI / 2, 'GATE_E'], ['GUARD', 41.5, -10.4, -Math.PI / 2, 'GATE_E'],
+  // the rich PLATEAU promenade (deck y 6): strolling/resting spots on the
+  // terrace lawn by the stair head + along the castle path — every spot keeps
+  // ≥0.48 clearance from the parapet, the stair cheeks and the castle footprint
+  // (the same reachability rule the waypoints obey)
+  ['STAND', 56, -41, 0, 'RICH_TOP'], ['STAND', 55.5, -31.5, Math.PI, 'RICH_TOP'],
+  ['SIT', 61.5, -41.5, 0, 'RICH'], ['SIT', 60, -52, Math.PI, 'RICH'],
+  // the ROYAL COURT at the castle gate (deck y 6): one fixture post each for
+  // the King, Queen and Heir — the castle interior is not yet dressed, so they
+  // hold court OUTSIDE, in the mouth of the gate corridor (open x < 71 ·
+  // z −51..−45). Every post keeps ≥1.2 clearance from the castle-wing collider
+  // faces (x 71 / z −45 / z −51) and stays ≥1.4 off the CASTLE_WP node itself
+  // so routed agents can still arrive there — the same care the waypoints get.
+  // Each is anchored to its OWN *_POST waypoint (see the WP table) so the
+  // routine's gotoWp is a zero-length no-op — three fixtures sharing one
+  // anchor node contest it at spawn and deadlock (advance 0.18 < separation
+  // 0.84). yaw π/2 faces −x (west), toward petitioners coming up the stairs.
+  ['KING', 61.8, -48, Math.PI / 2, 'KING_POST'],
+  ['QUEEN', 60.9, -45.8, Math.PI / 2, 'QUEEN_POST'],
+  ['HEIR', 60.9, -50.2, Math.PI / 2, 'HEIR_POST'],
   // shopkeepers stand at the FRONT of their counter, clear of the solid box
   // (each is nudged ~0.6 m off the counter face so the sprite never clips it)
   ['STAND', -27, 19.4, Math.PI, 'TRADER'], ['STAND', 25, 3.9, Math.PI, 'ARMOURY'],
@@ -158,8 +222,16 @@ const FREEPOINTS: Fp[] = [
   ['STAND', -8, 16, Math.PI, 'STALL_W'], ['STAND', 8, 16, Math.PI, 'STALL_E'],
   ['SMITH', -14.5, 3, 0, 'SMITHY'], // beside the anvil, clear of its collider
   ['STAND', 17, 21, Math.PI, 'YARD'], ['STAND', 19, 21, Math.PI, 'YARD'],
-  ['SIT', 3, -22, 0, 'FOUNTAIN'], ['SIT', -2, -22, Math.PI, 'FOUNTAIN'],
+  // both sitters clear of the basin's rim collider (x ±2.11 · z −25.9..−21.89);
+  // the west one faces east toward the water (yaw −π/2 → facing +x)
+  ['SIT', 3, -22, 0, 'FOUNTAIN'], ['SIT', -3.2, -22, -Math.PI / 2, 'FOUNTAIN'],
   ['STAND', 2, 15, 0, 'MARKET'], ['STAND', -2, 15, 0, 'MARKET'],
+  // ART-junction posts for the two generic citizens. WITHOUT these their STAND
+  // blocks parked them exactly ON the ART spine node — and separateBodies holds
+  // every other agent ≥0.84 away, so nobody crossing town could ever "arrive"
+  // (0.18) at ART while they stood there (Lady Sabine orbited them for hours on
+  // her way from the plateau to lunch). Both posts stand just off the street.
+  ['STAND', -5.2, -4.2, -Math.PI / 2, 'ART'], ['STAND', 5.2, -3.6, Math.PI / 2, 'ART'],
   ['RAKE', 46, -6, 0, 'FIELD'], ['PICK', -46, -4, 0, 'MINE'],
   ['SLEEP', 44, -6, 0, 'FIELD'], ['SLEEP', -44, -4, 0, 'MINE'], // labourers doss at the worksite
   // ── INTERIOR spots (entered through the door via the last `via` point) ──
@@ -221,7 +293,8 @@ export const buildDreamisWaynet = (): Waynet => {
   const net = new Waynet()
   for (const [name, [x, z]] of Object.entries(WP)) net.addWaypoint(name, x, z)
   // main street spine (harbour → upper gate)
-  const spine = ['DOCK', 'GATE_S', 'MARKET', 'CROSS_T', 'FORGE_JCT', 'ART', 'CROSS_A', 'PLAZA', 'HIGH', 'GUILD_SQ', 'GATE_N']
+  // the spine doglegs through FOUNT_W between PLAZA and HIGH — see the WP note
+  const spine = ['DOCK', 'GATE_S', 'MARKET', 'CROSS_T', 'FORGE_JCT', 'ART', 'CROSS_A', 'PLAZA', 'FOUNT_W', 'HIGH', 'GUILD_SQ', 'GATE_N']
   for (let i = 0; i < spine.length - 1; i++) net.connect(spine[i]!, spine[i + 1]!)
   // district spurs off the spine
   const spurs: Array<[string, string]> = [
@@ -232,6 +305,16 @@ export const buildDreamisWaynet = (): Waynet => {
     ['HIGH', 'MAYOR'], ['HIGH', 'ESTATE_W'], ['HIGH', 'ESTATE_E'],
     ['GUILD_SQ', 'GUILD'], ['GUILD_SQ', 'GUILD_YARD'],
     ['ART', 'FIELD'], ['ART', 'MINE'],
+    // through the Farm Gate (the ART↔FIELD line already threads the gate gap;
+    // GATE_E gives the gate guards a post node with meal routing)
+    ['ART', 'GATE_E'], ['GATE_E', 'FIELD'],
+    // the plateau chain: street → cobble path → wall hole → grand stairs →
+    // terrace deck → castle gate (ESTATE_E hangs off HIGH already, above)
+    ['ESTATE_E', 'RICH_PATH'], ['RICH_PATH', 'RICH_HOLE'], ['RICH_HOLE', 'RICH_STAIRS'],
+    ['RICH_STAIRS', 'RICH_TOP'], ['RICH_TOP', 'RICH'], ['RICH', 'CASTLE_WP'],
+    // the royal-court post nodes hang off RICH, the open-air promenade node
+    // before the forecourt (CASTLE_WP sits behind the gatehouse door plane)
+    ['RICH', 'KING_POST'], ['RICH', 'QUEEN_POST'], ['RICH', 'HEIR_POST'],
     // guild vertical route (chained: hall → stairs → mezzanine south lane → office)
     ['GUILD', 'GUILD_DOOR'], ['GUILD_DOOR', 'GD_STAIR_B'], ['GD_STAIR_B', 'GD_STAIR_T'],
     ['GD_STAIR_T', 'GD_MEZZ2'], ['GD_MEZZ2', 'GD_MEZZ'], ['GD_MEZZ', 'GD_ARCH'], ['GD_ARCH', 'GD_OFFICE']
@@ -360,6 +443,19 @@ const X1 = 38
 const ZS = 26 // south wall (Harbour Gate)
 const ZN = -66 // north wall (Upper Gate) — extended north to clear the Guild Hall's back wall (z−58)
 const WALL_H = 5
+// the east-wall Farm Gate (the third town gate, onto the east farmland road)
+const FARM_GZ = -7
+// ── the RICH PLATEAU: an elevated stone terrace (the town's "second floor",
+//    deck at y 6) EAST of the wall, reached through a broken WALL HOLE at
+//    z −36 and a grand balustraded staircase. It replaces the old ground-level
+//    walled annex (which crowded its z −48 gate against the guild's wings). ──
+const PLAT_X0 = 52
+const PLAT_X1 = 90
+const PLAT_Z0 = -72 // north edge
+const PLAT_Z1 = -16 // south edge
+const PLAT_Y = 6 // terrace deck height
+const HOLE_Z = -36 // wall-hole centre; the opening spans z −38.5..−33.5
+const HOLE_W = 5
 
 const flat = (color: number): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color })
 
@@ -384,16 +480,32 @@ export const buildDreamisWorld = (): DreamisWorld => {
   buildNightSky(group)
 
   // ── ground: sea to the south, land for the town, paved main street ──
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(220, 120), tiledMaterial('water', 14, 8))
+  // The sea is a real, VISIBLE surface: it starts at the shoreline just past the
+  // harbour front (the map art puts the shore at world z≈40) and runs south past
+  // the roam bounds. It sits at y 0.012 — above the land plane (0) but below the
+  // hull shadows (0.02) and every wooden walkway over it (causeway 0.05 / piers
+  // 0.06 / dock 0.07), so no two planes are coplanar. Matching colliders are
+  // pushed after the harbour is built (they reference the dock/pier/cog extents)
+  // so the water is unwalkable.
+  const SEA_SHORE_Z = 42
+  // the sea runs south + sideways all the way UNDER the mountain-silhouette
+  // ring (r 150), because the rich plateau's deck (y 6) sees over every nearby
+  // edge: a plane that stopped short left a sky-blue band between the water
+  // and the tree line. Same texel density as the old 260×90 plane.
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 128), tiledMaterial('water', 25, 9))
   sea.rotation.x = -Math.PI / 2
-  sea.position.set(0, -0.05, 70)
+  sea.position.set(0, 0.012, SEA_SHORE_Z + 64)
   group.add(sea)
   const waterTexture = (sea.material as THREE.MeshBasicMaterial).map
 
   // ONE ground plane (a second coplanar dirt plane z-fought with this one);
   // paving sits clearly above it, cross streets clearly above the main street,
   // so nothing shares a height and there is no z-fighting.
-  const land = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), tiledMaterial('floor-dirt', 52, 52))
+  // 400×400 (not 260): the plane must reach PAST the mountain ring (r 150) in
+  // every direction, or the elevated plateau looks over its edge into the sky
+  // dome — the "hole in the world" seen from the deck. Texel density kept at
+  // 5 m/repeat (80 repeats over 400 m = the old 52 over 260).
+  const land = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), tiledMaterial('floor-dirt', 80, 80))
   land.rotation.x = -Math.PI / 2
   land.position.set(0, 0, -30)
   group.add(land)
@@ -438,9 +550,13 @@ export const buildDreamisWorld = (): DreamisWorld => {
   // north wall (upper) with a central gate gap
   wallRun(X0, ZN, -GATE_W / 2, ZN)
   wallRun(GATE_W / 2, ZN, X1, ZN)
-  // east + west walls (solid)
+  // west wall (solid)
   wallRun(X0, ZS, X0, ZN)
-  wallRun(X1, ZS, X1, ZN)
+  // east wall — split by the Farm Gate (z −7) and the broken WALL HOLE that
+  // leads to the rich plateau's grand stairs (z −38.5..−33.5 — a hole, no gate)
+  wallRun(X1, ZS, X1, FARM_GZ + GATE_W / 2)
+  wallRun(X1, FARM_GZ - GATE_W / 2, X1, HOLE_Z + HOLE_W / 2)
+  wallRun(X1, HOLE_Z - HOLE_W / 2, X1, ZN)
 
   // ── gate towers + a closable DOUBLE fortress gate ──
   const buildGate = (id: string, gz: number, facing: number): void => {
@@ -490,6 +606,49 @@ export const buildDreamisWorld = (): DreamisWorld => {
   }
   buildGate('harbour', ZS, 1)
   buildGate('upper', ZN, -1)
+
+  // ── the same fortress gate, rotated 90° for gates in a north–south wall
+  //    (gateway at x = gx, passage along x). `facing` +1 = opens onto x > gx. ──
+  const buildGateEW = (id: string, gx: number, gz: number, facing: number): void => {
+    for (const sz of [-1, 1]) {
+      const tz = gz + sz * (GATE_W / 2 + 1.8)
+      box(group, colliders, gx, 3.4, tz, 3.4, 6.8, 3.4, wallMat)
+      box(group, null, gx, 7, tz, 3.8, 0.6, 3.8, merlon)
+      for (let a = 0; a < 4; a++) box(group, null, gx + (a % 2 ? 1.4 : -1.4), 7.6, tz + (a < 2 ? 1.4 : -1.4), 0.8, 0.9, 0.8, merlon)
+    }
+    box(group, null, gx, 6.2, gz, 1.6, 1.4, GATE_W + 1.2, wallMat) // lintel
+    const gateMat = flat(0x5a3e20)
+    const bandMat = flat(0x2c2824)
+    const halfW = GATE_W / 2
+    // fold the leaves toward the town side (foldX = the town-ward x direction)
+    const foldX = facing > 0 ? -1 : 1
+    const leaves: Array<{ pivot: THREE.Object3D; openRot: number; openAabb: Aabb }> = []
+    for (const s of [-1, 1]) { // s = -1 north leaf, +1 south leaf
+      const hingeZ = gz + s * halfW
+      const pivot = new THREE.Group()
+      pivot.position.set(gx, 0, hingeZ)
+      const cz = -s * (halfW / 2) // plank reaches from the hinge to the centre
+      const leafT = 0.32, bandT = 0.42
+      const bandX = (bandT - leafT) / 2 + SKIN * 4 // strap back face inside the plank
+      box(pivot, null, 0, 2.6, cz, leafT, 5.2, halfW, gateMat)
+      for (const by of [1, 2.6, 4.2]) box(pivot, null, bandX, by, cz, bandT, 0.3, halfW + 0.1, bandMat)
+      box(pivot, null, bandX, 2.6, cz, bandT, 5, 0.32, bandMat)
+      group.add(pivot)
+      // mirror of buildGate's swing: the x↔z swap flips rotation handedness
+      const openRot = s * foldX * 1.8
+      const openAabb: Aabb = {
+        x0: gx + (foldX < 0 ? -2.7 : -0.3), x1: gx + (foldX < 0 ? 0.3 : 2.7),
+        z0: hingeZ - 0.7, z1: hingeZ + 0.7
+      }
+      leaves.push({ pivot, openRot, openAabb })
+    }
+    const centerAabb: Aabb = { x0: gx - 0.4, z0: gz - halfW - 0.3, x1: gx + 0.4, z1: gz + halfW + 0.3 }
+    colliders.push(centerAabb) // starts shut; the scene opens it
+    gates.push({ id, x: gx, z: gz, leaves, centerAabb })
+  }
+  buildGateEW('farm', X1, FARM_GZ, 1) // the third town gate → east farmland road
+  // (the old 'rich' gate at z −48 is gone — the plateau is entered through the
+  //  broken wall hole at z −36 instead; see THE RICH PLATEAU below)
 
   // ── a simple building helper ──
   // per-building palettes so the town isn't stamped from one mould
@@ -822,8 +981,10 @@ export const buildDreamisWorld = (): DreamisWorld => {
     // topic that opens `TrainerPanel` (she teaches the alchemy brews for LP —
     // see data/trainers.ts). She is the only source of `flask` (see merchants.ts).
     { id: 'alchemist', kind: 'artisan', x: -19, z: -9.6, name: 'Alchemist Vera', dialogue: 'alchemist', trainer: 'alchemist', merchant: 'alchemist', routine: shopRoutine('ALCHEMY', STAND, 'STAND') },
-    { id: 'citizen-a1', kind: 'citizen', x: 4, z: -4, name: 'Townswoman', dialogue: 'town-citizen', routine: citizenRoutine('ART') },
-    { id: 'citizen-a2', kind: 'citizen', x: -4, z: -6, name: 'Porter', routine: citizenRoutine('ART') }
+    // both spawn ON their ART posts (see the FP_STAND note above) so they never
+    // stand on the spine node itself
+    { id: 'citizen-a1', kind: 'citizen', x: 5.2, z: -3.6, name: 'Townswoman', dialogue: 'town-citizen', routine: citizenRoutine('ART') },
+    { id: 'citizen-a2', kind: 'citizen', x: -5.2, z: -4.2, name: 'Porter', routine: citizenRoutine('ART') }
   )
 
   // ══ HIGH DISTRICT (upper town, z ~ -40..-12) ══
@@ -1446,6 +1607,25 @@ export const buildDreamisWorld = (): DreamisWorld => {
     { id: 'furrier', kind: 'merchant', x: -13, z: -51.3, name: 'Furrier Rurik', merchant: 'edgar', dialogue: 'town-merchant', routine: fixtureRoutine('GUILD_YARD', 'FURRIER') }, // Hunter's Lodge — stands behind the counter
     { id: 'noble-1', kind: 'noble', x: 3, z: -22, name: 'Noblewoman', dialogue: 'town-noble', routine: nobleRoutine('FOUNTAIN', 'SIT', 'TAVERN') },
     { id: 'guard-patrol', kind: 'guard', x: 0, z: -20, name: 'Town Guard', routine: [r(0, 12, STAND, 'MARKET', 'STAND'), r(12, 13, SIT, 'TAVERN', 'EAT'), r(13, 24, STAND, 'PLAZA', 'SIT')] },
+    // the Farm Gate watch: posted OUTSIDE the walls, flanking the farmland road
+    { id: 'guard-farm-1', kind: 'guard', x: 41.5, z: -3.6, name: 'Gate Guard', routine: guardRoutine('GATE_E', 12) },
+    { id: 'guard-farm-2', kind: 'guard', x: 41.5, z: -10.4, name: 'Gate Guard', routine: guardRoutine('GATE_E', 19) },
+    // the plateau gentry: they promenade the rich terrace (deck y 6) by day —
+    // climbing the grand stairs via the waynet chain — dine at the tavern and
+    // lodge at the inn (their old annex manors are demolished)
+    { id: 'noble-r1', kind: 'noble', x: 61.5, z: -41.5, y: 6, name: 'Lord Aurel', dialogue: 'town-noble', routine: [r(8, 13, SIT, 'RICH', 'SIT'), r(13, 14, SIT, 'TAVERN', 'EAT'), r(14, 19, STAND, 'RICH_TOP', 'STAND'), r(19, 22, SIT, 'TAVERN', 'EAT'), r(22, 8, SLEEP, 'TAVERN', 'SLEEP')] },
+    { id: 'noble-r2', kind: 'noble', x: 56, z: -41, y: 6, name: 'Lady Sabine', dialogue: 'town-noble', routine: [r(8, 12, STAND, 'RICH_TOP', 'STAND'), r(12, 13, SIT, 'TAVERN', 'EAT'), r(13, 20, SIT, 'RICH', 'SIT'), r(20, 22, SIT, 'TAVERN', 'EAT'), r(22, 8, SLEEP, 'TAVERN', 'SLEEP')] },
+    // ── the ROYAL FAMILY — they hold court OUTSIDE the castle gate (the keep's
+    //    interior is not yet dressed): fixture posts on the FORECOURT before
+    //    the gatehouse door at deck height (y 6), a loose arc facing the stair
+    //    head. Each spawns ON its own freepoint/waypoint so the first routine
+    //    hop is a no-op; at night they simply remain by the gate
+    //    (fixtureRoutine swaps stand→lie in place — a crown does not lodge at
+    //    the inn). Each carries a bespoke DIA (see data/dialogs/DIA_KING etc.):
+    //    the King's Proving, the Queen's Favour and the Heir's Gauntlet.
+    { id: 'king', kind: 'noble', x: 61.8, z: -48, y: 6, name: 'King Osmund', dialogue: 'king', routine: fixtureRoutine('KING_POST', 'KING') },
+    { id: 'queen', kind: 'noble', x: 60.9, z: -45.8, y: 6, name: 'Queen Ysolde', dialogue: 'queen', routine: fixtureRoutine('QUEEN_POST', 'QUEEN') },
+    { id: 'princess', kind: 'noble', x: 60.9, z: -50.2, y: 6, name: 'Princess Ravenna', dialogue: 'princess', routine: fixtureRoutine('HEIR_POST', 'HEIR') },
     { id: 'farmer', kind: 'citizen', x: 46, z: -6, name: 'Farmhand', routine: labourRoutine('FIELD', 'RAKE') },
     { id: 'miner', kind: 'citizen', x: -46, z: -4, name: 'Miner', routine: labourRoutine('MINE', 'PICK') }
   )
@@ -1490,6 +1670,33 @@ export const buildDreamisWorld = (): DreamisWorld => {
     const sail = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 2.8), sailMat); sail.position.set(sx, 3.55, sz - 0.55); sail.rotation.y = 0.14; group.add(sail) // square canvas sail
     box(group, null, sx, 4.85, sz - 0.6, 0.2, 0.2, 0.2, flat(0x8a2f24)) // mast-head pennant knob
     const cargo = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.82, 10), hullMat); cargo.position.set(sx - 0.6, 1.72, sz - 1.6); group.add(cargo) // deck cargo barrel
+  }
+  // ── the sea is UNWALKABLE: AABB slabs cover everything south of the shoreline
+  //    (SEA_SHORE_Z) except the three wooden walkways over the water — the dock
+  //    strip (x −4..4, to its end at z 47) and the two pier strips (x ±10 ±1.5,
+  //    to z 47). `wall: true` declares the slabs structure for validateWorld
+  //    (like the curved shells). The slabs stay STRICTLY clear of every cog
+  //    collider — hull (west x −13.6..−10.4 · z 40.5..47.5, east x 10.4..13.6 ·
+  //    z 42.5..49.5), STERN CABIN (±0.5 z-proud of the hull centre at z+2.5 —
+  //    the pair the first cut of these slabs clipped), and mast — with ≥0.05
+  //    clearance so no slab∩cog pair reads as a penetration. The cogs' own
+  //    colliders plug the water they float in; the residual gaps between slab
+  //    edges and hull faces are ≤0.1 — far below the agent radius, unwalkable.
+  {
+    const seaBlock = (x0: number, z0: number, x1: number, z1: number): void => {
+      colliders.push({ x0, z0, x1, z1, wall: true })
+    }
+    const SEA_S = 132 // the sea plane's south edge (roam bounds already end at z 72)
+    seaBlock(-130, SEA_SHORE_Z, -13.7, SEA_S) // open water west of the west cog
+    seaBlock(-13.7, 47.55, -8.5, SEA_S) // south of the west cog + beyond the west pier
+    seaBlock(-10.4, 47, -8.5, 47.55) // west pier-end pocket, east of the hull
+    seaBlock(-8.5, SEA_SHORE_Z, -4, SEA_S) // between the west pier and the dock
+    seaBlock(-4, 47, 4, SEA_S) // beyond the dock's end
+    seaBlock(4, SEA_SHORE_Z, 8.5, SEA_S) // between the dock and the east pier
+    seaBlock(8.5, 47, 10.4, SEA_S) // beyond the east pier's end, west of the hull
+    seaBlock(11.5, SEA_SHORE_Z, 13.7, 42.45) // shoreline pocket north of the east cog
+    seaBlock(10.4, 49.6, 13.7, SEA_S) // south of the east cog (hull ends z 49.5, cabin z 49.25)
+    seaBlock(13.7, SEA_SHORE_Z, 130, SEA_S) // open water east of the east cog
   }
   // spawn in the heart of town — the central crossroads (CROSS_A), facing up
   // the main street toward the plaza + fountain
@@ -1563,6 +1770,189 @@ export const buildDreamisWorld = (): DreamisWorld => {
     ['barrel', 21.5, -24.5] // fine goods (clear of the stock crate)
   ] as const) addContainer(kind, x, z)
 
+  // ══ THE RICH PLATEAU — the town's "second floor": an elevated stone terrace
+  //    EAST of the wall (x 52..90 · z −72..−16, deck at y 6), reached through a
+  //    broken hole in the east wall and a grand balustraded staircase. The deck
+  //    is left largely OPEN — the rich houses are placed via the level editor;
+  //    only the pre-placed CASTLE anchors it. ══
+  {
+    // repeats are sized for the pieces they cover (~1.5 m of wall per repeat,
+    // the town-wall texel scale) — dense repeats mud a face into dark speckle,
+    // stretched ones smear it (the first cut of the parapet did both)
+    const stoneLight = tinted('wall-stone', 1, 1, 0xc6c2b8)
+    const cheekMat = tiledMaterial('wall-stone', 1, 2)
+
+    // ── the WALL HOLE dressing (opening z −38.5..−33.5, cut by the wall runs
+    //    above): dressed stone jamb piers + a relieving lintel + rubble, so the
+    //    breakthrough reads deliberate. All VISUAL-only: collision is the wall
+    //    runs themselves, and a jamb collider would read to validateWorld as a
+    //    small prop sunk in the wall.
+    for (const s of [-1, 1]) {
+      const jz = HOLE_Z + s * (HOLE_W / 2 + 0.5) // half sunk into each wall end
+      box(group, null, X1, 2.3, jz, 2.2, 4.6, 1.1, stoneLight) // jamb pier, proud both sides
+      box(group, null, X1, 4.72, jz, 2.4, 0.44, 1.3, stoneLight) // pier cap
+    }
+    // lintel tops at 4.93, a SKIN-class step below the wall top (5.0), so the
+    // two upward faces never share a plane where they overlap in plan
+    box(group, null, X1, 4.49, HOLE_Z, 1.9, 0.88, HOLE_W + 1.2, stoneLight)
+    box(group, null, X1 - 0.8, 0.22, HOLE_Z - 3.3, 0.7, 0.44, 0.6, stoneMat) // tumbled block
+    box(group, null, X1 + 0.9, 0.16, HOLE_Z + 3.4, 0.55, 0.32, 0.7, stoneMat) // tumbled block
+
+    // ── the cobble PATH: upper cross street (z −22) → dog-legs south-east to
+    //    the hole → through it to the stair base. Every ground layer gets its
+    //    OWN height, so nothing is coplanar (see the street layers above).
+    const pathA = new THREE.Mesh(new THREE.PlaneGeometry(5, 12), tiledMaterial('cobble', 4, 10))
+    pathA.rotation.x = -Math.PI / 2
+    pathA.position.set(32.5, 0.045, -27) // x 30..35 · z −33..−21
+    group.add(pathA)
+    const pathBend = new THREE.Mesh(new THREE.PlaneGeometry(5, 7), tiledMaterial('cobble', 4, 6))
+    pathBend.rotation.x = -Math.PI / 2
+    pathBend.rotation.z = -Math.PI / 4 // in-plane turn — the dog-leg's curve
+    pathBend.position.set(33.2, 0.05, -32.2)
+    group.add(pathBend)
+    const pathB = new THREE.Mesh(new THREE.PlaneGeometry(11, 5), tiledMaterial('cobble', 9, 4))
+    pathB.rotation.x = -Math.PI / 2
+    pathB.position.set(34.5, 0.055, HOLE_Z) // x 29..40 · through the hole to the stairs
+    group.add(pathB)
+
+    // ── the GRAND STAIRS: 6 m wide (z −39..−33), rising EAST from the hole
+    //    (x 40, ground) to the terrace lip (x 52, y 6): two flights of solid
+    //    stone steps around a mid landing, balustraded cheeks with ball
+    //    finials, lantern-ready pedestals. Climbable exactly the mage tower's
+    //    way: WalkSurface ramps in `surfaces` (surfaceHeightAt rides player +
+    //    NPCs up), with the drawn steps as full-height masonry beneath. ──
+    const S_X0 = 40, S_MID0 = 45, S_MID1 = 47, S_X1 = PLAT_X0
+    const S_ZL = HOLE_Z - 3, S_ZR = HOLE_Z + 3
+    const S_W = S_ZR - S_ZL
+    const stepMat = tinted('wall-stone', 4, 1, 0xe6e2d8) // pale dressed treads
+    surfaces.push({ x0: S_X0, z0: S_ZL, x1: S_MID0, z1: S_ZR, yAt0: 0, yAt1: 3, axis: 'x' }) // lower flight
+    surfaces.push({ x0: S_MID0, z0: S_ZL, x1: S_MID1, z1: S_ZR, yAt0: 3, yAt1: 3, axis: 'x' }) // landing
+    surfaces.push({ x0: S_MID1, z0: S_ZL, x1: S_X1, z1: S_ZR, yAt0: 3, yAt1: PLAT_Y, axis: 'x' }) // upper flight
+    // solid stepped flights. Tops that would land on a neighbouring plane (the
+    // landing / the deck facing) stop a couple of SKINs short of it; the treads
+    // run 0.1 INTO each flank stringer (S_W + 0.2) so their side faces sink
+    // inside the cheeks instead of sharing the stringers' z-planes.
+    const flight = (fx0: number, fx1: number, fy0: number, fy1: number): void => {
+      const steps = 10, dep = (fx1 - fx0) / steps
+      for (let i = 0; i < steps; i++) {
+        const h = Math.min(fy0 + ((fy1 - fy0) * (i + 1)) / steps, fy1 - SKIN * 2)
+        box(group, null, fx0 + dep * (i + 0.5), h / 2, HOLE_Z, dep + 0.05, h, S_W + 0.2, stepMat)
+      }
+    }
+    flight(S_X0, S_MID0, 0, 3)
+    flight(S_MID1, S_X1, 3, PLAT_Y)
+    // the landing block (top at 3 − SKIN: under the walk height, off the flight tops)
+    box(group, null, (S_MID0 + S_MID1) / 2, (3 - SKIN) / 2, HOLE_Z, S_MID1 - S_MID0 + 0.1, 3 - SKIN, S_W + 0.2, tiledMaterial('wall-stone', 2, 2))
+    // balustraded cheeks: stepped stone stringers + posts with ball finials
+    const rampY = (x: number): number =>
+      x <= S_MID0 ? ((x - S_X0) * 3) / (S_MID0 - S_X0) : x <= S_MID1 ? 3 : 3 + ((x - S_MID1) * 3) / (S_X1 - S_MID1)
+    for (const sz of [S_ZL - 0.175, S_ZR + 0.175]) {
+      for (let x = S_X0; x < S_X1; x += 1) { // stepped stringer blocks
+        const h = rampY(Math.min(x + 0.5, S_X1)) + 0.55
+        box(group, null, x + 0.5, h / 2, sz, 1.06, h, 0.35, cheekMat)
+      }
+      for (let x = S_X0 + 1.5; x <= S_X1 - 0.5; x += 1.5) { // balusters + ball finials
+        const base = rampY(x) + 0.55
+        box(group, null, x, base + 0.3, sz, 0.16, 0.6, 0.16, stoneLight)
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), stoneLight)
+        ball.position.set(x, base + 0.72, sz)
+        group.add(ball)
+      }
+      // lantern-ready pedestals (flat caps) at the base, the landing and the head
+      for (const [px, py] of [[S_X0 - 0.35, 0], [(S_MID0 + S_MID1) / 2, 3], [S_X1 - 0.3, PLAT_Y]] as const) {
+        box(group, null, px, py + 0.7, sz, 0.55, 1.4, 0.55, stoneLight)
+        box(group, null, px, py + 1.46, sz, 0.68, 0.14, 0.68, stoneLight)
+      }
+    }
+    // cheek COLLIDERS: full-height flank walls — you can't fall (or walk) off
+    // the stair sides, and they seal the deck's parapet gap at the stair head
+    colliders.push({ x0: S_X0 - 0.7, z0: S_ZL - 0.35, x1: S_X1 + 0.4, z1: S_ZL, wall: true })
+    colliders.push({ x0: S_X0 - 0.7, z0: S_ZR, x1: S_X1 + 0.4, z1: S_ZR + 0.35, wall: true })
+
+    // ── the PLATEAU body: one solid y-ranged core collider (unwalkable under —
+    //    it stops 0.4 below the deck so climbers cresting the top flight are
+    //    never ejected; deck walkers at y 6 skip it by the height rule), a
+    //    cliff-core block, and dressed retaining FACES with plinth + string
+    //    courses so the drop reads as built masonry, not a blank slab. ──
+    colliders.push({ x0: PLAT_X0, z0: PLAT_Z0, x1: PLAT_X1, z1: PLAT_Z1, y0: 0, y1: PLAT_Y - 0.4, wall: true })
+    box(group, null, (PLAT_X0 + PLAT_X1) / 2, (PLAT_Y - 0.03) / 2, (PLAT_Z0 + PLAT_Z1) / 2,
+      PLAT_X1 - PLAT_X0 - 0.5, PLAT_Y - 0.03, PLAT_Z1 - PLAT_Z0 - 0.5, tinted('wall-stone', 20, 3, 0x8e8a82))
+    const face = (cx: number, cz: number, sx: number, sz: number): void => {
+      const horiz = sx > sz
+      box(group, null, cx, PLAT_Y / 2, cz, sx, PLAT_Y, sz, tiledMaterial('wall-stone', Math.max(2, Math.round(Math.max(sx, sz) / 2)), 3))
+      box(group, null, cx, 0.35, cz, sx + (horiz ? 0.12 : 0.24), 0.7, sz + (horiz ? 0.24 : 0.12), tinted('wall-stone', 6, 1, 0xa6a29a)) // plinth
+      for (const sy of [2.3, 4.3]) box(group, null, cx, sy, cz, sx + (horiz ? 0.1 : 0.2), 0.26, sz + (horiz ? 0.2 : 0.1), tinted('wall-stone', 6, 1, 0xb0aca2)) // string courses
+    }
+    // the west segments stop INSIDE the stair-cheek stringers (z −39.15/−32.85,
+    // sunk past the stringers' −39.0/−33.0 inner planes) so their end faces
+    // never share the stringers' planes
+    face(52.15, -55.575, 0.8, 32.85) // west, north of the stair head
+    face(52.15, -24.425, 0.8, 16.85) // west, south of the stair head
+    face(89.85, -44, 0.8, 56.8) // east
+    face(71, -71.85, 38.8, 0.8) // north
+    face(71, -16.15, 38.8, 0.8) // south
+
+    // ── the DECK: lawn over the whole top + a cobbled promenade, all walkable
+    //    at y 6 via one WalkSurface (agents + player skip the core collider up
+    //    here — see Agent.resolveCollision's height rule) ──
+    const lawn = new THREE.Mesh(new THREE.PlaneGeometry(PLAT_X1 - PLAT_X0, PLAT_Z1 - PLAT_Z0), tiledMaterial('floor-grass', 19, 28))
+    lawn.rotation.x = -Math.PI / 2
+    lawn.position.set((PLAT_X0 + PLAT_X1) / 2, PLAT_Y + 0.008, (PLAT_Z0 + PLAT_Z1) / 2)
+    group.add(lawn)
+    surfaces.push({ x0: PLAT_X0, z0: PLAT_Z0, x1: PLAT_X1, z1: PLAT_Z1, yAt0: PLAT_Y, yAt1: PLAT_Y, axis: 'x' })
+    const deckPath = (cx: number, cz: number, w: number, d: number, lift: number): void => {
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), tiledMaterial('cobble', Math.round(w / 1.3), Math.round(d / 1.3)))
+      p.rotation.x = -Math.PI / 2
+      p.position.set(cx, PLAT_Y + lift, cz)
+      group.add(p)
+    }
+    deckPath(57.5, -36, 11, 5, 0.02) // off the stair head, east
+    deckPath(63.5, -42, 5, 17, 0.03) // wheeling south toward the gate
+    deckPath(67.5, -48, 7, 5, 0.04) // up to the castle gate recess
+
+    // ── stone PARAPET around every deck edge (the west run parts for the stair
+    //    head; that gap is sealed by the stair cheeks). Bodies sink 0.2 into
+    //    the deck; colliders are y-ranged so only deck walkers hit them and the
+    //    ground-level waynet never sees them. Segment ends interpenetrate their
+    //    neighbours (never flush) so no two end faces share a plane. ──
+    const parapet = (cx: number, cz: number, sx: number, sz: number): void => {
+      const horiz = sx > sz
+      const pMat = tiledMaterial('wall-stone', Math.max(2, Math.round(Math.max(sx, sz) / 1.5)), 1)
+      box(group, null, cx, PLAT_Y + 0.45, cz, sx, 1.3, sz, pMat) // body y 5.8..7.1
+      box(group, null, cx, PLAT_Y + 1.14, cz, sx + (horiz ? 0.08 : 0.16), 0.16, sz + (horiz ? 0.16 : 0.08), stoneLight) // coping
+      colliders.push({ x0: cx - sx / 2, z0: cz - sz / 2, x1: cx + sx / 2, z1: cz + sz / 2, y0: PLAT_Y - 0.2, y1: PLAT_Y + 1.2, wall: true })
+    }
+    parapet(52.2, -55.375, 0.4, 32.65) // west, north of the stair head (ends at −39.05, tucked inside the stair cheek)
+    parapet(52.2, -24.625, 0.4, 16.65) // west, south of the stair head (starts at −32.95, ditto)
+    parapet(89.8, -44, 0.4, 55.4) // east
+    parapet((PLAT_X0 + PLAT_X1) / 2, -71.8, PLAT_X1 - PLAT_X0, 0.4) // north
+    parapet((PLAT_X0 + PLAT_X1) / 2, -16.2, PLAT_X1 - PLAT_X0, 0.4) // south
+
+    // ── the CASTLE anchor: pre-placed at (74,−48) on the deck, FACING WEST
+    //    toward the stair head. Defensive: the `castle` prop is another
+    //    builder's work-in-progress — instantiate it from the shared catalog IF
+    //    it has landed; otherwise skip the mesh. The collider footprint, label
+    //    and waynet anchor stand either way, so nothing depends on landing
+    //    order. ──
+    const castleProp = ALL_G2_PROPS.find((p) => p.id === 'castle')
+    if (castleProp) {
+      const castle = castleProp.build()
+      castle.position.set(74, PLAT_Y, -48)
+      castle.rotation.y = -Math.PI / 2 // catalog fronts face +z → turn to −x (west)
+      group.add(castle)
+      // NOTE: a structural prop's parts() assume a ground (y 0) placement, so
+      // they are deliberately NOT merged — the hand colliders below are the
+      // footprint's authority on the elevated deck.
+    }
+    // generous footprint (~22×18 rotated to face west), leaving the z −48 gate
+    // corridor open so CASTLE_WP (70,−48) stays reachable (≥0.48 clear)
+    colliders.push({ x0: 65, z0: -59, x1: 85, z1: -51, y0: PLAT_Y - 0.2, y1: PLAT_Y + 9 })
+    colliders.push({ x0: 65, z0: -45, x1: 85, z1: -37, y0: PLAT_Y - 0.2, y1: PLAT_Y + 9 })
+    colliders.push({ x0: 71, z0: -51, x1: 85, z1: -45, y0: PLAT_Y - 0.2, y1: PLAT_Y + 9 })
+    buildingRects.push({ x: 75, z: -48, w: 20, d: 22 })
+    labels.push({ x: 67.5, z: -48, text: 'Castle' })
+  }
+
   // ── surrounding forest + roads out of the town ──
   // dirt roads: north to the mountains, east to farmland, west to the mines
   const roadMat = tiledMaterial('floor-dirt', 4, 20)
@@ -1585,11 +1975,13 @@ export const buildDreamisWorld = (): DreamisWorld => {
   signpost(3, ZN - 4)
   signpost(X1 + 3, -6)
   signpost(X0 - 3, -6)
-  // farmland patches to the east (tilled rows + a barn)
+  // farmland patches to the east (tilled rows + a barn) — a single row along
+  // the plateau's south cliff foot (the old northern row at z −20 would now sit
+  // UNDER the terrace, whose deck starts at z −16)
   for (let i = 0; i < 4; i++) {
     const fp = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), tiledMaterial('floor-dirt', 4, 2))
     fp.rotation.x = -Math.PI / 2
-    fp.position.set(X1 + 30 + (i % 2) * 10, 0.015, -20 + Math.floor(i / 2) * 8)
+    fp.position.set(X1 + 18 + i * 8, 0.015, -13)
     group.add(fp)
   }
   // farmhouse (east farmland) — a livable fachwerk cottage like the town houses,
@@ -1611,9 +2003,13 @@ export const buildDreamisWorld = (): DreamisWorld => {
   // mine head to the west (stone frame + a dark adit)
   box(group, colliders, X0 - 34, 2.2, -6, 6, 4.4, 5, stoneMat)
   box(group, null, X0 - 34, 1.4, -3.2, 2.4, 2.8, 0.4, flat(0x14100c)) // mine mouth
-  // mountains foothill blocks to the north
+  // mountains foothill blocks to the north. Spacing 14.5 > the 14 max block
+  // width, so no two neighbours' colliders can intersect (12 used to let two
+  // wide rolls overlap — validateWorld flagged the pair). Same rnd() call
+  // count per block, so every later rnd consumer (street props, forest ring,
+  // persisted choppable-tree ids) keeps its exact layout.
   for (let i = 0; i < 6; i++) {
-    box(group, colliders, -30 + i * 12, 3 + rnd() * 4, ZN - 40 - rnd() * 10, 8 + rnd() * 6, 8 + rnd() * 6, 8, flat(0x4a4640))
+    box(group, colliders, -33 + i * 14.5, 3 + rnd() * 4, ZN - 40 - rnd() * 10, 8 + rnd() * 6, 8 + rnd() * 6, 8, flat(0x4a4640))
   }
 
   // forest ring: pines + oaks around the town perimeter (kept off the roads).
@@ -1629,16 +2025,28 @@ export const buildDreamisWorld = (): DreamisWorld => {
     const pz = Math.sin(ang) * rad * 0.85 - 10
     // never inside the walled town (the ring must stay OUTSIDE the walls)
     if (px > X0 - 1 && px < X1 + 1 && pz > ZN - 1 && pz < ZS + 1) continue
+    // …nor inside the OLD rich-district annex rect. The annex is demolished,
+    // but this skip is kept VERBATIM: it fires before this tree's oak/yaw
+    // rnd() draws, so replacing it would shift the shared stream and scramble
+    // every persisted tree id after the first change. The live plateau
+    // exclusion happens below, AFTER the draws, for the same reason.
+    if (px > X1 - 1 && px < 67 && pz > ZN - 1 && pz < -29) continue
     // skip near the three roads + the harbour front
     if (Math.abs(px) < 5 && pz < ZN) continue
     if (Math.abs(pz + 8) < 5 && Math.abs(px) > X1) continue
     if (pz > 24) continue // leave the harbour clear
     const oak = rnd() < 0.35
+    const treeYaw = rnd() * Math.PI
+    // the PLATEAU + grand-stair ground: skip AFTER consuming this tree's rnd
+    // draws (oak + yaw above), so the shared stream — and every persisted tree
+    // id after this point — keeps its exact layout
+    if (px > PLAT_X0 - 1 && px < PLAT_X1 + 1 && pz > PLAT_Z0 - 1 && pz < PLAT_Z1 + 1) continue
+    if (px > 39 && px < PLAT_X0 + 1 && pz > -40 && pz < -32) continue // the stair run
     // `i` (not `trees.length`) keys the tree: the id is persisted, so it must not
     // shift if the choppable predicate is ever retuned.
     const choppable = i % 4 === 0
     const host = choppable ? new THREE.Group() : group
-    crossSprite(host, oak ? 'tree-oak' : 'pine', px, pz, oak ? 3 : 2.4, oak ? 4 : 3.6, rnd() * Math.PI)
+    crossSprite(host, oak ? 'tree-oak' : 'pine', px, pz, oak ? 3 : 2.4, oak ? 4 : 3.6, treeYaw)
     groundShadow(host, px, pz, oak ? 1.4 : 1.0, 0.5) // ground the tree so it doesn't float
     if (choppable) {
       group.add(host)
@@ -1654,12 +2062,19 @@ export const buildDreamisWorld = (): DreamisWorld => {
     const px = Math.cos(ang) * rad
     const pz = Math.sin(ang) * rad * 0.85 - 10
     if (px > X0 && px < X1 && pz > ZN && pz < ZS) continue // not inside the walls
+    // the OLD annex rect — kept verbatim (fires before this plant's kind draw)
+    // so the shared rnd stream never shifts; see the tree ring above
+    if (px > X1 && px < 66 && pz > ZN && pz < -30) continue
     if (Math.abs(px) < 6 && pz < ZN) continue
     if (pz > 22) continue
     const r = rnd()
+    // the plateau: skip AFTER consuming the kind draw (same stream rule)
+    if (px > PLAT_X0 && px < PLAT_X1 && pz > PLAT_Z0 && pz < PLAT_Z1) continue
     forage.push({ kind: r < 0.4 ? 'herb' : r < 0.6 ? 'berry' : r < 0.8 ? 'mushroomBrown' : 'mushroomRed', x: px, z: pz })
   }
-  for (const [fx, fz] of [[X1 + 18, -16], [X1 + 24, -22], [X1 + 27, -12]] as const) forage.push({ kind: 'herb', x: fx, z: fz })
+  // (the old spots at (56,−16)/(62,−22) sat inside the plateau's footprint —
+  //  these grow at the cliff foot on the town side instead)
+  for (const [fx, fz] of [[44, -20], [49, -26], [X1 + 27, -12]] as const) forage.push({ kind: 'herb', x: fx, z: fz })
   // BERRY BUSHES — the fruit third of the cooking ingredients (herbs, mushrooms,
   // fruit). Fixed spots, so a cook can rely on a berry run rather than on what
   // the outskirts loop happened to roll: the hedgerows either side of the east
@@ -1668,7 +2083,9 @@ export const buildDreamisWorld = (): DreamisWorld => {
   // z−8 / x0, the farmhouse fills x[67,77]·z[−10,−2] and the mine head
   // x[−75,−69]·z[−8.5,−3.5], so nothing here sits in a building or a road.
   for (const [fx, fz] of [
-    [X1 + 14, -24], [X1 + 20, -30], [X1 + 32, -14], // east: farmland hedgerows
+    // east: hedgerows at the plateau's cliff foot (kept WEST/SOUTH of the
+    // terrace footprint x52..90 · z−72..−16 and clear of the grand stairs)
+    [46, -24], [48, -29], [X1 + 32, -14],
     [X0 - 16, -18], [X0 - 22, -26], // west: mine-road scrub
     [-14, ZN - 12], [12, ZN - 14], // north: the road's tree line
     [X1 + 8, 8], [X0 - 10, 6] // the open ground either side of the town's south end
@@ -1679,12 +2096,13 @@ export const buildDreamisWorld = (): DreamisWorld => {
   // whole ladder would flatten the reason to descend. `kingsSorrel` grows here
   // not at all. Fixed spots on the same open ground the berry run uses.
   for (const [fx, fz] of [
-    [X1 + 16, -8], [X1 + 22, -18], [X1 + 30, -26], // east: farmland verges
+    [X1 + 16, -8], [60, -13.5], [74, -13.5], // east: farmland verges below the terrace
     [X0 - 14, -10], [X0 - 20, -20], [X0 - 26, -30], // west: mine-road scrub
     [-18, ZN - 8], [16, ZN - 10] // north: the tree line
   ] as const) forage.push({ kind: 'healPlant', x: fx, z: fz })
   for (const [fx, fz] of [
-    [X1 + 26, -34], [X0 - 24, -12], [-8, ZN - 16], [X1 + 10, 12], [X0 - 14, 10]
+    // first spot kept south of the plateau's cliff face (deck z ends −16)
+    [82, -13.5], [X0 - 24, -12], [-8, ZN - 16], [X1 + 10, 12], [X0 - 14, 10]
   ] as const) forage.push({ kind: 'manaNettle', x: fx, z: fz })
   // Snapperkraut likes the dry verges by the roads out of town — two only, since
   // 15 s of sprint is a strong tool and it should feel like a find, not a crop.
@@ -1692,7 +2110,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
   // x[−75,−69]·z[−8.5,−3.5], so those exact spots are inside buildings — one of
   // these used to grow through the farmhouse floor. Kept well clear of both;
   // `placement-overlaps.test.ts` fails if a plant ever lands in a footprint.
-  for (const [fx, fz] of [[X1 + 26, -16], [X0 - 30, -18]] as const) forage.push({ kind: 'swiftLeaf', x: fx, z: fz })
+  for (const [fx, fz] of [[66, -11], [X0 - 30, -18]] as const) forage.push({ kind: 'swiftLeaf', x: fx, z: fz })
 
   return {
     group,

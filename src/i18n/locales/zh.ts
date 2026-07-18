@@ -182,6 +182,28 @@ export default {
         'progress': '已杀狼：{n}/{total}。',
         'cleared': '狼群已死。',
         'done': '布兰为清剿狼群付了钱。'
+      },
+      'kingsProving': {
+        'name': '国王的试炼',
+        'e1': '奥斯蒙德国王要称量我的价值。第一步:走遍第九层“腐败沼泽”,并从深渊巨兽身上割下一支角作为凭证。',
+        'e2': '国王收下了兽角。第二次称量:让沼泽的六只鹰身女妖闭嘴——它们的尖啸夺走了哨兵的睡眠。',
+        'e3': '六只鹰身女妖再也叫不出声了。国王托付我一封致市长阿尔德里克的密函——只交到他本人手中,且必须在城门落锁的夜里。他还随信给了开锁器。',
+        'e4': '密函已在夜里送到市长阿尔德里克手中,封印完好。国王正等我最后一次觐见。',
+        'done': '奥斯蒙德国王封我为“宫廷之剑”,并把他自己的印章戒指按进我的掌心——力量与机谋合于一环。'
+      },
+      'queensFavour': {
+        'name': '王后的恩惠',
+        'e1': '伊索尔德王后需要一些王冠不便当众讨价还价的精美之物。第一件:一株王者酸模——薇拉在玻璃罩下存着一株;深渊里长着更多。',
+        'e2': '王后连本带利结清了账。接下来:为港口济贫院备三瓶治愈精华——巴托克和薇拉都有售。',
+        'e3': '施舍的药剂已送到。最后也最贵重:为她的冬季斗篷取一张熊皮。熊正穿着它;军械库教人剥皮的手艺。',
+        'done': '一朵花、一份仁慈、一头熊。伊索尔德王后把她颈间的护身符赠给了我——让整座高地都看清我在她身边的位置。'
+      },
+      'heirsGauntlet': {
+        'name': '继承人的试炼',
+        'e1': '拉文娜公主抛下她的战书:三级台阶,不许鞠躬。第一级——力量或敏捷达到二十五。西奥多和莱奥尼拉斯在公会授课。',
+        'e2': '公主量过我的架势,准我上进一级。第二级:亲手猎杀山之暗处的八头座狼——公会的账册可以作证。',
+        'e3': '八头座狼倒下,而她早已查过账册。最后一级:冰封荒原的四头冰狼——更快、更冷,而且它们也在猎你。',
+        'done': '我闯过了试炼的全部三级。拉文娜递来她亲手酿的胜者之饮——并许诺一场真正的切磋。'
       }
     },
     'trade': {
@@ -200,6 +222,19 @@ export default {
       'sneaking': '潜行',
       'sneakOn': '你开始潜行。',
       'sneakOff': '你站起身。'
+    },
+    'map': {
+      'none': '你没有这一带的地图。',
+      'close': '按 M 或点击关闭',
+      'town': '德里米斯及周边',
+      'floor1': '洞窟', 'floor2': '山峰', 'floor3': '森林', 'floor4': '墓窖', 'floor5': '深渊', 'floor6': '菌类深渊', 'floor7': '火山', 'floor8': '冰封荒原', 'floor9': '腐败沼泽',
+      'lm': { 'barracks': '兵营', 'prison': '监狱', 'trader': '商人', 'tavern': '酒馆', 'smithy': '铁匠铺', 'armoury': '武器库', 'alchemist': '炼金术士', 'huntersLodge': '猎人小屋', 'courthouse': '法院', 'mayorManor': '镇长宅邸', 'fineGoods': '精品店', 'estate': '庄园', 'mageTower': '法师塔', 'guild': '冒险者公会', 'farmhouse': '农舍', 'entrance': '入口', 'exit': '下行', 'boss': '巢穴' }
+    },
+    'books': {
+      'close': '按 Esc 或点击关闭',
+      'bookFounding': { 'title': '德里米斯的创建' },
+      'bookDescents': { 'title': '论九重下降' },
+      'noticeBounty': { 'title': '民兵告示' }
     },
     'hotbar': {
       'empty': '没有可用之物'
@@ -347,6 +382,7 @@ export default {
       'gateNowClosed': '大门砰然关上。',
       'doorOpen': '开门',
       'doorClose': '关门',
+      'doorPick': '撬锁',
       'labels': {
         'barracks': '兵营',
         'prison': '监狱',
@@ -392,6 +428,7 @@ export default {
       'camera': '镜头',
       'lookBack': '回头看',
       'placePoi': '放置标记',
+      'map': '地图',
       'torch': '火把',
       'hotbar': '快捷栏',
       'quickSave': '快速存档',
@@ -416,6 +453,7 @@ export default {
       'drop': '丢弃',
       'equipped': '已装备',
       'ready': '备咒',
+      'open': '打开',
       'readied': '已备',
       'damage': '伤害',
       'protection': '防护',
@@ -441,6 +479,7 @@ export default {
       'runeIce': '寒冰箭符文', 'scrollFireball': '火球卷轴',
  'runeFireStorm': '火焰骤雨符文', 'scrollFireStorm': '火焰骤雨卷轴', 'scrollReturn': '归返卷轴',
       'ringStr': '力量之戒', 'ringDex': '敏捷之戒', 'amuletMana': '法力护符',
+      'kingsSignet': '国王的印章戒指', 'royalWrit': '密封的王室诏书',
       'potionHp': '治疗精华', 'potionMana': '法力精华', 'elixirStr': '力量药剂',
       'apple': '苹果', 'bread': '面包', 'meat': '生肉', 'grilledMeat': '烤肉', 'mushroom': '蘑菇',
  'skin': '兽皮',
@@ -448,6 +487,7 @@ export default {
  'hardenedLeather': '硬化皮革',
  'fell': '毛皮',
  'monsterHorn': '怪物之角',
+      'mapFloor1': '地图 — 洞窟', 'mapFloor2': '地图 — 山峰', 'mapFloor3': '地图 — 森林', 'mapFloor4': '地图 — 墓窖', 'mapFloor5': '地图 — 深渊', 'mapFloor6': '地图 — 菌类深渊', 'mapFloor7': '地图 — 火山', 'mapFloor8': '地图 — 冰封荒原', 'mapFloor9': '地图 — 腐败沼泽', 'bookFounding': '德里米斯的创建', 'bookDescents': '论九重下降', 'noticeBounty': '民兵告示',
       'map': '梦境地图', 'tabletDex': '远古石板',
       'keyRusty': '生锈的钥匙', 'lockpick': '撬锁器', 'torch': '火把', 'gold': '金币',
       'keyAbyssVault': 'Abyssal Vault Key', 'keyGlacierVault': 'Glacier Vault Key',

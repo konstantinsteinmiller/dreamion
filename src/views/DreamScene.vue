@@ -16,6 +16,7 @@ import { cutoutMaterial } from '@/dream/textures'
 // ── game systems (P1-P12), folded into the real world here (P13) ──
 import { registerInteractable, clearInteractables, type Interactable } from '@/game/interactables'
 import { playerStats } from '@/game/stats'
+import { tickLookHint, lookHintDone } from '@/game/systems/lookHint'
 import { effectiveStat } from '@/game/systems/equipment'
 import { goldCount } from '@/game/systems/inventory'
 import { registerDialogue, clearDialogues, startDialogue, dialogueActive } from '@/game/systems/dialogue'
@@ -132,9 +133,25 @@ const anyPanelOpen = computed(() =>
 )
 watch(anyPanelOpen, (open) => engine?.setPaused(open || !isLive.value))
 
+/** ESC closes the top-most open panel instead of opening the settings menu over
+ *  it. Mirrors `anyPanelOpen` minus showSettings — the toggle below closes it. */
+const closeEscTopPanel = (): boolean => {
+  if (chapterCard.value.visible) { dismissChapterCard(); return true }
+  if (tradeActive.value) { closeTrade(); return true }
+  if (dialogueActive.value) return true // DialogueBox's own Escape handler aborts the conversation
+  if (showInventory.value) { showInventory.value = false; return true }
+  if (showSheet.value) { showSheet.value = false; return true }
+  if (showJournal.value) { showJournal.value = false; return true }
+  return false
+}
+
 const onGameKey = (e: KeyboardEvent): void => {
   const tgt = e.target
   if (tgt instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tgt.tagName)) return
+  // a panel's own capture-phase Escape handler (inventory/dialogue) already
+  // closed it this keypress — stopPropagation() can't stop OTHER window
+  // listeners, so without this guard the same press would reopen settings on top
+  if (e.code === 'Escape' && e.defaultPrevented) return
   if (e.code === 'Tab' || e.code === 'KeyI') {
     e.preventDefault(); showInventory.value = !showInventory.value
     if (showInventory.value && document.pointerLockElement) document.exitPointerLock()
@@ -145,7 +162,11 @@ const onGameKey = (e: KeyboardEvent): void => {
     e.preventDefault(); showJournal.value = !showJournal.value
     if (showJournal.value && document.pointerLockElement) document.exitPointerLock()
   } else if (e.code === 'Escape') {
-    e.preventDefault(); showSettings.value = !showSettings.value
+    // ESC closes the top-most open panel first; only with nothing open does it
+    // toggle the settings menu (which a second ESC then closes)
+    e.preventDefault()
+    if (closeEscTopPanel()) return
+    showSettings.value = !showSettings.value
     if (showSettings.value && document.pointerLockElement) document.exitPointerLock()
   }
 }
@@ -210,7 +231,8 @@ onMounted(() => {
     onShardCollected,
     onNpcNear: (near) => { npcNear.value = near },
     onFocusChange,
-    onFocusScreen
+    onFocusScreen,
+    onTick: (dt) => tickLookHint(dt) // retire the "click to look" hint after 2 min of play
   })
   engine.setPaused(!isLive.value)
   engine.start()
@@ -305,7 +327,7 @@ onUnmounted(() => {
 
       //- "click to look around" prompt (desktop, before pointer lock)
       div.dream-text.absolute.left-0.right-0.text-center.animate-pulse(
-        v-if="!isTouch && !isPointerLocked && !showComplete && !anyPanelOpen"
+        v-if="!isTouch && !isPointerLocked && !showComplete && !anyPanelOpen && !lookHintDone"
         class="top-[62%]"
       ) {{ t('dream.clickToLook') }}
 

@@ -130,3 +130,14 @@ export const swingPose = (t: number): SwingPose => {
  *  the caller's to add. Exposed so "drawn but idle" and "mid-swing" share one
  *  source of truth for the guard angle. */
 export const GUARD_SHOULDER = GUARD
+
+/** Resting WRIST lift for the drawn-but-idle carry: with the arm hanging at
+ *  GUARD, this rotates the blade forward-and-up into a "at the ready" hold rather
+ *  than letting it hang limp to the floor. Shared by the hero avatar (engine.ts)
+ *  and the AI sprites (agentSprites.ts) so an armed guard and the hero rest the
+ *  blade the same way. Consumers damp toward it so the idle↔swing hand-off is
+ *  smooth (the wrist is a secondary joint; lagging it a frame reads as blade weight).
+ *  The blade hangs straight DOWN the arm line at wrist 0, so lifting it "at the
+ *  ready" takes most of a half-turn: GUARD (-0.3) + 2.9 points the blade up with
+ *  a slight forward tilt. The old 0.2 left it hanging tip-into-the-ground. */
+export const IDLE_WRIST = 2.9

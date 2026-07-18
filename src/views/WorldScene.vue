@@ -9,6 +9,7 @@ import { setSkyTime } from '@/dream/worldKit'
 import { isGamePaused } from '@/use/useGamePause'
 import { startGameplay, stopGameplay } from '@/use/useCrazyGames'
 import useSounds, { startAmbientMusic, stopAmbientMusic } from '@/use/useSound'
+import { lootToast } from '@/use/useLootToasts'
 import { mobileCheck } from '@/utils/function'
 import { detailLevel } from '@/use/useDetailLevel'
 import { prependBaseUrl } from '@/utils/function'
@@ -21,6 +22,7 @@ import { tickBuffs, speedMultiplier, clearBuffs } from '@/game/systems/buffs'
 import { goldCount, addGold, addItem, countOf } from '@/game/systems/inventory'
 import { defineTree, chopStep, treeState } from '@/game/systems/lumber'
 import { townMap, mapById } from '@/game/data/maps'
+import { tickLookHint, lookHintDone } from '@/game/systems/lookHint'
 import { bookById } from '@/game/data/books'
 import { ALL_G2_PROPS } from '@/dream/g2props'
 import { hasGuestPass, grantGuestPass, INN_NIGHT_COST, INN_PASS_COST, refreshSomeBounties } from '@/game/systems/guild'
@@ -68,6 +70,8 @@ import { npcLookVariant, npcLookTextures, MILITIA_TEXTURES } from '@/game/system
 import { defineMobsi, tryOpenMobsi, mobsiState } from '@/game/systems/mobsi'
 import type { InvEntry } from '@/game/systems/inventory'
 import ContainerPanel from '@/components/game/ContainerPanel.vue'
+import LockpickPanel from '@/components/game/LockpickPanel.vue'
+import { isDoorLocked, doorLockSequence, markDoorPicked, tickLockWindow } from '@/game/systems/doorLocks'
 import { quickSave, quickLoad } from '@/game/systems/persistence'
 import { actionForEvent, bindToken, keybinds } from '@/game/systems/keybinds'
 import { gameEvents } from '@/game/events'
@@ -81,6 +85,7 @@ import FMuteButton from '@/components/atoms/FMuteButton.vue'
 import TouchControls from '@/components/game/TouchControls.vue'
 import InventoryPanel from '@/components/game/InventoryPanel.vue'
 import MapOverlay from '@/components/game/MapOverlay.vue'
+import BookOverlay from '@/components/game/BookOverlay.vue'
 import CharacterSheet from '@/components/game/CharacterSheet.vue'
 import TrainerPanel from '@/components/game/TrainerPanel.vue'
 import { TRAINERS, type TrainerInfo } from '@/game/data/trainers'
@@ -134,6 +139,7 @@ const openMapById = (mapId: string): void => {
   const def = mapById(mapId)
   if (!def) return
   if (countOf(def.itemId) < 1) { toast(t('dream.map.none')); return }
+  showInventory.value = false // if opened from the inventory, hand off to the map
   if (document.pointerLockElement) document.exitPointerLock()
   mapPose.value = { x: engine?.player.x ?? 0, z: engine?.player.z ?? 0, yaw: engine?.player.yaw ?? 0 }
   activeMapId.value = mapId
@@ -440,7 +446,7 @@ const openGate = (id: string, open: boolean, silent = false): void => {
   if (open) remove(gate.centerAabb)
   else add(gate.centerAabb)
   if (!silent) {
-    emitBark(`gate-${id}`, 'greet', 0, 3, gate.z)
+    emitBark(`gate-${id}`, 'greet', gate.x, 3, gate.z)
     toast(open ? t('dream.town.gateNowOpen') : t('dream.town.gateNowClosed'))
   }
 }
@@ -739,7 +745,7 @@ const chopTree = (tr: DreamisTree): void => {
     if (res.kind === 'felled') { fellTree(tr); return }
     if (res.kind !== 'yield') return
     addItem(res.itemId, 1)
-    toast(t('dream.lumber.got', { item: t(`dream.items.${itemDef(res.itemId)?.nameKey ?? res.itemId}`) }))
+    lootToast(t('dream.lumber.got', { item: t(`dream.items.${itemDef(res.itemId)?.nameKey ?? res.itemId}`) }))
     if (res.felled) { toast(t('dream.lumber.felled')); fellTree(tr) }
   }, AXE_HIT_MS)
   if (axeCooldownTimer) clearTimeout(axeCooldownTimer)
@@ -789,8 +795,22 @@ const populate = (w: DreamisWorld): void => {
     registerInteractable({
       id: dr.id, kind: 'mobsi', x: dr.x, z: dr.z, labelY: 2.4, radius: 2.6,
       focusName: () => (key ? t(`dream.town.labels.${key}`) : dr.label),
-      prompt: () => `[E] ${doorRuntime.get(dr.id)!.open ? t('dream.town.doorClose') : t('dream.town.doorOpen')}`,
-      onInteract: () => setDoor(dr, !doorRuntime.get(dr.id)!.open, false)
+      prompt: () => {
+        if (doorLockedForPlayer(dr)) return countOf('lockpick') > 0 ? `[E] ${t('dream.town.doorPick')}` : t('dream.mobsi.locked')
+        return `[E] ${doorRuntime.get(dr.id)!.open ? t('dream.town.doorClose') : t('dream.town.doorOpen')}`
+      },
+      onInteract: () => {
+        if (doorLockedForPlayer(dr)) {
+          // same entry rule as the dungeon's pickable chests: no picks, no panel
+          if (countOf('lockpick') < 1) { toast(t('dream.mobsi.noLockpicks')); return }
+          lockpickDoor = dr
+          lockpickSequence.value = doorLockSequence(dr.id)
+          showLockpick.value = true
+          if (document.pointerLockElement) document.exitPointerLock()
+          return
+        }
+        setDoor(dr, !doorRuntime.get(dr.id)!.open, false)
+      }
     })
   }
 
@@ -950,6 +970,33 @@ const onSleep = (hour: number): void => {
 
 // ─── doors: collider follows the open/closed state ───────────────────────────
 const doorRuntime = new Map<string, { open: boolean; auto: boolean }>()
+
+// ── night curfew (22:00–08:00): town doors lock for the PLAYER and need the
+// G2 lockpick minigame; the guild hall is exempt and NPC transit is untouched
+// (tickDoors' proximity auto-open never consults the lock). See doorLocks.ts.
+const showLockpick = ref(false)
+const lockpickSequence = ref('')
+let lockpickDoor: DreamisWorld['doors'][number] | null = null
+/** Standing inside a building footprint = you're INSIDE: the door always works
+ *  (never lock the player in). Same rects the builder uses for `inBuilding`. */
+const playerInsideBuilding = (): boolean => {
+  if (!engine || !world) return false
+  const { x, z } = engine.player
+  return world.buildingRects.some((b) => Math.abs(x - b.x) < b.w / 2 && Math.abs(z - b.z) < b.d / 2)
+}
+/** Locked for the player right now? Only a CLOSED door can be locked (an open
+ *  door stays free to pass/close), and never from inside the building. */
+const doorLockedForPlayer = (dr: DreamisWorld['doors'][number]): boolean =>
+  !doorRuntime.get(dr.id)!.open && isDoorLocked(clockHour.value, dr.id, dr.label) && !playerInsideBuilding()
+const onDoorPicked = (): void => {
+  showLockpick.value = false
+  const dr = lockpickDoor
+  lockpickDoor = null
+  if (!dr) return
+  markDoorPicked(dr.id) // stays unlocked until 08:00; relocks at the next 22:00
+  setDoor(dr, true, false)
+  toast(t('dream.mobsi.unlockedToast'))
+}
 const setDoor = (dr: DreamisWorld['doors'][number], open: boolean, auto: boolean): void => {
   const rt = doorRuntime.get(dr.id)
   if (!rt || !world || rt.open === open) return
@@ -967,6 +1014,7 @@ const setDoor = (dr: DreamisWorld['doors'][number], open: boolean, auto: boolean
  *  themselves with E, so a closed door stays a solid barrier for them. */
 const tickDoors = (): void => {
   if (!world) return
+  tickLockWindow(clockHour.value) // 22:00 edge relocks every picked door
   for (const dr of world.doors) {
     const rt = doorRuntime.get(dr.id)
     if (!rt) continue
@@ -1068,14 +1116,18 @@ const projectBarks = (): void => {
 }
 
 const anyPanelOpen = computed(() =>
-  showInventory.value || showSheet.value || showJournal.value || showSettings.value || showMap.value ||
+  showInventory.value || showSheet.value || showJournal.value || showSettings.value || showMap.value || showBook.value ||
   dialogueActive.value || tradeActive.value || chapterCard.value.visible || !!poiInput.value || showContainer.value ||
-  showCraft.value || showSleep.value || showGuild.value || showInn.value || showTrainer.value
+  showCraft.value || showSleep.value || showGuild.value || showInn.value || showTrainer.value || showLockpick.value
 )
 // using a map item in the inventory opens its overlay
 const offMapOpen = gameEvents.on('map:open', ({ mapId }) => openMapById(mapId))
-// the receptionist's "see the board" choice opens the guild panel once dialogue closes
-const offGuild = gameEvents.on('guild:open', () => { showGuild.value = true })
+// using a book/scroll item opens the reader
+const offBookOpen = gameEvents.on('book:open', ({ bookId }) => openBook(bookId))
+// the receptionist's "see the board" choice opens the guild panel once dialogue
+// closes; an editor-placed quest board emits the same event straight from [E],
+// so the pointer may still be locked here
+const offGuild = gameEvents.on('guild:open', () => { showGuild.value = true; if (document.pointerLockElement) document.exitPointerLock() })
 // a teacher's "Can you teach me something?" topic hands off to the learning menu
 // once their answer has finished playing (the DIA emits this from `onFinished`)
 const offTrainer = gameEvents.on('trainer:open', ({ id }) => {
@@ -1102,9 +1154,40 @@ const onPointerLockChange = (): void => { isPointerLocked.value = document.point
 
 const onExitGame = (): void => { showSettings.value = false; window.location.reload() }
 
+/** ESC closes the top-most open panel (highest overlay first) instead of opening
+ *  the settings menu over it. Mirrors `anyPanelOpen` minus showSettings (the
+ *  toggle in onGameKey closes it) and minus map/book (swallowed at the top of
+ *  onGameKey). Returns true when something was closed. */
+const closeEscTopPanel = (): boolean => {
+  if (poiInput.value) { poiInput.value = null; return true }
+  if (chapterCard.value.visible) { dismissChapterCard(); return true }
+  if (tradeActive.value) { closeTrade(); return true }
+  if (dialogueActive.value) return true // DialogueBox's own Escape handler aborts the conversation
+  if (showLockpick.value) { showLockpick.value = false; return true }
+  if (showContainer.value) { showContainer.value = false; return true }
+  if (showTrainer.value) { showTrainer.value = false; return true }
+  if (showGuild.value) { showGuild.value = false; return true }
+  if (showInn.value) { showInn.value = false; return true }
+  if (showSleep.value) { showSleep.value = false; return true }
+  if (showCraft.value) { showCraft.value = false; return true }
+  if (showInventory.value) { showInventory.value = false; return true }
+  if (showSheet.value) { showSheet.value = false; return true }
+  if (showJournal.value) { showJournal.value = false; return true }
+  return false
+}
+
 const onGameKey = (e: KeyboardEvent): void => {
   const tgt = e.target
   if (tgt instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tgt.tagName)) return
+  // a panel's own capture-phase Escape handler (inventory/dialogue/container/…)
+  // already closed it this keypress — stopPropagation() can't stop OTHER window
+  // listeners, so without this guard the same press would reopen settings on top
+  if (e.code === 'Escape' && e.defaultPrevented) return
+  // an open map/book reader swallows Escape and M — they close the overlay
+  if (showMap.value || showBook.value) {
+    if (e.code === 'Escape' || e.code === 'KeyM') { e.preventDefault(); showMap.value = false; showBook.value = false }
+    return
+  }
   // level editor: object manipulation (checked before the POI/X shortcut below)
   if (editorMode.value) {
     // G — drop a held object, else place the palette selection
@@ -1131,7 +1214,9 @@ const onGameKey = (e: KeyboardEvent): void => {
     case 'character': showSheet.value = !showSheet.value; exitLock(showSheet.value); break
     case 'journal': showJournal.value = !showJournal.value; exitLock(showJournal.value); break
     case 'map': openTownMap(); break
-    case 'settings': showSettings.value = !showSettings.value; exitLock(showSettings.value); break
+    // ESC closes the top-most open panel first; only with nothing open does it
+    // toggle the settings menu (which a second ESC then closes)
+    case 'settings': if (!closeEscTopPanel()) { showSettings.value = !showSettings.value; exitLock(showSettings.value) } break
     case 'torch': torchDrawn.value = !torchDrawn.value; break
     case 'sneak': if (engine) toast(engine.toggleSneak() ? t('dream.ai.sneakOn') : t('dream.ai.sneakOff')); break
     case 'hotbar1': case 'hotbar2': case 'hotbar3': case 'hotbar4': {
@@ -1165,6 +1250,7 @@ onMounted(() => {
     onNpcNear: () => {},
     onTick: (dt) => {
       tickClock(dt)
+      tickLookHint(dt) // retire the "click to look" hint after the first 2 min of play
       setSkyTime(darkness.value)
       // the sprint plant works in town too — nothing else owns moveScale here,
       // but it must still be re-applied every frame so it lapses on expiry
@@ -1223,7 +1309,7 @@ onMounted(() => {
   engine.setEquippedMelee(!!equipped.value.melee) // seed the hip sheath for the loaded loadout
   // DEV-only QA handle (like window.__dreamEngine): lets headless smoke scripts
   // grant an item to exercise inventory-gated UI (maps, books). Never in prod.
-  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__dreamQA = { give: (id: string, n = 1) => addItem(id, n) }
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__dreamQA = { give: (id: string, n = 1) => addItem(id, n), openBook: (id: string) => openBook(id), clock: (h: number, m = 0) => setClock(h, m) }
   // the town militia fights the player through the shared fight manager
   fightManager.clear()
   fightManager.init({
@@ -1315,6 +1401,7 @@ onUnmounted(() => {
   offMonsterSleep()
   offGuild()
   offMapOpen()
+  offBookOpen()
   offTrainer()
   offCraft()
   for (let i = projectiles.length - 1; i >= 0; i--) removeProjectile(i)
@@ -1366,7 +1453,7 @@ onUnmounted(() => {
         div.world-bubble(v-for="tst in toasts" :key="tst.id" class="!text-xs") {{ tst.text }}
 
       //- click hint
-      div.world-text.absolute.left-0.right-0.text-center.animate-pulse(v-if="!isTouch && !isPointerLocked && !anyPanelOpen" class="top-[62%]") {{ t('dream.clickToLook') }}
+      div.world-text.absolute.left-0.right-0.text-center.animate-pulse(v-if="!isTouch && !isPointerLocked && !anyPanelOpen && !lookHintDone" class="top-[62%]") {{ t('dream.clickToLook') }}
 
       //- hotbar
       div.absolute.flex.gap-1(style="bottom:calc(0.6rem + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%)")
@@ -1407,12 +1494,14 @@ onUnmounted(() => {
     TrainerPanel(:open="showTrainer" :trainer="activeTrainer" @close="showTrainer = false" @feedback="toast")
     JournalPanel(:open="showJournal" @close="showJournal = false")
     MapOverlay(:open="showMap" :map-id="activeMapId" :pose="mapPose" @close="showMap = false")
+    BookOverlay(:open="showBook" :book-id="activeBookId" @close="showBook = false")
     SettingsMenu(:open="showSettings" @close="showSettings = false" @exit="onExitGame")
     DialogueBox
     SvmSubtitle
     TradePanel
     ContainerPanel(:open="showContainer" :mobsi-id="containerTarget" :title-key="containerTarget && containerTarget.includes('barrel') ? 'dream.mobsi.barrel' : 'dream.mobsi.crate'" @close="showContainer = false" @taken="toast")
-    CraftPanel(:open="showCraft" :station="craftStation" :station-name="craftStationName" @close="showCraft = false" @crafted="toast")
+    LockpickPanel(:open="showLockpick" :sequence="lockpickSequence" @close="showLockpick = false" @unlocked="onDoorPicked" @feedback="toast")
+    CraftPanel(:open="showCraft" :station="craftStation" :station-name="craftStationName" @close="showCraft = false" @crafted="lootToast")
     GuildBoardPanel(:open="showGuild" @close="showGuild = false" @challenge="onGuildChallenge")
     InnPanel(:open="showInn" @close="showInn = false" @night="onInnRest(false)" @pass="onInnRest(true)")
     SleepOverlay(:open="showSleep" @close="showSleep = false" @sleep="onSleep")

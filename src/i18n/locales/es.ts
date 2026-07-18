@@ -182,6 +182,28 @@ export default {
         'progress': 'Lobos abatidos: {n}/{total}.',
         'cleared': 'La manada está muerta.',
         'done': 'Bran me pagó por eliminar a los lobos.'
+      },
+      'kingsProving': {
+        'name': 'La Prueba del Rey',
+        'e1': 'El rey Osmund pesará mi valía. Primero: recorrer la Ciénaga Pútrida, la novena profundidad, y cortar un cuerno a las bestias del abismo como prueba.',
+        'e2': 'El Rey aceptó el cuerno. Segunda prueba: silenciar a seis arpías de la Ciénaga — sus chillidos quitan el sueño a sus centinelas.',
+        'e3': 'Seis arpías no chillarán más. El Rey me confió un escrito sellado para el alcalde Aldric — en sus manos SOLAMENTE, estrictamente de noche, cuando la ciudad ha cerrado sus puertas. Me dio ganzúas para ello.',
+        'e4': 'El escrito está en manos del alcalde Aldric, entregado de noche con el sello intacto. El Rey me espera para una audiencia final.',
+        'done': 'El rey Osmund me nombró Espada de la Corte y puso su propio sello en mi palma — fuerza y astucia en un solo anillo.'
+      },
+      'queensFavour': {
+        'name': 'El Favor de la Reina',
+        'e1': 'La reina Ysolde requiere ciertas cosas finas que una corona no puede regatear en público. Primero: un tallo de Acedera del Rey — Vera guarda uno bajo cristal; las profundidades crían más.',
+        'e2': 'La Reina saldó la cuenta con intereses. Después: tres Esencias de Curación para el hospicio del puerto — Bartok y Vera las venden.',
+        'e3': 'Los remedios están entregados. Lo último y más caro: una piel de oso para su manto de invierno. Los osos la llevan; la Armería enseña a desollar.',
+        'done': 'Una flor, caridad y un oso. La reina Ysolde me dio el amuleto de su propio cuello — que todo el altiplano vea mi lugar junto a ella.'
+      },
+      'heirsGauntlet': {
+        'name': 'El Guantelete de la Heredera',
+        'e1': 'La princesa Ravenna ofrece su guantelete: tres peldaños, sin reverencias. Primero — valer veinticinco, en fuerza o destreza. Theodor y Leoniras enseñan en el gremio.',
+        'e2': 'La Princesa midió mi postura y me hizo subir. Segundo peldaño: ocho huargos de la oscuridad de la Montaña, por mi propia mano — el libro del gremio da fe.',
+        'e3': 'Ocho huargos caídos, y ella ya había revisado el libro. Último peldaño: cuatro lobos de hielo del Yermo Helado — más rápidos, más fríos, y también cazan.',
+        'done': 'Superé los tres peldaños del Guantelete. Ravenna me entregó su propio brebaje del vencedor — y me prometió un duelo de verdad.'
       }
     },
     'trade': {
@@ -200,6 +222,19 @@ export default {
       'sneaking': 'Sigilo',
       'sneakOn': 'Empiezas a moverte con sigilo.',
       'sneakOff': 'Te pones de pie.'
+    },
+    'map': {
+      'none': 'No tienes un mapa de esta zona.',
+      'close': 'Pulsa M o haz clic para cerrar',
+      'town': 'Dreamis y alrededores',
+      'floor1': 'Las Cuevas', 'floor2': 'La Montaña', 'floor3': 'El Bosque', 'floor4': 'La Cripta', 'floor5': 'El Abismo', 'floor6': 'La Profundidad Fúngica', 'floor7': 'El Volcán', 'floor8': 'El Yermo Helado', 'floor9': 'La Ciénaga Pútrida',
+      'lm': { 'barracks': 'Cuartel', 'prison': 'Prisión', 'trader': 'Comerciante', 'tavern': 'Taberna', 'smithy': 'Herrería', 'armoury': 'Armería', 'alchemist': 'Alquimista', 'huntersLodge': 'Cabaña del Cazador', 'courthouse': 'Juzgado', 'mayorManor': 'Casa del Alcalde', 'fineGoods': 'Artículos Finos', 'estate': 'Hacienda', 'mageTower': 'Torre del Mago', 'guild': 'Gremio de Aventureros', 'farmhouse': 'Granja', 'entrance': 'Entrada', 'exit': 'Descenso', 'boss': 'Guarida' }
+    },
+    'books': {
+      'close': 'Pulsa Esc o haz clic para cerrar',
+      'bookFounding': { 'title': 'La Fundación de Dreamis' },
+      'bookDescents': { 'title': 'Sobre los Nueve Descensos' },
+      'noticeBounty': { 'title': 'Aviso de la Milicia' }
     },
     'hotbar': {
       'empty': 'Nada que usar'
@@ -347,6 +382,7 @@ export default {
       'gateNowClosed': 'La puerta se cierra de golpe.',
       'doorOpen': 'Abrir la puerta',
       'doorClose': 'Cerrar la puerta',
+      'doorPick': 'Forzar la cerradura',
       'labels': {
         'barracks': 'Cuartel',
         'prison': 'Prisión',
@@ -392,6 +428,7 @@ export default {
       'camera': 'Cámara',
       'lookBack': 'Mirar atrás',
       'placePoi': 'Colocar marca',
+      'map': 'Mapa',
       'torch': 'Antorcha',
       'hotbar': 'Acceso rápido',
       'quickSave': 'Guardado rápido',
@@ -416,6 +453,7 @@ export default {
       'drop': 'Tirar',
       'equipped': 'Equipado',
       'ready': 'Preparar',
+      'open': 'Abrir',
       'readied': 'Lista',
       'damage': 'Daño',
       'protection': 'Protección',
@@ -441,6 +479,7 @@ export default {
       'runeIce': 'Runa de flecha de hielo', 'scrollFireball': 'Pergamino de bola de fuego',
  'runeFireStorm': 'Runa de lluvia de fuego', 'scrollFireStorm': 'Pergamino de lluvia de fuego', 'scrollReturn': 'Pergamino de regreso',
       'ringStr': 'Anillo de fuerza', 'ringDex': 'Anillo de destreza', 'amuletMana': 'Amuleto de poder',
+      'kingsSignet': 'El Sello del Rey', 'royalWrit': 'Escrito real sellado',
       'potionHp': 'Esencia curativa', 'potionMana': 'Esencia de maná', 'elixirStr': 'Elixir de fuerza',
       'apple': 'Manzana', 'bread': 'Hogaza de pan', 'meat': 'Carne cruda', 'grilledMeat': 'Carne asada', 'mushroom': 'Seta',
  'skin': 'Piel cruda',
@@ -448,6 +487,7 @@ export default {
  'hardenedLeather': 'Cuero endurecido',
  'fell': 'Piel',
  'monsterHorn': 'Cuerno de monstruo',
+      'mapFloor1': 'Mapa — Las Cuevas', 'mapFloor2': 'Mapa — La Montaña', 'mapFloor3': 'Mapa — El Bosque', 'mapFloor4': 'Mapa — La Cripta', 'mapFloor5': 'Mapa — El Abismo', 'mapFloor6': 'Mapa — La Profundidad Fúngica', 'mapFloor7': 'Mapa — El Volcán', 'mapFloor8': 'Mapa — El Yermo Helado', 'mapFloor9': 'Mapa — La Ciénaga Pútrida', 'bookFounding': 'La Fundación de Dreamis', 'bookDescents': 'Sobre los Nueve Descensos', 'noticeBounty': 'Aviso de la Milicia',
       'map': 'Mapa del mundo onírico', 'tabletDex': 'Antigua tabla de piedra',
       'keyRusty': 'Llave oxidada', 'lockpick': 'Ganzúa', 'torch': 'Antorcha', 'gold': 'Monedas de oro',
       'keyAbyssVault': 'Llave de la Cámara Abisal', 'keyGlacierVault': 'Llave de la Cámara Glaciar',

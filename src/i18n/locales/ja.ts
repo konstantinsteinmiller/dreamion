@@ -182,6 +182,28 @@ export default {
         'progress': '倒した狼: {n}/{total}。',
         'cleared': '狼の群れは死んだ。',
         'done': 'ブランが狼退治の報酬をくれた。'
+      },
+      'kingsProving': {
+        'name': '王の試練',
+        'e1': 'オスムンド王が我が価値を量るという。まずは第九層「腐敗の沼」を踏破し、証として深淵の獣から角を切り取ってくること。',
+        'e2': '王は角を受け取った。第二の計量:沼のハーピーを六体黙らせること — その金切り声が歩哨の眠りを奪っている。',
+        'e3': 'ハーピー六体はもう叫ばない。王はアルドリック市長への封書を託した — 市長本人の手にのみ、街が扉を閉ざす夜に限って届けよ、と。錠前開けの道具も添えられた。',
+        'e4': '封書は夜のうちに、封を破らずアルドリック市長の手に渡った。王が最後の謁見で待っている。',
+        'done': 'オスムンド王は私を「宮廷の剣」と名付け、自らの印章指輪を掌に押し付けた — 力と狡知をひとつの環に。'
+      },
+      'queensFavour': {
+        'name': '王妃の恩顧',
+        'e1': 'イゾルデ王妃は、王冠が値切る姿を見せられない上物を求めている。まずは王のスイバを一茎 — ヴェラがガラス越しに一本だけ蓄えており、深層にはもっと生えている。',
+        'e2': '王妃は利子をつけて勘定を払った。次は港の救貧院へ癒やしのエッセンスを三本 — バートックもヴェラも扱っている。',
+        'e3': '施しの薬は届けた。最後にして最も高価な品:冬の外套のための熊の毛皮。熊が着ている。武具庫で皮剥ぎを教えている。',
+        'done': '花と慈悲と熊。イゾルデ王妃は自らの首から外した護符をくださった — 私が妃のもとでどこに立つか、高台じゅうに見せるために。'
+      },
+      'heirsGauntlet': {
+        'name': '継嗣の試し',
+        'e1': 'ラヴェンナ王女の試し:三段、お辞儀は無用。第一段 — 力か技、どちらかを二十五まで鍛えて戻ること。ギルドでテオドールとレオニラスが教えている。',
+        'e2': '王女は構えを検分し、段を上げた。第二段:山の闇のワーグを八体、この手で — ギルドの台帳が証人だ。',
+        'e3': 'ワーグ八体を仕留めると、王女はすでに台帳を確かめていた。最終段:凍てつく荒野の氷狼を四体 — より速く、より冷たく、向こうも狩ってくる。',
+        'done': '試しの三段をすべて越えた。ラヴェンナは自ら醸した勝者の薬を差し出し — 本気の手合わせを約束した。'
       }
     },
     'trade': {
@@ -200,6 +222,19 @@ export default {
       'sneaking': '忍び足',
       'sneakOn': '忍び足を始めた。',
       'sneakOff': '立ち上がった。'
+    },
+    'map': {
+      'none': 'この地域の地図を持っていない。',
+      'close': 'Mキーまたはクリックで閉じる',
+      'town': 'ドリーミスと周辺',
+      'floor1': '洞窟', 'floor2': '山', 'floor3': '森', 'floor4': '地下墓所', 'floor5': '奈落', 'floor6': '菌類の深淵', 'floor7': '火山', 'floor8': '凍てつく荒野', 'floor9': '腐敗の沼',
+      'lm': { 'barracks': '兵舎', 'prison': '牢獄', 'trader': '商人', 'tavern': '酒場', 'smithy': '鍛冶屋', 'armoury': '武具店', 'alchemist': '錬金術師', 'huntersLodge': '狩人の小屋', 'courthouse': '裁判所', 'mayorManor': '市長邸', 'fineGoods': '高級品店', 'estate': '邸宅', 'mageTower': '魔術師の塔', 'guild': '冒険者ギルド', 'farmhouse': '農家', 'entrance': '入口', 'exit': '下り口', 'boss': '巣' }
+    },
+    'books': {
+      'close': 'Escまたはクリックで閉じる',
+      'bookFounding': { 'title': 'ドリーミスの創建' },
+      'bookDescents': { 'title': '九つの降下について' },
+      'noticeBounty': { 'title': '自警団の告示' }
     },
     'hotbar': {
       'empty': '使えるものがない'
@@ -347,6 +382,7 @@ export default {
       'gateNowClosed': '門が勢いよく閉じる。',
       'doorOpen': '扉を開ける',
       'doorClose': '扉を閉じる',
+      'doorPick': '錠をこじ開ける',
       'labels': {
         'barracks': '兵舎',
         'prison': '牢獄',
@@ -392,6 +428,7 @@ export default {
       'camera': 'カメラ',
       'lookBack': '後ろを見る',
       'placePoi': '目印を置く',
+      'map': '地図',
       'torch': 'たいまつ',
       'hotbar': 'ホットバー',
       'quickSave': 'クイックセーブ',
@@ -416,6 +453,7 @@ export default {
       'drop': '捨てる',
       'equipped': '装備中',
       'ready': '構える',
+      'open': '開く',
       'readied': '装備中',
       'damage': '攻撃力',
       'protection': '防御力',
@@ -441,6 +479,7 @@ export default {
       'runeIce': 'アイスボルトのルーン', 'scrollFireball': 'ファイアボールの巻物',
  'runeFireStorm': '火の雨のルーン', 'scrollFireStorm': '火の雨の巻物', 'scrollReturn': '帰還の巻物',
       'ringStr': '力の指輪', 'ringDex': '器用さの指輪', 'amuletMana': 'マナの護符',
+      'kingsSignet': '王の印章指輪', 'royalWrit': '封印された王の書状',
       'potionHp': '治癒のエッセンス', 'potionMana': 'マナのエッセンス', 'elixirStr': '力のエリクサー',
       'apple': 'リンゴ', 'bread': 'パン', 'meat': '生肉', 'grilledMeat': '焼き肉', 'mushroom': 'キノコ',
  'skin': '獣皮',
@@ -448,6 +487,7 @@ export default {
  'hardenedLeather': '硬化革',
  'fell': '毛皮',
  'monsterHorn': '魔物の角',
+      'mapFloor1': '地図 — 洞窟', 'mapFloor2': '地図 — 山', 'mapFloor3': '地図 — 森', 'mapFloor4': '地図 — 地下墓所', 'mapFloor5': '地図 — 奈落', 'mapFloor6': '地図 — 菌類の深淵', 'mapFloor7': '地図 — 火山', 'mapFloor8': '地図 — 凍てつく荒野', 'mapFloor9': '地図 — 腐敗の沼', 'bookFounding': 'ドリーミスの創建', 'bookDescents': '九つの降下について', 'noticeBounty': '自警団の告示',
       'map': '夢の国の地図', 'tabletDex': '古代の石板',
       'keyRusty': 'さびた鍵', 'lockpick': 'ロックピック', 'torch': 'たいまつ', 'gold': '金貨',
       'keyAbyssVault': 'Abyssal Vault Key', 'keyGlacierVault': 'Glacier Vault Key',

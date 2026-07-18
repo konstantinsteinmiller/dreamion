@@ -182,6 +182,28 @@ export default {
         'progress': 'Serigala dibunuh: {n}/{total}.',
         'cleared': 'Kawanan serigala mati.',
         'done': 'Bran membayarku karena membersihkan serigala.'
+      },
+      'kingsProving': {
+        'name': 'Ujian Sang Raja',
+        'e1': 'Raja Osmund akan menimbang nilaiku. Pertama: mengarungi Rawa Busuk, kedalaman kesembilan, dan memotong tanduk dari binatang kedalaman sebagai bukti.',
+        'e2': 'Raja menerima tanduk itu. Timbangan kedua: membungkam enam harpy Rawa — jeritan mereka merampas tidur para penjaganya.',
+        'e3': 'Enam harpy takkan menjerit lagi. Raja mempercayakan surat bersegel untuk Wali Kota Aldric — HANYA ke tangannya, ketat pada malam hari, saat kota telah mengunci pintunya. Ia memberiku pengungkit kunci juga.',
+        'e4': 'Surat itu di tangan Wali Kota Aldric, diantar malam hari dengan segel utuh. Raja menantiku untuk audiensi terakhir.',
+        'done': 'Raja Osmund menobatkanku Pedang Istana dan menekankan cincin stempelnya ke telapakku — kekuatan dan kecerdikan dalam satu lingkar.'
+      },
+      'queensFavour': {
+        'name': 'Budi Sang Ratu',
+        'e1': 'Ratu Ysolde memerlukan barang-barang halus yang tak pantas ditawar mahkota di muka umum. Pertama: setangkai Sorrel Raja — Vera menyimpan satu di bawah kaca; kedalaman menumbuhkan lebih banyak.',
+        'e2': 'Ratu melunasi hitungan dengan bunga. Berikutnya: tiga Sari Penyembuh untuk rumah amal di pelabuhan — Bartok dan Vera menjualnya.',
+        'e3': 'Obat-obatan telah diantar. Terakhir dan termahal: satu pelt beruang untuk mantel musim dinginnya. Beruang memakainya; Gudang Senjata mengajarkan menguliti.',
+        'done': 'Sekuntum bunga, amal, dan seekor beruang. Ratu Ysolde memberiku azimat dari lehernya sendiri — biar seluruh dataran tinggi melihat kedudukanku di sisinya.'
+      },
+      'heirsGauntlet': {
+        'name': 'Tantangan Sang Pewaris',
+        'e1': 'Putri Ravenna menawarkan tantangannya: tiga anak tangga, tanpa membungkuk. Pertama — bernilai dua puluh lima, kekuatan atau ketangkasan. Theodor dan Leoniras mengajar di gilda.',
+        'e2': 'Sang Putri mengukur kuda-kudaku dan menaikkanku. Kedua: delapan warg dari kegelapan Gunung, dengan tanganku sendiri — buku gilda menjadi saksi.',
+        'e3': 'Delapan warg tumbang, dan ia sudah memeriksa bukunya. Terakhir: empat serigala es dari Padang Beku — lebih cepat, lebih dingin, dan mereka balas memburu.',
+        'done': 'Ketiga anak tangga Tantangan kulalui. Ravenna menyerahkan ramuan kemenangannya sendiri — dan menjanjikan latih tanding sungguhan.'
       }
     },
     'trade': {
@@ -200,6 +222,19 @@ export default {
       'sneaking': 'Mengendap',
       'sneakOn': 'Kamu mulai mengendap.',
       'sneakOff': 'Kamu berdiri.'
+    },
+    'map': {
+      'none': 'Kamu tak punya peta wilayah ini.',
+      'close': 'Tekan M atau klik untuk menutup',
+      'town': 'Dreamis & Sekitarnya',
+      'floor1': 'Gua-Gua', 'floor2': 'Gunung', 'floor3': 'Hutan', 'floor4': 'Kripta', 'floor5': 'Jurang', 'floor6': 'Kedalaman Jamur', 'floor7': 'Gunung Berapi', 'floor8': 'Padang Beku', 'floor9': 'Rawa Busuk',
+      'lm': { 'barracks': 'Barak', 'prison': 'Penjara', 'trader': 'Pedagang', 'tavern': 'Kedai', 'smithy': 'Pandai Besi', 'armoury': 'Gudang Senjata', 'alchemist': 'Alkemis', 'huntersLodge': 'Pondok Pemburu', 'courthouse': 'Pengadilan', 'mayorManor': 'Rumah Wali Kota', 'fineGoods': 'Barang Mewah', 'estate': 'Perkebunan', 'mageTower': 'Menara Penyihir', 'guild': 'Serikat Petualang', 'farmhouse': 'Rumah Tani', 'entrance': 'Pintu Masuk', 'exit': 'Turunan', 'boss': 'Sarang' }
+    },
+    'books': {
+      'close': 'Tekan Esc atau klik untuk menutup',
+      'bookFounding': { 'title': 'Pendirian Dreamis' },
+      'bookDescents': { 'title': 'Tentang Sembilan Penurunan' },
+      'noticeBounty': { 'title': 'Pengumuman Milisi' }
     },
     'hotbar': {
       'empty': 'Tak ada yang bisa dipakai'
@@ -347,6 +382,7 @@ export default {
       'gateNowClosed': 'Gerbang menutup dengan keras.',
       'doorOpen': 'Buka pintu',
       'doorClose': 'Tutup pintu',
+      'doorPick': 'Congkel kunci',
       'labels': {
         'barracks': 'Barak',
         'prison': 'Penjara',
@@ -392,6 +428,7 @@ export default {
       'camera': 'Kamera',
       'lookBack': 'Lihat belakang',
       'placePoi': 'Tandai lokasi',
+      'map': 'Peta',
       'torch': 'Obor',
       'hotbar': 'Hotbar',
       'quickSave': 'Simpan cepat',
@@ -416,6 +453,7 @@ export default {
       'drop': 'Buang',
       'equipped': 'Terpasang',
       'ready': 'Siapkan',
+      'open': 'Buka',
       'readied': 'Siap',
       'damage': 'Kerusakan',
       'protection': 'Perlindungan',
@@ -441,6 +479,7 @@ export default {
       'runeIce': 'Rune panah es', 'scrollFireball': 'Gulungan bola api',
  'runeFireStorm': 'Rune hujan api', 'scrollFireStorm': 'Gulungan hujan api', 'scrollReturn': 'Gulungan kembali',
       'ringStr': 'Cincin kekuatan', 'ringDex': 'Cincin ketangkasan', 'amuletMana': 'Jimat kekuatan',
+      'kingsSignet': 'Stempel Sang Raja', 'royalWrit': 'Surat kerajaan bersegel',
       'potionHp': 'Esens penyembuh', 'potionMana': 'Esens mana', 'elixirStr': 'Eliksir kekuatan',
       'apple': 'Apel', 'bread': 'Roti', 'meat': 'Daging mentah', 'grilledMeat': 'Daging panggang', 'mushroom': 'Jamur',
  'skin': 'Kulit mentah',
@@ -448,6 +487,7 @@ export default {
  'hardenedLeather': 'Kulit keras',
  'fell': 'Bulu',
  'monsterHorn': 'Tanduk monster',
+      'mapFloor1': 'Peta — Gua-Gua', 'mapFloor2': 'Peta — Gunung', 'mapFloor3': 'Peta — Hutan', 'mapFloor4': 'Peta — Kripta', 'mapFloor5': 'Peta — Jurang', 'mapFloor6': 'Peta — Kedalaman Jamur', 'mapFloor7': 'Peta — Gunung Berapi', 'mapFloor8': 'Peta — Padang Beku', 'mapFloor9': 'Peta — Rawa Busuk', 'bookFounding': 'Pendirian Dreamis', 'bookDescents': 'Tentang Sembilan Penurunan', 'noticeBounty': 'Pengumuman Milisi',
       'map': 'Peta dunia mimpi', 'tabletDex': 'Lempeng batu kuno',
       'keyRusty': 'Kunci berkarat', 'lockpick': 'Pengait kunci', 'torch': 'Obor', 'gold': 'Koin emas',
       'keyAbyssVault': 'Abyssal Vault Key', 'keyGlacierVault': 'Glacier Vault Key',

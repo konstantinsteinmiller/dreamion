@@ -6,6 +6,7 @@ import {
   setCrazyMuted
 } from '@/use/useCrazyGames'
 import { isDbInitialized } from '@/use/useMatch'
+import { killOneShotSfx } from '@/use/useAssets'
 
 const { userSoundVolume, userMusicVolume, setSettingValue } = useUser()
 
@@ -32,6 +33,13 @@ export const applyMute = (muted: boolean) => {
     }
     setSettingValue('music', 0)
     setSettingValue('sound', 0)
+    // Zeroing the sliders only silences the music elements (their volume
+    // watchers) and FUTURE one-shots (clamped at creation). An SFX already
+    // in flight captured its gain when it started and would tail audibly
+    // past the mute click — hard-stop those too, exactly like the mobile
+    // hard-mute path does. "Mute" must mean silence NOW, not "silence once
+    // the current clash sound finishes".
+    killOneShotSfx()
   } else if (!muted && isMuted.value && muteSnapshot) {
     // Platform unmuted AND we have a snapshot from an earlier platform
     // mute → restore. Without the snapshot guard this branch would also

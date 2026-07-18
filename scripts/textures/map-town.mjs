@@ -7,7 +7,7 @@
  *
  * Ultra-HD parchment (authored4x), styled against the real Gothic 2
  * Map_NewWorld_City: Perlin-mottled vellum, hand-drawn gabled houses (no exact
- * squares), wavy roads, a towered wall ring with a south gate, harbour water
+ * squares), wavy roads, a towered wall ring with four gates, harbour water
  * with a wobbly shoreline + a little ship, inked trees outside the walls, and
  * small profession glyphs (anvil, mug, flask…) beside the trade buildings so
  * you can recognize a profession straight from the art.
@@ -39,6 +39,8 @@ const BUILDINGS = [
   [29.5, -42.2, 8, 5, 'house', null, 0, 0],
   [14, -61, 10, 6, 'house', null, 0, 0],
   [72, -6, 10, 8, 'house', 'wheat', 0, -8.5]       // farmhouse
+  // (the castle on the rich plateau is drawn separately — a grander keep with
+  //  corner towers, on the terrace vignette below)
 ]
 
 // the plaza + fountain and the main gate (south, toward spawn at z≈-10)
@@ -49,15 +51,20 @@ const ROADS = [
   [[-34, 0], [34, 0]], // market cross street
   [[-34, -22], [34, -22]], // upper cross street
   [[-30, -40], [30, -40]], // guild approach
-  [[0, -8], [72, -6]] // the farm road east
+  [[0, -8], [72, -6]], // the farm road east (through the Farm Gate)
+  [[30, -22], [33, -31]], // the plateau path off the upper cross street…
+  [[33, -31], [40, -36]], // …dog-legging to the broken wall hole
+  [[52, -36], [63, -43]], // the terrace promenade off the stair head…
+  [[63, -43], [66, -48]] // …to the castle gate
 ]
 
 // hand-inked trees, G2-style: clumped outside the wall, a couple inside
 const TREES = [
   [-60, -86, 3.4], [-48, -92, 2.8], [4, -90, 3.2], [16, -86, 2.6], [52, -82, 3.2],
   [-68, -44, 3.4], [-62, -14, 3], [-74, 6, 3.2], [-58, 16, 2.6],
-  [58, -62, 3], [64, -32, 3.4], [58, 8, 2.8], [82, -20, 3], [60, -14, 2.6],
-  [-38, -46, 2.4], [36, -12, 2.4] // inside the walls
+  [74, -79, 3], [47, -25, 3.4], [58, 8, 2.8], [50, -12, 3], [60, -14, 2.6],
+  [-38, -46, 2.4], [36, -12, 2.4], // inside the walls
+  [66, -80, 3], [84, -10, 2.8] // around the plateau's cliff foot
 ]
 
 const drawTown = (S) => {
@@ -73,11 +80,13 @@ const drawTown = (S) => {
   {
     const rnd = mulberry32(5521)
     const wallA = toPx(-46, 30), wallB = toPx(46, -72)
+    const platA = toPx(52, -16), platB = toPx(90, -72) // the rich terrace
     const waterTop = toPx(0, 40).py
     for (let i = 0; i < 260; i++) {
       const x = (16 + rnd() * 268) * S, y = (16 + rnd() * 268) * S
       const insideWall = x > wallA.px - 4 * S && x < wallB.px + 4 * S && y < wallA.py + 4 * S && y > wallB.py - 4 * S
-      if (insideWall || y > waterTop - 3 * S) continue
+      const insidePlateau = x > platA.px - 4 * S && x < platB.px + 4 * S && y < platA.py + 4 * S && y > platB.py - 4 * S
+      if (insideWall || insidePlateau || y > waterTop - 3 * S) continue
       const l = (1.2 + rnd() * 1.6) * S
       const bend = (rnd() - 0.5) * 1.4 * S
       img.line(Math.round(x), Math.round(y), Math.round(x + bend), Math.round(y - l), PAL.stainD, 1)
@@ -132,29 +141,42 @@ const drawTown = (S) => {
     wavyPath(img, S, a.px, a.py, b.px, b.py, roadW, roadSeed++, PAL.road, PAL.roadE, 1.8)
   }
 
-  // ── town WALL ring: jittered ink double-line with towers + a south gate ──
+  // ── town WALL ring: jittered ink double-line with towers + THREE gates
+  //    (south harbour gate, north Upper Gate, east Farm Gate) and the small
+  //    BROKEN HOLE in the east wall where the plateau stairs begin ──
   {
     const a = toPx(-46, 30), b = toPx(46, -72)
     const x0 = a.px, y1 = a.py, x1 = b.px, y0 = b.py // y0 = north (top), y1 = south
     const th = Math.max(2, Math.round(2 * S))
     const gate = toPx(0, 30).px // the high-street leaves through the south wall
+    const gateN = toPx(0, -72).px // …and out the north through the Upper Gate
     const gapW = sx(7)
-    // four hand-inked wall runs (south split around the gate)
-    inkStroke(img, S, x0, y0, x1, y0, PAL.wall, th, 811, 0.7)
+    const farmY = toPx(46, -7).py, holeY = toPx(46, -36).py // farm gate + wall hole
+    const gapH = sz(7), holeH = sz(5) // the hole is a narrower, towerless break
+    // hand-inked wall runs (north split by the Upper Gate, south split by the
+    // harbour gate, east split by the Farm Gate and the wall hole)
+    inkStroke(img, S, x0, y0, gateN - gapW / 2, y0, PAL.wall, th, 811, 0.7)
+    inkStroke(img, S, gateN + gapW / 2, y0, x1, y0, PAL.wall, th, 812, 0.7)
     inkStroke(img, S, x0, y1, gate - gapW / 2, y1, PAL.wall, th, 813, 0.7)
     inkStroke(img, S, gate + gapW / 2, y1, x1, y1, PAL.wall, th, 814, 0.7)
     inkStroke(img, S, x0, y0, x0, y1, PAL.wall, th, 815, 0.7)
-    inkStroke(img, S, x1, y0, x1, y1, PAL.wall, th, 816, 0.7)
-    // thin ink shadow just inside
+    inkStroke(img, S, x1, y0, x1, holeY - holeH / 2, PAL.wall, th, 816, 0.7)
+    inkStroke(img, S, x1, holeY + holeH / 2, x1, farmY - gapH / 2, PAL.wall, th, 817, 0.7)
+    inkStroke(img, S, x1, farmY + gapH / 2, x1, y1, PAL.wall, th, 818, 0.7)
+    // thin ink shadow just inside (the north run splits around the Upper Gate)
     const ith = Math.max(1, Math.round(0.7 * S))
-    inkStroke(img, S, x0 + 2 * S, y0 + 2 * S, x1 - 2 * S, y0 + 2 * S, PAL.ink, ith, 821, 0.5)
+    inkStroke(img, S, x0 + 2 * S, y0 + 2 * S, gateN - gapW / 2, y0 + 2 * S, PAL.ink, ith, 821, 0.5)
+    inkStroke(img, S, gateN + gapW / 2, y0 + 2 * S, x1 - 2 * S, y0 + 2 * S, PAL.ink, ith, 824, 0.5)
     inkStroke(img, S, x0 + 2 * S, y0 + 2 * S, x0 + 2 * S, y1 - 2 * S, PAL.ink, ith, 822, 0.5)
     inkStroke(img, S, x1 - 2 * S, y0 + 2 * S, x1 - 2 * S, y1 - 2 * S, PAL.ink, ith, 823, 0.5)
-    // wall towers: corners, wall midpoints and the two gate cheeks
+    // wall towers: corners, wall midpoints and the gate cheeks. The wall hole
+    // gets NO towers — it is a breach, not a gate.
     const towers = [
       [x0, y0], [x1, y0], [x0, y1], [x1, y1],
-      [(x0 + x1) / 2, y0], [x0, (y0 + y1) / 2], [x1, (y0 + y1) / 2],
-      [gate - gapW / 2, y1], [gate + gapW / 2, y1]
+      [x0, (y0 + y1) / 2],
+      [gate - gapW / 2, y1], [gate + gapW / 2, y1],
+      [gateN - gapW / 2, y0], [gateN + gapW / 2, y0],
+      [x1, farmY - gapH / 2], [x1, farmY + gapH / 2]
     ]
     for (const [tx, ty] of towers) {
       const r = 2.6 * S
@@ -162,6 +184,61 @@ const drawTown = (S) => {
       img.ellipse(tx + r * 0.3, ty + r * 0.3, r * 0.6, r * 0.6, PAL.roofD)
       img.ellipse(tx - r * 0.3, ty - r * 0.3, r * 0.32, r * 0.32, PAL.roofL)
       for (let k = 0; k < 16; k++) { const t = (k / 16) * Math.PI * 2; img.set(Math.round(tx + Math.cos(t) * r), Math.round(ty + Math.sin(t) * r), PAL.ink) }
+    }
+  }
+
+  // ── the RICH PLATEAU: an elevated terrace east of the wall, drawn the way a
+  //    cartographer marks a scarp — jittered cliff outline with hatch ticks
+  //    falling downhill, the grand-stair rungs at its west lip, and the CASTLE
+  //    as a grander keep with corner towers ──
+  {
+    const nw = toPx(52, -72), se = toPx(90, -16)
+    const px0 = nw.px, py0 = nw.py, px1 = se.px, py1 = se.py // py0 = north (top)
+    const th = Math.max(1, Math.round(1.2 * S))
+    const stairN = toPx(52, -39).py, stairS = toPx(52, -33).py
+    // cliff outline (the west run parts where the stairs land)
+    inkStroke(img, S, px0, py0, px0, stairN, PAL.ink, th, 831, 0.8)
+    inkStroke(img, S, px0, stairS, px0, py1, PAL.ink, th, 832, 0.8)
+    inkStroke(img, S, px0, py0, px1, py0, PAL.ink, th, 833, 0.8)
+    inkStroke(img, S, px1, py0, px1, py1, PAL.ink, th, 834, 0.8)
+    inkStroke(img, S, px0, py1, px1, py1, PAL.ink, th, 835, 0.8)
+    // scarp hatching: short ticks stepping DOWNHILL off every edge, alternating
+    // long/short like a hand-ruled cliff signature
+    const rnd = mulberry32(8117)
+    const tick = (x, y, dx, dy, i) => {
+      const l = ((i % 2 ? 2.6 : 1.6) + rnd() * 0.8) * S
+      img.line(Math.round(x), Math.round(y), Math.round(x + dx * l), Math.round(y + dy * l), PAL.stainD, 1)
+    }
+    const step = Math.max(3, Math.round(2.6 * S))
+    let hi = 0
+    for (let y = py0 + step; y < py1 - step; y += step) {
+      if (y < stairN - step / 2 || y > stairS + step / 2) tick(px0 - S, y, -1, 0.25, hi++) // west scarp
+      tick(px1 + S, y, 1, -0.25, hi++) // east scarp
+    }
+    for (let x = px0 + step; x < px1 - step; x += step) {
+      tick(x, py0 - S, 0.25, -1, hi++) // north scarp
+      tick(x, py1 + S, -0.25, 1, hi++) // south scarp
+    }
+    // the GRAND STAIRS: rungs marching up the lip between the wall hole and the
+    // terrace (world x 40..52 at z −36), with two side rails
+    const st0 = toPx(40, -36), st1 = toPx(52, -36)
+    const hw = sz(3)
+    img.line(Math.round(st0.px), Math.round(st0.py - hw), Math.round(st1.px), Math.round(st1.py - hw), PAL.ink, 1)
+    img.line(Math.round(st0.px), Math.round(st0.py + hw), Math.round(st1.px), Math.round(st1.py + hw), PAL.ink, 1)
+    for (let i = 0; i <= 6; i++) {
+      const x = st0.px + ((st1.px - st0.px) * i) / 6
+      img.line(Math.round(x), Math.round(st0.py - hw), Math.round(x), Math.round(st0.py + hw), PAL.ink, 1)
+    }
+    // the CASTLE: a grander keep footprint + four round corner towers
+    const c = toPx(74, -48)
+    footprint(img, S, c.px, c.py, Math.max(6, sx(16)), Math.max(6, sz(20)), 'keep')
+    for (const [ox, oz] of [[-8.4, -10.4], [8.4, -10.4], [-8.4, 10.4], [8.4, 10.4]]) {
+      const p = toPx(74 + ox, -48 + oz)
+      const r = 2.1 * S
+      img.ellipse(p.px, p.py, r, r, PAL.roof)
+      img.ellipse(p.px + r * 0.3, p.py + r * 0.3, r * 0.6, r * 0.6, PAL.roofD)
+      img.ellipse(p.px - r * 0.3, p.py - r * 0.3, r * 0.3, r * 0.3, PAL.roofL)
+      for (let k = 0; k < 14; k++) { const t = (k / 14) * Math.PI * 2; img.set(Math.round(p.px + Math.cos(t) * r), Math.round(p.py + Math.sin(t) * r), PAL.ink) }
     }
   }
 

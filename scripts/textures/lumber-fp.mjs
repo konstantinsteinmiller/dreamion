@@ -61,7 +61,10 @@ const drawFpArmLumberAxe = (S) => {
   stamp(35, 41, 17, 18, 0.6, woodL) // lit edge along the haft
   stamp(38, 44, 36, 42, 1.9, woodD) // butt end below the fist
 
-  // ── the head: a FAN hung off the haft's upper-right flank.
+  // ── the head: a FAN hung off the haft's lower-left flank — the side that
+  //    faces the tree being chopped (the arm sits bottom-right, the target at
+  //    the crosshair up-left, so the cutting edge must face DOWN-left; hung on
+  //    the other flank the axe read as swinging with its poll).
   //    Everything is expressed against the haft so the head can never drift off
   //    it: E is the eye, D the haft's own direction, P the perpendicular the bit
   //    swings out along. The fan is narrow where it grips the haft and flares to
@@ -69,7 +72,7 @@ const drawFpArmLumberAxe = (S) => {
   //    free-standing strokes first, it came out reading as a mattock.)
   const E = [16, 17] // the eye, where the haft passes through the head
   const D = [-0.628, -0.778] // haft direction, fist → eye
-  const P = [0.778, -0.628] // perpendicular: the side the bit hangs on
+  const P = [-0.778, 0.628] // perpendicular: the target-facing side the bit hangs on
   const L = 10 // how far the bit reaches out from the eye
   /** Fill a fan out to `reach`, widening `wBase` → `wTip` across the haft axis. */
   const fan = (reach, wBase, wTip, r, c) => {

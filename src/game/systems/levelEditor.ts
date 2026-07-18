@@ -103,7 +103,16 @@ export const PROP_COLLIDERS: Record<string, { hw: number; hd: number; h: number;
   spitRoast: { hw: 0.75, hd: 0.4, h: 1.0 },
   noticeBoard: { hw: 0.75, hd: 0.18, h: 2.0 },
   marketStall: { hw: 1.3, hd: 0.7, h: 1.04, walk: true },
-  handCart: { hw: 0.7, hd: 1.1, h: 0.86, walk: true }
+  handCart: { hw: 0.7, hd: 1.1, h: 0.86, walk: true },
+  // rich-district landmarks: honest full-footprint blockers. The houses' boxes
+  // cover the jettied upper storeys (slightly wider than the ground floor); the
+  // castle's box spans curtain wall + corner towers (r 2.3 at ±11/±9) so you
+  // can't clip through any masonry. The fountain's rim is jumpable.
+  richHouseA: { hw: 3.75, hd: 3.25, h: 11 },
+  richHouseB: { hw: 3.8, hd: 3.0, h: 10.4 },
+  castle: { hw: 13.4, hd: 11.4, h: 16.5 },
+  fountainNoble: { hw: 2.45, hd: 2.45, h: 0.9, walk: true },
+  lanternNoble: { hw: 0.24, hd: 0.24, h: 3.0 }
 }
 
 /** Editor-placed crafting-station props → the `StationKind` whose CraftPanel
@@ -348,15 +357,22 @@ const spawnPlacement = (desc: Placement): string | null => {
   // exactly as the hard-built town stations open the panel directly). In editor
   // mode it stays a placement — the emit is gated so [E]/Ctrl+Click stay editing.
   const stationKind = STATION_PROP_KINDS[desc.propId]
+  // a placed QUEST BOARD is functional the same way: outside editor mode its [E]
+  // emits `guild:open` — the same event the guild receptionist's dialogue emits —
+  // and the scene opens the GuildBoardPanel. Town only: the guild board panel and
+  // its quests are town-scoped, so elsewhere (gauntlet) the board stays decor.
+  const opensGuildBoard = desc.propId === 'noticeBoard' && sceneKey === 'world'
   registerInteractable({
     id, kind: 'prop', x: desc.x, z: desc.z, y: desc.y ?? 0, labelY: 1.0, radius: r + 1.8,
     focusName: () => prop.name,
     prompt: () => (editorMode.value
       ? 'Ctrl+Click move · Shift+Click / X remove'
-      : (stationKind ? `[E] ${prop.name}` : prop.usage)),
+      : (stationKind || opensGuildBoard ? `[E] ${prop.name}` : prop.usage)),
     onInteract: stationKind
       ? () => { if (!editorMode.value) gameEvents.emit('craft:open', { kind: stationKind }) }
-      : undefined
+      : opensGuildBoard
+        ? () => { if (!editorMode.value) gameEvents.emit('guild:open', {}) }
+        : undefined
   })
   placed.push({ id, node, colliders: addedColliders, surfaces: addedSurfaces, desc })
   return prop.name
