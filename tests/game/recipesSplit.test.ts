@@ -41,7 +41,37 @@ const EXPECTED_IDS = [
   'fletchBolts',
   'fletchArrows',
   'carveLockpicks',
-  'writeScrollFireball'
+  'writeScrollFireball',
+  'writeScrollFire',
+  'writeScrollFireStorm',
+  // the full-roster scroll expansion (one write recipe per learnable spell)
+  'writeScrollFireRain',
+  'writeScrollHeal',
+  'writeScrollHealLight',
+  'writeScrollIce',
+  'writeScrollIceCube',
+  'writeScrollIceLance',
+  'writeScrollIceWave',
+  'writeScrollPyrokinesis',
+  'writeScrollSummonGolem',
+  'writeScrollSummonGuardian',
+  'writeScrollSummonIceGolem',
+  'writeScrollSummonWolf',
+  'writeScrollThunderbolt',
+  'writeScrollThunderstorm',
+  'writeScrollZap',
+  // the RUNE MAGIC expansion (data/recipes/runecraft.ts, station 'runeShrine')
+  'runecraftFireBolt',
+  'runecraftFireball',
+  'runecraftFireStorm',
+  'runecraftIceBolt',
+  'runecraftIceLance',
+  'runecraftZap',
+  'runecraftThunderbolt',
+  'runecraftSummonWolf',
+  'runecraftSummonIceGolem',
+  'runecraftHealLight',
+  'runecraftHeal'
 ].sort()
 
 const LEARNABLE_ALCHEMY = ['brewMana', 'brewStrongHealing', 'brewElixirStr', 'brewElixirDex', 'brewElixirHp', 'brewElixirMana']

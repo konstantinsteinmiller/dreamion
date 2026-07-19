@@ -22,10 +22,17 @@ const entryAt = (routine: NonNullable<(typeof world.npcSpots)[number]['routine']
 
 describe('town sleep routines', () => {
   it('every non-guard NPC with a routine is asleep by 22:00', () => {
+    // Zyron, the mage tower's lightning teacher, is NOCTURNAL by design: he
+    // watches the storms from the top deck 20:00–06:00 and sleeps the morning
+    // away (06–14). His whole routine holds ONE freepoint on one floor, so the
+    // night shift never migrates him — the town's single lawful exception to
+    // the 22:00 rule (G2 likewise keeps a handful of night owls).
+    const NOCTURNAL = new Set(['zyron'])
     const awake: string[] = []
     for (const spot of world.npcSpots) {
       if (spot.kind === 'guard') continue // the watch holds station around the clock
       if (spot.kind === 'prisoner') continue // locked in a cell, not lodging in a bed
+      if (NOCTURNAL.has(spot.id)) continue // the storm-watcher works nights on purpose
       if (!spot.routine) continue // the routineless-check below catches these
       const e = entryAt(spot.routine, HOUR)
       if (e?.stateId !== 'ZS_Sleep') awake.push(`${spot.id} (${spot.name}) is ${e?.stateId ?? 'undefined'} at 22:00`)

@@ -40,6 +40,13 @@ export default {
       'fireBolt': '화염 볼트',
       'iceBolt': '얼음 볼트',
       'fireball': '화염구',
+      'iceLance': '얼음 창',
+      'zap': '전격',
+      'thunderbolt': '벼락',
+      'healLight': '하급 치유',
+      'heal': '치유',
+      'summonWolf': '늑대 소환',
+      'summonIceGolem': '얼음 골렘 소환',
       'fireStorm': '화염 세례'
     },
     'progress': {
@@ -50,6 +57,7 @@ export default {
       'sheet': '캐릭터',
       'levelUp': '레벨 업! +10 LP',
       'xpGain': '+{n} XP',
+      'circleRequired': '서클 {n} 필요',
       'noLp': '학습 포인트가 부족하다.',
       'capReached': '스승에게 더 배울 것이 없다.'
     },
@@ -219,6 +227,10 @@ export default {
       'scrollwriting': {
         'name': '마법 두루마리 쓰기',
         'text': '하이놀드가 마법 두루마리 쓰는 기술을 가르쳐 주었다. 단계:\n\n1. 모든 두루마리는 제조법에서 시작한다 — 제조법 두루마리를 읽어 배운다(사거나 찾는다; 하이놀드가 몇 개 판다).\n2. 빈 두루마리와 제조법의 재료를 모은다.\n3. 재료를 절구에 빻고 필기 책상의 술을 조금 섞어 마법 잉크를 만든다.\n4. 필기 책상에서 제조법의 주문 룬을 그려 두루마리를 쓴다.\n\n팁: 쓴 두루마리는 한 번만 쓸 수 있지만, 주문 마나의 일부만 든다 — 어려운 전투를 위해 몇 개 남겨 두자.'
+      },
+      'runecraft': {
+        'name': '룬 제작',
+        'text': '탑의 마법사들이 내게 룬의 길을 가르쳐 주었다. 순서는 이렇다.\n\n1. 룬은 제조법에서 시작한다 — 그 마법 계열에 정통한 마법사만이 가르칠 수 있다(불, 얼음, 번개, 소환, 치유 — 스승마다 저마다의 것을 간직한다).\n2. 빈 룬석과 제조법의 재료를 모은다.\n3. 룬 제단 — 마법사 탑의 놋쇠 천체 모형 — 에서 주문을 돌에 봉인한다.\n4. 완성된 룬은 영원하다. 마나를 치를 수 있는 한 얼마든지 쓸 수 있지만, 내가 통달한 마법 서클 안에서만 통한다.\n\n요령: 서클 스승들은 안목도 판다 — 다음 서클이 학습 포인트로 얼마인지 물어보라.'
       }
     },
     'trade': {
@@ -528,6 +540,8 @@ export default {
       'runeFire': '화염 볼트 룬', 'scrollFire': '화염 볼트 두루마리',
       'runeIce': '얼음 볼트 룬', 'scrollFireball': '화염구 두루마리',
  'runeFireStorm': '화염 세례 룬', 'scrollFireStorm': '화염 세례 두루마리', 'scrollBlank': '빈 주문서', 'scrollReturn': '귀환 두루마리',
+      'runeFireball': '화염구 룬', 'runeIceLance': '얼음 창 룬', 'runeZap': '전격 룬', 'runeThunderbolt': '벼락 룬',
+      'runeHealLight': '하급 치유 룬', 'runeHeal': '치유 룬', 'runeSummonWolf': '늑대 소환 룬', 'runeSummonIceGolem': '얼음 골렘 소환 룬', 'runeBlank': '빈 룬석',
       'ringStr': '힘의 반지', 'ringDex': '민첩의 반지', 'amuletMana': '마나의 부적',
       'kingsSignet': '왕의 인장 반지', 'royalWrit': '봉인된 왕실 칙서',
       'potionHp': '치유의 정수', 'potionMana': '마나의 정수', 'elixirStr': '힘의 비약',
@@ -570,7 +584,11 @@ export default {
       'splitSticks': '막대기 쪼개기', 'fletchBolts': '볼트 제작', 'fletchArrows': '화살 제작', 'carveLockpicks': '자물쇠 따개 깎기',
       'forge': '화로', 'anvil': '모루', 'grindstone': '숫돌',
       'alchemy': '연금술 탁자', 'cauldron': '가마솥', 'bed': '침대',
-      'tanningRack': '무두질 틀', 'workbench': '작업대',
+      'tanningRack': '무두질 틀', 'workbench': '작업대', 'scrollDesk': '필사대',
+      'runeShrine': '룬 제단', 'createRune': '룬 제작', 'needCircle': '서클 {circle} 필요',
+      'runecraftFireBolt': '룬: 화염 볼트', 'runecraftFireball': '룬: 화염구', 'runecraftFireStorm': '룬: 화염 세례',
+      'runecraftIceBolt': '룬: 얼음 볼트', 'runecraftIceLance': '룬: 얼음 창', 'runecraftZap': '룬: 전격', 'runecraftThunderbolt': '룬: 벼락',
+      'runecraftSummonWolf': '룬: 늑대 소환', 'runecraftSummonIceGolem': '룬: 얼음 골렘 소환', 'runecraftHealLight': '룬: 하급 치유', 'runecraftHeal': '룬: 치유',
       'sleep': '잠자기', 'sleepTitle': '언제까지 잘까…', 'slept': '{n}시간 잤다.',
       'sleepMorning': '아침', 'sleepAfternoon': '오후', 'sleepEvening': '저녁', 'sleepMidnight': '자정', 'sleepUntilN': '{h}:00까지 자기',
       'nothing': '여기서 만들 것이 없다.',

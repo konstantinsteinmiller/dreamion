@@ -40,6 +40,13 @@ export default {
       'fireBolt': 'Panah api',
       'iceBolt': 'Panah es',
       'fireball': 'Bola api',
+      'iceLance': 'Tombak es',
+      'zap': 'Sengatan',
+      'thunderbolt': 'Petir',
+      'healLight': 'Penyembuhan ringan',
+      'heal': 'Penyembuhan',
+      'summonWolf': 'Panggil serigala',
+      'summonIceGolem': 'Panggil golem es',
       'fireStorm': 'Hujan api'
     },
     'progress': {
@@ -50,6 +57,7 @@ export default {
       'sheet': 'Karakter',
       'levelUp': 'Naik level! +10 PB',
       'xpGain': '+{n} XP',
+      'circleRequired': 'Perlu lingkaran {n}',
       'noLp': 'Poin belajar tidak cukup.',
       'capReached': 'Gurumu tidak bisa mengajarimu lagi.'
     },
@@ -219,6 +227,10 @@ export default {
       'scrollwriting': {
         'name': 'Menulis Gulungan Sihir',
         'text': 'Haynold mengajariku seni menulis gulungan sihir. Langkahnya:\n\n1. Setiap gulungan berawal dari RESEP — baca gulungan resep untuk mempelajarinya (beli atau temukan; Haynold menjual beberapa).\n2. Kumpulkan gulungan kosong dan bahan-bahan resep.\n3. Tumbuk bahan di lumpang dan campur sedikit alkohol dari meja tulis untuk membuat tinta sihir.\n4. Di meja tulis, gambar runa mantra dari resep untuk menuliskan gulungan.\n\nTips: gulungan tertulis hanya sekali pakai, tetapi biayanya hanya sebagian kecil dari mana mantra — simpan beberapa untuk pertarungan sulit.'
+      },
+      'runecraft': {
+        'name': 'Pembuatan rune',
+        'text': 'Para penyihir menara mengajariku jalan rune. Langkah-langkahnya:\n\n1. Rune bermula dari RESEP — hanya penyihir yang mahir di aliran sihir itu yang bisa mengajarkannya (api, es, petir, pemanggilan, penyembuhan — tiap guru menyimpan miliknya sendiri).\n2. Kumpulkan BATU RUNE KOSONG dan bahan-bahan resep.\n3. Di ALTAR RUNE — planetarium kuningan di menara penyihir — ikat mantra ke dalam batu.\n4. Rune yang jadi bertahan selamanya: ia menyedot manaku sesering aku sanggup membayarnya, tetapi hanya dalam lingkaran sihir yang telah kukuasai.\n\nTips: para guru lingkaran juga menjual penilaian mereka — tanyakan berapa poin belajar harga lingkaran berikutnya.'
       }
     },
     'trade': {
@@ -528,6 +540,8 @@ export default {
       'runeFire': 'Rune panah api', 'scrollFire': 'Gulungan panah api',
       'runeIce': 'Rune panah es', 'scrollFireball': 'Gulungan bola api',
  'runeFireStorm': 'Rune hujan api', 'scrollFireStorm': 'Gulungan hujan api', 'scrollBlank': 'Gulungan kosong', 'scrollReturn': 'Gulungan kembali',
+      'runeFireball': 'Rune bola api', 'runeIceLance': 'Rune tombak es', 'runeZap': 'Rune sengatan', 'runeThunderbolt': 'Rune petir',
+      'runeHealLight': 'Rune penyembuhan ringan', 'runeHeal': 'Rune penyembuhan', 'runeSummonWolf': 'Rune panggil serigala', 'runeSummonIceGolem': 'Rune panggil golem es', 'runeBlank': 'Batu rune kosong',
       'ringStr': 'Cincin kekuatan', 'ringDex': 'Cincin ketangkasan', 'amuletMana': 'Jimat kekuatan',
       'kingsSignet': 'Stempel Sang Raja', 'royalWrit': 'Surat kerajaan bersegel',
       'potionHp': 'Esens penyembuh', 'potionMana': 'Esens mana', 'elixirStr': 'Eliksir kekuatan',
@@ -570,7 +584,11 @@ export default {
       'splitSticks': 'Belah tongkat', 'fletchBolts': 'Buat baut', 'fletchArrows': 'Buat anak panah', 'carveLockpicks': 'Buat pengait kunci',
       'forge': 'Tempa', 'anvil': 'Landasan', 'grindstone': 'Batu asah',
       'alchemy': 'Meja alkimia', 'cauldron': 'Kuali', 'bed': 'Ranjang',
-      'tanningRack': 'Rak penyamakan', 'workbench': 'Meja kerja',
+      'tanningRack': 'Rak penyamakan', 'workbench': 'Meja kerja', 'scrollDesk': 'Meja tulis',
+      'runeShrine': 'Altar rune', 'createRune': 'Buat rune', 'needCircle': 'Perlu lingkaran {circle}',
+      'runecraftFireBolt': 'Rune: Panah api', 'runecraftFireball': 'Rune: Bola api', 'runecraftFireStorm': 'Rune: Hujan api',
+      'runecraftIceBolt': 'Rune: Panah es', 'runecraftIceLance': 'Rune: Tombak es', 'runecraftZap': 'Rune: Sengatan', 'runecraftThunderbolt': 'Rune: Petir',
+      'runecraftSummonWolf': 'Rune: Panggil serigala', 'runecraftSummonIceGolem': 'Rune: Panggil golem es', 'runecraftHealLight': 'Rune: Penyembuhan ringan', 'runecraftHeal': 'Rune: Penyembuhan',
       'sleep': 'Tidur', 'sleepTitle': 'Tidur sampai…', 'slept': 'Kamu tidur {n} jam.',
       'sleepMorning': 'Pagi', 'sleepAfternoon': 'Siang', 'sleepEvening': 'Sore', 'sleepMidnight': 'Tengah malam', 'sleepUntilN': 'Tidur sampai {h}:00',
       'nothing': 'Tak ada yang bisa kaubuat di sini.',

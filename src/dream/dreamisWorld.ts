@@ -7,6 +7,7 @@ import { buildMageTower } from './towerKit'
 import { groundShadow, lightPool } from './decals'
 import { ALL_G2_PROPS } from './g2props'
 import { castleColliders, castleGates, castleWalkSurfaces } from './g2props/rich'
+import { buildWestPlateau } from './g2props/west'
 import { Waynet } from '@/game/ai/waynet'
 import type { RoutineEntry } from '@/game/ai/agent'
 
@@ -102,7 +103,7 @@ export interface DreamisWorld extends DreamWorld {
   /** Craft stations (forge/anvil/grindstone/alchemy/cauldron/tanningRack/
    *  workbench) — the scene registers each as an interactable that opens the
    *  craft panel for its kind. */
-  stations: Array<{ id: string; kind: 'forge' | 'anvil' | 'grindstone' | 'alchemy' | 'cauldron' | 'tanningRack' | 'workbench' | 'woodwork' | 'scrollDesk'; x: number; z: number; nameKey: string }>
+  stations: Array<{ id: string; kind: 'forge' | 'anvil' | 'grindstone' | 'alchemy' | 'cauldron' | 'tanningRack' | 'workbench' | 'woodwork' | 'scrollDesk' | 'runeShrine'; x: number; z: number; nameKey: string }>
   /** Choppable trees in the outskirts (the scene registers each as an axe
    *  interactable and swaps it for a stump once felled). */
   trees: DreamisTree[]
@@ -184,7 +185,31 @@ const WP: Record<string, [number, number]> = {
   // royals holding court BEHIND a shut-looking gate read as missing). A loose
   // arc facing the stair head; every post keeps ≥2.0 clear of the RICH node
   // (64,−48) and the plateau gentry's SIT freepoints so nothing ever jams.
-  KING_POST: [61.8, -48], QUEEN_POST: [60.9, -45.8], HEIR_POST: [60.9, -50.2]
+  KING_POST: [61.8, -48], QUEEN_POST: [60.9, -45.8], HEIR_POST: [60.9, -50.2],
+  // the WEST TERRACE (the town's other elevated district — a promenade at deck
+  // y 6, WEST of the wall). Mirror of the plateau chain: the housing district
+  // leaves at WEST_PATH, through the broken WALL HOLE at z −36 (WEST_HOLE),
+  // climbs the grand stairs (WEST_STAIRS ~y 3) to the deck lip (WEST_TOP, y 6)
+  // and out onto the plaza by the fountain (WEST_PLAZA, y 6). All deck nodes
+  // keep ≥0.5 clear of the parapet, the stair cheeks and the fountain kerb.
+  WEST_PATH: [-50, -31], WEST_HOLE: [-66, -36], WEST_STAIRS: [-74, -36],
+  WEST_TOP: [-84, -36], WEST_PLAZA: [-91, -36],
+  // ── MAGE-TOWER teacher posts — one personal anchor node per tower mage,
+  // exactly ON that mage's fixture freepoint (the KING_POST lesson): a routine's
+  // enter always walks gotoWp() first, and `nearestWaypoint` for a mage standing
+  // on a tower floor would otherwise anchor to GUILD_YARD, ~15 m away THROUGH
+  // the tower shell — the mage would grind against the wall forever. With a
+  // personal node at the post, nearestWaypoint() IS the post and the path is a
+  // zero-length no-op (findPath start===goal → [start] needs no edges).
+  // These nodes are deliberately UNCONNECTED: the waynet is 2-D and the posts
+  // sit on the tower's stacked floor discs (y 0 / 6 / 9.5) — any edge to the
+  // street graph would be a "walkable" straight line through the stone shell
+  // (and, for the upper floors, through thin air). Nothing else ever anchors
+  // here: the nearest exterior walk line (the z −48 cross street) stays ≥5 m
+  // away, and GUILD_YARD wins for everything on it.
+  MT_FONTRADIS: [-29.84, -57.01], MT_SERPENTIS: [-28.84, -59.15],
+  MT_VYLAN: [-29.82, -57.82], MT_AETHERIS: [-28.63, -59.24],
+  MT_ZYRON: [-29.73, -58.5]
 }
 
 /** Freepoints — [prefix, x, z, yaw, wp, via?]. `via` is a chain of doorway
@@ -217,6 +242,26 @@ const FREEPOINTS: Fp[] = [
   ['KING', 61.8, -48, Math.PI / 2, 'KING_POST'],
   ['QUEEN', 60.9, -45.8, Math.PI / 2, 'QUEEN_POST'],
   ['HEIR', 60.9, -50.2, Math.PI / 2, 'HEIR_POST'],
+  // the WEST TERRACE promenade (deck y 6): strolling/resting spots on the plaza
+  // by the fountain + the far obelisk end — each ≥0.5 off the parapet, the stair
+  // cheeks and the fountain kerb (x −101..−97 · z −38..−34), like the RICH spots
+  ['STAND', -88, -41, 0, 'WEST_TOP'], ['SIT', -92, -31, Math.PI, 'WEST_PLAZA'],
+  ['STAND', -108, -36, -Math.PI / 2, 'WEST_PLAZA'],
+  // ── MAGE-TOWER teacher posts: one unique fixture freepoint per tower mage, AT
+  // its spawn and ON its personal MT_* anchor node (see the WP table), so every
+  // routine block resolves without navigation — the whole routine of each mage
+  // lives on ONE floor because the 2-D waynet cannot path the spiral between
+  // floors (Haynold's rule, applied five more times). No `via`: they never
+  // transit a doorway. Each yaw faces the tower's axis (yaw 0 = −z), i.e. into
+  // the room. Positions are the tower's polar frame written out as literals
+  // (MAGE_TOWER is declared below FREEPOINTS — TDZ forbids referencing it here);
+  // the npcSpots that must match are derived from MAGE_TOWER and land within
+  // ~0.01 m, far under gotoPoint's 0.12 arrival slack. ──
+  ['MAGE_FONTRADIS', -29.84, -57.01, -1.31, 'MT_FONTRADIS'], // ground, bearing 165° r 1.9
+  ['MAGE_SERPENTIS', -28.84, -59.15, -2.67, 'MT_SERPENTIS'], // ground, bearing 243° r 1.85
+  ['MAGE_VYLAN', -29.82, -57.82, -1.75, 'MT_VYLAN'], // study floor y 6, bearing 190° r 1.85
+  ['MAGE_AETHERIS', -28.63, -59.24, -2.79, 'MT_AETHERIS'], // study floor y 6, bearing 250° r 1.85
+  ['MAGE_ZYRON', -29.73, -58.5, -2.09, 'MT_ZYRON'], // top deck y 9.5, bearing 210° r 2.0
   // shopkeepers stand at the FRONT of their counter, clear of the solid box
   // (each is nudged ~0.6 m off the counter face so the sprite never clips it)
   ['STAND', -27, 19.4, Math.PI, 'TRADER'], ['STAND', 25, 3.9, Math.PI, 'ARMOURY'],
@@ -317,6 +362,11 @@ export const buildDreamisWaynet = (): Waynet => {
     // the royal-court post nodes hang off RICH, the open-air promenade node
     // before the forecourt (CASTLE_WP sits behind the gatehouse door plane)
     ['RICH', 'KING_POST'], ['RICH', 'QUEEN_POST'], ['RICH', 'HEIR_POST'],
+    // the WEST TERRACE chain: the housing district → wall hole → grand stairs →
+    // deck lip → plaza (mirror of the east plateau chain). ESTATE_W already
+    // hangs off HIGH, so the west promenade joins the street network there.
+    ['ESTATE_W', 'WEST_PATH'], ['WEST_PATH', 'WEST_HOLE'], ['WEST_HOLE', 'WEST_STAIRS'],
+    ['WEST_STAIRS', 'WEST_TOP'], ['WEST_TOP', 'WEST_PLAZA'],
     // guild vertical route (chained: hall → stairs → mezzanine south lane → office)
     ['GUILD', 'GUILD_DOOR'], ['GUILD_DOOR', 'GD_STAIR_B'], ['GD_STAIR_B', 'GD_STAIR_T'],
     ['GD_STAIR_T', 'GD_MEZZ2'], ['GD_MEZZ2', 'GD_MEZZ'], ['GD_MEZZ', 'GD_ARCH'], ['GD_ARCH', 'GD_OFFICE']
@@ -559,8 +609,11 @@ export const buildDreamisWorld = (): DreamisWorld => {
   // north wall (upper) with a central gate gap — WEST run likewise reaches WEST_X
   wallRun(WEST_X, ZN, -GATE_W / 2, ZN)
   wallRun(GATE_W / 2, ZN, X1, ZN)
-  // west wall (solid) — pushed 15 m west of X0 to enclose the new housing district
-  wallRun(WEST_X, ZS, WEST_X, ZN)
+  // west wall — pushed 15 m west of X0 to enclose the housing district, and now
+  // BROKEN by a wall hole at z −36 (mirror of the east plateau's hole) that leads
+  // out to the WEST TERRACE's grand staircase (z −38.5..−33.5 — a hole, no gate)
+  wallRun(WEST_X, ZS, WEST_X, HOLE_Z + HOLE_W / 2)
+  wallRun(WEST_X, HOLE_Z - HOLE_W / 2, WEST_X, ZN)
   // east wall — split by the Farm Gate (z −7) and the broken WALL HOLE that
   // leads to the rich plateau's grand stairs (z −38.5..−33.5 — a hole, no gate)
   wallRun(X1, ZS, X1, FARM_GZ + GATE_W / 2)
@@ -1041,6 +1094,90 @@ export const buildDreamisWorld = (): DreamisWorld => {
     }
   )
 
+  // ── THE FIVE MAGE TEACHERS — the tower's resident circle, one master per
+  //    school of rune magic, spread over the tower's OTHER floors so nobody
+  //    crowds Haynold (living floor y=3, bearing 135°). All five are fixtures
+  //    in Haynold's sense: the 2-D waynet cannot path the spiral between
+  //    floors, so each mage's WHOLE daily routine stays on ONE floor, anchored
+  //    to a personal MT_* node + MAGE_* freepoint AT the spawn (see the WP and
+  //    FREEPOINTS tables) — every routine block resolves in place, swapping
+  //    only the pose (stand/sit/work → lie down), and no schedule ever walks a
+  //    teacher through a floor gap. Positions keep r 1.85–2.0 from the axis:
+  //    well inside the disc rim (r 3.35), clear of the central column collider
+  //    (corner reach 0.78) and one step INWARD of the r ≥ 2.4 furniture ring —
+  //    the same "reads a step inward" placement Haynold uses. ──
+  const mtSpot = (deg: number, rad: number): { x: number; z: number } => ({
+    x: MAGE_TOWER.x + Math.cos((deg * Math.PI) / 180) * rad,
+    z: MAGE_TOWER.z + Math.sin((deg * Math.PI) / 180) * rad
+  })
+  npcSpots.push(
+    // FONTRADIS — healing & the general arts, on the GROUND floor's reading
+    // side at bearing 165°, r 1.9: between the lectern (155°, r 2.4) and the
+    // book pile (179°, r 2.5), clear of the doorway + spiral start (60°..120°),
+    // the kit's ground brazier (198°, r 2.35 → 1.28 m away) and the rune
+    // shrine (5°, r 2.05 → ~3.9 m). The greeter of the tower: the first master
+    // a visitor meets stepping in off the street.
+    {
+      id: 'fontradis', kind: 'noble', ...mtSpot(165, 1.9),
+      name: 'Fontradis', dialogue: 'fontradis', trainer: 'fontradis',
+      routine: fixtureRoutine('MT_FONTRADIS', 'MAGE_FONTRADIS')
+    },
+    // SERPENTIS — fire, on the GROUND floor's distilling side at bearing 243°,
+    // r 1.85: working the flame between the alchemy bench (228°, r 2.7 →
+    // 1.03 m) and the alembic (258°, r 2.75 → 1.08 m), 1.6 m off the ground
+    // brazier (198°, r 2.35) and 3.4 m from the rune shrine. A fire mage
+    // belongs at the burners, so his day block is WORK, not idle.
+    {
+      id: 'serpentis', kind: 'noble', ...mtSpot(243, 1.85),
+      name: 'Serpentis', dialogue: 'serpentis', trainer: 'serpentis',
+      routine: [
+        r(8, 22, WORK, 'MT_SERPENTIS', 'MAGE_SERPENTIS'),
+        r(22, 8, SLEEP, 'MT_SERPENTIS', 'MAGE_SERPENTIS')
+      ]
+    },
+    // VYLAN — ice, on the STUDY floor (y=6) at bearing 190°, r 1.85: a step in
+    // from the library wall, between bookshelf mt-3-shelf2 (178°, r 2.75 →
+    // 1.02 m) and the scroll rack (202°, r 2.8 → 1.06 m), well clear of the
+    // spiral exit arc (93°..163° on this floor) and the floor's brazier
+    // (307.9°, r 2.35). The cold scholar among his tomes.
+    {
+      id: 'vylan', kind: 'noble', ...mtSpot(190, 1.85), y: 6,
+      name: 'Vylan', dialogue: 'vylan', trainer: 'vylan',
+      routine: fixtureRoutine('MT_VYLAN', 'MAGE_VYLAN')
+    },
+    // AETHERIS — summoning, on the STUDY floor (y=6) at bearing 250°, r 1.85:
+    // beside the standing mage banner (252°, r 2.9 → 1.05 m), between shelf3
+    // (226°, r 2.75 → 1.30 m) and the crystal ball (272°, r 2.5 → 1.04 m),
+    // 1.85 m from Vylan (> the 0.84 separation radius) and clear of the exit
+    // arc + brazier like him. He greets the dawn in meditation (04–08 SIT)
+    // before a standing day of study — a schedule of his own, all in place.
+    {
+      id: 'aetheris', kind: 'noble', ...mtSpot(250, 1.85), y: 6,
+      name: 'Aetheris', dialogue: 'aetheris', trainer: 'aetheris',
+      routine: [
+        r(4, 8, SIT, 'MT_AETHERIS', 'MAGE_AETHERIS'),
+        r(8, 22, STAND, 'MT_AETHERIS', 'MAGE_AETHERIS'),
+        r(22, 4, SLEEP, 'MT_AETHERIS', 'MAGE_AETHERIS')
+      ]
+    },
+    // ZYRON — lightning, on the TOP DECK (y=9.5) at bearing 210°, r 2.0: under
+    // the open cone where the weather actually is, clear of the deck's rail-
+    // gap exit (bearing 0° ± ~26°) and 1.2 m off the deck brazier (180°,
+    // r 2.35 — visual only, no collider). NOCTURNAL by design: a lightning
+    // mage watches the storms through the night (20–06 WORK), sleeps the
+    // morning away and takes the afternoon standing — the town's one lawful
+    // exception to the 22:00 sleep rule (townSleep.test exempts him).
+    {
+      id: 'zyron', kind: 'noble', ...mtSpot(210, 2.0), y: 9.5,
+      name: 'Zyron', dialogue: 'zyron', trainer: 'zyron',
+      routine: [
+        r(20, 6, WORK, 'MT_ZYRON', 'MAGE_ZYRON'),
+        r(6, 14, SLEEP, 'MT_ZYRON', 'MAGE_ZYRON'),
+        r(14, 20, STAND, 'MT_ZYRON', 'MAGE_ZYRON')
+      ]
+    }
+  )
+
   // ══ GUILD QUARTER (the extended north end) — the grand two-storey ADVENTURERS'
   // GUILD HALL (built below, after the furniture materials are ready). Reserve its
   // footprint now so stalls/trees never spawn inside it. ══
@@ -1191,6 +1328,23 @@ export const buildDreamisWorld = (): DreamisWorld => {
     const fx = Math.sin(rotY) * 0.9, fz = Math.cos(rotY) * 0.9
     stations.push({ id, kind: 'scrollDesk', x: x + fx, z: z + fz, nameKey: 'dream.craft.scrollDesk' })
   }
+  /** RUNE SHRINE — the brass armillary orrery raised as a real crafting station
+   *  (kind 'runeShrine': forge one-charge runes at it). Same catalog-prop reuse
+   *  as the leather stations above — edit the `orrery` prop once and the shrine,
+   *  the editor palette and the F3 showpiece all follow. `rotY` is cosmetic (the
+   *  armillary is near-symmetric) but kept so the sun-arm reads deliberate. */
+  const addRuneShrine = (id: string, x: number, z: number, rotY: number): void => {
+    const g = g2Prop('orrery'); g.position.set(x, 0, z); g.rotation.y = rotY; group.add(g)
+    // plinth radius 0.46, meridian-ring reach ~0.55 → a snug square collider.
+    // HEIGHT-BANDED (0..1.9, the armature's top), unlike the house stations:
+    // the shrine stands on the mage tower's GROUND floor with three walkable
+    // discs stacked directly above (y 3 / 6 / 9.5) — a full-height collider
+    // would be an invisible wall on every one of them.
+    colliders.push({ x0: x - 0.55, z0: z - 0.55, x1: x + 0.55, z1: z + 0.55, y0: 0, y1: 1.9 })
+    // interaction point sits in FRONT of the shrine (local +z), rotated by rotY
+    const fx = Math.sin(rotY) * 0.95, fz = Math.cos(rotY) * 0.95
+    stations.push({ id, kind: 'runeShrine', x: x + fx, z: z + fz, nameKey: 'dream.craft.runeShrine' })
+  }
   // (wardrobes, crates and barrels are no longer hard-built containers — they
   //  are editor placements now, with their baked loot, in worldFurnishings.ts
   //  CONTAINERS; they open + refill like any placed container.)
@@ -1238,6 +1392,22 @@ export const buildDreamisWorld = (): DreamisWorld => {
   // its slope/drawer facing east into the room. Well clear of the SW kitchen
   // nook, the dining tables, the trainer row (z−47) and the receptionist bar.
   addWritingTable('st-guild-scribe', 4.1, -53.3, Math.PI / 2)
+  // ── the RUNE SHRINE — the Mage Tower's arcane centrepiece, on the GROUND
+  // floor at bearing 5°, r 2.05: dead-centre of the warding circle set into the
+  // flagstones (`mt-g-rune`, same bearing + radius — the orrery stands INSIDE
+  // the permanent floor working, which is exactly what a shrine should do; the
+  // circle's four low quarter-stones sit ~1.0 out from its centre, clear of the
+  // 0.46 plinth). Clear of the doorway + spiral start (60°..120°), the ground
+  // brazier (198°, r 2.35 → 2.2 m), the r ≥ 2.4 rim furniture (bookshelf 318°,
+  // cresset 47° → ~1.8+ m) and both ground-floor teachers (≥3.4 m). Faces the
+  // axis (rot 1.5π − 5°), so the interact point lands INWARD at r ≈ 1.1 — on
+  // the open circle, never between the shrine and the rim shelves.
+  addRuneShrine(
+    'st-rune-shrine',
+    MAGE_TOWER.x + Math.cos((5 * Math.PI) / 180) * 2.05,
+    MAGE_TOWER.z + Math.sin((5 * Math.PI) / 180) * 2.05,
+    Math.PI * 1.5 - (5 * Math.PI) / 180
+  )
   // the two Estates — the noble bed + wardrobe (openable) stay built
   addBed('bed-estate-w', 'noble-1', -32, -33, 'z', 1)
   addBed('bed-estate-e', 'noble-1', 24.4, -35, 'x', -1)
@@ -1980,6 +2150,21 @@ export const buildDreamisWorld = (): DreamisWorld => {
     labels.push({ x: 67.5, z: -48, text: 'Castle' })
   }
 
+  // ══ THE WEST TERRACE — the town's OTHER elevated district: a genteel promenade
+  //    on a raised stone deck (y 6) WEST of the wall, reached through a broken
+  //    wall hole at z −36 and a grand balustraded staircase — a mirror of the
+  //    RICH PLATEAU. Built entirely in g2props/west.ts and folded in exactly like
+  //    the castle: its group is added to the scene and its enclosure colliders +
+  //    walk surfaces are appended so the deck is a continuous, fully-parapeted
+  //    walkable surface with no fall-through. ══
+  {
+    const west = buildWestPlateau(ALL_G2_PROPS, { wallX: WEST_X, holeZ: HOLE_Z, holeW: HOLE_W })
+    group.add(west.group)
+    colliders.push(...west.colliders)
+    surfaces.push(...west.surfaces)
+    buildingRects.push({ x: -99, z: -36, w: 34, d: 40 }) // deck footprint — keeps forest/forage off it
+  }
+
   // ── surrounding forest + roads out of the town ──
   // dirt roads: north to the mountains, east to farmland, west to the mines
   const roadMat = tiledMaterial('floor-dirt', 4, 20)
@@ -2073,6 +2258,10 @@ export const buildDreamisWorld = (): DreamisWorld => {
     // wall): skip AFTER the rnd draws above, same stream rule as the plateau, so
     // no forest tree grows inside the walled district
     if (px > WEST_X - 1 && px < X0 && pz > ZN - 1 && pz < ZS + 1) continue
+    // the WEST TERRACE deck + grand-stair run (outside the west wall): skip AFTER
+    // the rnd draws above, same stream rule as the plateau, so no tree grows up
+    // through the promenade or its stairs (the ring reaches px −82 at closest)
+    if (px > -117 && px < -69 && pz > -57 && pz < -15) continue
     // `i` (not `trees.length`) keys the tree: the id is persisted, so it must not
     // shift if the choppable predicate is ever retuned.
     const choppable = i % 4 === 0

@@ -113,6 +113,31 @@ export const train = (what: Trainable, amount: 1 | 5, cap: number): TrainResult 
   return { ok: true, cost, newValue }
 }
 
+/** Graduated LP price of each magic circle (index = circle − 1): the first
+ *  circle is a cheap initiation, the sixth a life's work. */
+export const CIRCLE_LP_COST: ReadonlyArray<number> = [5, 10, 10, 15, 20, 25]
+
+/** LP cost of learning circle `next` (1..6). Out-of-range clamps to the table
+ *  edges so a bad caller can never make a circle free. */
+export const circleCost = (next: number): number =>
+  CIRCLE_LP_COST[Math.min(CIRCLE_LP_COST.length, Math.max(1, next)) - 1]!
+
+/** The player's current magic circle (0 = none learned). */
+export const currentCircle = (): number => playerStats.value.magicCircle
+
+/** Train the NEXT magic circle at the graduated table price (max 6). Same
+ *  mutation path as `learnCircle` (Konstantin's 'circle' offer): deduct LP,
+ *  bump the `magicCircle` talent. Returns false when maxed or unaffordable. */
+export const trainCircle = (): boolean => {
+  const current = playerStats.value.magicCircle
+  if (current >= CIRCLE_LP_COST.length) return false
+  const cost = circleCost(current + 1)
+  if (playerStats.value.lp < cost) return false
+  setAttribute('lp', playerStats.value.lp - cost)
+  setAttribute('magicCircle', current + 1)
+  return true
+}
+
 /** Learn the next magic circle (flat LP price per circle, trainer-gated). */
 export const learnCircle = (cost: number, maxCircle: number): TrainResult => {
   const current = playerStats.value.magicCircle

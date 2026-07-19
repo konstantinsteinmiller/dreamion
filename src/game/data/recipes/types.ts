@@ -7,7 +7,7 @@ import type { SkillId } from '../../stats'
  * and the `recipes.ts` index can all import them without a circular reference.
  */
 
-export type StationKind = 'forge' | 'anvil' | 'grindstone' | 'alchemy' | 'cauldron' | 'tanningRack' | 'workbench' | 'woodwork' | 'scrollDesk'
+export type StationKind = 'forge' | 'anvil' | 'grindstone' | 'alchemy' | 'cauldron' | 'tanningRack' | 'workbench' | 'woodwork' | 'scrollDesk' | 'runeShrine'
 
 export interface RecipeDef {
   id: string
@@ -19,4 +19,8 @@ export interface RecipeDef {
   talent?: { id: SkillId; min: number }
   /** Must be learned (recipe scroll, or taught by a trainer) before it can be crafted. */
   learned?: boolean
+  /** Minimum MAGIC CIRCLE (the player's `magicCircle` stat, raised by mage
+   *  trainers) required to craft — the rune-shrine gate. Unlike `talent` this is
+   *  not a SkillId: circles live beside skills on playerStats (see stats.ts). */
+  circle?: number
 }

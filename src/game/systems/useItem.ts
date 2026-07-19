@@ -1,7 +1,7 @@
 import { itemDef } from '../data/items'
 import { playerStats, addAttribute, setAttribute } from '../stats'
 import { effectiveStat } from './equipment'
-import { removeItem, countOf } from './inventory'
+import { removeItem, countOf, addItem } from './inventory'
 import { learnRecipe } from './cookbook'
 import { startSprint } from './buffs'
 import { gameEvents } from '../events'
@@ -20,7 +20,7 @@ import { addQuestEntry } from './quests'
 export type UseItemEffect =
   | 'restoreHp' | 'restoreMana' | 'nourish' | 'sprint'
   | 'permStrength' | 'permDexterity' | 'permHpMax' | 'permManaMax'
-  | 'learnRecipe' | 'read' | 'openMap' | 'openBook' | 'returnToDungeon'
+  | 'learnRecipe' | 'read' | 'openMap' | 'openBook' | 'returnToDungeon' | 'unpackBag'
 
 export type UseItemResult =
   /** `amount` = what the use actually delivered. For the flat kinds that is the
@@ -103,6 +103,10 @@ export const useItem = (id: string): UseItemResult => {
     case 'returnToDungeon':
       // teleport back into the dungeon (the active scene handles navigation)
       gameEvents.emit('travel', { dest: 'dungeon' })
+      break
+    case 'unpackBag':
+      // spill the pouch's contents into the pack, then the empty bag is consumed
+      for (const c of use.contents) addItem(c.id, c.count)
       break
   }
 

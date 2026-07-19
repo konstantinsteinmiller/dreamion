@@ -40,6 +40,13 @@ export default {
       'fireBolt': 'Flecha de fuego',
       'iceBolt': 'Flecha de hielo',
       'fireball': 'Bola de fuego',
+      'iceLance': 'Lanza de hielo',
+      'zap': 'Descarga',
+      'thunderbolt': 'Rayo',
+      'healLight': 'Curación menor',
+      'heal': 'Curación',
+      'summonWolf': 'Invocar lobo',
+      'summonIceGolem': 'Invocar gólem de hielo',
       'fireStorm': 'Lluvia de fuego'
     },
     'progress': {
@@ -50,6 +57,7 @@ export default {
       'sheet': 'Personaje',
       'levelUp': '¡Subes de nivel! +10 PA',
       'xpGain': '+{n} XP',
+      'circleRequired': 'Se requiere círculo {n}',
       'noLp': 'No tienes suficientes puntos de aprendizaje.',
       'capReached': 'Tu maestro ya no puede enseñarte más.'
     },
@@ -219,6 +227,10 @@ export default {
       'scrollwriting': {
         'name': 'Escritura de pergaminos mágicos',
         'text': 'Haynold me enseñó el arte de escribir pergaminos mágicos. Los pasos:\n\n1. Todo pergamino parte de una RECETA: lee un pergamino de receta para aprenderla (cómpralas o encuéntralas; Haynold vende algunas).\n2. Consigue un pergamino en blanco y los reactivos de la receta.\n3. Muele los reactivos en un mortero y mézclalos con un poco de alcohol del escritorio para hacer tinta mágica.\n4. En el escritorio, dibuja la runa del hechizo de la receta para inscribir el pergamino.\n\nConsejo: un pergamino escrito es de un solo uso, pero cuesta solo una fracción del maná del hechizo; guarda algunos para los combates difíciles.'
+      },
+      'runecraft': {
+        'name': 'Creación de runas',
+        'text': 'Los magos de la torre me enseñaron la senda de las runas. Los pasos:\n\n1. Una runa comienza con una RECETA — solo un mago versado en esa escuela de magia puede enseñarla (fuego, hielo, rayo, invocación, curación — cada maestro guarda la suya).\n2. Consigue una PIEDRA RÚNICA EN BLANCO y los ingredientes de la receta.\n3. En el SANTUARIO DE RUNAS — el planetario de latón de la torre de los magos — liga el hechizo a la piedra.\n4. Una runa terminada es para siempre: consume mi maná tantas veces como pueda pagarlo, pero solo dentro de los círculos de magia que domino.\n\nConsejo: los maestros de los círculos también venden su juicio — pregunta cuánto cuesta el siguiente círculo en puntos de aprendizaje.'
       }
     },
     'trade': {
@@ -528,6 +540,8 @@ export default {
       'runeFire': 'Runa de flecha de fuego', 'scrollFire': 'Pergamino de flecha de fuego',
       'runeIce': 'Runa de flecha de hielo', 'scrollFireball': 'Pergamino de bola de fuego',
  'runeFireStorm': 'Runa de lluvia de fuego', 'scrollFireStorm': 'Pergamino de lluvia de fuego', 'scrollBlank': 'Pergamino en blanco', 'scrollReturn': 'Pergamino de regreso',
+      'runeFireball': 'Runa de bola de fuego', 'runeIceLance': 'Runa de lanza de hielo', 'runeZap': 'Runa de descarga', 'runeThunderbolt': 'Runa de rayo',
+      'runeHealLight': 'Runa de curación menor', 'runeHeal': 'Runa de curación', 'runeSummonWolf': 'Runa de invocar lobo', 'runeSummonIceGolem': 'Runa de invocar gólem de hielo', 'runeBlank': 'Piedra rúnica en blanco',
       'ringStr': 'Anillo de fuerza', 'ringDex': 'Anillo de destreza', 'amuletMana': 'Amuleto de poder',
       'kingsSignet': 'El Sello del Rey', 'royalWrit': 'Escrito real sellado',
       'potionHp': 'Esencia curativa', 'potionMana': 'Esencia de maná', 'elixirStr': 'Elixir de fuerza',
@@ -570,7 +584,11 @@ export default {
       'splitSticks': 'Partir palos', 'fletchBolts': 'Emplumar virotes', 'fletchArrows': 'Emplumar flechas', 'carveLockpicks': 'Tallar ganzúas',
       'forge': 'Fragua', 'anvil': 'Yunque', 'grindstone': 'Muela',
       'alchemy': 'Mesa de alquimia', 'cauldron': 'Caldero', 'bed': 'Cama',
-      'tanningRack': 'Bastidor de curtido', 'workbench': 'Banco de trabajo',
+      'tanningRack': 'Bastidor de curtido', 'workbench': 'Banco de trabajo', 'scrollDesk': 'Mesa de escritura',
+      'runeShrine': 'Santuario de runas', 'createRune': 'Crear runa', 'needCircle': 'Requiere círculo {circle}',
+      'runecraftFireBolt': 'Runa: Flecha de fuego', 'runecraftFireball': 'Runa: Bola de fuego', 'runecraftFireStorm': 'Runa: Lluvia de fuego',
+      'runecraftIceBolt': 'Runa: Flecha de hielo', 'runecraftIceLance': 'Runa: Lanza de hielo', 'runecraftZap': 'Runa: Descarga', 'runecraftThunderbolt': 'Runa: Rayo',
+      'runecraftSummonWolf': 'Runa: Invocar lobo', 'runecraftSummonIceGolem': 'Runa: Invocar gólem de hielo', 'runecraftHealLight': 'Runa: Curación menor', 'runecraftHeal': 'Runa: Curación',
       'sleep': 'Dormir', 'sleepTitle': 'Dormir hasta…', 'slept': 'Dormiste {n} horas.',
       'sleepMorning': 'Mañana', 'sleepAfternoon': 'Tarde', 'sleepEvening': 'Noche', 'sleepMidnight': 'Medianoche', 'sleepUntilN': 'Dormir hasta las {h}:00',
       'nothing': 'No tienes nada que fabricar aquí.',

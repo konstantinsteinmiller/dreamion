@@ -9,6 +9,7 @@ import { countOf, removeItem } from './systems/inventory'
 import { applyHit, findTargetsInArc, type HitOutcome } from './combat/targets'
 import { segmentBlocked } from '@/dream/worldKit'
 import { activeSpellId, registerSpellSelectHandler } from './systems/spellbook'
+import { gameEvents } from './events'
 import { BOW_MS, BOW_RELEASE } from '@/dream/bowAnim'
 
 /**
@@ -296,6 +297,25 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     }
     swingTick.value++
     const p = engine.player
+    // ── non-projectile kinds: heal self / conjure an ally ──────────────────
+    if (spell.kind === 'heal') {
+      const healed = Math.min(playerStats.value.hpMax, playerStats.value.hp + (spell.heal ?? 0)) - playerStats.value.hp
+      setAttribute('hp', playerStats.value.hp + healed)
+      gameEvents.emit('toast', { text: `+${healed} HP` })
+      opts.playSound?.('clash-3', 0.03, 2.2)
+      return
+    }
+    if (spell.kind === 'summon') {
+      // conjure the ally a couple of metres ahead of the caster
+      gameEvents.emit('spell:summon', {
+        summonId: spell.summonId ?? 'wolf',
+        duration: spell.summonDuration ?? 60,
+        x: p.x - Math.sin(p.yaw) * 2,
+        z: p.z - Math.cos(p.yaw) * 2
+      })
+      opts.playSound?.('clash-3', 0.03, 1.2)
+      return
+    }
     const cosP = Math.cos(p.pitch)
     // homing spells lock onto the nearest target; normal bolts fly straight
     // along the crosshair and must be aimed

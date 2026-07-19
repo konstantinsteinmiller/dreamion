@@ -27,6 +27,7 @@ import { createPlayerCombat, type PlayerCombat, type ProjectileSpawn } from '@/g
 import { registerTarget, getTarget, allTargets, applyHit, clearTargets, type TargetState, type HitOutcome } from '@/game/combat/targets'
 import { rangedDamage, spellDamage } from '@/game/systems/combat'
 import { spellDef } from '@/game/data/spells'
+import { buildSpellMesh, orientSpell } from '@/dream/spellVfx'
 import { fightManager, TACTICS } from '@/game/ai/fightManager'
 import { debugMode, showColliders, installCheatListener } from '@/game/systems/debug'
 import { validateWorld, makeColliderOverlay } from '@/dream/validateWorld'
@@ -238,6 +239,8 @@ const buildProjMesh = (s: ProjectileSpawn): THREE.Object3D => {
     g.add(shaft)
     const head = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.1, 5), new THREE.MeshBasicMaterial({ color: 0xcfd4dc, fog: false }))
     head.rotation.x = -Math.PI / 2; head.position.z = -0.4; g.add(head)
+  } else if (s.payload.type === 'spell') {
+    g.add(buildSpellMesh(s.payload.spellId)) // distinct per-spell shape (spellVfx)
   } else {
     const core = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), new THREE.MeshBasicMaterial({ color: s.color, fog: false }))
     g.add(core)
@@ -279,7 +282,7 @@ const updateProjectiles = (dt: number): void => {
     pr.vy -= pr.gravity * dt
     pr.mesh.position.x += pr.vx * dt; pr.mesh.position.y += pr.vy * dt; pr.mesh.position.z += pr.vz * dt
     if (pr.payload.type === 'arrow') pr.mesh.lookAt(pr.mesh.position.x + pr.vx, pr.mesh.position.y + pr.vy, pr.mesh.position.z + pr.vz)
-    else pr.mesh.rotation.y += dt * 8
+    else orientSpell(pr.mesh, pr.vx, pr.vy, pr.vz, dt)
     if (pr.mesh.position.y <= 0.05) { removeProjectile(i); continue }
     for (const target of allTargets()) {
       if (target.state === 'dead') continue
@@ -1179,7 +1182,8 @@ const onGameKey = (e: KeyboardEvent): void => {
     case 'settings': if (!closeEscTopPanel()) { showSettings.value = !showSettings.value; exitLock(showSettings.value) } break
     case 'torch': torchDrawn.value = !torchDrawn.value; break
     case 'sneak': if (engine) toast(engine.toggleSneak() ? t('dream.ai.sneakOn') : t('dream.ai.sneakOff')); break
-    case 'hotbar1': case 'hotbar2': case 'hotbar3': case 'hotbar4': {
+    case 'hotbar1': case 'hotbar2': case 'hotbar3': case 'hotbar4':
+    case 'hotbar5': case 'hotbar6': case 'hotbar7': case 'hotbar8': {
       const res = useHotbarSlot(Number(action.slice(-1)) - 1)
       toast(res.ok && res.itemId ? `${t(`dream.items.${itemDef(res.itemId)?.nameKey ?? ''}`)} ✓` : t('dream.hotbar.empty'))
       break
@@ -1467,7 +1471,7 @@ void mobsiState
 
       //- hotbar
       div.absolute.flex.gap-1(style="bottom:calc(0.6rem + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%)")
-        div.hotbar-slot(v-for="s in 4" :key="s" :class="{ 'hotbar-empty': hotbarCount(s - 1) === 0 }")
+        div.hotbar-slot(v-for="s in 8" :key="s" :class="{ 'hotbar-empty': hotbarCount(s - 1) === 0 }")
           div.hotbar-key F{{ s }}
           img.hotbar-icon(v-if="hotbarItem(s - 1)" :src="prependBaseUrl(`/images/dream/item-${itemDef(hotbarItem(s - 1)).icon}${detailAssetSuffix}.png`)" alt="")
           span.hotbar-count(v-if="hotbarCount(s - 1) > 0") {{ hotbarCount(s - 1) }}

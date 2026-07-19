@@ -40,6 +40,13 @@ export default {
       'fireBolt': 'Ateş oku',
       'iceBolt': 'Buz oku',
       'fireball': 'Ateş topu',
+      'iceLance': 'Buz mızrağı',
+      'zap': 'Şimşek',
+      'thunderbolt': 'Yıldırım',
+      'healLight': 'Küçük şifa',
+      'heal': 'Şifa',
+      'summonWolf': 'Kurt çağırma',
+      'summonIceGolem': 'Buz golemi çağırma',
       'fireStorm': 'Ateş yağmuru'
     },
     'progress': {
@@ -50,6 +57,7 @@ export default {
       'sheet': 'Karakter',
       'levelUp': 'Seviye atladın! +10 ÖP',
       'xpGain': '+{n} XP',
+      'circleRequired': 'Çember {n} gerekli',
       'noLp': 'Yeterli öğrenme puanı yok.',
       'capReached': 'Ustan sana daha fazlasını öğretemez.'
     },
@@ -219,6 +227,10 @@ export default {
       'scrollwriting': {
         'name': 'Sihirli Parşömen Yazımı',
         'text': 'Haynold bana sihirli parşömen yazma sanatını öğretti. Adımlar:\n\n1. Her parşömen bir TARİFle başlar — öğrenmek için bir tarif parşömeni oku (satın al ya da bul; Haynold birkaç tane satıyor).\n2. Boş bir parşömen ve tarifin bileşenlerini topla.\n3. Bileşenleri havanda ez ve yazı masasındaki biraz alkolle karıştırıp sihirli mürekkep yap.\n4. Yazı masasında, tariften büyünün rününü çizerek parşömeni yaz.\n\nİpucu: yazılı bir parşömen tek kullanımlıktır, ama büyünün manasının yalnızca küçük bir kısmına mal olur — zorlu savaşlar için birkaç tane sakla.'
+      },
+      'runecraft': {
+        'name': 'Rün yapımı',
+        'text': 'Kulenin büyücüleri bana rün yolunu öğretti. Adımlar:\n\n1. Bir rün TARİFLE başlar — onu ancak o büyü okulunda usta bir büyücü öğretebilir (ateş, buz, yıldırım, çağırma, şifa — her usta kendininkini saklar).\n2. BOŞ BİR RÜN TAŞI ve tarifin malzemelerini topla.\n3. RÜN SUNAĞINDA — büyücü kulesindeki pirinç gökküre düzeneğinde — büyüyü taşa bağla.\n4. Bitmiş bir rün sonsuza dektir: manamı ödeyebildiğim sürece tekrar tekrar kullanılır, ama yalnızca ustalaştığım büyü çemberleri içinde.\n\nİpucu: çember öğretmenleri hükümlerini de satar — bir sonraki çemberin kaç öğrenme puanı ettiğini sor.'
       }
     },
     'trade': {
@@ -528,6 +540,8 @@ export default {
       'runeFire': 'Ateş oku rünü', 'scrollFire': 'Ateş oku parşömeni',
       'runeIce': 'Buz oku rünü', 'scrollFireball': 'Ateş topu parşömeni',
  'runeFireStorm': 'Ateş yağmuru rünü', 'scrollFireStorm': 'Ateş yağmuru parşömeni', 'scrollBlank': 'Boş parşömen', 'scrollReturn': 'Dönüş parşömeni',
+      'runeFireball': 'Ateş topu rünü', 'runeIceLance': 'Buz mızrağı rünü', 'runeZap': 'Şimşek rünü', 'runeThunderbolt': 'Yıldırım rünü',
+      'runeHealLight': 'Küçük şifa rünü', 'runeHeal': 'Şifa rünü', 'runeSummonWolf': 'Kurt çağırma rünü', 'runeSummonIceGolem': 'Buz golemi çağırma rünü', 'runeBlank': 'Boş rün taşı',
       'ringStr': 'Güç yüzüğü', 'ringDex': 'Çeviklik yüzüğü', 'amuletMana': 'Kudret tılsımı',
       'kingsSignet': 'Kralın Mührü', 'royalWrit': 'Mühürlü kraliyet fermanı',
       'potionHp': 'Şifa özü', 'potionMana': 'Mana özü', 'elixirStr': 'Güç iksiri',
@@ -570,7 +584,11 @@ export default {
       'splitSticks': 'Çubuk yar', 'fletchBolts': 'Kısa ok yap', 'fletchArrows': 'Ok yap', 'carveLockpicks': 'Maymuncuk yont',
       'forge': 'Ocak', 'anvil': 'Örs', 'grindstone': 'Bileği taşı',
       'alchemy': 'Simya tezgâhı', 'cauldron': 'Kazan', 'bed': 'Yatak',
-      'tanningRack': 'Tabaklama sehpası', 'workbench': 'Tezgâh',
+      'tanningRack': 'Tabaklama sehpası', 'workbench': 'Tezgâh', 'scrollDesk': 'Yazı masası',
+      'runeShrine': 'Rün sunağı', 'createRune': 'Rün oluştur', 'needCircle': 'Çember {circle} gerektirir',
+      'runecraftFireBolt': 'Rün: Ateş oku', 'runecraftFireball': 'Rün: Ateş topu', 'runecraftFireStorm': 'Rün: Ateş yağmuru',
+      'runecraftIceBolt': 'Rün: Buz oku', 'runecraftIceLance': 'Rün: Buz mızrağı', 'runecraftZap': 'Rün: Şimşek', 'runecraftThunderbolt': 'Rün: Yıldırım',
+      'runecraftSummonWolf': 'Rün: Kurt çağırma', 'runecraftSummonIceGolem': 'Rün: Buz golemi çağırma', 'runecraftHealLight': 'Rün: Küçük şifa', 'runecraftHeal': 'Rün: Şifa',
       'sleep': 'Uyu', 'sleepTitle': 'Şuna kadar uyu…', 'slept': '{n} saat uyudun.',
       'sleepMorning': 'Sabah', 'sleepAfternoon': 'Öğle', 'sleepEvening': 'Akşam', 'sleepMidnight': 'Gece yarısı', 'sleepUntilN': "{h}:00'e kadar uyu",
       'nothing': 'Burada yapacak bir şeyin yok.',

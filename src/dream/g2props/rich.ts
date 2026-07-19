@@ -1414,10 +1414,14 @@ const CK = {
   LAND1: 2.3, LAND2: 6.8 // landing heights (storey 1 / storey 2)
 } as const
 
-/** Keep-interior NOBLE TORCH spots (local x, z, floor height) — one list shared
- *  by the mesh builder and CASTLE_LOCAL_COLLIDERS so every torch also blocks.
- *  None under low ceilings: the flame tops out ~2.3 m above its base. */
-const KEEP_TORCHES: Array<[number, number, number]> = [
+/** Keep-interior NOBLE TORCH spots (local x, z, floor height). The torches are
+ *  NOT baked into the keep mesh (and carry no entry in the castle collider
+ *  table) any more: worldFurnishings.ts runs this list through the castle's
+ *  world placement (`castleTorchSpots`) and seeds one MOVABLE `nobleTorch`
+ *  level-editor placement per entry — each placement gets its own collider from
+ *  the editor's PROP_COLLIDERS table. None under low ceilings: the flame tops
+ *  out ~2.3 m above its base. */
+export const KEEP_TORCHES: Array<[number, number, number]> = [
   [-3.0, -10.75, 0.44], [3.0, -10.75, 0.44], // on the dais, flanking the throne
   [-3.9, -9.35, 0], [3.9, -9.35, 0], // at the dais-step ends
   [-10.3, -6.5, 0], [-10.3, -1.5, 0], [-10.3, 3.5, 0], // west aisle wall
@@ -1705,14 +1709,9 @@ const buildCastle = (): THREE.Group => {
     box(g, s * 0.53, 1.36, -10.98, 0.12, 0.09, 0.56, gold()) // gilded armrest
     sphere(g, s * 0.53, 1.4, -10.72, 0.055, gold(), 6, 5) // scroll knob
   }
-  // NOBLE STANDING TORCHES — real animated flames; the positions come from
-  // KEEP_TORCHES, which the collider table reads too (dais pair, dais-step
-  // ends, both aisles, door flanks, stair hall, landings, family floors)
-  for (const [tx, tz, ty] of KEEP_TORCHES) {
-    const t = buildNobleTorch()
-    t.position.set(tx, ty, tz)
-    g.add(t)
-  }
+  // NOBLE STANDING TORCHES: not built here — they ship as movable level-editor
+  // placements seeded from KEEP_TORCHES (see worldFurnishings.ts), so the
+  // player can pick them up / move them like any other placed prop.
   for (const [plx, plz] of [[0, -2.9], [0, 4.2], [-6, -6], [6, 1]] as const) {
     const hallPool = lightPool(g, plx, plz, 2.6, 0xffc878, 0.3)
     hallPool.position.y = 0.095 // above the marble + runner planes
@@ -1946,10 +1945,8 @@ const CASTLE_LOCAL_COLLIDERS: CastleLocalBox[] = (() => {
     // throne-room furniture
     { x0: -0.75, z0: -11.5, x1: 0.75, z1: -10.78, y0: 0.4, y1: 3.9 } // throne + footpace
   ]
-  // the noble standing torches (shared position table with the mesh builder)
-  for (const [tx, tz, ty] of KEEP_TORCHES) {
-    list.push({ x0: tx - 0.22, z0: tz - 0.22, x1: tx + 0.22, z1: tz + 0.22, y0: ty, y1: ty + 1.95 })
-  }
+  // (the noble standing torches are seeded editor placements now — each brings
+  //  its own PROP_COLLIDERS box, so the castle table no longer lists them)
   // corner towers: two overlapping boxes ≈ an octagon at the visual radius
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const tx = sx * HW, tz = sz * HD
@@ -1971,6 +1968,17 @@ const CASTLE_LOCAL_COLLIDERS: CastleLocalBox[] = (() => {
 /** World-space colliders for a castle placed at (px, py, pz) rotated rotY. */
 export const castleColliders = (px: number, py: number, pz: number, rotY: number): Aabb[] =>
   CASTLE_LOCAL_COLLIDERS.map((b) => castleBox(px, py, pz, rotY, b))
+
+/** World-space stands for the keep's noble torches at a castle placement:
+ *  KEEP_TORCHES run through the exact rotation the castle mesh gets (castlePt),
+ *  each lifted by the deck height + its floor height. worldFurnishings.ts uses
+ *  this to seed the torches as movable level-editor placements — move the
+ *  castle anchor and the torches follow from the same call. */
+export const castleTorchSpots = (px: number, py: number, pz: number, rotY: number): Array<{ x: number; z: number; y: number }> =>
+  KEEP_TORCHES.map(([tx, tz, ty]) => {
+    const [x, z] = castlePt(px, pz, rotY, tx, tz)
+    return { x, z, y: py + ty }
+  })
 
 /** ALL of the keep's walkable surfaces for that placement: throne dais, the
  *  switchback stair flights + landings, and the family floors 2 and 3. Local

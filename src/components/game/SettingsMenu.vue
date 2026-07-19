@@ -97,6 +97,10 @@ const BIND_LABEL_KEY: Record<BindAction, string> = {
   hotbar2: 'dream.settings.hotbar',
   hotbar3: 'dream.settings.hotbar',
   hotbar4: 'dream.settings.hotbar',
+  hotbar5: 'dream.settings.hotbar',
+  hotbar6: 'dream.settings.hotbar',
+  hotbar7: 'dream.settings.hotbar',
+  hotbar8: 'dream.settings.hotbar',
   quickSave: 'dream.settings.quickSave',
   quickLoad: 'dream.settings.quickLoad'
 }

@@ -592,6 +592,16 @@ export class AgentSpriteSet {
     return this.sprites.some((s) => s.agent.id === agentId)
   }
 
+  /** Drop a single agent's slab (e.g. a summoned ally despawning). */
+  remove(agentId: string): void {
+    this.sprites = this.sprites.filter((s) => {
+      if (s.agent.id !== agentId) return true
+      this.group.remove(s.group)
+      for (const m of s.all) m.geometry.dispose()
+      return false
+    })
+  }
+
   dispose(): void {
     for (const s of this.sprites) {
       this.group.remove(s.group)

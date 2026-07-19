@@ -40,6 +40,13 @@ export default {
       'fireBolt': 'Ognisty pocisk',
       'iceBolt': 'Lodowy pocisk',
       'fireball': 'Kula ognia',
+      'iceLance': 'Lodowa lanca',
+      'zap': 'Błyskawica',
+      'thunderbolt': 'Grom',
+      'healLight': 'Mniejsze leczenie',
+      'heal': 'Leczenie',
+      'summonWolf': 'Przywołanie wilka',
+      'summonIceGolem': 'Przywołanie lodowego golema',
       'fireStorm': 'Deszcz ognia'
     },
     'progress': {
@@ -50,6 +57,7 @@ export default {
       'sheet': 'Postać',
       'levelUp': 'Nowy poziom! +10 PN',
       'xpGain': '+{n} XP',
+      'circleRequired': 'Wymagany krąg {n}',
       'noLp': 'Za mało punktów nauki.',
       'capReached': 'Twój nauczyciel nie może cię już nic nauczyć.'
     },
@@ -219,6 +227,10 @@ export default {
       'scrollwriting': {
         'name': 'Pisanie magicznych zwojów',
         'text': 'Haynold nauczył mnie sztuki pisania magicznych zwojów. Kroki:\n\n1. Każdy zwój zaczyna się od PRZEPISU — przeczytaj zwój z przepisem, by się go nauczyć (kup je lub znajdź; Haynold sprzedaje kilka).\n2. Zdobądź pusty zwój i składniki z przepisu.\n3. Utrzyj składniki w moździerzu i wymieszaj z odrobiną alkoholu z pulpitu, by zrobić magiczny atrament.\n4. Przy pulpicie nakreśl runę zaklęcia z przepisu, by zapisać zwój.\n\nWskazówka: zapisany zwój jest jednorazowy, ale kosztuje tylko ułamek many zaklęcia — zachowaj kilka na trudne walki.'
+      },
+      'runecraft': {
+        'name': 'Tworzenie run',
+        'text': 'Magowie z wieży nauczyli mnie ścieżki run. Kroki:\n\n1. Runa zaczyna się od PRZEPISU — nauczyć go może tylko mag biegły w danej szkole magii (ogień, lód, błyskawice, przywoływanie, leczenie — każdy mistrz strzeże swojego).\n2. Zdobądź CZYSTY KAMIEŃ RUNICZNY i składniki przepisu.\n3. Przy OŁTARZU RUN — mosiężnym planetarium w wieży magów — zwiąż zaklęcie z kamieniem.\n4. Ukończona runa jest na zawsze: czerpie z mojej many, ilekroć mogę ją opłacić, lecz tylko w obrębie kręgów magii, które opanowałem.\n\nRada: nauczyciele kręgów sprzedają też swój osąd — spytaj, ile punktów nauki kosztuje następny krąg.'
       }
     },
     'trade': {
@@ -528,6 +540,8 @@ export default {
       'runeFire': 'Runa ognistego pocisku', 'scrollFire': 'Zwój ognistego pocisku',
       'runeIce': 'Runa lodowego pocisku', 'scrollFireball': 'Zwój kuli ognia',
  'runeFireStorm': 'Runa deszczu ognia', 'scrollFireStorm': 'Zwój deszczu ognia', 'scrollBlank': 'Pusty zwój', 'scrollReturn': 'Zwój powrotu',
+      'runeFireball': 'Runa kuli ognia', 'runeIceLance': 'Runa lodowej lancy', 'runeZap': 'Runa błyskawicy', 'runeThunderbolt': 'Runa gromu',
+      'runeHealLight': 'Runa mniejszego leczenia', 'runeHeal': 'Runa leczenia', 'runeSummonWolf': 'Runa przywołania wilka', 'runeSummonIceGolem': 'Runa przywołania lodowego golema', 'runeBlank': 'Czysty kamień runiczny',
       'ringStr': 'Pierścień siły', 'ringDex': 'Pierścień zręczności', 'amuletMana': 'Amulet mocy',
       'kingsSignet': 'Sygnet Króla', 'royalWrit': 'Zapieczętowane pismo królewskie',
       'potionHp': 'Esencja lecznicza', 'potionMana': 'Esencja many', 'elixirStr': 'Eliksir siły',
@@ -570,7 +584,11 @@ export default {
       'splitSticks': 'Rozłupywanie patyków', 'fletchBolts': 'Wyrób bełtów', 'fletchArrows': 'Wyrób strzał', 'carveLockpicks': 'Struganie wytrychów',
       'forge': 'Palenisko', 'anvil': 'Kowadło', 'grindstone': 'Kamień szlifierski',
       'alchemy': 'Stół alchemiczny', 'cauldron': 'Kocioł', 'bed': 'Łóżko',
-      'tanningRack': 'Stelaż garbarski', 'workbench': 'Stół warsztatowy',
+      'tanningRack': 'Stelaż garbarski', 'workbench': 'Stół warsztatowy', 'scrollDesk': 'Stół pisarski',
+      'runeShrine': 'Ołtarz run', 'createRune': 'Stwórz runę', 'needCircle': 'Wymagany krąg {circle}',
+      'runecraftFireBolt': 'Runa: Ognisty pocisk', 'runecraftFireball': 'Runa: Kula ognia', 'runecraftFireStorm': 'Runa: Deszcz ognia',
+      'runecraftIceBolt': 'Runa: Lodowy pocisk', 'runecraftIceLance': 'Runa: Lodowa lanca', 'runecraftZap': 'Runa: Błyskawica', 'runecraftThunderbolt': 'Runa: Grom',
+      'runecraftSummonWolf': 'Runa: Przywołanie wilka', 'runecraftSummonIceGolem': 'Runa: Przywołanie lodowego golema', 'runecraftHealLight': 'Runa: Mniejsze leczenie', 'runecraftHeal': 'Runa: Leczenie',
       'sleep': 'Śpij', 'sleepTitle': 'Śpij do…', 'slept': 'Spałeś {n} godzin.',
       'sleepMorning': 'Rano', 'sleepAfternoon': 'Popołudnie', 'sleepEvening': 'Wieczór', 'sleepMidnight': 'Północ', 'sleepUntilN': 'Śpij do {h}:00',
       'nothing': 'Nie masz tu nic do wykonania.',

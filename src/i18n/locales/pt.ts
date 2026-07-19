@@ -40,6 +40,13 @@ export default {
       'fireBolt': 'Seta de fogo',
       'iceBolt': 'Seta de gelo',
       'fireball': 'Bola de fogo',
+      'iceLance': 'Lança de gelo',
+      'zap': 'Descarga',
+      'thunderbolt': 'Raio',
+      'healLight': 'Cura menor',
+      'heal': 'Cura',
+      'summonWolf': 'Invocar lobo',
+      'summonIceGolem': 'Invocar golem de gelo',
       'fireStorm': 'Chuva de fogo'
     },
     'progress': {
@@ -50,6 +57,7 @@ export default {
       'sheet': 'Personagem',
       'levelUp': 'Subiu de nível! +10 PA',
       'xpGain': '+{n} XP',
+      'circleRequired': 'Círculo {n} necessário',
       'noLp': 'Pontos de aprendizado insuficientes.',
       'capReached': 'Seu mestre não pode ensinar mais.'
     },
@@ -219,6 +227,10 @@ export default {
       'scrollwriting': {
         'name': 'Escrita de pergaminhos mágicos',
         'text': 'Haynold me ensinou a arte de escrever pergaminhos mágicos. Os passos:\n\n1. Todo pergaminho parte de uma RECEITA — leia um pergaminho de receita para aprendê-la (compre-as ou encontre-as; Haynold vende algumas).\n2. Consiga um pergaminho em branco e os reagentes da receita.\n3. Triture os reagentes num almofariz e misture com um pouco de álcool da escrivaninha para fazer tinta mágica.\n4. Na escrivaninha, desenhe a runa do feitiço a partir da receita para inscrever o pergaminho.\n\nDica: um pergaminho escrito é de uso único, mas custa apenas uma fração da mana do feitiço — guarde alguns para as lutas difíceis.'
+      },
+      'runecraft': {
+        'name': 'Criação de runas',
+        'text': 'Os magos da torre me ensinaram o caminho das runas. Os passos:\n\n1. Uma runa começa com uma RECEITA — só um mago versado naquela escola de magia pode ensiná-la (fogo, gelo, raio, invocação, cura — cada mestre guarda a sua).\n2. Reúna uma PEDRA RÚNICA EM BRANCO e os ingredientes da receita.\n3. No SANTUÁRIO DAS RUNAS — o planetário de latão na torre dos magos — prenda o feitiço à pedra.\n4. Uma runa pronta é para sempre: consome meu mana sempre que eu puder pagá-lo, mas só dentro dos círculos de magia que domino.\n\nDica: os mestres dos círculos também vendem seu julgamento — pergunte quanto custa o próximo círculo em pontos de aprendizado.'
       }
     },
     'trade': {
@@ -528,6 +540,8 @@ export default {
       'runeFire': 'Runa da seta de fogo', 'scrollFire': 'Pergaminho da seta de fogo',
       'runeIce': 'Runa da seta de gelo', 'scrollFireball': 'Pergaminho de bola de fogo',
  'runeFireStorm': 'Runa de chuva de fogo', 'scrollFireStorm': 'Pergaminho de chuva de fogo', 'scrollBlank': 'Pergaminho em branco', 'scrollReturn': 'Pergaminho de retorno',
+      'runeFireball': 'Runa de bola de fogo', 'runeIceLance': 'Runa de lança de gelo', 'runeZap': 'Runa de descarga', 'runeThunderbolt': 'Runa de raio',
+      'runeHealLight': 'Runa de cura menor', 'runeHeal': 'Runa de cura', 'runeSummonWolf': 'Runa de invocar lobo', 'runeSummonIceGolem': 'Runa de invocar golem de gelo', 'runeBlank': 'Pedra rúnica em branco',
       'ringStr': 'Anel de força', 'ringDex': 'Anel de destreza', 'amuletMana': 'Amuleto de poder',
       'kingsSignet': 'O Sinete do Rei', 'royalWrit': 'Escrito real selado',
       'potionHp': 'Essência de cura', 'potionMana': 'Essência de mana', 'elixirStr': 'Elixir de força',
@@ -570,7 +584,11 @@ export default {
       'splitSticks': 'Rachar gravetos', 'fletchBolts': 'Empenar virotes', 'fletchArrows': 'Empenar flechas', 'carveLockpicks': 'Talhar gazuas',
       'forge': 'Forja', 'anvil': 'Bigorna', 'grindstone': 'Rebolo',
       'alchemy': 'Bancada de alquimia', 'cauldron': 'Caldeirão', 'bed': 'Cama',
-      'tanningRack': 'Cavalete de curtimento', 'workbench': 'Bancada de trabalho',
+      'tanningRack': 'Cavalete de curtimento', 'workbench': 'Bancada de trabalho', 'scrollDesk': 'Mesa de escrita',
+      'runeShrine': 'Santuário das runas', 'createRune': 'Criar runa', 'needCircle': 'Requer círculo {circle}',
+      'runecraftFireBolt': 'Runa: Seta de fogo', 'runecraftFireball': 'Runa: Bola de fogo', 'runecraftFireStorm': 'Runa: Chuva de fogo',
+      'runecraftIceBolt': 'Runa: Seta de gelo', 'runecraftIceLance': 'Runa: Lança de gelo', 'runecraftZap': 'Runa: Descarga', 'runecraftThunderbolt': 'Runa: Raio',
+      'runecraftSummonWolf': 'Runa: Invocar lobo', 'runecraftSummonIceGolem': 'Runa: Invocar golem de gelo', 'runecraftHealLight': 'Runa: Cura menor', 'runecraftHeal': 'Runa: Cura',
       'sleep': 'Dormir', 'sleepTitle': 'Dormir até…', 'slept': 'Você dormiu {n} horas.',
       'sleepMorning': 'Manhã', 'sleepAfternoon': 'Tarde', 'sleepEvening': 'Noite', 'sleepMidnight': 'Meia-noite', 'sleepUntilN': 'Dormir até {h}:00',
       'nothing': 'Você não tem nada para fabricar aqui.',

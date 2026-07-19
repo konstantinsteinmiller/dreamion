@@ -40,6 +40,13 @@ export default {
       'fireBolt': 'Tia lửa',
       'iceBolt': 'Tia băng',
       'fireball': 'Cầu lửa',
+      'iceLance': 'Thương băng',
+      'zap': 'Tia điện',
+      'thunderbolt': 'Sấm sét',
+      'healLight': 'Hồi máu nhẹ',
+      'heal': 'Hồi máu',
+      'summonWolf': 'Triệu hồi sói',
+      'summonIceGolem': 'Triệu hồi golem băng',
       'fireStorm': 'Mưa lửa'
     },
     'progress': {
@@ -50,6 +57,7 @@ export default {
       'sheet': 'Nhân vật',
       'levelUp': 'Lên cấp! +10 ĐH',
       'xpGain': '+{n} XP',
+      'circleRequired': 'Cần vòng phép {n}',
       'noLp': 'Không đủ điểm học tập.',
       'capReached': 'Thầy không thể dạy bạn thêm.'
     },
@@ -219,6 +227,10 @@ export default {
       'scrollwriting': {
         'name': 'Viết cuộn phép',
         'text': 'Haynold dạy tôi nghệ thuật viết cuộn phép. Các bước:\n\n1. Mọi cuộn đều bắt đầu từ một CÔNG THỨC — đọc một cuộn công thức để học nó (mua hoặc tìm; Haynold bán vài cuộn).\n2. Kiếm một cuộn trống và nguyên liệu của công thức.\n3. Nghiền nguyên liệu trong cối và trộn một chút rượu từ bàn viết để làm mực phép.\n4. Tại bàn viết, vẽ ký tự rune của phép từ công thức để ghi cuộn.\n\nMẹo: một cuộn đã viết chỉ dùng một lần, nhưng chỉ tốn một phần nhỏ mana của phép — hãy giữ vài cuộn cho những trận khó.'
+      },
+      'runecraft': {
+        'name': 'Chế tác rune',
+        'text': 'Các pháp sư trong tháp đã dạy ta con đường rune. Các bước:\n\n1. Một rune bắt đầu từ CÔNG THỨC — chỉ pháp sư tinh thông trường phái phép đó mới dạy được (lửa, băng, sét, triệu hồi, hồi máu — mỗi bậc thầy giữ công thức riêng).\n2. Gom một ĐÁ RUNE TRỐNG và nguyên liệu của công thức.\n3. Tại BÀN THỜ RUNE — mô hình thiên thể bằng đồng trong tháp pháp sư — khắc phép vào đá.\n4. Rune hoàn thành là vĩnh viễn: nó rút mana của ta bao nhiêu lần tùy ta trả nổi, nhưng chỉ trong những vòng phép ta đã tinh thông.\n\nMẹo: các thầy dạy vòng phép cũng bán lời thẩm định — hãy hỏi vòng kế tiếp tốn bao nhiêu điểm học tập.'
       }
     },
     'trade': {
@@ -528,6 +540,8 @@ export default {
       'runeFire': 'Rune tia lửa', 'scrollFire': 'Cuộn giấy tia lửa',
       'runeIce': 'Rune tia băng', 'scrollFireball': 'Cuộn giấy cầu lửa',
  'runeFireStorm': 'Rune mưa lửa', 'scrollFireStorm': 'Cuộn giấy mưa lửa', 'scrollBlank': 'Cuộn giấy trắng', 'scrollReturn': 'Cuộn giấy hồi quy',
+      'runeFireball': 'Rune cầu lửa', 'runeIceLance': 'Rune thương băng', 'runeZap': 'Rune tia điện', 'runeThunderbolt': 'Rune sấm sét',
+      'runeHealLight': 'Rune hồi máu nhẹ', 'runeHeal': 'Rune hồi máu', 'runeSummonWolf': 'Rune triệu hồi sói', 'runeSummonIceGolem': 'Rune triệu hồi golem băng', 'runeBlank': 'Đá rune trống',
       'ringStr': 'Nhẫn sức mạnh', 'ringDex': 'Nhẫn khéo léo', 'amuletMana': 'Bùa mana',
       'kingsSignet': 'Nhẫn Ấn Của Nhà Vua', 'royalWrit': 'Chiếu thư niêm phong',
       'potionHp': 'Tinh chất hồi máu', 'potionMana': 'Tinh chất mana', 'elixirStr': 'Tiên dược sức mạnh',
@@ -570,7 +584,11 @@ export default {
       'splitSticks': 'Chẻ que gỗ', 'fletchBolts': 'Làm đạn nỏ', 'fletchArrows': 'Làm mũi tên', 'carveLockpicks': 'Vót que móc khóa',
       'forge': 'Lò rèn', 'anvil': 'Đe', 'grindstone': 'Đá mài',
       'alchemy': 'Bàn giả kim', 'cauldron': 'Vạc', 'bed': 'Giường',
-      'tanningRack': 'Giá thuộc da', 'workbench': 'Bàn thợ',
+      'tanningRack': 'Giá thuộc da', 'workbench': 'Bàn thợ', 'scrollDesk': 'Bàn viết',
+      'runeShrine': 'Bàn thờ rune', 'createRune': 'Tạo rune', 'needCircle': 'Cần vòng phép {circle}',
+      'runecraftFireBolt': 'Rune: Tia lửa', 'runecraftFireball': 'Rune: Cầu lửa', 'runecraftFireStorm': 'Rune: Mưa lửa',
+      'runecraftIceBolt': 'Rune: Tia băng', 'runecraftIceLance': 'Rune: Thương băng', 'runecraftZap': 'Rune: Tia điện', 'runecraftThunderbolt': 'Rune: Sấm sét',
+      'runecraftSummonWolf': 'Rune: Triệu hồi sói', 'runecraftSummonIceGolem': 'Rune: Triệu hồi golem băng', 'runecraftHealLight': 'Rune: Hồi máu nhẹ', 'runecraftHeal': 'Rune: Hồi máu',
       'sleep': 'Ngủ', 'sleepTitle': 'Ngủ đến…', 'slept': 'Bạn đã ngủ {n} giờ.',
       'sleepMorning': 'Buổi sáng', 'sleepAfternoon': 'Buổi chiều', 'sleepEvening': 'Buổi tối', 'sleepMidnight': 'Nửa đêm', 'sleepUntilN': 'Ngủ đến {h}:00',
       'nothing': 'Ở đây không có gì để chế tạo.',

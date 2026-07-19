@@ -20,6 +20,7 @@ import { playerStats } from '@/game/stats'
 import { effectiveStat, equipped, equipItem } from '@/game/systems/equipment'
 import { tickBuffs, speedMultiplier, clearBuffs } from '@/game/systems/buffs'
 import { goldCount, addGold, addItem, countOf, inventory, removeItem } from '@/game/systems/inventory'
+import { grantLp } from '@/game/systems/progression'
 import { defineTree, chopStep, treeState } from '@/game/systems/lumber'
 import { townMap, mapById } from '@/game/data/maps'
 import { tickLookHint, lookHintDone } from '@/game/systems/lookHint'
@@ -39,8 +40,9 @@ import { allTargets, applyHit, type HitOutcome } from '@/game/combat/targets'
 import { rangedDamage, spellDamage } from '@/game/systems/combat'
 import { spellDef } from '@/game/data/spells'
 import { fightManager, TACTICS } from '@/game/ai/fightManager'
+import { spawnSummonAlly, type SummonedAlly } from '@/game/ai/summonAlly'
 import { debugMode, showColliders, installCheatListener } from '@/game/systems/debug'
-import { editorMode, editorSelected, installEditorListener, bindEditor, placeSelected, clearEditor, tickEditorPreview, rotatePreview, restorePlacements, registerSceneDefaults, grabFocused, dropHeld, deleteHeld, isHolding, removePlaced, isPlaced, placedProps, HOUSE_PROP_IDS, setHouseSignResolver, setDoorTexts, setBookStandTexts, setBedText, setChestText, openPlacedDoor, placedLectern, assignBookToPlacement, placedChest, setChestLoot, setContainerLoot, containerLootFor, registerContainerLootBase } from '@/game/systems/levelEditor'
+import { editorMode, editorSelected, installEditorListener, bindEditor, placeSelected, clearEditor, tickEditorPreview, rotatePreview, restorePlacements, registerSceneDefaults, grabFocused, dropHeld, deleteHeld, isHolding, removePlaced, isPlaced, placedProps, HOUSE_PROP_IDS, setHouseSignResolver, setDoorTexts, setBookStandTexts, setBedText, setChestText, setStationText, openPlacedDoor, placedLectern, assignBookToPlacement, placedChest, setChestLoot, setContainerLoot, containerLootFor, registerContainerLootBase } from '@/game/systems/levelEditor'
 import { setHousingChestText } from '@/game/systems/housing'
 import ChestEditorModal from '@/components/game/ChestEditorModal.vue'
 import { awardFirstRead } from '@/game/systems/booksRead'
@@ -65,7 +67,8 @@ import { witnesses } from '@/game/systems/crime'
 import { townWanted, townFine, chargeRaisedArms, chargeTownKill, payTownFine, witnessMurder, isMurderWitness, murderUnpaid, forgetMurderWitness } from '@/game/systems/townArms'
 import { npcLoadout, type NpcLoadout } from '@/game/ai/npcCombat'
 import { BOW_MS, BOW_RELEASE } from '@/dream/bowAnim'
-import { registerDialogue, clearDialogues, startDialogue, dialogueActive } from '@/game/systems/dialogue'
+import { buildSpellMesh, orientSpell } from '@/dream/spellVfx'
+import { registerDialogue, clearDialogues, startDialogue, dialogueActive, knowsDia } from '@/game/systems/dialogue'
 import { GAUNTLET_DIALOGUES } from '@/game/data/dialogues'
 import { TOWN_DIALOGUES } from '@/game/data/townDialogues'
 import { NPC_DIALOGS } from '@/game/data/dialogs'
@@ -355,6 +358,9 @@ const buildProjMesh = (s: ProjectileSpawn): THREE.Object3D => {
     shaft.rotation.x = Math.PI / 2; g.add(shaft)
     const head = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.1, 5), new THREE.MeshBasicMaterial({ color: 0xcfd4dc, fog: false }))
     head.rotation.x = -Math.PI / 2; head.position.z = -0.4; g.add(head)
+  } else if (s.payload.type === 'spell') {
+    // each spell gets its OWN distinct shape family (spellVfx) — no two alike
+    g.add(buildSpellMesh(s.payload.spellId))
   } else {
     g.add(new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), new THREE.MeshBasicMaterial({ color: s.color, fog: false })))
     g.add(new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), new THREE.MeshBasicMaterial({ color: s.color, fog: false, transparent: true, opacity: 0.3, depthWrite: false })))
@@ -416,7 +422,7 @@ const updateProjectiles = (dt: number): void => {
     pr.vy -= pr.gravity * dt
     pr.mesh.position.x += pr.vx * dt; pr.mesh.position.y += pr.vy * dt; pr.mesh.position.z += pr.vz * dt
     if (pr.payload.type === 'arrow') pr.mesh.lookAt(pr.mesh.position.x + pr.vx, pr.mesh.position.y + pr.vy, pr.mesh.position.z + pr.vz)
-    else pr.mesh.rotation.y += dt * 8
+    else orientSpell(pr.mesh, pr.vx, pr.vy, pr.vz, dt)
     if (pr.mesh.position.y <= 0.05) { removeProjectile(i); continue }
     // ENEMY arrow → the hero: hit when it reaches the player's body column
     if (pr.vsPlayer) {
@@ -1090,7 +1096,9 @@ const populate = (w: DreamisWorld): void => {
     registerInteractable({
       id: st.id, kind: 'mobsi', x: st.x, z: st.z, labelY: 1.2, radius: 2.2,
       focusName: () => t(st.nameKey),
-      prompt: () => `[E] ${t('dream.actions.interact')}`,
+      // the rune shrine names its verb ("[E] Create rune"); every other
+      // station keeps the generic interact prompt
+      prompt: () => `[E] ${(st.kind as StationKind) === 'runeShrine' ? t('dream.craft.createRune') : t('dream.actions.interact')}`,
       onInteract: () => {
         craftStation.value = st.kind
         craftStationName.value = t(st.nameKey)
@@ -1396,10 +1404,34 @@ const offTrainer = gameEvents.on('trainer:open', ({ id }) => {
 // Haynold's scroll-writing hand-off: the instant the scribe SKILL is bought,
 // close the learning menu and let Haynold run the immersive intro dialogue
 // (DIA_HAYNOLD_SCROLLWRITING_LEARN → first recipe scroll + journal note + quest).
-const offTrainerLearned = gameEvents.on('trainer:learned', ({ id, what }) => {
-  if (id !== 'haynold' || what !== 'scrollwriting') return
-  showTrainer.value = false
-  startDialogue({ npcId: 'haynold', npcName: TRAINERS.haynold?.name ?? 'Haynold' })
+const offTrainerLearned = gameEvents.on('trainer:learned', ({ id, what, recipeId }) => {
+  if (id === 'haynold' && what === 'scrollwriting') {
+    showTrainer.value = false
+    startDialogue({ npcId: 'haynold', npcName: TRAINERS.haynold?.name ?? 'Haynold' })
+    return
+  }
+  // the mage teachers' rune-path hand-off: buying a runecraft recipe closes the
+  // menu and re-opens the mage, whose important DIA_<ID>_RUNELEARN then runs —
+  // but only until that intro has been told (later purchases stay in the menu)
+  if (recipeId?.startsWith('runecraft') && !knowsDia(`DIA_${id.toUpperCase()}_RUNELEARN`)) {
+    showTrainer.value = false
+    startDialogue({ npcId: id, npcName: TRAINERS[id]?.name ?? id })
+  }
+})
+// a summon spell conjures a fighting ally (one at a time — recasting replaces
+// it). The ally answers whoever is already hostile to the player and heels
+// otherwise; its lifetime timer always despawns it (see summonAlly.ts).
+let summonAlly: SummonedAlly | null = null
+const offSummon = gameEvents.on('spell:summon', ({ summonId, duration, x, z }) => {
+  if (!world || !agentSprites) return
+  summonAlly?.despawn(false)
+  summonAlly = spawnSummonAlly({
+    summonId, duration, x, z,
+    sprites: agentSprites,
+    worldGroup: world.group,
+    playerPos: () => ({ x: engine?.player.x ?? 0, z: engine?.player.z ?? 0 }),
+    playSound: (n, r, p) => playSound(n, r, p)
+  })
 })
 // an editor-placed crafting station opens the CraftPanel scoped to its kind —
 // same panel the hard-built `w.stations` open, just reached via the event bus
@@ -1537,7 +1569,8 @@ const onGameKey = (e: KeyboardEvent): void => {
     case 'settings': if (!closeEscTopPanel()) { showSettings.value = !showSettings.value; exitLock(showSettings.value) } break
     case 'torch': torchDrawn.value = !torchDrawn.value; break
     case 'sneak': if (engine) toast(engine.toggleSneak() ? t('dream.ai.sneakOn') : t('dream.ai.sneakOff')); break
-    case 'hotbar1': case 'hotbar2': case 'hotbar3': case 'hotbar4': {
+    case 'hotbar1': case 'hotbar2': case 'hotbar3': case 'hotbar4':
+    case 'hotbar5': case 'hotbar6': case 'hotbar7': case 'hotbar8': {
       const res = useHotbarSlot(Number(action.slice(-1)) - 1)
       toast(res.ok && res.itemId ? `${t(`dream.items.${itemDef(res.itemId)?.nameKey ?? ''}`)} ✓` : t('dream.hotbar.empty'))
       break
@@ -1595,6 +1628,7 @@ onMounted(() => {
       thirdPersonView.value = engine!.isThirdPerson()
       agentSprites?.setCamera(engine!.player.x, engine!.player.z)
       agentSprites?.update(dt)
+      if (summonAlly) { summonAlly.tick(dt); if (summonAlly.done) summonAlly = null }
       tickDoors()
       tickBarks()
       tickHerald(dt) // the fountain herald preaches about the evil in the dungeon
@@ -1629,7 +1663,7 @@ onMounted(() => {
   engine.setEquippedMelee(!!equipped.value.melee) // seed the hip sheath for the loaded loadout
   // DEV-only QA handle (like window.__dreamEngine): lets headless smoke scripts
   // grant an item to exercise inventory-gated UI (maps, books). Never in prod.
-  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__dreamQA = { give: (id: string, n = 1) => addItem(id, n), openBook: (id: string) => openBook(id), clock: (h: number, m = 0) => setClock(h, m), equip: (id: string) => equipItem(id) }
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__dreamQA = { give: (id: string, n = 1) => addItem(id, n), openBook: (id: string) => openBook(id), clock: (h: number, m = 0) => setClock(h, m), equip: (id: string) => equipItem(id), bag: () => { addItem('bagSpells', 1); toast(`+ ${t('dream.items.bagSpells')}`) }, lp: (n: number) => grantLp(n) }
   // the town militia fights the player through the shared fight manager
   fightManager.clear()
   fightManager.init({
@@ -1710,6 +1744,7 @@ onMounted(() => {
   })
   setBedText(() => t('dream.craft.sleep')) // i18n "[E] Sleep" for placed beds
   setChestText(() => t('dream.actions.open')) // i18n "[E] Open" for placed chests
+  setStationText((kind) => (kind === 'runeShrine' ? t('dream.craft.createRune') : null)) // i18n "[E] Create rune" for a placed orrery
   setHousingChestText(() => t('dream.actions.open')) // …and housing-placed chests
   registerSceneDefaults('world', WORLD_FURNISH_VERSION, WORLD_PLACEMENTS) // ship interiors pre-furnished (movable)
   restorePlacements() // re-spawn saved + seed the default tavern furniture
@@ -1766,6 +1801,9 @@ onUnmounted(() => {
   window.removeEventListener('keydown', onGameKey, { capture: true })
   if (document.pointerLockElement) document.exitPointerLock()
   combat?.dispose()
+  summonAlly?.despawn(false) // the ally never outlives its scene
+  summonAlly = null
+  offSummon()
   fightManager.clear()
   clearFires()
   clearPortals()
@@ -1789,6 +1827,7 @@ onUnmounted(() => {
   offChestOpen()
   setBedText(null)
   setChestText(null)
+  setStationText(null)
   setHousingChestText(null)
   for (let i = projectiles.length - 1; i >= 0; i--) removeProjectile(i)
   engine?.dispose()
@@ -1843,7 +1882,7 @@ onUnmounted(() => {
 
       //- hotbar
       div.absolute.flex.gap-1(style="bottom:calc(0.6rem + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%)")
-        div.hotbar-slot(v-for="s in 4" :key="s" :class="{ 'hotbar-empty': hotbarCount(s - 1) === 0 }")
+        div.hotbar-slot(v-for="s in 8" :key="s" :class="{ 'hotbar-empty': hotbarCount(s - 1) === 0 }")
           div.hotbar-key F{{ s }}
           img.hotbar-icon(v-if="hotbarItem(s - 1)" :src="prependBaseUrl(`/images/dream/item-${itemDef(hotbarItem(s - 1)).icon}${detailAssetSuffix}.png`)" alt="")
           span.hotbar-count(v-if="hotbarCount(s - 1) > 0") {{ hotbarCount(s - 1) }}

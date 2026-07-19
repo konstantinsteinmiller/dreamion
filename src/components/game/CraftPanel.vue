@@ -49,17 +49,24 @@ const craftable = (recipeId: string): boolean => {
 }
 
 /** Why a recipe is greyed out, when the inputs alone can't show it. A missing
- *  INPUT is already legible (the count renders red), but a missing TALENT is
- *  invisible: you stand at the rack holding 3/3 skins and the button is simply
- *  dead. Name the talent instead. Tiered talents (armourCraft 1-3) append the
- *  tier, so "Requires Armourer 2" reads honestly at the medium recipe. */
+ *  INPUT is already legible (the count renders red), but a missing TALENT or
+ *  MAGIC CIRCLE is invisible: you stand at the rack holding 3/3 skins and the
+ *  button is simply dead. Name the gate instead. Tiered talents (armourCraft
+ *  1-3) append the tier, so "Requires Armourer 2" reads honestly at the medium
+ *  recipe; a rune recipe above the player's circle reads "Requires Circle N". */
 const blockedBy = (recipeId: string): string | null => {
   const r = recipes.value.find((x) => x.id === recipeId)
-  if (!r || !props.station || !r.talent) return null
+  if (!r || !props.station) return null
   const res = canCraft(r, props.station)
-  if (res.ok || res.reason !== 'talent') return null
-  const name = t(`dream.talents.${r.talent.id}`)
-  return t('dream.craft.needTalent', { talent: r.talent.min > 1 ? `${name} ${r.talent.min}` : name })
+  if (res.ok) return null
+  if (res.reason === 'circle' && r.circle !== undefined) {
+    return t('dream.craft.needCircle', { circle: r.circle })
+  }
+  if (res.reason === 'talent' && r.talent) {
+    const name = t(`dream.talents.${r.talent.id}`)
+    return t('dream.craft.needTalent', { talent: r.talent.min > 1 ? `${name} ${r.talent.min}` : name })
+  }
+  return null
 }
 
 const doCraft = (recipeId: string): void => {
@@ -76,8 +83,9 @@ const doCraft = (recipeId: string): void => {
   Transition(name="cr-fade")
     div.fixed.inset-0.flex.items-center.justify-center.p-4(v-if="open" class="z-[104] bg-black/50")
       div.cr-panel.flex.flex-col.gap-2.px-4.py-3(class="w-full max-w-md")
-        div.cr-title(:class="station === 'scrollDesk' ? 'cr-title--scroll' : ''")
+        div.cr-title(:class="station === 'scrollDesk' ? 'cr-title--scroll' : station === 'runeShrine' ? 'cr-title--rune' : ''")
           span.cr-quill(v-if="station === 'scrollDesk'") ✒
+          span.cr-rune(v-if="station === 'runeShrine'") ᚱ
           span {{ stationName }}
         div.cr-text.opacity-60.text-center.py-3(v-if="recipes.length === 0") {{ t('dream.craft.nothing') }}
         button.cr-recipe(
@@ -134,6 +142,25 @@ const doCraft = (recipeId: string): void => {
   line-height: 1
   color: #5a3a1c
   text-shadow: none
+
+// the rune shrine's header: the mage tower's violet with a raidho rune glyph —
+// presentation-only, gated on the station kind like the scroll strip above.
+.cr-title--rune
+  display: flex
+  align-items: center
+  gap: 0.4rem
+  color: #e6dcff
+  background: linear-gradient(180deg, rgba(74, 48, 128, 0.96), rgba(44, 28, 82, 0.96))
+  border: 1px solid rgba(139, 91, 255, 0.55)
+  border-radius: 0.3rem
+  padding: 0.3rem 0.55rem
+  text-shadow: 0 1px 0 rgba(20, 10, 40, 0.8)
+
+.cr-rune
+  font-size: 1rem
+  line-height: 1
+  color: #b99aff
+  text-shadow: 0 0 6px rgba(139, 91, 255, 0.8)
 
 .cr-text, .cr-name, .cr-count
   font-family: 'Courier New', ui-monospace, monospace

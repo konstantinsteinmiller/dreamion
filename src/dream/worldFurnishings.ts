@@ -4,6 +4,7 @@ import { applyPlacementOverride, setSceneBase, registerBookStand } from '@/game/
 import worldOverrides from 'virtual:world-placements'
 import { towerGeom } from './towerKit'
 import { MAGE_TOWER } from './dreamisWorld'
+import { castleTorchSpots } from './g2props/rich'
 
 /**
  * Town interiors ship pre-furnished with real catalog props, seeded as
@@ -61,7 +62,14 @@ const faceCenter = (px: number, pz: number, cx: number, cz: number): number =>
 // v16: the hard-built `world.containers` (crates/barrels/wardrobes with random
 // rollLoot) are gone; they ship as the CONTAINERS placements below (baked loot),
 // so existing saves must re-seed to receive them.
-const WORLD_FURNISH_BASE_VERSION = 16
+// v22: the castle keep's 24 NOBLE STANDING TORCHES are no longer baked into the
+// castle mesh/collider table — they ship as the CASTLE_TORCHES placements below
+// ('castle-torch-1'…'castle-torch-24'), so existing saves must re-seed to
+// receive the movable torches (the baked ones vanish with the new mesh). The
+// jump 16→22 clears the committed editor override's version (21 in
+// data/world-placements.json): WORLD_FURNISH_VERSION is max(base, override), so
+// a base of 17 would have collapsed to the already-seen 21 and never re-seeded.
+const WORLD_FURNISH_BASE_VERSION = 22
 
 // ── The Anchor (tavern/inn), building at (12,13), door at x12/z17 ──────────────
 const TAVERN: Placement[] = [
@@ -475,10 +483,24 @@ const CONTAINERS: Placement[] = [
   { propId: 'barrel', x: 21.5, z: -24.5, rot: S, seedId: 'ct-barrel-15', loot: [{ id: 'herb', count: 1 }] }
 ]
 
+// ── Castle keep: the NOBLE STANDING TORCHES (movable editor placements) ───────
+// The castle prop itself is hard-anchored in dreamisWorld.ts ("the CASTLE
+// anchor": CASTLE_X 81, deck PLAT_Y 6, CASTLE_Z −48, rotated −π/2 so the gate
+// faces west). The torch spots are authored in the prop's LOCAL frame
+// (KEEP_TORCHES in g2props/rich.ts — dais pair, dais-step ends, both aisles,
+// door flanks, stair hall, landings, family floors) and castleTorchSpots()
+// runs them through the same rotation the castle mesh gets. If the anchor in
+// dreamisWorld.ts ever moves, update these four constants to match and every
+// torch follows. `y` is the ABSOLUTE floor height (deck 6 + local floor), so
+// upper-storey torches keep their storey.
+const CASTLE_X = 81, CASTLE_Y = 6, CASTLE_Z = -48, CASTLE_ROT = -Math.PI / 2
+const CASTLE_TORCHES: Placement[] = castleTorchSpots(CASTLE_X, CASTLE_Y, CASTLE_Z, CASTLE_ROT)
+  .map((s, i) => ({ propId: 'nobleTorch', x: s.x, z: s.z, rot: CASTLE_ROT, seedId: `castle-torch-${i + 1}`, y: s.y }))
+
 export const WORLD_PLACEMENTS_BASE: Placement[] = [
   ...TAVERN, ...BARRACKS, ...TRADER, ...MAYOR, ...SMITHY, ...ARMOURY,
   ...ALCHEMIST, ...COURT, ...FINEGOODS, ...ESTATE_W, ...ESTATE_E, ...FARMHOUSE, ...GUILD, ...HUNTER,
-  ...MAGE_TOWER_PLACEMENTS, ...STREETLAMPS, ...STREET, ...CONTAINERS
+  ...MAGE_TOWER_PLACEMENTS, ...STREETLAMPS, ...STREET, ...CONTAINERS, ...CASTLE_TORCHES
 ]
 
 // Register the pristine base so the editor's save-to-code diffs against SOURCE

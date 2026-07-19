@@ -1,4 +1,18 @@
 import type { InvEntry } from '../systems/inventory'
+import { SPELLS } from './spells'
+
+/**
+ * TESTING stock for Haynold: one of every spell RUNE and a handful of every
+ * SCROLL, across all four trees — derived from the SPELLS table so it stays
+ * complete as spells are added. (Requested "add them all to Haynold for
+ * testing"; the bag cheat gives the full set outright.)
+ */
+const HAYNOLD_SPELL_STOCK: InvEntry[] = Object.values(SPELLS).flatMap((s) => {
+  const rows: InvEntry[] = []
+  if (s.runeItem) rows.push({ id: s.runeItem, count: 1 })
+  if (s.scrollItem) rows.push({ id: s.scrollItem, count: 5 })
+  return rows
+})
 
 /**
  * Merchant stock definitions — the TS stand-in for G2's
@@ -99,16 +113,15 @@ export const MERCHANTS: Readonly<Record<string, MerchantDef>> = {
     gold: 500,
     wontBuy: ['melee', 'ranged', 'ammo', 'armor'],
     stock: [
-      { id: 'scrollFire', count: 2 },
-      { id: 'scrollFireball', count: 1 },
-      { id: 'scrollFireStorm', count: 1 },
-      { id: 'scrollBlank', count: 5 },
+      // TESTING: every rune (×1) + every scroll (×5) across all four trees
+      ...HAYNOLD_SPELL_STOCK,
+      { id: 'scrollBlank', count: 20 },
       // the Fireball-scroll recipe, for a delver who'd rather buy the knowing
       // than spend Learning Points on it (he also teaches it — see trainers.ts)
       { id: 'recipeScrollFireball', count: 1 },
       // the reagents his scrollcraft recipes take (Fire Herb / Fire Root)
-      { id: 'manaHerb', count: 6 },
-      { id: 'manaRoot', count: 4 },
+      { id: 'manaHerb', count: 30 },
+      { id: 'manaRoot', count: 20 },
       // a spare Scroll of Return for a delver heading back down
       { id: 'scrollReturn', count: 2 }
     ]

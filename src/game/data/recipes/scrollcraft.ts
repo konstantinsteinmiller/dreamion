@@ -1,4 +1,5 @@
 import type { RecipeDef } from './types'
+import { SPELLS } from '../spells'
 
 /**
  * Scroll-writing domain — inscribing a spell onto a blank vellum sheet at the
@@ -24,20 +25,34 @@ import type { RecipeDef } from './types'
  * fire-flavoured plants) which already exist in items.ts; nothing new is
  * invented. One blank + two fire herbs + one fire root writes one scroll.
  */
-export const SCROLLCRAFT_RECIPES: RecipeDef[] = [
-  {
-    id: 'writeScrollFireball',
-    nameKey: 'writeScrollFireball',
-    station: 'scrollDesk',
-    // 1 blank sheet + the fire-flavoured arcane plants (Fire Herb ×2, Fire
-    // Root ×1) whose element matches the spell being bound onto the vellum
+/**
+ * EVERY spell that has a scroll item gets a scroll-writing recipe, derived from
+ * the SPELLS table so the set can never drift out of sync (add a spell → its
+ * recipe appears). Reagents are 1 blank sheet + arcane plants whose count grows
+ * with the spell's magic circle (a stronger scroll costs more to inscribe). The
+ * FIREBALL recipe keeps its authored id/reagents (it is the starter the Haynold
+ * quest hands over); the rest are generated.
+ *
+ * For TESTING every recipe ships `learned: true` so the whole tree is craftable
+ * at the scroll desk without first tracking down each recipe scroll. (The
+ * per-recipe learn gate still exists in the type for a later content pass.)
+ */
+const writeRecipeId = (scrollItem: string): string =>
+  `write${scrollItem.charAt(0).toUpperCase()}${scrollItem.slice(1)}`
+
+export const SCROLLCRAFT_RECIPES: RecipeDef[] = Object.values(SPELLS)
+  .filter((s) => !!s.scrollItem)
+  .map((s) => ({
+    id: s.scrollItem === 'scrollFireball' ? 'writeScrollFireball' : writeRecipeId(s.scrollItem!),
+    nameKey: s.scrollItem === 'scrollFireball' ? 'writeScrollFireball' : writeRecipeId(s.scrollItem!),
+    station: 'scrollDesk' as const,
+    // 1 blank sheet + arcane plants; heavier spells (higher circle) need more
     inputs: [
       { id: 'scrollBlank', count: 1 },
-      { id: 'manaHerb', count: 2 },
-      { id: 'manaRoot', count: 1 }
+      { id: 'manaHerb', count: 1 + s.circle },
+      { id: 'manaRoot', count: Math.max(1, Math.ceil(s.circle / 2)) }
     ],
-    output: { id: 'scrollFireball', count: 1 },
-    talent: { id: 'scrollwriting', min: 1 }, // the base scribe skill
-    learned: true // AND read the recipe scroll (Haynold gives the first one)
-  }
-]
+    output: { id: s.scrollItem!, count: 1 },
+    talent: { id: 'scrollwriting' as const, min: 1 },
+    learned: true
+  }))

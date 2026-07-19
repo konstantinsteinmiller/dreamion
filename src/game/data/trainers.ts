@@ -33,6 +33,10 @@ export interface TrainerOffer {
   /** For `recipe` offers — the `RecipeDef.id` taught (added to the cookbook), a
    *  once-only purchase gated by `knowsRecipe`. Its LP price is `cost`. */
   recipeId?: string
+  /** Minimum magic circle before this offer can be bought — rune-mage teachers
+   *  only hand out a spell's craft once the pupil can actually cast it. A
+   *  locked offer renders greyed with "Circle N required" (TrainerPanel). */
+  minCircle?: number
 }
 
 export interface TrainerInfo {
@@ -122,6 +126,50 @@ export const TRAINERS: Record<string, TrainerInfo> = {
     name: 'Haynold',
     offers: [
       { kind: 'talent', what: 'scrollwriting', cost: 3, maxTier: 1 }
+    ]
+  },
+  // ── the five rune mages — each teaches the runecraft recipes of one school
+  //    (recipe ids live in data/recipes/runecraft.ts). Every offer is gated by
+  //    the spell's own magic circle: no learning a craft you cannot cast.
+  serpentis: {
+    id: 'serpentis',
+    name: 'Serpentis',
+    offers: [
+      { kind: 'recipe', recipeId: 'runecraftFireBolt', cost: 3, minCircle: 1 },
+      { kind: 'recipe', recipeId: 'runecraftFireball', cost: 6, minCircle: 3 },
+      { kind: 'recipe', recipeId: 'runecraftFireStorm', cost: 8, minCircle: 4 }
+    ]
+  },
+  vylan: {
+    id: 'vylan',
+    name: 'Vylan',
+    offers: [
+      { kind: 'recipe', recipeId: 'runecraftIceBolt', cost: 4, minCircle: 2 },
+      { kind: 'recipe', recipeId: 'runecraftIceLance', cost: 6, minCircle: 3 }
+    ]
+  },
+  zyron: {
+    id: 'zyron',
+    name: 'Zyron',
+    offers: [
+      { kind: 'recipe', recipeId: 'runecraftZap', cost: 3, minCircle: 1 },
+      { kind: 'recipe', recipeId: 'runecraftThunderbolt', cost: 7, minCircle: 4 }
+    ]
+  },
+  aetheris: {
+    id: 'aetheris',
+    name: 'Aetheris',
+    offers: [
+      { kind: 'recipe', recipeId: 'runecraftSummonWolf', cost: 5, minCircle: 2 },
+      { kind: 'recipe', recipeId: 'runecraftSummonIceGolem', cost: 8, minCircle: 5 }
+    ]
+  },
+  fontradis: {
+    id: 'fontradis',
+    name: 'Fontradis',
+    offers: [
+      { kind: 'recipe', recipeId: 'runecraftHealLight', cost: 3, minCircle: 1 },
+      { kind: 'recipe', recipeId: 'runecraftHeal', cost: 6, minCircle: 4 }
     ]
   }
 }

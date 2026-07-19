@@ -48,7 +48,21 @@ export default {
       'fireBolt': 'Fire Bolt',
       'iceBolt': 'Ice Bolt',
       'fireball': 'Fireball',
-      'fireStorm': 'Fire Shower'
+      'iceLance': 'Ice Lance',
+      'zap': 'Zap',
+      'thunderbolt': 'Thunderbolt',
+      'healLight': 'Lesser Healing',
+      'heal': 'Healing',
+      'summonWolf': 'Summon Wolf',
+      'summonIceGolem': 'Summon Ice Golem',
+      'fireStorm': 'Fire Shower',
+      'pyrokinesis': 'Pyrokinesis',
+      'fireRain': 'Rain of Fire',
+      'iceCube': 'Ice Cube',
+      'iceWave': 'Ice Wave',
+      'thunderstorm': 'Thunderstorm',
+      'summonGuardian': 'Summon Guardian',
+      'summonGolem': 'Summon Golem'
     },
     'progress': {
       'lp': 'Learning Points',
@@ -58,6 +72,7 @@ export default {
       'sheet': 'Character',
       'levelUp': 'Level up! +10 LP',
       'xpGain': '+{n} XP',
+      'circleRequired': 'Circle {n} required',
       'noLp': 'Not enough learning points.',
       'capReached': 'Your teacher cannot teach you more.'
     },
@@ -227,6 +242,10 @@ export default {
       'scrollwriting': {
         'name': 'Magic Scroll Writing',
         'text': 'Haynold taught me the art of writing magic scrolls. The steps:\n\n1. Every scroll starts from a RECIPE — read a recipe scroll to learn it (buy or find them; Haynold sells a few).\n2. Gather a blank scroll and the recipe\'s reagents.\n3. Grind the reagents in a mortar and mix in a little alcohol from the writing desk to make magic ink.\n4. At the writing desk, draw the spell\'s rune from the recipe to inscribe the scroll.\n\nTip: a written scroll is one-use, but costs only a fraction of the spell\'s mana — keep a few for hard fights.'
+      },
+      'runecraft': {
+        'name': 'Rune Making',
+        'text': 'The mages of the tower taught me the rune path. The steps:\n\n1. A rune begins with a RECIPE — only a mage proficient in that school of magic can teach it (fire, ice, lightning, summoning, healing — each master keeps his own).\n2. Gather a BLANK RUNE STONE and the recipe\'s reagents.\n3. At the RUNE SHRINE — the brass orrery in the mage tower — bind the spell into the stone.\n4. A finished rune is forever: it casts off my mana as often as I can pay it, but only within the magic circles I have mastered.\n\nTip: the circle teachers also sell their judgement — ask what the next circle costs in Learning Points.'
       }
     },
     'trade': {
@@ -567,6 +586,9 @@ export default {
       'runeFire': 'Fire Bolt Rune', 'scrollFire': 'Fire Bolt Scroll',
       'runeIce': 'Ice Bolt Rune', 'scrollFireball': 'Fireball Scroll',
  'runeFireStorm': 'Fire Shower Rune', 'scrollFireStorm': 'Fire Shower Scroll', 'scrollBlank': 'Blank Scroll', 'scrollReturn': 'Scroll of Return',
+      'bagEmpty': 'Empty Bag', 'bagSpells': 'Bag of Spells',
+      'runeFireball': 'Fireball Rune', 'runeIceLance': 'Ice Lance Rune', 'runeZap': 'Zap Rune', 'runeThunderbolt': 'Thunderbolt Rune',
+      'runeHealLight': 'Lesser Healing Rune', 'runeHeal': 'Healing Rune', 'runeSummonWolf': 'Summon Wolf Rune', 'runeSummonIceGolem': 'Summon Ice Golem Rune', 'runeBlank': 'Blank Rune Stone',
       'ringStr': 'Ring of Strength', 'ringDex': 'Ring of Dexterity', 'amuletMana': 'Amulet of Power',
       'kingsSignet': 'The King\'s Signet', 'royalWrit': 'Sealed Royal Writ',
       'potionHp': 'Essence of Healing', 'potionMana': 'Essence of Mana', 'elixirStr': 'Elixir of Strength',
@@ -612,6 +634,10 @@ export default {
       'forge': 'Forge', 'anvil': 'Anvil', 'grindstone': 'Grindstone',
       'alchemy': 'Alchemy Bench', 'cauldron': 'Cauldron', 'bed': 'Bed',
       'tanningRack': 'Tanning Rack', 'workbench': 'Workbench', 'scrollDesk': 'Writing Table',
+      'runeShrine': 'Rune Shrine', 'createRune': 'Create rune', 'needCircle': 'Requires Circle {circle}',
+      'runecraftFireBolt': 'Rune: Fire Bolt', 'runecraftFireball': 'Rune: Fireball', 'runecraftFireStorm': 'Rune: Fire Shower',
+      'runecraftIceBolt': 'Rune: Ice Bolt', 'runecraftIceLance': 'Rune: Ice Lance', 'runecraftZap': 'Rune: Zap', 'runecraftThunderbolt': 'Rune: Thunderbolt',
+      'runecraftSummonWolf': 'Rune: Summon Wolf', 'runecraftSummonIceGolem': 'Rune: Summon Ice Golem', 'runecraftHealLight': 'Rune: Lesser Healing', 'runecraftHeal': 'Rune: Healing',
       'sleep': 'Sleep', 'sleepTitle': 'Sleep until…', 'slept': 'You slept {n} hours.',
       'sleepMorning': 'Morning', 'sleepAfternoon': 'Afternoon', 'sleepEvening': 'Evening', 'sleepMidnight': 'Midnight', 'sleepUntilN': 'Sleep until {h}:00',
       'nothing': 'You have nothing to make here.',

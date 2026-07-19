@@ -9,9 +9,26 @@
  * protection, never crit, never floor (0 possible); ranged spells track a
  * locked target with 100% accuracy. Runes cast forever off mana; scrolls
  * are single-use sheets. Magic circles gate what can be cast at all.
+ *
+ * `element` is the DAMAGE typing and stays the original three-way union so
+ * the existing elemental-protection tables need no rework — the lightning /
+ * light / summoning spells deal (or are) plain 'magic'. `category` is the
+ * TEACHING taxonomy instead: which rune-mage teaches the spell's craft.
+ *
+ * All four common trees are covered (fire / ice / lightning / summoning), plus
+ * a small light/heal line; Beliar's necromancy/curse spells are left out. Every
+ * spell has BOTH a rune (reusable) and a scroll (single-use) so it can be cast
+ * either way and written at the scroll desk. Distinct on-screen appearance is
+ * the scene's job (spellVfx.ts) — no two spells reuse the same visual.
  */
 
 export type SpellElement = 'fire' | 'ice' | 'magic'
+
+/** Teaching taxonomy — which school (rune trainer) a spell belongs to. */
+export type SpellCategory = 'fire' | 'ice' | 'lightning' | 'summoning' | 'light'
+
+/** What a cast DOES: a projectile, a self-heal, or an allied conjuration. */
+export type SpellKind = 'bolt' | 'heal' | 'summon'
 
 export interface SpellDef {
   id: string
@@ -19,45 +36,44 @@ export interface SpellDef {
   manaCost: number
   damage: number
   element: SpellElement
+  /** Teaching school — the trainer/recipe taxonomy (never damage typing). */
+  category: SpellCategory
   /** Required magic circle (player's `magicCircle` talent, P5 trainers). */
   circle: number
+  /** Cast effect family (default 'bolt' — a fired projectile). */
+  kind?: SpellKind
+  /** kind 'heal': HP restored to the caster (clamped to hpMax). */
+  heal?: number
+  /** kind 'summon': the allied creature conjured ('wolf' | 'guardian' | 'golem' | 'icegolem'). */
+  summonId?: string
+  /** kind 'summon': seconds the ally persists before despawning. */
+  summonDuration?: number
   /** Item ids that grant this spell. */
   runeItem?: string
   scrollItem?: string
   /** Projectile visual. */
   color: number
   speed: number
-  /** When true, the bolt(s) lock onto and CHASE the nearest target — the
-   *  auto-aim is reserved for the special multi-bolt Fire Shower so normal
-   *  bolts must be manually aimed and are not overpowered. */
+  /** When true, the bolt(s) lock onto and CHASE the nearest target. */
   homing?: boolean
   /** Number of projectiles emitted per cast (default 1). */
   bolts?: number
 }
 
 export const SPELLS: Readonly<Record<string, SpellDef>> = {
+  // ── FIRE ────────────────────────────────────────────────────────────────
   fireBolt: {
     id: 'fireBolt',
     nameKey: 'fireBolt',
     manaCost: 5,
     damage: 25,
     element: 'fire',
+    category: 'fire',
     circle: 1,
     runeItem: 'runeFire',
     scrollItem: 'scrollFire',
     color: 0xff9a3c,
     speed: 22
-  },
-  iceBolt: {
-    id: 'iceBolt',
-    nameKey: 'iceBolt',
-    manaCost: 10,
-    damage: 50,
-    element: 'ice',
-    circle: 2,
-    runeItem: 'runeIce',
-    color: 0x6ac8ff,
-    speed: 20
   },
   fireball: {
     id: 'fireball',
@@ -65,20 +81,37 @@ export const SPELLS: Readonly<Record<string, SpellDef>> = {
     manaCost: 15,
     damage: 75,
     element: 'fire',
+    category: 'fire',
     circle: 3,
+    runeItem: 'runeFireball',
     scrollItem: 'scrollFireball',
     color: 0xe86a20,
     speed: 18
   },
-  // Feuerschnuppe / Fire Shower — the ONE auto-aiming spell: a volley of
-  // fire bolts that each lock onto and chase the nearest target, so it hits
-  // without aiming (the trade-off for its high mana cost + rune rarity).
+  // Pyrokinesis — a short-range fire BURST fanning out ahead of the caster
+  // (G2's channelled anti-undead flame, reworked as a forward nova of embers).
+  pyrokinesis: {
+    id: 'pyrokinesis',
+    nameKey: 'pyrokinesis',
+    manaCost: 18,
+    damage: 40,
+    element: 'fire',
+    category: 'fire',
+    circle: 3,
+    runeItem: 'runePyrokinesis',
+    scrollItem: 'scrollPyrokinesis',
+    color: 0xffb347,
+    speed: 15,
+    bolts: 8
+  },
+  // Feuerschnuppe / Fire Shower — the auto-aiming homing volley.
   fireStorm: {
     id: 'fireStorm',
     nameKey: 'fireStorm',
     manaCost: 30,
     damage: 20,
     element: 'fire',
+    category: 'fire',
     circle: 4,
     runeItem: 'runeFireStorm',
     scrollItem: 'scrollFireStorm',
@@ -86,27 +119,246 @@ export const SPELLS: Readonly<Record<string, SpellDef>> = {
     speed: 19,
     homing: true,
     bolts: 4
+  },
+  // FireRain — G2 cost 150 / dmg 500; scaled to a homing rain of falling flames.
+  fireRain: {
+    id: 'fireRain',
+    nameKey: 'fireRain',
+    manaCost: 40,
+    damage: 22,
+    element: 'fire',
+    category: 'fire',
+    circle: 5,
+    runeItem: 'runeFireRain',
+    scrollItem: 'scrollFireRain',
+    color: 0xff7a1e,
+    speed: 24,
+    homing: true,
+    bolts: 7
+  },
+  // ── ICE ─────────────────────────────────────────────────────────────────
+  iceBolt: {
+    id: 'iceBolt',
+    nameKey: 'iceBolt',
+    manaCost: 10,
+    damage: 50,
+    element: 'ice',
+    category: 'ice',
+    circle: 2,
+    runeItem: 'runeIce',
+    scrollItem: 'scrollIce',
+    color: 0x6ac8ff,
+    speed: 20
+  },
+  iceLance: {
+    id: 'iceLance',
+    nameKey: 'iceLance',
+    manaCost: 18,
+    damage: 80,
+    element: 'ice',
+    category: 'ice',
+    circle: 3,
+    runeItem: 'runeIceLance',
+    scrollItem: 'scrollIceLance',
+    color: 0xd8f2ff, // icy blue-white
+    speed: 26
+  },
+  // IceCube — SPL_Cost 40; a heavy, slow freezing block.
+  iceCube: {
+    id: 'iceCube',
+    nameKey: 'iceCube',
+    manaCost: 24,
+    damage: 60,
+    element: 'ice',
+    category: 'ice',
+    circle: 4,
+    runeItem: 'runeIceCube',
+    scrollItem: 'scrollIceCube',
+    color: 0xbfeaff,
+    speed: 12
+  },
+  // IceWave — SPL_Cost 120; a sweeping frost fan of low shards.
+  iceWave: {
+    id: 'iceWave',
+    nameKey: 'iceWave',
+    manaCost: 30,
+    damage: 40,
+    element: 'ice',
+    category: 'ice',
+    circle: 5,
+    runeItem: 'runeIceWave',
+    scrollItem: 'scrollIceWave',
+    color: 0x88d8ff,
+    speed: 18,
+    bolts: 7
+  },
+  // ── LIGHTNING (damage typing 'magic' — no new protection column) ────────
+  zap: {
+    id: 'zap',
+    nameKey: 'zap',
+    manaCost: 8,
+    damage: 35,
+    element: 'magic',
+    category: 'lightning',
+    circle: 1,
+    runeItem: 'runeZap',
+    scrollItem: 'scrollZap',
+    color: 0xffe84a, // bright yellow
+    speed: 30
+  },
+  thunderbolt: {
+    id: 'thunderbolt',
+    nameKey: 'thunderbolt',
+    manaCost: 22,
+    damage: 90,
+    element: 'magic',
+    category: 'lightning',
+    circle: 4,
+    runeItem: 'runeThunderbolt',
+    scrollItem: 'scrollThunderbolt',
+    color: 0xe6d8ff, // white-violet
+    speed: 28
+  },
+  // Thunderstorm — G2 cost 100 / dmg 250; scaled to a homing storm of strikes.
+  thunderstorm: {
+    id: 'thunderstorm',
+    nameKey: 'thunderstorm',
+    manaCost: 45,
+    damage: 24,
+    element: 'magic',
+    category: 'lightning',
+    circle: 5,
+    runeItem: 'runeThunderstorm',
+    scrollItem: 'scrollThunderstorm',
+    color: 0xd9e8ff,
+    speed: 50,
+    homing: true,
+    bolts: 6
+  },
+  // ── LIGHT (restoration) ─────────────────────────────────────────────────
+  healLight: {
+    id: 'healLight',
+    nameKey: 'healLight',
+    manaCost: 10,
+    damage: 0,
+    element: 'magic',
+    category: 'light',
+    circle: 1,
+    kind: 'heal',
+    heal: 40,
+    runeItem: 'runeHealLight',
+    scrollItem: 'scrollHealLight',
+    color: 0xffe6a0,
+    speed: 0
+  },
+  heal: {
+    id: 'heal',
+    nameKey: 'heal',
+    manaCost: 25,
+    damage: 0,
+    element: 'magic',
+    category: 'light',
+    circle: 4,
+    kind: 'heal',
+    heal: 120,
+    runeItem: 'runeHeal',
+    scrollItem: 'scrollHeal',
+    color: 0xfff2c8,
+    speed: 0
+  },
+  // ── SUMMONING (allied conjurations) ─────────────────────────────────────
+  summonWolf: {
+    id: 'summonWolf',
+    nameKey: 'summonWolf',
+    manaCost: 20,
+    damage: 0,
+    element: 'magic',
+    category: 'summoning',
+    circle: 2,
+    kind: 'summon',
+    summonId: 'wolf',
+    summonDuration: 60,
+    runeItem: 'runeSummonWolf',
+    scrollItem: 'scrollSummonWolf',
+    color: 0x9ad0ff,
+    speed: 0
+  },
+  summonGuardian: {
+    id: 'summonGuardian',
+    nameKey: 'summonGuardian',
+    manaCost: 45,
+    damage: 0,
+    element: 'magic',
+    category: 'summoning',
+    circle: 4,
+    kind: 'summon',
+    summonId: 'guardian',
+    summonDuration: 60,
+    runeItem: 'runeSummonGuardian',
+    scrollItem: 'scrollSummonGuardian',
+    color: 0xc59bff,
+    speed: 0
+  },
+  summonGolem: {
+    id: 'summonGolem',
+    nameKey: 'summonGolem',
+    manaCost: 70,
+    damage: 0,
+    element: 'magic',
+    category: 'summoning',
+    circle: 5,
+    kind: 'summon',
+    summonId: 'golem',
+    summonDuration: 60,
+    runeItem: 'runeSummonGolem',
+    scrollItem: 'scrollSummonGolem',
+    color: 0xd8c090,
+    speed: 0
+  },
+  summonIceGolem: {
+    id: 'summonIceGolem',
+    nameKey: 'summonIceGolem',
+    manaCost: 80,
+    damage: 0,
+    element: 'magic',
+    category: 'summoning',
+    circle: 5,
+    kind: 'summon',
+    summonId: 'icegolem',
+    summonDuration: 60,
+    runeItem: 'runeSummonIceGolem',
+    scrollItem: 'scrollSummonIceGolem',
+    color: 0x9fd8ff,
+    speed: 0
   }
 }
 
-/** Hotkey order (Digit4..Digit7 — G2's rune hotbar). */
+/** Hotkey order (Digit4..Digit7 — G2's rune hotbar). Fixed at 4 slots by the
+ *  key mapping in usePlayerCombat; the other spells are readied by using their
+ *  rune from the inventory (requestSpellSelect). */
 export const SPELL_HOTBAR: ReadonlyArray<string> = ['fireBolt', 'iceBolt', 'fireball', 'fireStorm']
+
+/** Every spell id, grouped by teaching tree (fire → ice → lightning → light →
+ *  summoning). Used by the gauntlet test loadout + the trade/craft ordering. */
+export const SPELL_TREES: Readonly<Record<SpellCategory, string[]>> = {
+  fire: ['fireBolt', 'fireball', 'pyrokinesis', 'fireStorm', 'fireRain'],
+  ice: ['iceBolt', 'iceLance', 'iceCube', 'iceWave'],
+  lightning: ['zap', 'thunderbolt', 'thunderstorm'],
+  light: ['healLight', 'heal'],
+  summoning: ['summonWolf', 'summonGuardian', 'summonGolem', 'summonIceGolem']
+}
+
+/** Flat list of every spell id, in tree order. */
+export const ALL_SPELL_IDS: ReadonlyArray<string> = [
+  ...SPELL_TREES.fire, ...SPELL_TREES.ice, ...SPELL_TREES.lightning, ...SPELL_TREES.light, ...SPELL_TREES.summoning
+]
 
 export const spellDef = (id: string): SpellDef | undefined => SPELLS[id]
 
 /**
  * Mana cost of casting a spell FROM A SCROLL — a fraction of the rune cost,
  * because the sheet burns up on use (one cast per scroll is the balance).
- *
- * Formula: `clamp(round(manaCost / 2), 5, 15)`. Sanity-checked against the
- * actual SPELLS table:
- *   fireBolt  5 → 3 → clamped to  5   (small spells floor at 5)
- *   iceBolt  10 → 5 →             5
- *   fireball 15 → 8 →             8
- *   fireStorm 30 → 15 →          15   (the largest spell hits the 15 ceiling)
- * So every scroll lands in the designed 5–15 band, ordered by spell power.
- * A divisor of 3 was considered but leaves fireStorm at 10 — half-cost with a
- * 5/15 clamp is what actually spans the band with the current table.
+ * `clamp(round(manaCost / 2), 5, 15)`.
  */
 export const scrollManaCost = (spell: SpellDef): number =>
   Math.min(15, Math.max(5, Math.round(spell.manaCost / 2)))

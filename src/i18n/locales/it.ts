@@ -40,6 +40,13 @@ export default {
       'fireBolt': 'Dardo di fuoco',
       'iceBolt': 'Dardo di ghiaccio',
       'fireball': 'Palla di fuoco',
+      'iceLance': 'Lancia di ghiaccio',
+      'zap': 'Scarica',
+      'thunderbolt': 'Fulmine',
+      'healLight': 'Cura minore',
+      'heal': 'Cura',
+      'summonWolf': 'Evoca lupo',
+      'summonIceGolem': 'Evoca golem di ghiaccio',
       'fireStorm': 'Pioggia di fuoco'
     },
     'progress': {
@@ -50,6 +57,7 @@ export default {
       'sheet': 'Personaggio',
       'levelUp': 'Livello superiore! +10 PA',
       'xpGain': '+{n} XP',
+      'circleRequired': 'Richiesto cerchio {n}',
       'noLp': 'Punti apprendimento insufficienti.',
       'capReached': 'Il tuo maestro non può insegnarti altro.'
     },
@@ -219,6 +227,10 @@ export default {
       'scrollwriting': {
         'name': 'Scrittura di pergamene magiche',
         'text': 'Haynold mi ha insegnato l\'arte di scrivere pergamene magiche. I passi:\n\n1. Ogni pergamena parte da una RICETTA — leggi una pergamena-ricetta per impararla (comprala o trovala; Haynold ne vende alcune).\n2. Procurati una pergamena vuota e i reagenti della ricetta.\n3. Pesta i reagenti nel mortaio e mescolali con un po\' di alcol dello scrittoio per fare inchiostro magico.\n4. Allo scrittoio, traccia la runa dell\'incantesimo dalla ricetta per vergare la pergamena.\n\nConsiglio: una pergamena scritta è monouso, ma costa solo una frazione del mana dell\'incantesimo — tienine alcune per gli scontri difficili.'
+      },
+      'runecraft': {
+        'name': 'Creazione di rune',
+        'text': 'I maghi della torre mi hanno insegnato la via delle rune. I passi:\n\n1. Una runa comincia da una RICETTA — solo un mago esperto in quella scuola di magia può insegnarla (fuoco, ghiaccio, fulmine, evocazione, cura — ogni maestro custodisce la propria).\n2. Procurati una PIETRA RUNICA VUOTA e gli ingredienti della ricetta.\n3. Al SANTUARIO DELLE RUNE — il planetario d’ottone nella torre dei maghi — lega l’incantesimo alla pietra.\n4. Una runa compiuta è per sempre: attinge al mio mana ogni volta che posso pagarlo, ma solo entro i cerchi magici che ho appreso.\n\nConsiglio: i maestri dei cerchi vendono anche il loro giudizio — chiedi quanto costa il prossimo cerchio in punti apprendimento.'
       }
     },
     'trade': {
@@ -528,6 +540,8 @@ export default {
       'runeFire': 'Runa dardo di fuoco', 'scrollFire': 'Pergamena dardo di fuoco',
       'runeIce': 'Runa dardo di ghiaccio', 'scrollFireball': 'Pergamena palla di fuoco',
  'runeFireStorm': 'Runa di pioggia di fuoco', 'scrollFireStorm': 'Pergamena di pioggia di fuoco', 'scrollBlank': 'Pergamena vuota', 'scrollReturn': 'Pergamena del ritorno',
+      'runeFireball': 'Runa palla di fuoco', 'runeIceLance': 'Runa lancia di ghiaccio', 'runeZap': 'Runa scarica', 'runeThunderbolt': 'Runa fulmine',
+      'runeHealLight': 'Runa cura minore', 'runeHeal': 'Runa cura', 'runeSummonWolf': 'Runa evoca lupo', 'runeSummonIceGolem': 'Runa evoca golem di ghiaccio', 'runeBlank': 'Pietra runica vuota',
       'ringStr': 'Anello della forza', 'ringDex': 'Anello della destrezza', 'amuletMana': 'Amuleto del potere',
       'kingsSignet': 'Il Sigillo del Re', 'royalWrit': 'Scritto reale sigillato',
       'potionHp': 'Essenza curativa', 'potionMana': 'Essenza di mana', 'elixirStr': 'Elisir di forza',
@@ -570,7 +584,11 @@ export default {
       'splitSticks': 'Spaccare bastoni', 'fletchBolts': 'Impennare quadrelli', 'fletchArrows': 'Impennare frecce', 'carveLockpicks': 'Intagliare grimaldelli',
       'forge': 'Forgia', 'anvil': 'Incudine', 'grindstone': 'Mola',
       'alchemy': 'Banco alchemico', 'cauldron': 'Calderone', 'bed': 'Letto',
-      'tanningRack': 'Telaio da concia', 'workbench': 'Banco da lavoro',
+      'tanningRack': 'Telaio da concia', 'workbench': 'Banco da lavoro', 'scrollDesk': 'Tavolo da scrittura',
+      'runeShrine': 'Santuario delle rune', 'createRune': 'Crea runa', 'needCircle': 'Richiede il cerchio {circle}',
+      'runecraftFireBolt': 'Runa: Dardo di fuoco', 'runecraftFireball': 'Runa: Palla di fuoco', 'runecraftFireStorm': 'Runa: Pioggia di fuoco',
+      'runecraftIceBolt': 'Runa: Dardo di ghiaccio', 'runecraftIceLance': 'Runa: Lancia di ghiaccio', 'runecraftZap': 'Runa: Scarica', 'runecraftThunderbolt': 'Runa: Fulmine',
+      'runecraftSummonWolf': 'Runa: Evoca lupo', 'runecraftSummonIceGolem': 'Runa: Evoca golem di ghiaccio', 'runecraftHealLight': 'Runa: Cura minore', 'runecraftHeal': 'Runa: Cura',
       'sleep': 'Dormi', 'sleepTitle': 'Dormi fino a…', 'slept': 'Hai dormito {n} ore.',
       'sleepMorning': 'Mattina', 'sleepAfternoon': 'Pomeriggio', 'sleepEvening': 'Sera', 'sleepMidnight': 'Mezzanotte', 'sleepUntilN': 'Dormi fino alle {h}:00',
       'nothing': 'Non hai nulla da creare qui.',

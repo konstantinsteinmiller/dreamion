@@ -155,7 +155,10 @@ export const STATION_PROP_KINDS: Record<string, StationKind> = {
   workbench: 'workbench',
   woodworkBench: 'woodwork',
   tanningRack: 'tanningRack',
-  writingTable: 'scrollDesk'
+  writingTable: 'scrollDesk',
+  // the brass ORRERY is the RUNE SHRINE's body — the one 'decor'-category
+  // showpiece that backs a station (rune recipes, data/recipes/runecraft.ts)
+  orrery: 'runeShrine'
 }
 /** Runtime state of a placement's openable door (see `PropDoorSpec`). */
 interface PlacedDoor { doorId: string; iid: string; spec: PropDoorSpec; setOpen: (o: boolean) => void }
@@ -259,6 +262,12 @@ export const setBedText = (fn: typeof bedText): void => { bedText = fn }
 /** The scene injects the localized "open" verb for placed chests. */
 let chestText: (() => string) | null = null
 export const setChestText = (fn: typeof chestText): void => { chestText = fn }
+
+/** The scene injects the localized [E]-verb for a placed crafting station's
+ *  kind (mirrors `setBedText`); `null`/no injection falls back to the prop's
+ *  English name. Currently only 'runeShrine' overrides ("[E] Create rune"). */
+let stationText: ((kind: StationKind) => string | null) | null = null
+export const setStationText = (fn: typeof stationText): void => { stationText = fn }
 
 /** For the R-fill editor: the focused placement's chest info, or null when the
  *  focus is not a placed chest. `id` is the interactable placement id (edit-N);
@@ -697,7 +706,9 @@ const spawnPlacement = (desc: Placement): string | null => {
             ? `[E] ${bedText?.() ?? 'Sleep'}`
             : opensChest
               ? `[E] ${chestText?.() ?? 'Open'}`
-              : (stationKind || opensGuildBoard ? `[E] ${prop.name}` : prop.usage)),
+              : stationKind
+                ? `[E] ${stationText?.(stationKind) ?? prop.name}`
+                : (opensGuildBoard ? `[E] ${prop.name}` : prop.usage)),
     onInteract: stationKind
       ? () => { if (!editorMode.value) gameEvents.emit('craft:open', { kind: stationKind }) }
       : opensGuildBoard

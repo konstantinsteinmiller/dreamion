@@ -216,7 +216,22 @@ When writing a teach dialog(like e.g. the Haynold "What can you teach me"), the 
 Adjust existing dialog labels in that regard(trade and learn dialogs). Fan out subagents.~~
 
 - [ ] minigames for puzzles for dungeon loot, like Zanzarah lockpick game, 2048 like, candy crusher etc.
-- [ ] Gothic 2 like spells
+  ~~I would like to create some mini game puzzles that are easy to solve but keep the player entertained and distracted from the
+  core loop of leveling and monster slaying and quest solving. The mini games should be easy to understand and not too complex,
+  but still challenging enough to keep the player engaged.
+  Let's start with 3 simple games that have no progression system and are just for fun and distraction. 
+  The first one is a lockpicking mini game, that is similar to the one in Zanzarah, where the player has 
+  move 4 stones on a 3x3 board to make them all disappear, check web image references for that.
+  The second one is a 2048 like mini game but with Dreamion monster images that merge together to stronger versions
+  The third one is a candy crusher like mini game, where the player has to match 3 or more candies of the
+  same color to clear them from the board. Each mini game should have its own unique visual style and 
+  sound effects. The mini games should be accessible from an interactable called Arcade Machine and be placable
+  via the LevelEditor, add one directly in the /gauntlet, add a new walled section left of the player starting point.
+  Fan out subagents. Use ultra high details textures for the mini games and the arcade machine.
+  Document the new mini games under minigames.md.
+  Write the minigames into standalone files each and feature flag the feature with .env variable MINIGAMES_ENABLED.~~
+
+- [x] Gothic 2 like spells
   ~~I want you to go through the Moddata of Gothic 2 and implement all common runes from the fire, ice, lightning and summoning tree. Leave out the weird Beliars spells.
   All these spells should also be available as magic scrolls recipes(for now add them all to Haynold trade inventory for testing.).
   Be precise and don't leave out spells. Each spell need to be distinctive in its appearance, I mean that they should not reuse the exact same vfx
@@ -253,7 +268,7 @@ Adjust existing dialog labels in that regard(trade and learn dialogs). Fan out s
   Don't add any quests around it yet, as it's a testing feature. Flag the feature with an OBLIVION_SPELL_CREATION feature
   flag in .env for easy disabling if not wanted. Fan out subagents. Document the new spell creation system under spell-creation.md.
   
-- [ ] rune creation mob and rune magic teachers
+- [x] rune creation mob and rune magic teachers
   ~~Add a rune creation interactable using the Orrery model from the mage tower, Press E during the '"E" to create rune' billboard
   to open a rune creation modal, that allows the player to create a rune from recipe, that you can only learn from a mage teacher proficient
   in the magic category of the spell, e.g. if you want to create a fireball rune, you need to find the fire magic rune teacher and learn
@@ -274,16 +289,13 @@ Adjust existing dialog labels in that regard(trade and learn dialogs). Fan out s
 give me an ETA, estimated time      
 needed upfront, but don't limit yourself by this time estimation
 
-- [ ] improved villa house design. and elevated district in the western part of the town dreamis.
-  I would like you to create another elevated district like the rich people's district that we have added to the top eastern part of the town. 
+- [x] improved villa house design. and elevated district in the western part of the town dreamis.
+  ~~I would like you to create another elevated district like the rich people's district that we have added to the top eastern part of the town. 
   This time I want this elevated district to be in the western part of the town dreamis.
   I don't know exactly what will be placed up there but I would like to create it.
   The elevated part has no holes that allow the player to jump down from it or glitch down to it and fall in an area where there is no collision.
   To improve the villa house of the housing system that we have added, please do another revision and increase the quality of:
-  - every texture
-  - the general look of the windows
-  - the staircase
-  - the arrangement of the staircase
-  - the fence on the staircase that prevents falling from an upper floor down
-  - the interior wall design
-  Also if possible can you add a few side rooms to the villa house to make it look like a real villa with a more complex design? Maybe add a few round towers or one or two round towers on one of the edges so that it looks very unique and distinct from the normal houses and the professional houses.
+  , every texture, the general look of the windows, the staircase, the arrangement of the staircase
+  ,the fence on the staircase that prevents falling from an upper floor down
+  , the interior wall design
+  Also if possible can you add a few side rooms to the villa house to make it look like a real villa with a more complex design? Maybe add a few round towers or one or two round towers on one of the edges so that it looks very unique and distinct from the normal houses and the professional houses.~~

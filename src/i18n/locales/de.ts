@@ -40,7 +40,21 @@ export default {
       'fireBolt': 'Feuerpfeil',
       'iceBolt': 'Eispfeil',
       'fireball': 'Feuerball',
-      'fireStorm': 'Feuerschnuppe'
+      'iceLance': 'Eislanze',
+      'zap': 'Blitz',
+      'thunderbolt': 'Donnerkeil',
+      'healLight': 'Leichte Heilung',
+      'heal': 'Heilung',
+      'summonWolf': 'Wolf beschwören',
+      'summonIceGolem': 'Eisgolem beschwören',
+      'fireStorm': 'Feuerschnuppe',
+      'pyrokinesis': 'Pyrokinese',
+      'fireRain': 'Feuerregen',
+      'iceCube': 'Eisblock',
+      'iceWave': 'Eiswelle',
+      'thunderstorm': 'Gewitter',
+      'summonGuardian': 'Wächter beschwören',
+      'summonGolem': 'Golem beschwören'
     },
     'progress': {
       'lp': 'Lernpunkte',
@@ -50,6 +64,7 @@ export default {
       'sheet': 'Charakter',
       'levelUp': 'Stufenaufstieg! +10 LP',
       'xpGain': '+{n} XP',
+      'circleRequired': 'Kreis {n} erforderlich',
       'noLp': 'Nicht genug Lernpunkte.',
       'capReached': 'Dein Lehrer kann dir nichts mehr beibringen.'
     },
@@ -219,6 +234,10 @@ export default {
       'scrollwriting': {
         'name': 'Zauberschriftrollen schreiben',
         'text': 'Haynold lehrte mich die Kunst, Zauberschriftrollen zu schreiben. Die Schritte:\n\n1. Jede Schriftrolle beginnt mit einem REZEPT — lies eine Rezeptrolle, um es zu lernen (kaufe oder finde sie; Haynold verkauft einige).\n2. Besorge eine leere Schriftrolle und die Zutaten des Rezepts.\n3. Zerstoße die Zutaten im Mörser und vermenge sie mit etwas Alkohol vom Schreibtisch zu magischer Tinte.\n4. Zeichne am Schreibtisch die Rune des Zaubers aus dem Rezept, um die Schriftrolle zu schreiben.\n\nTipp: Eine geschriebene Schriftrolle ist einmalig, kostet aber nur einen Bruchteil des Manas des Zaubers — hebe dir ein paar für schwere Kämpfe auf.'
+      },
+      'runecraft': {
+        'name': 'Runen erschaffen',
+        'text': 'Die Magier des Turms lehrten mich den Pfad der Runen. Die Schritte:\n\n1. Eine Rune beginnt mit einem REZEPT — nur ein Magier, der in dieser Schule der Magie bewandert ist, kann es lehren (Feuer, Eis, Blitz, Beschwörung, Heilung — jeder Meister hütet sein eigenes).\n2. Besorge einen LEEREN RUNENSTEIN und die Zutaten des Rezepts.\n3. Binde am RUNENSCHREIN — dem messingnen Planetarium im Magierturm — den Zauber in den Stein.\n4. Eine fertige Rune ist für immer: Sie zehrt von meinem Mana, so oft ich es zahlen kann, doch nur innerhalb der Magierkreise, die ich gemeistert habe.\n\nTipp: Die Lehrer der Kreise verkaufen auch ihr Urteil — frag, was der nächste Kreis an Lernpunkten kostet.'
       }
     },
     'trade': {
@@ -531,6 +550,9 @@ export default {
       'runeFire': 'Feuerpfeil-Rune', 'scrollFire': 'Feuerpfeil-Schriftrolle',
       'runeIce': 'Eispfeil-Rune', 'scrollFireball': 'Feuerball-Schriftrolle',
  'runeFireStorm': 'Feuerschnuppe-Rune', 'scrollFireStorm': 'Feuerschnuppe-Schriftrolle', 'scrollBlank': 'Leere Schriftrolle', 'scrollReturn': 'Rückkehr-Schriftrolle',
+      'bagEmpty': 'Leerer Beutel', 'bagSpells': 'Zauberbeutel',
+      'runeFireball': 'Feuerball-Rune', 'runeIceLance': 'Eislanzen-Rune', 'runeZap': 'Blitz-Rune', 'runeThunderbolt': 'Donnerkeil-Rune',
+      'runeHealLight': 'Rune der leichten Heilung', 'runeHeal': 'Heilungs-Rune', 'runeSummonWolf': 'Rune der Wolfsbeschwörung', 'runeSummonIceGolem': 'Rune der Eisgolem-Beschwörung', 'runeBlank': 'Leerer Runenstein',
       'ringStr': 'Ring der Kraft', 'ringDex': 'Ring der Geschicklichkeit', 'amuletMana': 'Amulett der Macht',
       'kingsSignet': 'Der Siegelring des Königs', 'royalWrit': 'Versiegeltes königliches Schreiben',
       'potionHp': 'Heilessenz', 'potionMana': 'Manaessenz', 'elixirStr': 'Elixier der Stärke',
@@ -573,7 +595,11 @@ export default {
       'splitSticks': 'Stäbe spalten', 'fletchBolts': 'Bolzen fertigen', 'fletchArrows': 'Pfeile fertigen', 'carveLockpicks': 'Dietriche fertigen',
       'forge': 'Schmiedeesse', 'anvil': 'Amboss', 'grindstone': 'Schleifstein',
       'alchemy': 'Alchemietisch', 'cauldron': 'Kessel', 'bed': 'Bett',
-      'tanningRack': 'Gerbgestell', 'workbench': 'Werkbank',
+      'tanningRack': 'Gerbgestell', 'workbench': 'Werkbank', 'scrollDesk': 'Schreibtisch',
+      'runeShrine': 'Runenschrein', 'createRune': 'Rune erschaffen', 'needCircle': 'Erfordert Kreis {circle}',
+      'runecraftFireBolt': 'Rune: Feuerpfeil', 'runecraftFireball': 'Rune: Feuerball', 'runecraftFireStorm': 'Rune: Feuerschnuppe',
+      'runecraftIceBolt': 'Rune: Eispfeil', 'runecraftIceLance': 'Rune: Eislanze', 'runecraftZap': 'Rune: Blitz', 'runecraftThunderbolt': 'Rune: Donnerkeil',
+      'runecraftSummonWolf': 'Rune: Wolf beschwören', 'runecraftSummonIceGolem': 'Rune: Eisgolem beschwören', 'runecraftHealLight': 'Rune: Leichte Heilung', 'runecraftHeal': 'Rune: Heilung',
       'sleep': 'Schlafen', 'sleepTitle': 'Schlafen bis…', 'slept': 'Du hast {n} Stunden geschlafen.',
       'sleepMorning': 'Morgen', 'sleepAfternoon': 'Mittag', 'sleepEvening': 'Abend', 'sleepMidnight': 'Mitternacht', 'sleepUntilN': 'Schlafen bis {h}:00',
       'nothing': 'Hier gibt es nichts zu fertigen.',

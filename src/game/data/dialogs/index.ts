@@ -7,6 +7,11 @@ import { DIA_ARMORER } from './DIA_ARMORER'
 import { DIA_ALCHEMIST } from './DIA_ALCHEMIST'
 import { DIA_HAYNOLD } from './DIA_HAYNOLD'
 import { DIA_BARRACKS_OFFICER } from './DIA_BARRACKS_OFFICER'
+import { DIA_VYLAN } from './DIA_VYLAN'
+import { DIA_SERPENTIS } from './DIA_SERPENTIS'
+import { DIA_ZYRON } from './DIA_ZYRON'
+import { DIA_AETHERIS } from './DIA_AETHERIS'
+import { DIA_FONTRADIS } from './DIA_FONTRADIS'
 import { DIA_KING } from './DIA_KING'
 import { DIA_QUEEN } from './DIA_QUEEN'
 import { DIA_PRINCESS } from './DIA_PRINCESS'
@@ -38,6 +43,12 @@ export const NPC_DIALOGS: DialogueDef[] = [
   ...DIA_ALCHEMIST,
   // Haynold — the mage-tower scribe: merchant AND trainer, teaches scroll-writing
   ...DIA_HAYNOLD,
+  // the five rune-magic teachers — each teaches his element's runecraft recipes AND the magic circles
+  ...DIA_VYLAN,
+  ...DIA_SERPENTIS,
+  ...DIA_ZYRON,
+  ...DIA_AETHERIS,
+  ...DIA_FONTRADIS,
   // the officer of the watch — the raised-arms fine is settled in conversation
   ...DIA_BARRACKS_OFFICER,
   // the ROYAL FAMILY at the castle gate on the rich plateau — the King's

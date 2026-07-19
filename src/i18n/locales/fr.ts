@@ -40,6 +40,13 @@ export default {
       'fireBolt': 'Trait de feu',
       'iceBolt': 'Trait de glace',
       'fireball': 'Boule de feu',
+      'iceLance': 'Lance de glace',
+      'zap': 'Éclair',
+      'thunderbolt': 'Foudre',
+      'healLight': 'Soin léger',
+      'heal': 'Soin',
+      'summonWolf': 'Invocation de loup',
+      'summonIceGolem': 'Invocation de golem de glace',
       'fireStorm': 'Pluie de feu'
     },
     'progress': {
@@ -50,6 +57,7 @@ export default {
       'sheet': 'Personnage',
       'levelUp': 'Niveau supérieur ! +10 PA',
       'xpGain': '+{n} XP',
+      'circleRequired': 'Cercle {n} requis',
       'noLp': 'Pas assez de points d’apprentissage.',
       'capReached': 'Ton maître ne peut plus rien t’apprendre.'
     },
@@ -219,6 +227,10 @@ export default {
       'scrollwriting': {
         'name': 'Écriture de parchemins magiques',
         'text': 'Haynold m\'a enseigné l\'art d\'écrire des parchemins magiques. Les étapes :\n\n1. Tout parchemin part d\'une RECETTE — lis un parchemin de recette pour l\'apprendre (achète-les ou trouve-les ; Haynold en vend quelques-uns).\n2. Procure-toi un parchemin vierge et les réactifs de la recette.\n3. Broie les réactifs au mortier et mélange-les à un peu d\'alcool du pupitre pour faire de l\'encre magique.\n4. Au pupitre, trace la rune du sort d\'après la recette pour inscrire le parchemin.\n\nAstuce : un parchemin écrit est à usage unique, mais ne coûte qu\'une fraction du mana du sort — garde-en quelques-uns pour les combats difficiles.'
+      },
+      'runecraft': {
+        'name': 'Création de runes',
+        'text': 'Les mages de la tour m’ont enseigné la voie des runes. Les étapes :\n\n1. Une rune commence par une RECETTE — seul un mage versé dans cette école de magie peut l’enseigner (feu, glace, foudre, invocation, soin — chaque maître garde la sienne).\n2. Réunir une PIERRE RUNIQUE VIERGE et les ingrédients de la recette.\n3. À l’AUTEL DES RUNES — le planétaire de laiton de la tour des mages — lier le sort dans la pierre.\n4. Une rune achevée est éternelle : elle puise dans mon mana aussi souvent que je peux le payer, mais seulement dans les cercles de magie que je maîtrise.\n\nAstuce : les maîtres des cercles vendent aussi leur jugement — demande ce que coûte le prochain cercle en points d’apprentissage.'
       }
     },
     'trade': {
@@ -528,6 +540,8 @@ export default {
       'runeFire': 'Rune de trait de feu', 'scrollFire': 'Parchemin de trait de feu',
       'runeIce': 'Rune de trait de glace', 'scrollFireball': 'Parchemin de boule de feu',
  'runeFireStorm': 'Rune de pluie de feu', 'scrollFireStorm': 'Parchemin de pluie de feu', 'scrollBlank': 'Parchemin vierge', 'scrollReturn': 'Parchemin de retour',
+      'runeFireball': 'Rune de boule de feu', 'runeIceLance': 'Rune de lance de glace', 'runeZap': 'Rune d’éclair', 'runeThunderbolt': 'Rune de foudre',
+      'runeHealLight': 'Rune de soin léger', 'runeHeal': 'Rune de soin', 'runeSummonWolf': 'Rune d’invocation de loup', 'runeSummonIceGolem': 'Rune d’invocation de golem de glace', 'runeBlank': 'Pierre runique vierge',
       'ringStr': 'Anneau de force', 'ringDex': 'Anneau de dextérité', 'amuletMana': 'Amulette de pouvoir',
       'kingsSignet': 'Le Sceau du Roi', 'royalWrit': 'Écrit royal scellé',
       'potionHp': 'Essence de soin', 'potionMana': 'Essence de mana', 'elixirStr': 'Élixir de force',
@@ -570,7 +584,11 @@ export default {
       'splitSticks': 'Fendre des bâtons', 'fletchBolts': 'Empenner des carreaux', 'fletchArrows': 'Empenner des flèches', 'carveLockpicks': 'Tailler des crochets',
       'forge': 'Forge', 'anvil': 'Enclume', 'grindstone': 'Meule',
       'alchemy': 'Table d’alchimie', 'cauldron': 'Chaudron', 'bed': 'Lit',
-      'tanningRack': 'Chevalet de tannage', 'workbench': 'Établi',
+      'tanningRack': 'Chevalet de tannage', 'workbench': 'Établi', 'scrollDesk': 'Écritoire',
+      'runeShrine': 'Autel des runes', 'createRune': 'Créer une rune', 'needCircle': 'Requiert le cercle {circle}',
+      'runecraftFireBolt': 'Rune : Trait de feu', 'runecraftFireball': 'Rune : Boule de feu', 'runecraftFireStorm': 'Rune : Pluie de feu',
+      'runecraftIceBolt': 'Rune : Trait de glace', 'runecraftIceLance': 'Rune : Lance de glace', 'runecraftZap': 'Rune : Éclair', 'runecraftThunderbolt': 'Rune : Foudre',
+      'runecraftSummonWolf': 'Rune : Invocation de loup', 'runecraftSummonIceGolem': 'Rune : Invocation de golem de glace', 'runecraftHealLight': 'Rune : Soin léger', 'runecraftHeal': 'Rune : Soin',
       'sleep': 'Dormir', 'sleepTitle': 'Dormir jusqu’à…', 'slept': 'Tu as dormi {n} heures.',
       'sleepMorning': 'Matin', 'sleepAfternoon': 'Après-midi', 'sleepEvening': 'Soir', 'sleepMidnight': 'Minuit', 'sleepUntilN': "Dormir jusqu'à {h}:00",
       'nothing': 'Tu n’as rien à fabriquer ici.',

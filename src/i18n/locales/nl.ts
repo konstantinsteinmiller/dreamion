@@ -40,6 +40,13 @@ export default {
       'fireBolt': 'Vuurpijl',
       'iceBolt': 'IJspijl',
       'fireball': 'Vuurbal',
+      'iceLance': 'IJslans',
+      'zap': 'Schok',
+      'thunderbolt': 'Bliksemschicht',
+      'healLight': 'Lichte genezing',
+      'heal': 'Genezing',
+      'summonWolf': 'Wolf oproepen',
+      'summonIceGolem': 'IJsgolem oproepen',
       'fireStorm': 'Vuurregen'
     },
     'progress': {
@@ -50,6 +57,7 @@ export default {
       'sheet': 'Personage',
       'levelUp': 'Level omhoog! +10 LP',
       'xpGain': '+{n} XP',
+      'circleRequired': 'Cirkel {n} vereist',
       'noLp': 'Niet genoeg leerpunten.',
       'capReached': 'Je leermeester kan je niets meer leren.'
     },
@@ -219,6 +227,10 @@ export default {
       'scrollwriting': {
         'name': 'Magische perkamenten schrijven',
         'text': 'Haynold leerde me de kunst van het schrijven van magische perkamenten. De stappen:\n\n1. Elk perkament begint met een RECEPT — lees een receptperkament om het te leren (koop of vind ze; Haynold verkoopt er een paar).\n2. Verzamel een blanco perkament en de reagentia van het recept.\n3. Vermaal de reagentia in een vijzel en meng er wat alcohol van de schrijftafel doorheen voor magische inkt.\n4. Teken aan de schrijftafel de rune van de spreuk uit het recept om het perkament te beschrijven.\n\nTip: een geschreven perkament is voor eenmalig gebruik, maar kost slechts een fractie van de mana van de spreuk — bewaar er een paar voor zware gevechten.'
+      },
+      'runecraft': {
+        'name': 'Runen maken',
+        'text': 'De magiërs van de toren leerden mij het pad van de runen. De stappen:\n\n1. Een rune begint met een RECEPT — alleen een magiër die in die school van magie bedreven is, kan het leren (vuur, ijs, bliksem, oproeping, genezing — elke meester bewaart het zijne).\n2. Verzamel een BLANCO RUNENSTEEN en de ingrediënten van het recept.\n3. Bind bij het RUNENSCHRIJN — het koperen planetarium in de magiërstoren — de spreuk in de steen.\n4. Een voltooide rune is voor altijd: ze teert op mijn mana zo vaak als ik het kan betalen, maar alleen binnen de magische cirkels die ik beheers.\n\nTip: de cirkelleraren verkopen ook hun oordeel — vraag wat de volgende cirkel aan leerpunten kost.'
       }
     },
     'trade': {
@@ -528,6 +540,8 @@ export default {
       'runeFire': 'Vuurpijl-rune', 'scrollFire': 'Vuurpijl-perkament',
       'runeIce': 'IJspijl-rune', 'scrollFireball': 'Vuurbal-perkament',
  'runeFireStorm': 'Vuurregenrune', 'scrollFireStorm': 'Vuurregenrol', 'scrollBlank': 'Blanco perkament', 'scrollReturn': 'Terugkeerrol',
+      'runeFireball': 'Vuurbal-rune', 'runeIceLance': 'IJslans-rune', 'runeZap': 'Schok-rune', 'runeThunderbolt': 'Bliksemschicht-rune',
+      'runeHealLight': 'Lichte genezingsrune', 'runeHeal': 'Genezingsrune', 'runeSummonWolf': 'Wolf-oproeprune', 'runeSummonIceGolem': 'IJsgolem-oproeprune', 'runeBlank': 'Blanco runensteen',
       'ringStr': 'Ring van kracht', 'ringDex': 'Ring van behendigheid', 'amuletMana': 'Amulet van macht',
       'kingsSignet': 'Het Zegel van de Koning', 'royalWrit': 'Verzegeld koninklijk schrijven',
       'potionHp': 'Helende essence', 'potionMana': 'Mana-essence', 'elixirStr': 'Elixer van kracht',
@@ -570,7 +584,11 @@ export default {
       'splitSticks': 'Stokken splijten', 'fletchBolts': 'Bouten maken', 'fletchArrows': 'Pijlen maken', 'carveLockpicks': 'Lopers snijden',
       'forge': 'Smidsvuur', 'anvil': 'Aambeeld', 'grindstone': 'Slijpsteen',
       'alchemy': 'Alchemietafel', 'cauldron': 'Ketel', 'bed': 'Bed',
-      'tanningRack': 'Looiraam', 'workbench': 'Werkbank',
+      'tanningRack': 'Looiraam', 'workbench': 'Werkbank', 'scrollDesk': 'Schrijftafel',
+      'runeShrine': 'Runenschrijn', 'createRune': 'Rune maken', 'needCircle': 'Vereist cirkel {circle}',
+      'runecraftFireBolt': 'Rune: Vuurpijl', 'runecraftFireball': 'Rune: Vuurbal', 'runecraftFireStorm': 'Rune: Vuurregen',
+      'runecraftIceBolt': 'Rune: IJspijl', 'runecraftIceLance': 'Rune: IJslans', 'runecraftZap': 'Rune: Schok', 'runecraftThunderbolt': 'Rune: Bliksemschicht',
+      'runecraftSummonWolf': 'Rune: Wolf oproepen', 'runecraftSummonIceGolem': 'Rune: IJsgolem oproepen', 'runecraftHealLight': 'Rune: Lichte genezing', 'runecraftHeal': 'Rune: Genezing',
       'sleep': 'Slapen', 'sleepTitle': 'Slapen tot…', 'slept': 'Je hebt {n} uur geslapen.',
       'sleepMorning': 'Ochtend', 'sleepAfternoon': 'Middag', 'sleepEvening': 'Avond', 'sleepMidnight': 'Middernacht', 'sleepUntilN': 'Slapen tot {h}:00',
       'nothing': 'Je hebt hier niets te maken.',

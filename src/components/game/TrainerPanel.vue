@@ -9,6 +9,7 @@ import {
   learnTalent,
   learnRecipeForLp,
   trainingCost,
+  circleCost,
   type TrainableAttribute
 } from '@/game/systems/progression'
 import { recipeDef } from '@/game/data/recipes'
@@ -83,12 +84,22 @@ const progressOf = (offer: TrainerOffer): string => {
  *  ref, so the button disables the instant it is bought — mirrors a maxed talent.) */
 const recipeKnown = (offer: TrainerOffer): boolean => knowsRecipe(offer.recipeId ?? '')
 
+/** Rune-mage recipe offers are circle-gated: locked until the pupil can cast
+ *  the spell the recipe crafts (shown greyed with "Circle N required"). */
+const circleLocked = (offer: TrainerOffer): boolean =>
+  (offer.minCircle ?? 0) > playerStats.value.magicCircle
+
+/** What the NEXT circle costs — the graduated CIRCLE_LP_COST table wins over
+ *  any flat `cost` still present on an offer (kept only for data compat). */
+const nextCirclePrice = (): number => circleCost(playerStats.value.magicCircle + 1)
+
 const buy = (offer: TrainerOffer, amount: 1 | 5): void => {
   let res
   if (offer.kind === 'recipe') {
+    if (circleLocked(offer)) return
     res = learnRecipeForLp(offer.recipeId ?? '', offer.cost ?? 5)
   } else if (offer.kind === 'circle') {
-    res = learnCircle(offer.cost ?? 10, offer.maxCircle ?? 3)
+    res = learnCircle(nextCirclePrice(), offer.maxCircle ?? 3)
   } else if (offer.kind === 'talent') {
     res = learnTalent(offer.what as SkillId, offer.cost ?? 5, offer.maxTier ?? 1)
   } else {
@@ -130,7 +141,9 @@ const buy = (offer: TrainerOffer, amount: 1 | 5): void => {
               @click="buy(offer, 5)"
             ) +5 ({{ trainingCost(valueOf(offer), 5) }})
           template(v-else-if="offer.kind === 'recipe'")
+            span.tp-text.tp-locked(v-if="circleLocked(offer)") {{ t('dream.progress.circleRequired', { n: offer.minCircle }) }}
             button.tp-btn(
+              v-else
               :disabled="recipeKnown(offer) || lp < (offer.cost ?? 5)"
               @click="buy(offer, 1)"
             ) {{ t('dream.progress.learn') }} ({{ offer.cost ?? 5 }})
@@ -138,7 +151,7 @@ const buy = (offer: TrainerOffer, amount: 1 | 5): void => {
             button.tp-btn(
               :disabled="offer.kind === 'circle' ? valueOf(offer) >= (offer.maxCircle ?? 3) : valueOf(offer) >= (offer.maxTier ?? 1)"
               @click="buy(offer, 1)"
-            ) {{ t('dream.progress.learn') }} ({{ offer.cost ?? 5 }})
+            ) {{ t('dream.progress.learn') }} ({{ offer.kind === 'circle' ? nextCirclePrice() : (offer.cost ?? 5) }})
         button.tp-btn.mt-1(@click="emit('close')") {{ t('close') }}
 </template>
 
@@ -162,6 +175,10 @@ const buy = (offer: TrainerOffer, amount: 1 | 5): void => {
   font-size: 0.8rem
   color: #e8e2d0
   text-shadow: 1px 1px 0 #000
+
+.tp-locked
+  opacity: 0.45
+  font-size: 0.7rem
 
 .tp-btn
   font-family: 'Courier New', ui-monospace, monospace

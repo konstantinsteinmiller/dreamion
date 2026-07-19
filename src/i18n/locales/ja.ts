@@ -40,6 +40,13 @@ export default {
       'fireBolt': 'ファイアボルト',
       'iceBolt': 'アイスボルト',
       'fireball': 'ファイアボール',
+      'iceLance': 'アイスランス',
+      'zap': '電撃',
+      'thunderbolt': 'サンダーボルト',
+      'healLight': '小さな治癒',
+      'heal': '治癒',
+      'summonWolf': '狼召喚',
+      'summonIceGolem': 'アイスゴーレム召喚',
       'fireStorm': '火の雨'
     },
     'progress': {
@@ -50,6 +57,7 @@ export default {
       'sheet': 'キャラクター',
       'levelUp': 'レベルアップ! +10 LP',
       'xpGain': '+{n} XP',
+      'circleRequired': '魔法円{n}が必要',
       'noLp': '学習ポイントが足りない。',
       'capReached': '師匠から学べることはもうない。'
     },
@@ -219,6 +227,10 @@ export default {
       'scrollwriting': {
         'name': '魔法の巻物の作成',
         'text': 'ハイノルドから魔法の巻物を書く技を教わった。手順は次の通り。\n\n1. どの巻物もレシピから始まる——レシピの巻物を読んで覚える(買うか探す。ハイノルドがいくつか売っている)。\n2. 白紙の巻物とレシピの材料を用意する。\n3. 材料を乳鉢ですりつぶし、書き物机の酒を少し混ぜて魔法のインクを作る。\n4. 書き物机で、レシピの呪文のルーンを描いて巻物を書き上げる。\n\nヒント:書いた巻物は一度きりだが、消費する魔力は呪文のほんの一部で済む——難しい戦いのためにいくつか取っておくとよい。'
+      },
+      'runecraft': {
+        'name': 'ルーン作り',
+        'text': '塔の魔法使いたちからルーンの道を教わった。手順は次の通り。\n\n1. ルーンはレシピから始まる——その魔法系統に通じた魔法使いだけが教えられる(火、氷、雷、召喚、治癒——それぞれの師が己のレシピを守っている)。\n2. 無地のルーン石とレシピの材料を集める。\n3. ルーンの祭壇——魔法使いの塔にある真鍮の天球儀——で、呪文を石に封じる。\n4. 完成したルーンは永遠だ。マナを払える限り何度でも放てるが、修めた魔法円の範囲でしか使えない。\n\nヒント:円の師たちは見立ても売っている——次の円が学習ポイントでいくらか尋ねてみるといい。'
       }
     },
     'trade': {
@@ -528,6 +540,8 @@ export default {
       'runeFire': 'ファイアボルトのルーン', 'scrollFire': 'ファイアボルトの巻物',
       'runeIce': 'アイスボルトのルーン', 'scrollFireball': 'ファイアボールの巻物',
  'runeFireStorm': '火の雨のルーン', 'scrollFireStorm': '火の雨の巻物', 'scrollBlank': '白紙の巻物', 'scrollReturn': '帰還の巻物',
+      'runeFireball': 'ファイアボールのルーン', 'runeIceLance': 'アイスランスのルーン', 'runeZap': '電撃のルーン', 'runeThunderbolt': 'サンダーボルトのルーン',
+      'runeHealLight': '小さな治癒のルーン', 'runeHeal': '治癒のルーン', 'runeSummonWolf': '狼召喚のルーン', 'runeSummonIceGolem': 'アイスゴーレム召喚のルーン', 'runeBlank': '無地のルーン石',
       'ringStr': '力の指輪', 'ringDex': '器用さの指輪', 'amuletMana': 'マナの護符',
       'kingsSignet': '王の印章指輪', 'royalWrit': '封印された王の書状',
       'potionHp': '治癒のエッセンス', 'potionMana': 'マナのエッセンス', 'elixirStr': '力のエリクサー',
@@ -570,7 +584,11 @@ export default {
       'splitSticks': '棒を割る', 'fletchBolts': 'ボルトを作る', 'fletchArrows': '矢を作る', 'carveLockpicks': 'ロックピックを削る',
       'forge': '炉', 'anvil': '金床', 'grindstone': '砥石',
       'alchemy': '錬金台', 'cauldron': '大鍋', 'bed': 'ベッド',
-      'tanningRack': 'なめし台', 'workbench': '作業台',
+      'tanningRack': 'なめし台', 'workbench': '作業台', 'scrollDesk': '書き物机',
+      'runeShrine': 'ルーンの祭壇', 'createRune': 'ルーンを作る', 'needCircle': '魔法円{circle}が必要',
+      'runecraftFireBolt': 'ルーン:ファイアボルト', 'runecraftFireball': 'ルーン:ファイアボール', 'runecraftFireStorm': 'ルーン:火の雨',
+      'runecraftIceBolt': 'ルーン:アイスボルト', 'runecraftIceLance': 'ルーン:アイスランス', 'runecraftZap': 'ルーン:電撃', 'runecraftThunderbolt': 'ルーン:サンダーボルト',
+      'runecraftSummonWolf': 'ルーン:狼召喚', 'runecraftSummonIceGolem': 'ルーン:アイスゴーレム召喚', 'runecraftHealLight': 'ルーン:小さな治癒', 'runecraftHeal': 'ルーン:治癒',
       'sleep': '眠る', 'sleepTitle': '眠る時刻…', 'slept': '{n}時間眠った。',
       'sleepMorning': '朝', 'sleepAfternoon': '昼', 'sleepEvening': '夕方', 'sleepMidnight': '深夜', 'sleepUntilN': '{h}:00まで眠る',
       'nothing': 'ここで作れるものはない。',

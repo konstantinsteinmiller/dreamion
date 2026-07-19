@@ -20,7 +20,8 @@ describe('STATION_PROP_KINDS (editor-placed crafting stations)', () => {
     workbench: 'workbench',
     woodworkBench: 'woodwork',
     tanningRack: 'tanningRack',
-    writingTable: 'scrollDesk'
+    writingTable: 'scrollDesk',
+    orrery: 'runeShrine'
   }
 
   it('maps exactly the expected station props to their kinds (no more, no less)', () => {
@@ -31,7 +32,9 @@ describe('STATION_PROP_KINDS (editor-placed crafting stations)', () => {
     for (const propId of Object.keys(STATION_PROP_KINDS)) {
       const prop = ALL_G2_PROPS.find((p) => p.id === propId)
       expect(prop, `prop "${propId}" must exist in ALL_G2_PROPS`).toBeDefined()
-      expect(['crafting', 'kitchen']).toContain(prop!.category)
+      // the orrery is the deliberate exception: a 'decor' showpiece whose
+      // placed form is the RUNE SHRINE station (runecraft.ts)
+      if (propId !== 'orrery') expect(['crafting', 'kitchen']).toContain(prop!.category)
     }
   })
 
@@ -43,7 +46,7 @@ describe('STATION_PROP_KINDS (editor-placed crafting stations)', () => {
 
   it('covers every StationKind that has recipes (no functional station is unreachable)', () => {
     const kindsWithRecipes = new Set(
-      (['forge', 'anvil', 'grindstone', 'alchemy', 'cauldron', 'tanningRack', 'workbench', 'woodwork', 'scrollDesk'] as StationKind[])
+      (['forge', 'anvil', 'grindstone', 'alchemy', 'cauldron', 'tanningRack', 'workbench', 'woodwork', 'scrollDesk', 'runeShrine'] as StationKind[])
         .filter((k) => recipesForStation(k).length > 0)
     )
     const mappedKinds = new Set(Object.values(STATION_PROP_KINDS))

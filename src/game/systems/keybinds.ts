@@ -14,6 +14,7 @@ export type BindAction =
   | 'interact' | 'sneak' | 'torch' | 'jump' | 'map'
   | 'sprint' | 'camera' | 'lookBack' | 'placePoi'
   | 'hotbar1' | 'hotbar2' | 'hotbar3' | 'hotbar4'
+  | 'hotbar5' | 'hotbar6' | 'hotbar7' | 'hotbar8'
   | 'quickSave' | 'quickLoad'
 
 /** Default codes (KeyboardEvent.code, or .key for F-keys). */
@@ -35,20 +36,32 @@ export const DEFAULT_BINDS: Record<BindAction, string> = {
   hotbar2: 'F2',
   hotbar3: 'F3',
   hotbar4: 'F4',
-  quickSave: 'F5',
-  quickLoad: 'F9'
+  hotbar5: 'F5',
+  hotbar6: 'F6',
+  hotbar7: 'F7',
+  hotbar8: 'F8',
+  quickSave: 'F9',
+  quickLoad: 'F12'
 }
 
 /** Order + labels for the settings list. */
 export const BIND_ORDER: BindAction[] = [
   'interact', 'jump', 'sprint', 'camera', 'lookBack', 'inventory', 'character', 'journal',
-  'map', 'settings', 'sneak', 'torch', 'placePoi', 'hotbar1', 'hotbar2', 'hotbar3', 'hotbar4',
+  'map', 'settings', 'sneak', 'torch', 'placePoi',
+  'hotbar1', 'hotbar2', 'hotbar3', 'hotbar4', 'hotbar5', 'hotbar6', 'hotbar7', 'hotbar8',
   'quickSave', 'quickLoad'
 ]
 
 const load = (): Record<BindAction, string> => {
   const raw = getState<Partial<Record<BindAction, string>>>(DREAM_KEYBINDS_KEY, {})
-  return { ...DEFAULT_BINDS, ...(raw && typeof raw === 'object' ? raw : {}) }
+  const merged = { ...DEFAULT_BINDS, ...(raw && typeof raw === 'object' ? raw : {}) }
+  // MIGRATION: quick-save/load used to sit on F5/F9, which now belong to the new
+  // hotbar slots 5 & 8. An old save persisted those, so move them to the new
+  // defaults (F9/F12) when they still hold the retired ones — otherwise F5/F9
+  // would fire two actions at once.
+  if (merged.quickSave === 'F5') merged.quickSave = 'F9'
+  if (merged.quickLoad === 'F9') merged.quickLoad = 'F12'
+  return merged
 }
 
 export const keybinds = ref<Record<BindAction, string>>(load())

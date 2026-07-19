@@ -64,6 +64,9 @@ export type UseEffect =
   /** Opens a book / message-scroll reader overlay. Never consumed. */
   | { kind: 'openBook'; bookId: string }
   | { kind: 'returnToDungeon' }
+  /** A pouch/bag that, when used, spills its `contents` into the inventory and
+   *  is consumed (a testing convenience — e.g. the spell-runes bag). */
+  | { kind: 'unpackBag'; contents: Array<{ id: string; count: number }> }
 
 export interface ItemDef {
   id: string

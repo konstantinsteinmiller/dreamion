@@ -1,4 +1,5 @@
 import type { ItemDef } from '../defs/ItemDef'
+import { SPELLS, type SpellElement } from './spells'
 
 /**
  * P1 starter item set — one or more items per C_ITEM category.
@@ -211,6 +212,73 @@ const defs: ItemDef[] = [
     category: 'rune',
     value: 300,
     icon: 'scroll-fireball',
+    stackable: true
+  },
+  // ── rune-magic expansion: one crafted rune per new spell ───────────────
+  {
+    id: 'runeFireball',
+    nameKey: 'runeFireball',
+    category: 'rune',
+    value: 900,
+    icon: 'rune-fireball'
+  },
+  {
+    id: 'runeIceLance',
+    nameKey: 'runeIceLance',
+    category: 'rune',
+    value: 900,
+    icon: 'rune-icelance'
+  },
+  {
+    id: 'runeZap',
+    nameKey: 'runeZap',
+    category: 'rune',
+    value: 350,
+    icon: 'rune-zap'
+  },
+  {
+    id: 'runeThunderbolt',
+    nameKey: 'runeThunderbolt',
+    category: 'rune',
+    value: 1100,
+    icon: 'rune-thunderbolt'
+  },
+  {
+    id: 'runeHealLight',
+    nameKey: 'runeHealLight',
+    category: 'rune',
+    value: 400,
+    icon: 'rune-heallight'
+  },
+  {
+    id: 'runeHeal',
+    nameKey: 'runeHeal',
+    category: 'rune',
+    value: 1000,
+    icon: 'rune-heal'
+  },
+  {
+    id: 'runeSummonWolf',
+    nameKey: 'runeSummonWolf',
+    category: 'rune',
+    value: 700,
+    icon: 'rune-summonwolf'
+  },
+  {
+    id: 'runeSummonIceGolem',
+    nameKey: 'runeSummonIceGolem',
+    category: 'rune',
+    value: 1400,
+    icon: 'rune-summonicegolem'
+  },
+  {
+    // the uncarved stone every runecraft recipe starts from — a plain craft
+    // material (no use), bought or found, consumed at the runecraft table
+    id: 'runeBlank',
+    nameKey: 'runeBlank',
+    category: 'misc',
+    value: 50,
+    icon: 'rune-blank',
     stackable: true
   },
   {
@@ -828,8 +896,56 @@ const defs: ItemDef[] = [
   }
 ]
 
+/**
+ * Every spell (data/spells.ts) is cast from a RUNE (reusable) and/or a SCROLL
+ * (single-use). Rather than hand-author two items per spell — and risk missing
+ * one — the rune/scroll `ItemDef`s are DERIVED from the SPELLS table: any
+ * spell whose rune/scroll id isn't already hand-defined above gets a generated
+ * entry. Icons are per-element (a rune/scroll reads its tree at a glance; the
+ * NAME + the in-play VFX identify the exact spell). Values scale with the
+ * spell's magic circle.
+ */
+const RUNE_ICON: Record<SpellElement, string> = {
+  fire: 'rune-fire', ice: 'rune-ice', magic: 'rune-fire'
+}
+const SCROLL_ICON: Record<SpellElement, string> = {
+  fire: 'scroll-fire', ice: 'scroll-fire', magic: 'scroll-fire'
+}
+const generatedSpellItems = (): ItemDef[] => {
+  const have = new Set(defs.map((d) => d.id))
+  const out: ItemDef[] = []
+  for (const s of Object.values(SPELLS)) {
+    if (s.runeItem && !have.has(s.runeItem)) {
+      out.push({ id: s.runeItem, nameKey: s.runeItem, category: 'rune', value: 300 + s.circle * 300, icon: RUNE_ICON[s.element] })
+      have.add(s.runeItem)
+    }
+    if (s.scrollItem && !have.has(s.scrollItem)) {
+      out.push({ id: s.scrollItem, nameKey: s.scrollItem, category: 'rune', value: 50 + s.circle * 40, icon: SCROLL_ICON[s.element], stackable: true })
+      have.add(s.scrollItem)
+    }
+  }
+  return out
+}
+
+/**
+ * Bags: a general EMPTY pouch, and a TESTING pouch that unpacks 1× of every
+ * spell rune and 10× of every spell scroll (derived from SPELLS so it stays
+ * complete). Using the spell bag spills the lot into the pack and consumes it.
+ */
+const bagItems = (): ItemDef[] => {
+  const contents: Array<{ id: string; count: number }> = []
+  for (const s of Object.values(SPELLS)) {
+    if (s.runeItem) contents.push({ id: s.runeItem, count: 1 })
+    if (s.scrollItem) contents.push({ id: s.scrollItem, count: 10 })
+  }
+  return [
+    { id: 'bagEmpty', nameKey: 'bagEmpty', category: 'misc', value: 10, icon: 'bag', stackable: true },
+    { id: 'bagSpells', nameKey: 'bagSpells', category: 'misc', value: 0, icon: 'bag-spells', consumable: true, use: { kind: 'unpackBag', contents } }
+  ]
+}
+
 export const ITEMS: Readonly<Record<string, ItemDef>> = Object.fromEntries(
-  defs.map((d) => [d.id, d])
+  [...defs, ...generatedSpellItems(), ...bagItems()].map((d) => [d.id, d])
 )
 
 export const itemDef = (id: string): ItemDef | undefined => ITEMS[id]

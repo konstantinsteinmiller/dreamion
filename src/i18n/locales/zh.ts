@@ -40,6 +40,13 @@ export default {
       'fireBolt': '火焰箭',
       'iceBolt': '寒冰箭',
       'fireball': '火球',
+      'iceLance': '寒冰枪',
+      'zap': '电击',
+      'thunderbolt': '霹雳',
+      'healLight': '初级治疗',
+      'heal': '治疗',
+      'summonWolf': '召唤狼',
+      'summonIceGolem': '召唤冰魔像',
       'fireStorm': '火焰骤雨'
     },
     'progress': {
@@ -50,6 +57,7 @@ export default {
       'sheet': '角色',
       'levelUp': '升级了！+10 学习点',
       'xpGain': '+{n} XP',
+      'circleRequired': '需要第{n}环',
       'noLp': '学习点数不足。',
       'capReached': '导师已无可传授。'
     },
@@ -219,6 +227,10 @@ export default {
       'scrollwriting': {
         'name': '魔法卷轴书写',
         'text': '海诺德教了我书写魔法卷轴的技艺。步骤如下：\n\n1. 每张卷轴都始于一份配方——阅读配方卷轴来学会它（购买或寻找；海诺德出售几种）。\n2. 备好一张空白卷轴和配方所需的原料。\n3. 用研钵将原料捣碎，掺入书写桌上少许酒精调成魔法墨水。\n4. 在书写桌前，依配方画出法术符文，刻写卷轴。\n\n提示：写好的卷轴只能用一次，但只消耗法术法力的一小部分——留几张应对艰难的战斗。'
+      },
+      'runecraft': {
+        'name': '符文制作',
+        'text': '塔中的法师们教会了我符文之道。步骤如下：\n\n1. 符文始于一份配方——只有精通该系魔法的法师才能传授（火焰、寒冰、闪电、召唤、治疗——每位大师都守着自己的配方）。\n2. 备好一块空白符文石和配方所需的原料。\n3. 在符文祭坛——法师塔里的黄铜浑天仪——前，把法术封入石中。\n4. 制成的符文永不磨损：只要我付得起法力，就能一次次施放，但只限于我已掌握的魔法环之内。\n\n提示：传授魔法环的导师也出售他们的判断——问问下一环要多少学习点数。'
       }
     },
     'trade': {
@@ -528,6 +540,8 @@ export default {
       'runeFire': '火焰箭符文', 'scrollFire': '火焰箭卷轴',
       'runeIce': '寒冰箭符文', 'scrollFireball': '火球卷轴',
  'runeFireStorm': '火焰骤雨符文', 'scrollFireStorm': '火焰骤雨卷轴', 'scrollBlank': '空白卷轴', 'scrollReturn': '归返卷轴',
+      'runeFireball': '火球符文', 'runeIceLance': '寒冰枪符文', 'runeZap': '电击符文', 'runeThunderbolt': '霹雳符文',
+      'runeHealLight': '初级治疗符文', 'runeHeal': '治疗符文', 'runeSummonWolf': '召唤狼符文', 'runeSummonIceGolem': '召唤冰魔像符文', 'runeBlank': '空白符文石',
       'ringStr': '力量之戒', 'ringDex': '敏捷之戒', 'amuletMana': '法力护符',
       'kingsSignet': '国王的印章戒指', 'royalWrit': '密封的王室诏书',
       'potionHp': '治疗精华', 'potionMana': '法力精华', 'elixirStr': '力量药剂',
@@ -570,7 +584,11 @@ export default {
       'splitSticks': '劈制木棍', 'fletchBolts': '制作弩矢', 'fletchArrows': '制作箭矢', 'carveLockpicks': '削制撬锁器',
       'forge': '锻炉', 'anvil': '铁砧', 'grindstone': '磨石',
       'alchemy': '炼金台', 'cauldron': '大锅', 'bed': '床',
-      'tanningRack': '鞣皮架', 'workbench': '工作台',
+      'tanningRack': '鞣皮架', 'workbench': '工作台', 'scrollDesk': '书写桌',
+      'runeShrine': '符文祭坛', 'createRune': '制作符文', 'needCircle': '需要第{circle}环',
+      'runecraftFireBolt': '符文：火焰箭', 'runecraftFireball': '符文：火球', 'runecraftFireStorm': '符文：火焰骤雨',
+      'runecraftIceBolt': '符文：寒冰箭', 'runecraftIceLance': '符文：寒冰枪', 'runecraftZap': '符文：电击', 'runecraftThunderbolt': '符文：霹雳',
+      'runecraftSummonWolf': '符文：召唤狼', 'runecraftSummonIceGolem': '符文：召唤冰魔像', 'runecraftHealLight': '符文：初级治疗', 'runecraftHeal': '符文：治疗',
       'sleep': '睡觉', 'sleepTitle': '睡到…', 'slept': '你睡了 {n} 小时。',
       'sleepMorning': '早晨', 'sleepAfternoon': '下午', 'sleepEvening': '傍晚', 'sleepMidnight': '午夜', 'sleepUntilN': '睡到 {h}:00',
       'nothing': '这里没有可制作的东西。',

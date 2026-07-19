@@ -26,7 +26,8 @@ import { tickFires, clearFires } from '@/dream/fireMesh'
 import { setSkyTime } from '@/dream/worldKit'
 import { createPlayerCombat, type PlayerCombat, type ProjectileSpawn } from '@/game/usePlayerCombat'
 import { registerTarget, getTarget, allTargets, applyHit, reviveTarget, combatVersion, clearTargets, type TargetState, type HitOutcome } from '@/game/combat/targets'
-import { spellDef } from '@/game/data/spells'
+import { spellDef, SPELLS } from '@/game/data/spells'
+import { buildSpellMesh, orientSpell } from '@/dream/spellVfx'
 import { rangedDamage, spellDamage } from '@/game/systems/combat'
 import { grantXp } from '@/game/systems/progression'
 import { tiledMaterial } from '@/dream/textures'
@@ -41,6 +42,7 @@ import { getAiState, setStatesWaynet, ZS_Warn } from '@/game/ai/states'
 import { agentManager } from '@/game/ai/manager'
 import { AgentSpriteSet } from '@/game/ai/agentSprites'
 import { fightManager, TACTICS } from '@/game/ai/fightManager'
+import { spawnSummonAlly, type SummonedAlly } from '@/game/ai/summonAlly'
 import { separateBodies } from '@/game/ai/separation'
 import {
   witnesses,
@@ -732,7 +734,9 @@ const buildProjectileMesh = (s: ProjectileSpawn): THREE.Object3D => {
     g.add(fletch2)
     return g
   }
-  // spell bolt: bright core + a larger soft glow shell
+  // spell: each spell gets its OWN distinct shape family (spellVfx) — no two alike
+  if (s.payload.type === 'spell') return buildSpellMesh(s.payload.spellId)
+  // fallback (non-arrow, non-spell): bright core + soft glow shell
   const g = new THREE.Group()
   const core = new THREE.Mesh(
     new THREE.SphereGeometry(0.13, 8, 8),
@@ -844,11 +848,11 @@ const updateProjectiles = (dt: number): void => {
     pr.mesh.position.x += pr.vx * dt
     pr.mesh.position.y += pr.vy * dt
     pr.mesh.position.z += pr.vz * dt
-    // arrows orient to their flight path; spell bolts just spin their glow
+    // arrows orient to their flight path; spells orient/tumble per their shape
     if (pr.payload.type === 'arrow') {
       pr.mesh.lookAt(pr.mesh.position.x + pr.vx, pr.mesh.position.y + pr.vy, pr.mesh.position.z + pr.vz)
     } else {
-      pr.mesh.rotation.y += dt * 8
+      orientSpell(pr.mesh, pr.vx, pr.vy, pr.vz, dt)
     }
     if (pr.mesh.position.y <= 0.03) {
       if (pr.payload.type === 'arrow') {
@@ -988,6 +992,23 @@ const offTrainer = gameEvents.on('trainer:open', ({ id }) => {
   if (document.pointerLockElement) document.exitPointerLock()
   activeTrainer.value = trainer
   showTrainer.value = true
+})
+
+// a summon spell conjures a fighting ally (one at a time — recasting replaces
+// it); same wiring as WorldScene. Despawn always fires: lifetime timer here,
+// unmount teardown below.
+let summonAlly: SummonedAlly | null = null
+const offSummon = gameEvents.on('spell:summon', ({ summonId, duration, x, z }) => {
+  const world = engine?.getWorld() as GauntletWorld | null
+  if (!world || !agentSprites) return
+  summonAlly?.despawn(false)
+  summonAlly = spawnSummonAlly({
+    summonId, duration, x, z,
+    sprites: agentSprites,
+    worldGroup: world.group,
+    playerPos: () => ({ x: engine?.player.x ?? 0, z: engine?.player.z ?? 0 }),
+    playSound: (n, r, p) => playSound(n, r, p)
+  })
 })
 
 const setupStation5 = (world: GauntletWorld): void => {
@@ -1830,6 +1851,7 @@ const tickAgents = (dt: number): void => {
   for (const a of agentManager.all()) { const tg = getTarget(a.id); if (tg && tg.state !== 'dead') { tg.x = a.x; tg.z = a.z } }
   agentSprites?.setCamera(p.x, p.z)
   agentSprites?.update(dt)
+  if (summonAlly) { summonAlly.tick(dt); if (summonAlly.done) summonAlly = null }
   tickBeast(dt)
   // keep villager interactables anchored to their moving agents
   for (const { interactableId, agent } of villagerAnchors) {
@@ -1907,7 +1929,8 @@ const onInventoryKey = (e: KeyboardEvent): void => {
       toast(sneaking.value ? t('dream.ai.sneakOn') : t('dream.ai.sneakOff'))
       break
     case 'torch': torchDrawn.value = !torchDrawn.value; break
-    case 'hotbar1': case 'hotbar2': case 'hotbar3': case 'hotbar4': {
+    case 'hotbar1': case 'hotbar2': case 'hotbar3': case 'hotbar4':
+    case 'hotbar5': case 'hotbar6': case 'hotbar7': case 'hotbar8': {
       const res = useHotbarSlot(Number(action.slice(-1)) - 1)
       toast(res.ok && res.itemId ? `${t(`dream.items.${itemDef(res.itemId)?.nameKey ?? ''}`)} ✓` : t('dream.hotbar.empty'))
       break
@@ -2059,6 +2082,15 @@ onMounted(() => {
   window.addEventListener('keydown', onInventoryKey)
 
   // QA handle for smoke scripts + manual console testing
+  // TESTING: the gauntlet is the spell proving-ground — grant EVERY spell (all
+  // four trees) as both rune and scroll, unlock all magic circles, and drop in
+  // the spell bag, so any rune/scroll can be cast and inspected here.
+  for (const s of Object.values(SPELLS)) {
+    if (s.runeItem && countOf(s.runeItem) < 1) addItem(s.runeItem, 1)
+    if (s.scrollItem && countOf(s.scrollItem) < 10) addItem(s.scrollItem, 10)
+  }
+  if (playerStats.value.magicCircle < 6) setAttribute('magicCircle', 6)
+  if (countOf('bagSpells') < 1) addItem('bagSpells', 1)
   ;(window as unknown as { __gauntlet?: unknown }).__gauntlet = {
     teleport,
     setClock,
@@ -2144,6 +2176,9 @@ onUnmounted(() => {
   offTrainer()
   offCraft()
   closeTrade()
+  summonAlly?.despawn(false) // the ally never outlives its scene
+  summonAlly = null
+  offSummon()
   agentManager.clear()
   fightManager.clear()
   agentSprites?.dispose()
@@ -2309,7 +2344,7 @@ onUnmounted(() => {
           transform: 'translateX(-50%)'\
         }"
       )
-        div.hotbar-slot(v-for="s in 4" :key="s" :class="{ 'hotbar-empty': hotbarCount(s - 1) === 0 }")
+        div.hotbar-slot(v-for="s in 8" :key="s" :class="{ 'hotbar-empty': hotbarCount(s - 1) === 0 }")
           div.hotbar-key F{{ s }}
           img.hotbar-icon(v-if="hotbarItem(s - 1)" :src="prependBaseUrl(`/images/dream/item-${itemDef(hotbarItem(s - 1)).icon}${detailAssetSuffix}.png`)" alt="")
           span.hotbar-count(v-if="hotbarCount(s - 1) > 0") {{ hotbarCount(s - 1) }}

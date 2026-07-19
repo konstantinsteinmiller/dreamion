@@ -40,6 +40,13 @@ export default {
       'fireBolt': 'Olov oʻqi',
       'iceBolt': 'Muz oʻqi',
       'fireball': 'Olov shari',
+      'iceLance': 'Muz nayzasi',
+      'zap': 'Uchqun',
+      'thunderbolt': 'Chaqmoq zarbasi',
+      'healLight': 'Yengil shifo',
+      'heal': 'Shifo',
+      'summonWolf': 'Boʻri chaqirish',
+      'summonIceGolem': 'Muz golemini chaqirish',
       'fireStorm': 'Olov yomgʻiri'
     },
     'progress': {
@@ -50,6 +57,7 @@ export default {
       'sheet': 'Qahramon',
       'levelUp': 'Daraja oshdi! +10 ball',
       'xpGain': '+{n} XP',
+      'circleRequired': 'Doira {n} kerak',
       'noLp': 'Oʻrganish ballari yetarli emas.',
       'capReached': 'Ustoz senga boshqa hech narsa oʻrgata olmaydi.'
     },
@@ -219,6 +227,10 @@ export default {
       'scrollwriting': {
         'name': 'Sehrli oʻram yozish',
         'text': 'Haynold menga sehrli oʻram yozish sanʼatini oʻrgatdi. Bosqichlar:\n\n1. Har bir oʻram RETSEPTdan boshlanadi — uni oʻrganish uchun retsept oʻramini oʻqi (sotib ol yoki top; Haynold bir nechtasini sotadi).\n2. Boʻsh oʻram va retsept ingredientlarini yigʻ.\n3. Ingredientlarni hovonchada ezib, yozuv stolidagi bir oz spirt bilan aralashtirib sehrli siyoh tayyorla.\n4. Yozuv stolida retseptdagi afsun runasini chizib, oʻramni yoz.\n\nMaslahat: yozilgan oʻram bir martalik, ammo afsun manasining faqat kichik qismini sarflaydi — qiyin janglar uchun bir nechtasini saqlab qoʻy.'
+      },
+      'runecraft': {
+        'name': 'Runa yasash',
+        'text': 'Minora sehrgarlari menga runa yoʻlini oʻrgatishdi. Qadamlar:\n\n1. Runa RETSEPTDAN boshlanadi — uni faqat oʻsha sehr maktabini puxta egallagan sehrgar oʻrgata oladi (olov, muz, chaqmoq, chaqirish, shifo — har bir usta oʻzinikini asraydi).\n2. BOʻSH RUNA TOSHI va retsept masalliqlarini toʻpla.\n3. RUNA MEHROBIDA — sehrgarlar minorasidagi mis planetariyda — sehrni toshga bogʻla.\n4. Tayyor runa abadiy: manam yetgan sayin ishlataveraman, lekin faqat oʻzim egallagan sehr doiralari ichida.\n\nMaslahat: doira ustozlari oʻz hukmini ham sotadi — keyingi doira necha oʻrganish balli turishini soʻra.'
       }
     },
     'trade': {
@@ -528,6 +540,8 @@ export default {
       'runeFire': 'Olov oʻqi runasi', 'scrollFire': 'Olov oʻqi oʻrami',
       'runeIce': 'Muz oʻqi runasi', 'scrollFireball': 'Olov shari oʻrami',
  'runeFireStorm': 'Olov yomgʻiri runasi', 'scrollFireStorm': 'Olov yomgʻiri oʻrami', 'scrollBlank': 'Boʻsh varaq', 'scrollReturn': 'Qaytish oʻrami',
+      'runeFireball': 'Olov shari runasi', 'runeIceLance': 'Muz nayzasi runasi', 'runeZap': 'Uchqun runasi', 'runeThunderbolt': 'Chaqmoq zarbasi runasi',
+      'runeHealLight': 'Yengil shifo runasi', 'runeHeal': 'Shifo runasi', 'runeSummonWolf': 'Boʻri chaqirish runasi', 'runeSummonIceGolem': 'Muz golemini chaqirish runasi', 'runeBlank': 'Boʻsh runa toshi',
       'ringStr': 'Kuch uzugi', 'ringDex': 'Chaqqonlik uzugi', 'amuletMana': 'Qudrat tumori',
       'kingsSignet': 'Qirol muhr uzugi', 'royalWrit': 'Muhrlangan qirollik maktubi',
       'potionHp': 'Shifo essensiyasi', 'potionMana': 'Mana essensiyasi', 'elixirStr': 'Kuch eliksiri',
@@ -570,7 +584,11 @@ export default {
       'splitSticks': 'Tayoqcha yorish', 'fletchBolts': 'Kamon oʻqi yasash', 'fletchArrows': 'Oʻq yasash', 'carveLockpicks': 'Qulf ochgich yoʻnish',
       'forge': 'Bosxona', 'anvil': 'Sandon', 'grindstone': 'Charxtosh',
       'alchemy': 'Alkimyo stoli', 'cauldron': 'Qozon', 'bed': 'Karavot',
-      'tanningRack': 'Oshlash dastgohi', 'workbench': 'Ish stoli',
+      'tanningRack': 'Oshlash dastgohi', 'workbench': 'Ish stoli', 'scrollDesk': 'Yozuv stoli',
+      'runeShrine': 'Runa mehrobi', 'createRune': 'Runa yasash', 'needCircle': 'Doira {circle} kerak',
+      'runecraftFireBolt': 'Runa: Olov oʻqi', 'runecraftFireball': 'Runa: Olov shari', 'runecraftFireStorm': 'Runa: Olov yomgʻiri',
+      'runecraftIceBolt': 'Runa: Muz oʻqi', 'runecraftIceLance': 'Runa: Muz nayzasi', 'runecraftZap': 'Runa: Uchqun', 'runecraftThunderbolt': 'Runa: Chaqmoq zarbasi',
+      'runecraftSummonWolf': 'Runa: Boʻri chaqirish', 'runecraftSummonIceGolem': 'Runa: Muz golemini chaqirish', 'runecraftHealLight': 'Runa: Yengil shifo', 'runecraftHeal': 'Runa: Shifo',
       'sleep': 'Uxlash', 'sleepTitle': 'Qachongacha uxlash…', 'slept': '{n} soat uxlading.',
       'sleepMorning': 'Ertalab', 'sleepAfternoon': 'Tushlik', 'sleepEvening': 'Kechqurun', 'sleepMidnight': 'Yarim tun', 'sleepUntilN': '{h}:00 gacha uxlash',
       'nothing': 'Bu yerda yasaydigan narsang yoʻq.',

@@ -74,6 +74,12 @@ export interface GameEventMap {
    */
   'house:sign': { x: number; z: number }
   /**
+   * A SUMMON spell was cast (usePlayerCombat) — the scene spawns a friendly
+   * ally near (x,z) using its agent/monster systems and despawns it after
+   * `duration` seconds. `summonId` matches `SpellDef.summonId`.
+   */
+  'spell:summon': { summonId: string; duration: number; x: number; z: number }
+  /**
    * A night-locked PLACEMENT door (a placed rich house — see `wireDoor` in
    * `game/systems/levelEditor.ts`) wants the lockpick minigame. The scene shows
    * the same L/R panel the town doors use with `doorLockSequence(id)`, and on

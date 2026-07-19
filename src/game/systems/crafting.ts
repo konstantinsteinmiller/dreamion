@@ -15,7 +15,7 @@ import { setClock, clockHour } from '../clock'
 
 export type CraftResult =
   | { ok: true; recipeId: string; output: string; count: number }
-  | { ok: false; reason: 'missingInputs' | 'wrongStation' | 'talent' | 'notLearned' | 'unknown' }
+  | { ok: false; reason: 'missingInputs' | 'wrongStation' | 'talent' | 'circle' | 'notLearned' | 'unknown' }
 
 export const canCraft = (recipe: RecipeDef, station: StationKind): CraftResult => {
   if (recipe.station !== station) return { ok: false, reason: 'wrongStation' }
@@ -25,6 +25,13 @@ export const canCraft = (recipe: RecipeDef, station: StationKind): CraftResult =
   if (recipe.talent && playerStats.value.skills[recipe.talent.id] < recipe.talent.min) {
     return { ok: false, reason: 'talent' }
   }
+  // the rune-shrine gate: `circle` reads the magicCircle STAT (not a skill —
+  // mage trainers raise it), mirroring the talent gate above. Like `talent` it
+  // is deliberately ignored by `availableRecipes`/CraftPanel's list so a known
+  // recipe above the player's circle shows greyed with "Requires Circle N".
+  if (recipe.circle !== undefined && playerStats.value.magicCircle < recipe.circle) {
+    return { ok: false, reason: 'circle' }
+  }
   for (const inp of recipe.inputs) {
     if (countOf(inp.id) < inp.count) return { ok: false, reason: 'missingInputs' }
   }
@@ -32,8 +39,9 @@ export const canCraft = (recipe: RecipeDef, station: StationKind): CraftResult =
 }
 
 /** List recipes the player could attempt at a station (knows, and has inputs
- *  for). NOTE: still ignores the `talent` gate — see `canCraft` for the full
- *  check; `CraftPanel` deliberately uses `recipesForStation` + `canCraft`. */
+ *  for). NOTE: still ignores the `talent` and `circle` gates — see `canCraft`
+ *  for the full check; `CraftPanel` deliberately uses `recipesForStation` +
+ *  `canCraft`. */
 export const availableRecipes = (station: StationKind): RecipeDef[] =>
   recipesForStation(station).filter(
     (r) => (!r.learned || knowsRecipe(r.id)) && r.inputs.every((i) => countOf(i.id) >= i.count)
