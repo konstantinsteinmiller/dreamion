@@ -4,6 +4,7 @@ import { PlayerController, EYE_HEIGHT, type MoveInput } from './player'
 import { cutoutMaterial, disposeTextureCache, setMaxAnisotropy, getTextureDetailLevel, type DetailLevel } from './textures'
 import { findFocus, triggerInteract, type Interactable } from '@/game/interactables'
 import { swingPose, SWING_MS, GUARD_SHOULDER, IDLE_WRIST } from './swingAnim'
+import { bowPose, BOW_MS, BOW_READY, BOW_FRAMES, bowFrame } from './bowAnim'
 
 /**
  * The Dreamion render/logic engine.
@@ -114,11 +115,22 @@ export class DreamEngine {
   private avatarSheath: THREE.Mesh | null = null // scabbard worn at the hip when a melee weapon is equipped but sheathed
   private avatarEquippedMelee = false // a melee weapon is EQUIPPED (drives the hip sheath even when not drawn)
   private avatarWristCur = 0 // damped wrist angle, smooths the idle-carry ↔ swing hand-off
+  // the held BOW rig (ranged mode): a billboarded stave presented in front of the
+  // chest, its spritesheet frame stepped through the draw, rolled so the arrow
+  // points along the aim. Separate from the sword blade — a shot is a pull+loose,
+  // not an arc, so it gets its own draw-cycle art + pose (bowAnim.ts).
+  private avatarBow: THREE.Mesh | null = null
+  private avatarBowFrames: THREE.MeshBasicMaterial[] = [] // bow-draw0..N, swapped by draw amount
+  private avatarWeaponMode: 'melee' | 'ranged' | 'magic' = 'melee'
+  private bowStart = -1 // performance.now() of the last loosed shot
+  private bowPresentCur = 0 // damped bow-present amount, smooths the ready↔draw hand-off
   private armed = false
   private swingStart = -1 // performance.now() of the last melee swing
   /** QA hook: when set, pins the swing arc at this progress (0..1) regardless of
    *  the clock, so a headless filmstrip can capture any frame. null = normal. */
   swingProgressOverride: number | null = null
+  /** QA hook: pins the BOW shot at this progress (0..1). null = clock-driven. */
+  bowProgressOverride: number | null = null
   private avatarSideCur = 0.16 // damped shoulder side-offset (idle carries the sword out to the side, the swing pivots at the true shoulder)
 
   constructor(
@@ -380,6 +392,19 @@ export class DreamEngine {
     sheath.visible = false
     this.scene.add(sheath)
     this.avatarSheath = sheath
+    // ── the held BOW: one billboarded plane whose material is swapped between the
+    //    draw-cycle frames (bow-draw0..N) as the shot progresses. Drawn over the
+    //    body like the rest of the rig (depthWrite off, depth-tested so walls
+    //    occlude it). Authored fire-RIGHT; the render loop rolls it to the aim. ──
+    this.avatarBowFrames = Array.from({ length: BOW_FRAMES }, (_, i) =>
+      overlay(cutoutMaterial(`bow-draw${i}`, { doubleSide: true })) as THREE.MeshBasicMaterial
+    )
+    const bowGeo = new THREE.PlaneGeometry(0.92, 0.92)
+    const bow = new THREE.Mesh(bowGeo, this.avatarBowFrames[0]!)
+    bow.renderOrder = RIG_ORDER + 1
+    bow.visible = false
+    this.scene.add(bow)
+    this.avatarBow = bow
     this.applyAvatarWeapon()
   }
 
@@ -411,13 +436,15 @@ export class DreamEngine {
       // grip at the image bottom), so they use the same melee V-flip below.
       this.avatarBlade.visible = true
       this.avatarBlade.material = overlay(cutoutMaterial(`tool-${this.avatarToolIcon}`, { doubleSide: true }) as THREE.MeshBasicMaterial)
-    } else if (this.avatarWeaponMelee) {
+    } else if (this.avatarWeaponMode === 'melee') {
       this.avatarBlade.visible = true
       this.avatarBlade.material = overlay(cutoutMaterial('weapon-sword', { doubleSide: true }) as THREE.MeshBasicMaterial)
-    } else if (icon) {
+    } else if (this.avatarWeaponMode === 'magic' && icon) {
+      // a rune/scroll in hand — cast from the icon (no bow rig)
       this.avatarBlade.visible = true
       this.avatarBlade.material = overlay(cutoutMaterial(`item-${icon}`, { doubleSide: true }) as THREE.MeshBasicMaterial)
     } else {
+      // ranged (the dedicated bow rig draws it) or empty hand
       this.avatarBlade.visible = false
     }
     // V-ORIENTATION: the blade plane hangs DOWN from the fist, but the sword
@@ -433,10 +460,16 @@ export class DreamEngine {
   }
 
   /** Tell the third-person avatar which weapon is drawn so it holds the right
-   *  thing (a sword for melee, the item icon for bow/rune/scroll). */
-  setAvatarWeapon(icon: string | null, melee: boolean): void {
+   *  thing: a sword for melee, the animated bow rig for ranged, the rune/scroll
+   *  icon for magic. `mode` may be the boolean `melee` flag (legacy callers) or
+   *  the explicit combat mode — passing the mode is what distinguishes a bow
+   *  (ranged → bow rig) from a rune (magic → icon in hand). */
+  setAvatarWeapon(icon: string | null, mode: 'melee' | 'ranged' | 'magic' | 'none' | boolean): void {
+    const m: 'melee' | 'ranged' | 'magic' =
+      typeof mode === 'boolean' ? (mode ? 'melee' : 'magic') : mode === 'none' ? 'magic' : mode
     this.avatarWeaponIcon = icon
-    this.avatarWeaponMelee = melee
+    this.avatarWeaponMode = m
+    this.avatarWeaponMelee = m === 'melee'
     this.applyAvatarWeapon()
   }
 
@@ -462,6 +495,10 @@ export class DreamEngine {
   /** The swing's total length (ms) — exposed so QA/verification harnesses can
    *  step the arc frame by frame (they pin `swingStart` to a chosen progress). */
   get swingDurationMs(): number { return SWING_MS }
+  /** Kick off a bow draw+loose animation on the avatar's held bow. */
+  drawBow(): void { this.bowStart = performance.now() }
+  /** The bow shot's total length (ms) — QA harnesses step it via bowProgressOverride. */
+  get bowDurationMs(): number { return BOW_MS }
 
   /** The world this engine is running (gauntlet scenes read extra fields). */
   getWorld(): DreamWorld {
@@ -727,6 +764,50 @@ export class DreamEngine {
             this.avatarSheath.rotation.z = 0.32 * hipSide
           }
         }
+        // ── the held BOW (ranged mode): a billboarded stave PRESENTED in front of
+        //    the chest, its spritesheet frame stepped through the draw, ROLLED so
+        //    the arrow points along the aim on screen (aiming away from a trailing
+        //    camera → arrow rolls to point up-into-the-scene). Body occludes its
+        //    lower half like the sword rig, so it reads as held in front. ──
+        if (this.avatarBow) {
+          const showBow = this.armed && this.avatarWeaponMode === 'ranged'
+          this.avatarBow.visible = showBow
+          if (showBow) {
+            const prog = this.bowProgressOverride != null
+              ? this.bowProgressOverride
+              : this.bowStart >= 0 ? (performance.now() - this.bowStart) / BOW_MS : 2
+            const shooting = prog >= 0 && prog < 1
+            const bp = shooting ? bowPose(prog) : null
+            const present = bp ? bp.present : BOW_READY.present
+            const recoil = bp ? bp.recoil : 0
+            // step the draw-cycle frame; damp `present` so ready↔draw is smooth
+            const frame = this.avatarBowFrames[bowFrame(bp ? bp.draw : BOW_READY.draw)]
+            if (frame && this.avatarBow.material !== frame) this.avatarBow.material = frame
+            this.bowPresentCur += (present - this.bowPresentCur) * 0.4
+            // Placed in SCREEN space, pulled a touch TOWARD the camera so the body
+            // never fully hides it (a chest-height bow pushed along the away-facing
+            // would sit behind the silhouette and vanish — the reason the sword rig
+            // only reads is that it arcs up over the shoulder). Held out to the
+            // bow-arm side and up at the shoulder, it reads as an archer at draw.
+            const srx = Math.cos(bill), srz = -Math.sin(bill) // screen right (world)
+            const tcx = Math.sin(bill), tcz = Math.cos(bill) // toward camera (world)
+            const camOff = 0.28 + recoil * 0.12 // in front of the body from the camera
+            const sideOff = 0.2 * hand // toward the bow-arm side
+            this.avatarBow.position.set(
+              p.x + srx * sideOff + tcx * camOff,
+              p.bobOffset + 1.02 + this.bowPresentCur * 0.2 - recoil * 0.05,
+              p.z + srz * sideOff + tcz * camOff
+            )
+            this.avatarBow.rotation.y = bill
+            // ROLL to the aim: aiming away from the camera → the arrow points up into
+            // the scene; toward → down at the viewer; pitch tilts it with the look.
+            // Recoil adds a small settle shake as the string lets go.
+            const awayness = Math.cos(viewYaw - p.yaw) >= 0 ? 1 : -1
+            this.avatarBow.rotation.z = awayness * (Math.PI / 2) - p.pitch * awayness * 0.7 - recoil * 0.18 * awayness
+            const sc = 1 + recoil * 0.05
+            this.avatarBow.scale.set(sc, sc, 1)
+          }
+        }
       }
     } else {
       this.camera.position.set(p.x, eyeY, p.z)
@@ -737,6 +818,7 @@ export class DreamEngine {
       if (this.avatarWeapon) this.avatarWeapon.visible = false
       if (this.avatarTrail) this.avatarTrail.visible = false
       if (this.avatarSheath) this.avatarSheath.visible = false
+      if (this.avatarBow) this.avatarBow.visible = false
     }
 
     // Y-billboard every sprite toward the camera

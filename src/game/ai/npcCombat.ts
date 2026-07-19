@@ -30,6 +30,9 @@ export interface NpcLoadout {
   hp: number
   armor: number
   tacticId: NpcTacticId
+  /** An ARCHER — carries a bow, holds at range and looses arrows instead of
+   *  closing to melee. Some of the militia (deterministic per id) are archers. */
+  ranged: boolean
 }
 
 /** FNV-1a → a stable 0..1 jitter per (id, salt). */
@@ -81,17 +84,23 @@ export const npcLoadout = (kind: NpcSpot['kind'], id: string): NpcLoadout => {
   const level = band(id, ':lvl', p.lvl[0], p.lvl[1])
   const strength = band(id, ':str', p.str[0], p.str[1])
   const dexterity = Math.max(8, strength - band(id, ':dex', 0, 6))
+  // some of the militia carry a bow instead — deterministic per id
+  const ranged = (kind === 'guard' || kind === 'recruit') && hash(id + ':bow') < 0.45
   const tier = TIERS.find((t) => strength >= t.minStr) ?? TIERS[TIERS.length - 1]!
-  // a heavier arm hits harder even with the same blade; small level bonus too
-  const damage = tier.hit + Math.floor(strength / 14) + Math.floor(level / 6)
+  // melee: a heavier arm hits harder with the same blade. archers: dexterity-
+  // scaled arrow damage (kept modest — a volley from several stings, no one-shot).
+  const damage = ranged
+    ? 8 + Math.floor(dexterity / 6)
+    : tier.hit + Math.floor(strength / 14) + Math.floor(level / 6)
   return {
     level,
     strength,
     dexterity,
-    weaponItemId: tier.id,
+    weaponItemId: ranged ? 'bowShort' : tier.id,
     damage,
     hp: band(id, ':hp', p.hp[0], p.hp[1]),
     armor: p.armor,
-    tacticId: p.tactic
+    tacticId: p.tactic,
+    ranged
   }
 }

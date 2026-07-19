@@ -9,6 +9,7 @@ import { countOf, removeItem } from './systems/inventory'
 import { applyHit, findTargetsInArc, type HitOutcome } from './combat/targets'
 import { segmentBlocked } from '@/dream/worldKit'
 import { activeSpellId, registerSpellSelectHandler } from './systems/spellbook'
+import { BOW_MS, BOW_RELEASE } from '@/dream/bowAnim'
 
 /**
  * First-person combat controller — Gothic's weapon-mode state machine:
@@ -86,6 +87,7 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
   let lastSwingAt = 0
   let lastShotAt = 0
   let chargeStartedAt = 0
+  let looseTimer = 0 // pending arrow-loose (fired at the bow's release beat)
 
   const meleeDef = computed(() => {
     const id = equipped.value.melee
@@ -217,28 +219,38 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
       return
     }
     lastShotAt = now
-    removeItem(ammoId, 1)
-    swingTick.value++
-
+    removeItem(ammoId, 1) // the shot is committed on the press; the arrow LEAVES at the loose
+    swingTick.value++ // kicks off the bow draw animation (and the viewmodel flash)
+    const weaponDamage = def.damage ?? 0
+    const isBolt = def.usesAmmo === 'bolt'
     // accuracy: the ranged mastery % shrinks the spread cone (design doc:
     // "mastery represents the physical accuracy of the projectile")
-    const skill = playerStats.value.skills[def.usesAmmo === 'bolt' ? 'crossbow' : 'bow']
-    const spread = MAX_SPREAD_RAD * (1 - Math.min(100, skill) / 100)
-    const dYaw = (Math.random() * 2 - 1) * spread
-    const dPitch = (Math.random() * 2 - 1) * spread
-    const p = engine.player
-    const yaw = p.yaw + dYaw
-    const pitch = p.pitch + dPitch
-    const cosP = Math.cos(pitch)
-    opts.spawnProjectile?.({
-      kind: 'arrow',
-      color: 0xc8a868,
-      speed: def.usesAmmo === 'bolt' ? 34 : 26,
-      gravity: def.usesAmmo === 'bolt' ? 4 : 9,
-      dir: { x: -Math.sin(yaw) * cosP, y: Math.sin(pitch), z: -Math.cos(yaw) * cosP },
-      payload: { type: 'arrow', weaponDamage: def.damage ?? 0 }
-    })
-    opts.playSound?.('clash-2', 0.025, 1.6)
+    const skill = playerStats.value.skills[isBolt ? 'crossbow' : 'bow']
+
+    // The arrow is loosed at the RELEASE beat of the draw, not on the press — a
+    // real draw has weight, so the shot flies when the string lets go. Crossbows
+    // are pre-spanned (no draw), so they fire near-instantly. Aim is sampled at
+    // the loose so the arrow follows where the player is looking THEN.
+    const loose = (): void => {
+      const eng = opts.engine()
+      if (!eng) return
+      const spread = MAX_SPREAD_RAD * (1 - Math.min(100, skill) / 100)
+      const p = eng.player
+      const yaw = p.yaw + (Math.random() * 2 - 1) * spread
+      const pitch = p.pitch + (Math.random() * 2 - 1) * spread
+      const cosP = Math.cos(pitch)
+      opts.spawnProjectile?.({
+        kind: 'arrow',
+        color: 0xc8a868,
+        speed: isBolt ? 34 : 26,
+        gravity: isBolt ? 4 : 9,
+        dir: { x: -Math.sin(yaw) * cosP, y: Math.sin(pitch), z: -Math.cos(yaw) * cosP },
+        payload: { type: 'arrow', weaponDamage }
+      })
+      opts.playSound?.('clash-2', 0.025, 1.6)
+    }
+    const delay = isBolt ? 60 : BOW_MS * BOW_RELEASE
+    looseTimer = window.setTimeout(loose, delay)
   }
 
   // ─── magic (P4) ────────────────────────────────────────────────────────
@@ -371,6 +383,7 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     registerSpellSelectHandler(null)
     activeSpellId.value = null
     cancelAnimationFrame(chargeRaf)
+    if (looseTimer) clearTimeout(looseTimer)
   }
 
   return {

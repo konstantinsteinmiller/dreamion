@@ -421,6 +421,65 @@ const emblemMoon = (img, S, rnd) => {
   }
 }
 
+// House C: a gold eight-point star (two crossed mullets) on green
+const emblemStar = (img, S, rnd) => {
+  const gold = hex('#e0b53f')
+  const cx = 10 * S, cy = 13 * S, r = 4.2 * S
+  // upright four-point (a slim vertical + horizontal lozenge)
+  img.tri(cx, cy - r, cx - 1.1 * S, cy, cx + 1.1 * S, cy, gold)
+  img.tri(cx, cy + r, cx - 1.1 * S, cy, cx + 1.1 * S, cy, gold)
+  img.tri(cx - r, cy, cx, cy - 1.1 * S, cx, cy + 1.1 * S, gold)
+  img.tri(cx + r, cy, cx, cy - 1.1 * S, cx, cy + 1.1 * S, gold)
+  // diagonal four-point, shorter — the eight-point silhouette
+  const d = r * 0.62
+  for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    img.tri(cx + sx * d, cy + sy * d, cx - sy * 0.9 * S, cy + sx * 0.9 * S, cx + sy * 0.9 * S, cy - sx * 0.9 * S, shade(gold, 0.88))
+  }
+  if (S >= 2) { // centre boss + top-left point catch-light
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (Math.abs(dx) + Math.abs(dy) <= 1) img.set(cx + dx, cy + dy, hex('#fff0b8'))
+    }
+    img.set(cx, cy - r + S, hex('#fff4c8'))
+  }
+  if (S >= 4) { // engraved shading down the lower rays
+    for (let t = 1; t < r - 1; t++) {
+      img.set(cx - 0.5 * S, cy + t, shade(gold, 0.78))
+      img.set(cx - t, cy + 0.5 * S, shade(gold, 0.82))
+    }
+  }
+}
+
+// House D: a silver fleur-de-lis on plum
+const emblemLily = (img, S, rnd) => {
+  const silver = hex('#ccd4de')
+  const cx = 10 * S, cy = 13 * S
+  // centre petal — a tall lens (two triangles tip-to-tip)
+  img.tri(cx, cy - 5 * S, cx - 1.4 * S, cy + 0.6 * S, cx + 1.4 * S, cy + 0.6 * S, silver)
+  // side petals curling outward
+  for (const s of [-1, 1]) {
+    img.tri(cx + s * 4 * S, cy - 3.2 * S, cx + s * 1.2 * S, cy + 0.6 * S, cx + s * 3.6 * S, cy + 0.8 * S, shade(silver, 0.92))
+  }
+  // the band (fesse) across the waist
+  for (let y = 0; y < 1.2 * S; y++) for (let x = -2.6 * S; x <= 2.6 * S; x++) {
+    img.set(cx + x, cy + 1 * S + y, shade(silver, 1.05))
+  }
+  // three tails below the band
+  img.tri(cx, cy + 5 * S, cx - 1.1 * S, cy + 2.2 * S, cx + 1.1 * S, cy + 2.2 * S, silver)
+  for (const s of [-1, 1]) {
+    img.tri(cx + s * 3.2 * S, cy + 4.4 * S, cx + s * 0.9 * S, cy + 2.2 * S, cx + s * 2.8 * S, cy + 2.2 * S, shade(silver, 0.9))
+  }
+  if (S >= 2) { // petal midrib + band glint
+    for (let t = -4 * S; t < 0; t++) img.set(cx, cy + t, shade(silver, 0.82))
+    img.set(cx - 2 * S, cy + 1.4 * S, hex('#f0f4fa'))
+  }
+  if (S >= 4) { // bright petal tip + engraved curl on the side petals
+    img.set(cx, cy - 4.4 * S, hex('#f0f4fa'))
+    for (const s of [-1, 1]) for (let t = 0; t < 3; t++) {
+      img.set(cx + s * (2.6 + t * 0.5) * S, cy - (2 + t * 0.5) * S, shade(silver, 0.78))
+    }
+  }
+}
+
 // ── 10. marble-white — veined polished marble (fountain, balustrades) ──
 const drawMarble = (S) => {
   const rnd = mulberry32(7710)
@@ -455,11 +514,15 @@ export const textures = [
   { name: 'stone-ashlar', wrap: true, draw: drawAshlar, authored4x: true },
   { name: 'plaster-noble', wrap: true, draw: drawPlaster(7702, '#e6dcc2'), authored4x: true },
   { name: 'plaster-noble-b', wrap: true, draw: drawPlaster(7703, '#c6cdb4'), authored4x: true },
+  { name: 'plaster-noble-c', wrap: true, draw: drawPlaster(7716, '#d9c3ae'), authored4x: true },
+  { name: 'plaster-noble-d', wrap: true, draw: drawPlaster(7717, '#c3cbd8'), authored4x: true },
   { name: 'timber-carved', wrap: true, draw: drawTimberCarved, authored4x: true },
   { name: 'roof-slate', wrap: true, draw: drawSlate, authored4x: true },
   { name: 'glass-leaded', wrap: true, draw: drawLeadedGlass, authored4x: true },
   { name: 'door-noble', wrap: false, draw: drawDoorNoble, authored4x: true },
   { name: 'banner-noble-a', wrap: false, draw: drawBanner(7708, '#8e2430', '#caa23a', emblemSun), authored4x: true },
   { name: 'banner-noble-b', wrap: false, draw: drawBanner(7709, '#243a6e', '#b8c0cc', emblemMoon), authored4x: true },
+  { name: 'banner-noble-c', wrap: false, draw: drawBanner(7718, '#2e5638', '#caa23a', emblemStar), authored4x: true },
+  { name: 'banner-noble-d', wrap: false, draw: drawBanner(7719, '#592a52', '#c9ccd6', emblemLily), authored4x: true },
   { name: 'marble-white', wrap: true, draw: drawMarble, authored4x: true }
 ]

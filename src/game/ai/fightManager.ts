@@ -27,6 +27,9 @@ import { segmentBlocked, type Aabb } from '@/dream/worldKit'
 const DECISION_INTERVAL = 0.75
 const MOVE_DURATION = 0.5
 const ATTACK_WINDUP = 0.25
+/** Seconds between an archer's shots — long enough that the draw+loose animation
+ *  reads and the volley doesn't overwhelm (matched by the scene's arrow). */
+const RANGED_SHOOT_INTERVAL = 2.4
 /** Fraction of reach a closing fighter stops short at — close enough to land
  *  hits and read as attacking, far enough that the sprite never clips the
  *  first-person camera. */
@@ -52,6 +55,14 @@ export interface Fighter {
   /** When true the fighter closes + menaces but never commits a hit (used for
    *  the town militia's "draw + approach" warning stage before they attack). */
   hold: boolean
+  /** An ARCHER: holds at range and looses arrows instead of closing to melee.
+   *  The scene owns the arrow (onFighterShoot → bow animation + projectile +
+   *  damage), so a ranged fighter never calls damagePlayer directly. */
+  ranged?: boolean
+  /** Max distance (m) an archer will loose from; beyond it, it closes. */
+  shootRange?: number
+  /** Countdown to the next loose (s). */
+  shootTimer?: number
 }
 
 export interface FightManagerHooks {
@@ -64,6 +75,9 @@ export interface FightManagerHooks {
   /** A fighter committed an attack — the scene plays a lunge tell on its
    *  sprite so the incoming strike is readable. */
   onFighterAttack?: (targetId: string, move: FightMove) => void
+  /** An ARCHER loosed a shot — the scene plays the bow draw+release on its
+   *  sprite and spawns the arrow (which carries the damage to the player). */
+  onFighterShoot?: (targetId: string) => void
   playSound?: (name: string, ratio?: number, pitch?: number) => void
   /** Solid world colliders — a strike is negated if a wall is between the
    *  attacker and its target (no hitting through walls). */
@@ -154,6 +168,8 @@ class FightManager {
     const ep = this.enemyPos(f)
     if (!ep) return
     const dist = Math.hypot(ep.x - f.agent.x, ep.z - f.agent.z)
+    // archers run a distinct behaviour: keep range and loose arrows
+    if (f.ranged) { this.tickRanged(f, ep, dist, dt); return }
     const reach = fighterReach(f.agent)
 
     // resolve an in-progress move first
@@ -222,6 +238,40 @@ class FightManager {
         f.agent.setAnim('idle')
         this.releaseToken(f)
         break
+    }
+  }
+
+  /** Archer behaviour: face the target, hold at a comfortable range (kite away
+   *  if crowded, close if too far), and loose an arrow on a cooldown when it has
+   *  a clear line. The shot itself (bow animation + arrow + damage) is the
+   *  scene's job via `onFighterShoot` — the arrow carries the hit, not this. */
+  private tickRanged(f: Fighter, ep: { x: number; z: number }, dist: number, dt: number): void {
+    const RANGE = f.shootRange ?? 18
+    const MIN = 5 // back-pedal if the target closes inside this
+    const IDEAL = 9 // the range an archer tries to hold
+    // always face the target (so the yaw-oriented bow points at it)
+    f.agent.yaw = Math.atan2(-(ep.x - f.agent.x), -(ep.z - f.agent.z))
+    f.shootTimer = (f.shootTimer ?? RANGED_SHOOT_INTERVAL * 0.5) - dt
+    const away = { x: f.agent.x - ep.x, z: f.agent.z - ep.z }
+    const d = Math.hypot(away.x, away.z) || 1
+    if (dist < MIN) {
+      // crowded — retreat to hold the range (kite)
+      f.agent.anim = 'walk'
+      this.stepToward(f, ep.x + (away.x / d) * IDEAL, ep.z + (away.z / d) * IDEAL, dt, f.agent.runSpeed)
+    } else if (dist > RANGE) {
+      // too far to hit — close the gap
+      f.agent.anim = 'walk'
+      this.stepToward(f, ep.x - (away.x / d) * IDEAL, ep.z - (away.z / d) * IDEAL, dt, f.agent.walkSpeed)
+    } else {
+      f.agent.anim = 'idle'
+      if (!f.hold && f.shootTimer <= 0) {
+        // no shooting through a wall
+        const cols = this.hooks?.worldColliders?.()
+        if (!cols || !segmentBlocked(f.agent.x, f.agent.z, ep.x, ep.z, cols)) {
+          f.shootTimer = RANGED_SHOOT_INTERVAL
+          this.hooks?.onFighterShoot?.(f.targetId)
+        }
+      }
     }
   }
 

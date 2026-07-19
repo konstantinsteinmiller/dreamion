@@ -189,13 +189,13 @@ At night(22-08 o'clock) when people are sleeping, all houses doors(Except for Ad
   private houses. Also remove that weird block from the world and there grey boxes that serve no purpose.
   Fan out subagents~~
 
-- [ ] 2 more patrizier house design.
-I need you to create 2 more distinct patrizier house design, learn from the mistakes of the first two patrizier house designs and make 
+- [x] 2 more patrizier house design.
+~~I need you to create 2 more distinct patrizier house design, learn from the mistakes of the first two patrizier house designs and make 
 them more distinct and fancy. Add them to the LevelEditorPanel, so I can place them myself in the world.
 They should feature the same possibilities and be of the same quality, don't do shortcuts, keep the design consistent.
 Before finishing use the chrome mcp to place the new houses in a new section of the /gauntlet test world and enter the house
 interior to inspect the house for inconsistencies from the inside and outside, the houses should be easily walkable as a player character, 
-also reaching floor 2 of the house. Avoid hard-wire objects into the house design that could be reusable objects like chimneys or beds. 
+also reaching floor 2 of the house. Avoid hard-wire objects into the house design that could be reusable objects like chimneys or beds.~~ 
 
 - [x] Gothic 2-like dialogue texts and speech model.
 ~~So I would like to have you analyze all the dialogs in the Gothic 2 modding data here C:\Users\konst\Desktop\G2Modding\_work\data\Scripts\Content. I want to have a very accurate Gothic 2-like speech model which basically uses Gothic 2-like 
@@ -217,16 +217,16 @@ Adjust existing dialog labels in that regard(trade and learn dialogs). Fan out s
 
 - [ ] minigames for puzzles for dungeon loot, like Zanzarah lockpick game, 2048 like, candy crusher etc.
 - [ ] Gothic 2 like spells
-  I want you to go through the Moddata of Gothic 2 and implement all common runes from the fire, ice, lightning and summoning tree. Leave out the weird Beliars spells.
+  ~~I want you to go through the Moddata of Gothic 2 and implement all common runes from the fire, ice, lightning and summoning tree. Leave out the weird Beliars spells.
   All these spells should also be available as magic scrolls recipes(for now add them all to Haynold trade inventory for testing.).
-  Be precise and dont leave out spells. Each spell need to be distinctive in its appearance, I mean that they should not reuse the exact same vfx
+  Be precise and don't leave out spells. Each spell need to be distinctive in its appearance, I mean that they should not reuse the exact same vfx
   for e.g. fireball and fire bolt, since our graphic style is very detail-less already.
   Add all spells on the /gauntlet station for testing and add a bag container item(add a general empty 
   one, then the special one with the spell runes and scrolls) that contains 1x of each spell rune and
   10x of each spell scroll. 
   Add a cheat to insert the bag into the players inventory for testing purposes.
   Add 4 additional hotkeys for the Hotbar F5-F8, reassign the default 
-  Quick Save to F9 and Quick Load to F12.
+  Quick Save to F9 and Quick Load to F12.~~
 
 - [ ] TES Oblivion like spell creation
   I would like to experiment with a TES Oblivion like spell creation system, where the player can create
@@ -253,3 +253,37 @@ Adjust existing dialog labels in that regard(trade and learn dialogs). Fan out s
   Don't add any quests around it yet, as it's a testing feature. Flag the feature with an OBLIVION_SPELL_CREATION feature
   flag in .env for easy disabling if not wanted. Fan out subagents. Document the new spell creation system under spell-creation.md.
   
+- [ ] rune creation mob and rune magic teachers
+  ~~Add a rune creation interactable using the Orrery model from the mage tower, Press E during the '"E" to create rune' billboard
+  to open a rune creation modal, that allows the player to create a rune from recipe, that you can only learn from a mage teacher proficient
+  in the magic category of the spell, e.g. if you want to create a fireball rune, you need to find the fire magic rune teacher and learn
+  the recipe to create the fireball rune from him. Add Vylan NPC as the ice mage teacher and give him a working place in the Mage Tower(add routines etc.).
+  Add Serpentis NPC as the fire mage teacher and give him a working place in the Mage Tower(add routines etc.). 
+  Add a new NPC called "Zyron" as the lightning mage teacher and give him a working place in the Mage Tower(add routines etc.). 
+  Add a new NPC called "Aetheris" as the summoning mage teacher and give him a working place in the Mage Tower(add routines etc.).
+  Add a new NPC called "Fontradis" as a general magic + healing magic + utilility magic teacher and give him a working place in the Mage Tower(add routines etc.).
+  Each of this new teachers should have a teaching dialogue line like "Which spells can you teach me?" and 
+  then the teaching modal opens, similar to the strength and one-hand and two-hand teacher.
+  after acquiring a spell recipe through this menu, the modal closes and there is a teaching dialog Similar to the
+  DIA_HAYNOLD_SPELLWRITING_LEARN dialog, which explains the process and the steps to create the spell and how to use it.
+  The player can then go to the rune creation interactable and create the rune from the recipe and look up the note in the journal.
+  Additionally each of the new teachers has "Am I ready for the next magic circle?" dialog similar to gothic 2 mage dialogs
+  and a "I want to learn the XX circle of magic(XX LP)", with XX circle beeing e.g. cirlce 4 and XX LP beeing e.g. 20 LP.
+  Fan out subagents.~~
+
+give me an ETA, estimated time      
+needed upfront, but don't limit yourself by this time estimation
+
+- [ ] improved villa house design. and elevated district in the western part of the town dreamis.
+  I would like you to create another elevated district like the rich people's district that we have added to the top eastern part of the town. 
+  This time I want this elevated district to be in the western part of the town dreamis.
+  I don't know exactly what will be placed up there but I would like to create it.
+  The elevated part has no holes that allow the player to jump down from it or glitch down to it and fall in an area where there is no collision.
+  To improve the villa house of the housing system that we have added, please do another revision and increase the quality of:
+  - every texture
+  - the general look of the windows
+  - the staircase
+  - the arrangement of the staircase
+  - the fence on the staircase that prevents falling from an upper floor down
+  - the interior wall design
+  Also if possible can you add a few side rooms to the villa house to make it look like a real villa with a more complex design? Maybe add a few round towers or one or two round towers on one of the edges so that it looks very unique and distinct from the normal houses and the professional houses.

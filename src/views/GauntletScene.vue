@@ -14,7 +14,7 @@ import {
   stationX
 } from '@/dream/gauntletWorld'
 import { debugMode, showColliders, installCheatListener } from '@/game/systems/debug'
-import { editorMode, installEditorListener, bindEditor, placeSelected, clearEditor, tickEditorPreview, rotatePreview, restorePlacements, setDoorTexts } from '@/game/systems/levelEditor'
+import { editorMode, installEditorListener, bindEditor, placeSelected, clearEditor, tickEditorPreview, rotatePreview, restorePlacements, setDoorTexts, placedProps, removePlaced } from '@/game/systems/levelEditor'
 import LevelEditorPanel from '@/components/game/LevelEditorPanel.vue'
 import { validateWorld, makeColliderOverlay } from '@/dream/validateWorld'
 import { defineMobsi, tryOpenMobsi, unlockMobsi, mobsiState } from '@/game/systems/mobsi'
@@ -453,9 +453,9 @@ const weaponMode = computed(() => combatRef.value?.mode ?? 'none')
 const blocking = computed(() => combatRef.value?.blocking ?? false)
 const swingTick = computed(() => combatRef.value?.swingTick ?? 0)
 // show + swing the sword on the third-person avatar too
-watch(weaponDrawn, (v) => { engine?.setArmed(v); if (v) engine?.setAvatarWeapon(combatRef.value?.weaponIcon ?? null, weaponMode.value === 'melee') })
-watch([weaponMode, () => combatRef.value?.weaponIcon ?? null], ([mode, icon]) => engine?.setAvatarWeapon(icon as string | null, mode === 'melee'))
-watch(swingTick, (v, o) => { if (v !== o) engine?.swingWeapon() })
+watch(weaponDrawn, (v) => { engine?.setArmed(v); if (v) engine?.setAvatarWeapon(combatRef.value?.weaponIcon ?? null, weaponMode.value) })
+watch([weaponMode, () => combatRef.value?.weaponIcon ?? null], ([mode, icon]) => engine?.setAvatarWeapon(icon as string | null, mode))
+watch(swingTick, (v, o) => { if (v !== o) { if (weaponMode.value === 'ranged') engine?.drawBow(); else engine?.swingWeapon() } })
 const weaponOverlaySrc = computed(() => {
   const icon = combatRef.value?.weaponIcon
   return icon ? prependBaseUrl(`/images/dream/item-${icon}${detailAssetSuffix.value}.png`) : null
@@ -2105,8 +2105,13 @@ onMounted(() => {
     combat: () => combatRef.value,
     stats: playerStats,
     stations: GAUNTLET_STATIONS,
-    events: gameEvents
+    events: gameEvents,
+    // editor QA: list the live placements / remove one by its placement id
+    placedProps,
+    removePlaced
   }
+  // same QA engine handle the other scenes expose (headless probes/screenshots)
+  ;(window as unknown as Record<string, unknown>).__dreamEngine = engine
 
   // per-world STARTUP hook — scripted events for the gauntlet test scene
   runWorldStartup('gauntlet', {

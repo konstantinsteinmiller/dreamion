@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { cutoutMaterial } from '@/dream/textures'
 import { surfaceHeightAt } from '@/dream/world'
 import { swingPose, GUARD_SHOULDER, IDLE_WRIST, SWING_MS } from '@/dream/swingAnim'
+import { bowPose, BOW_MS, BOW_READY, BOW_FRAMES, bowFrame } from '@/dream/bowAnim'
 import type { WalkSurface } from '@/dream/world'
 import type { NpcAgent } from './agent'
 
@@ -85,6 +86,13 @@ interface AgentSprite {
   weaponXCur: number
   /** True while the weapon is drawn (shown resting between swings). */
   weaponDrawn: boolean
+  /** The held BOW (ranged archers only), a slab child presented in front. `null`
+   *  for melee fighters/creatures — the ranged mirror of `weapon`. */
+  bowMesh: THREE.Mesh | null
+  /** The draw-cycle spritesheet materials (bow-draw0..N), swapped by draw amount. */
+  bowFrames: THREE.MeshBasicMaterial[]
+  /** 1→0 while a bow shot plays out (present → draw → loose), like `swing`. */
+  bow: number
   /** Lie-down progress: 0 = upright, 1 = lying flat asleep. Runs up while the
    *  agent's anim is `sleep` and back down when it isn't — so waking plays the
    *  going-to-bed animation in reverse. */
@@ -107,6 +115,8 @@ export class AgentSpriteSet {
    *  playing its own clock, so a headless harness can screenshot any frame of the
    *  arc without racing the animation. Leave null in normal play. */
   swingProgressOverride: number | null = null
+  /** QA hook mirroring the above for the BOW draw cycle (0..1). null in play. */
+  bowProgressOverride: number | null = null
 
   /** Give the set the world's walkable surfaces so NPCs stand on raised floors. */
   setSurfaces(surfaces: WalkSurface[]): void { this.surfaces = surfaces }
@@ -136,7 +146,7 @@ export class AgentSpriteSet {
     if (typeof window !== 'undefined') (window as unknown as { __agentSprites?: AgentSpriteSet }).__agentSprites = this
   }
 
-  add(agent: NpcAgent, idleTex: string, walkTex: string, w: number, h: number, backTex?: string, weaponTex?: string, hideSheath = false): void {
+  add(agent: NpcAgent, idleTex: string, walkTex: string, w: number, h: number, backTex?: string, weaponTex?: string, hideSheath = false, ranged = false): void {
     const group = new THREE.Group()
     const plane = (tex: string, z: number, opts: { tint?: number; back?: boolean; core?: boolean; mirror?: boolean } = {}): THREE.Mesh => {
       const geo = new THREE.PlaneGeometry(w, h)
@@ -283,7 +293,7 @@ export class AgentSpriteSet {
     // (no billboarding needed). Hidden until an attack flashes it (see `update`).
     // A sword-wielding human takes the swing path above instead and gets none.
     let biteMesh: THREE.Mesh | null = null
-    if (!weaponTex) {
+    if (!weaponTex && !ranged) {
       const big = h >= 1.1 // beasts (h≈1.3) get a bigger maw than wolves (h≈0.85)
       const size = h * (big ? 0.56 : 0.44)
       const bgeo = new THREE.PlaneGeometry(size, size)
@@ -300,12 +310,35 @@ export class AgentSpriteSet {
       group.add(bm)
       biteMesh = bm
     }
+    // ── the held BOW (ranged archers) — a slab child presented in FRONT of the
+    //    chest, its spritesheet frame stepped through the draw, rolled so the
+    //    arrow points up-forward. Faces the slab's forward (toward whatever the
+    //    archer is turned at — the AI yaws it onto the player), so it reads as
+    //    shooting at the target. The draw cycle + loose are driven in `update`. ──
+    let bowMesh: THREE.Mesh | null = null
+    const bowFrames: THREE.MeshBasicMaterial[] = []
+    if (ranged) {
+      for (let i = 0; i < BOW_FRAMES; i++) {
+        const m = cutoutMaterial(`bow-draw${i}`, { doubleSide: true })
+        m.depthWrite = false
+        bowFrames.push(m)
+      }
+      const size = h * 0.6
+      const bgeo = new THREE.PlaneGeometry(size, size)
+      const bm = new THREE.Mesh(bgeo, bowFrames[0]!)
+      bm.position.set(w * 0.08, h * 0.6, DEPTH / 2 + 0.09) // in front of the chest, bow-arm side
+      bm.rotation.z = 1.2 // arrow rolled up-forward (fire-right art → points up)
+      bm.renderOrder = 22
+      bm.visible = false
+      group.add(bm)
+      bowMesh = bm
+    }
     group.position.set(agent.x, agent.y, agent.z)
     this.group.add(group)
     const all = [front, walk, back, ...cores]
     // seed groundY from the agent's floor so an NPC spawned upstairs (mezzanine/
     // office at y≈3.9) renders on that floor instead of snapping to the ground
-    this.sprites.push({ agent, group, front, walk, back, cores, all, h, flash: 0, block: 0, jolt: 0, lunge: 0, bite: 0, biteMesh, tint: 0xffffff, dead: false, weapon, weaponHand, weaponTrail, sheath, swing: 0, wristCur: 0, weaponHomeX: w * 0.17, weaponRestX: w * 0.17 + 0.17, weaponXCur: w * 0.17, weaponDrawn: false, lie: 0, bed: null, groundY: agent.y })
+    this.sprites.push({ agent, group, front, walk, back, cores, all, h, flash: 0, block: 0, jolt: 0, lunge: 0, bite: 0, biteMesh, tint: 0xffffff, dead: false, weapon, weaponHand, weaponTrail, sheath, swing: 0, wristCur: 0, weaponHomeX: w * 0.17, weaponRestX: w * 0.17 + 0.17, weaponXCur: w * 0.17, weaponDrawn: false, bowMesh, bowFrames, bow: 0, lie: 0, bed: null, groundY: agent.y })
   }
 
   /** Show/hide an agent's held weapon (drawn when it enters a fight). */
@@ -315,6 +348,16 @@ export class AgentSpriteSet {
       s.weaponDrawn = drawn
       if (s.weapon) s.weapon.visible = drawn && !s.dead
       if (s.sheath) s.sheath.visible = !drawn && !s.dead // the scabbard empties as the blade comes out
+      if (s.bowMesh) s.bowMesh.visible = drawn && !s.dead // an archer raises the bow the moment it is drawn
+    }
+  }
+
+  /** Loose a bow shot — kicks off the draw+release animation on an archer's bow
+   *  (the ranged mirror of `react(id, 'attack')`). No-op for a melee sprite. */
+  shoot(agentId: string): void {
+    for (const s of this.sprites) {
+      if (s.agent.id !== agentId || !s.bowMesh) continue
+      s.bow = 1
     }
   }
 
@@ -345,6 +388,7 @@ export class AgentSpriteSet {
       if (s.weapon) s.weapon.visible = false // drop the blade
       if (s.weaponTrail) s.weaponTrail.visible = false
       if (s.sheath) s.sheath.visible = false // the corpse is a single flat plane — no belt gear
+      if (s.bowMesh) { s.bowMesh.visible = false; s.bow = 0 } // the bow falls from a dead hand
       if (s.biteMesh) { s.biteMesh.visible = false; s.bite = 0 } // no snapping from a dead beast
     }
   }
@@ -390,6 +434,27 @@ export class AgentSpriteSet {
       // decay the swing over exactly SWING_MS so a guard's cut runs on the SAME
       // clock as the hero's (both consume swingPose) — not the old faster windmill.
       s.swing = Math.max(0, s.swing - dt * (1000 / SWING_MS))
+      s.bow = Math.max(0, s.bow - dt * (1000 / BOW_MS)) // a shot runs on the hero's bow clock
+      // ── the held BOW, driven by the SHARED bowPose so an archer draws + looses
+      //    on the SAME clock as the hero (bowAnim.ts). `s.bow` runs 1→0 across a
+      //    shot, so progress = 1 - s.bow; the QA override pins it for capture. ──
+      if (s.bowMesh) {
+        const bov = this.bowProgressOverride
+        const bprog = bov != null ? bov : s.bow > 0 ? 1 - s.bow : 2
+        const bp = bprog >= 0 && bprog < 1 ? bowPose(bprog) : null
+        const shownBow = s.weaponDrawn || s.bow > 0 || bov != null
+        s.bowMesh.visible = shownBow
+        if (shownBow) {
+          const fr = s.bowFrames[bowFrame(bp ? bp.draw : BOW_READY.draw)]
+          if (fr && s.bowMesh.material !== fr) s.bowMesh.material = fr
+          const present = bp ? bp.present : BOW_READY.present
+          const recoil = bp ? bp.recoil : 0
+          s.bowMesh.position.y = s.h * (0.54 + present * 0.08) // raise as it presents
+          s.bowMesh.rotation.z = 1.2 - recoil * 0.22 // the loose kicks the stave
+          const sc = 1 + recoil * 0.06
+          s.bowMesh.scale.set(sc, sc, 1)
+        }
+      }
       // ── the sword-ARM rig, driven by the SHARED swingPose so an NPC and the
       //    hero cut with identical timing (swingAnim.ts). `s.swing` runs 1→0 as a
       //    strike plays, so progress = 1 - s.swing; the QA override pins it for

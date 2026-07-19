@@ -15,6 +15,8 @@ import type { Aabb } from '@/dream/worldKit'
 
 const houseA = RICH_PROPS.find((p) => p.id === 'richHouseA')!
 const houseB = RICH_PROPS.find((p) => p.id === 'richHouseB')!
+const houseC = RICH_PROPS.find((p) => p.id === 'richHouseC')!
+const houseD = RICH_PROPS.find((p) => p.id === 'richHouseD')!
 
 /** Does any collider block a standing player (feet y0=0, head 1.8) at (x,z)? */
 const blockedAt = (colliders: Aabb[], x: number, z: number, feetY = 0): boolean =>
@@ -25,12 +27,13 @@ const blockedAt = (colliders: Aabb[], x: number, z: number, feetY = 0): boolean 
   })
 
 describe('rich houses are structural placements with a full layout', () => {
-  it('both houses declare parts() and an openable, lockable door', () => {
-    for (const h of [houseA, houseB]) {
+  it('all four houses declare parts() and an openable, lockable door', () => {
+    for (const h of [houseA, houseB, houseC, houseD]) {
       expect(h.structural).toBe(true)
       const parts = h.parts!(0, 0, 0)
       expect(parts.colliders.length).toBeGreaterThan(8)
-      expect(parts.surfaces.length).toBe(4) // ground + stair ramp + floor2 + landing
+      // ground + stair ramp + floor2 + landing (house C adds the loggia floor)
+      expect(parts.surfaces.length).toBe(h === houseC ? 5 : 4)
       expect(parts.door).toBeDefined()
       expect(parts.door!.hinges.map((x) => x.name).sort()).toEqual(['leafL', 'leafR'])
       expect(parts.door!.lockable).toBe(true)
@@ -80,6 +83,47 @@ describe('rich houses are structural placements with a full layout', () => {
     expect(surfaceHeightAt(parts.surfaces, 0.5, 0, 3.2)).toBeCloseTo(3.3, 2) // second floor
   })
 
+  it('house C: recessed doorway open, loggia columns and returns block, east stair climbs', () => {
+    const parts = houseC.parts!(0, 0, 0)
+    const C = parts.colliders
+    expect(blockedAt(C, 0, 2.1)).toBe(false) // through the recessed door line
+    expect(blockedAt(C, 1.3, 2.1)).toBe(true) // door-wall pier E
+    expect(blockedAt(C, -1.3, 2.1)).toBe(true) // door-wall pier W
+    expect(blockedAt(C, 0.65, 3.24)).toBe(true) // loggia column
+    expect(blockedAt(C, 1.85, 2.7)).toBe(true) // loggia return wall
+    expect(blockedAt(C, 3, 3.25)).toBe(true) // front pier
+    expect(blockedAt(C, 0, -3.25)).toBe(true) // back wall
+    expect(surfaceHeightAt(parts.surfaces, 0, 0, 0.1)).toBeCloseTo(0.05, 2) // hall floor
+    expect(surfaceHeightAt(parts.surfaces, 0, 3.2, 0.1)).toBeCloseTo(0.05, 2) // loggia floor
+    const mid = surfaceHeightAt(parts.surfaces, 3.7, 0.14, 1.8) // stair mid-run
+    expect(mid).toBeGreaterThan(1.2)
+    expect(mid).toBeLessThan(2.2)
+    expect(surfaceHeightAt(parts.surfaces, 3.7, -2.5, 3.2)).toBeCloseTo(3.3, 2) // landing
+    expect(surfaceHeightAt(parts.surfaces, -1.5, 0, 3.2)).toBeCloseTo(3.3, 2) // gallery floor
+    expect(ceilingHeightAt(parts.surfaces, -1.5, 0, 0.05)).toBeCloseTo(3.3, 2)
+    expect(blockedAt(C, 2.94, 0)).toBe(true) // stair balustrade seals the well
+    expect(blockedAt(C, 2.94, -2.5, 3.3)).toBe(false) // landing→gallery passage
+  })
+
+  it('house D: portal doorway open, walls block, west stair climbs to the gallery', () => {
+    const parts = houseD.parts!(0, 0, 0)
+    const C = parts.colliders
+    expect(blockedAt(C, 0, 4.15)).toBe(false) // the doorway
+    expect(blockedAt(C, 2, 4.15)).toBe(true) // front pier E
+    expect(blockedAt(C, -2, 4.15)).toBe(true) // front pier W
+    expect(blockedAt(C, 0, -4.15)).toBe(true) // back wall
+    expect(blockedAt(C, 3.3, 0)).toBe(true) // east wall
+    expect(surfaceHeightAt(parts.surfaces, 0.5, 0, 0.1)).toBeCloseTo(0.05, 2)
+    const mid = surfaceHeightAt(parts.surfaces, -2.46, -0.6, 1.8) // stair mid-run
+    expect(mid).toBeGreaterThan(1.2)
+    expect(mid).toBeLessThan(2.2)
+    expect(surfaceHeightAt(parts.surfaces, -2.5, -3.3, 3.2)).toBeCloseTo(3.3, 2) // landing
+    expect(surfaceHeightAt(parts.surfaces, 0.5, 0, 3.2)).toBeCloseTo(3.3, 2) // second floor
+    expect(ceilingHeightAt(parts.surfaces, 0.5, 0, 0.05)).toBeCloseTo(3.3, 2)
+    expect(blockedAt(C, -1.81, 0)).toBe(true) // stair balustrade seals the well
+    expect(blockedAt(C, -1.81, -3.3, 3.3)).toBe(false) // landing→gallery passage
+  })
+
   it('rotating a placement carries the door and the floors with it', () => {
     const rot = Math.PI / 2
     const parts = houseA.parts!(10, -20, rot)
@@ -94,7 +138,7 @@ describe('rich houses are structural placements with a full layout', () => {
   })
 
   it('the built meshes carry the named door hinge pivots', () => {
-    for (const h of [houseA, houseB]) {
+    for (const h of [houseA, houseB, houseC, houseD]) {
       const node = h.build()
       const names: string[] = []
       node.traverse((o) => { if (o.userData.doorHinge) names.push(o.userData.doorHinge as string) })

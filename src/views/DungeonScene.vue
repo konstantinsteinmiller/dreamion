@@ -209,18 +209,19 @@ let vmSwingTimer: number | undefined
 watch(armed, (v) => {
   if (pickDrawn.value) return
   engine?.setArmed(v)
-  if (v) engine?.setAvatarWeapon(combatRef.value?.weaponIcon ?? null, weaponMode.value === 'melee')
+  if (v) engine?.setAvatarWeapon(combatRef.value?.weaponIcon ?? null, weaponMode.value)
 })
 // keep the third-person avatar holding the ACTUAL drawn weapon (sword/bow/rune)
 watch([weaponMode, () => combatRef.value?.weaponIcon ?? null], ([mode, icon]) => {
   if (pickDrawn.value) return
-  engine?.setAvatarWeapon(icon as string | null, mode === 'melee')
+  engine?.setAvatarWeapon(icon as string | null, mode)
 })
 // a melee weapon equipped (in the slot) hangs sheathed at the hip until drawn
 watch(() => equipped.value.melee, (m) => engine?.setEquippedMelee(!!m))
 watch(() => combatRef.value?.swingTick ?? 0, (v, o) => {
   if (v === o) return
-  engine?.swingWeapon()
+  if (weaponMode.value === 'ranged') engine?.drawBow()
+  else engine?.swingWeapon()
   vmSwinging.value = true
   if (vmSwingTimer) clearTimeout(vmSwingTimer)
   vmSwingTimer = window.setTimeout(() => { vmSwinging.value = false }, 260)
@@ -853,7 +854,7 @@ const stowPick = (): void => {
   engine?.setAvatarTool(null) // put the pickaxe away, revert to the equipped weapon
   const drawn = combatRef.value?.weaponDrawn ?? false
   engine?.setArmed(drawn)
-  engine?.setAvatarWeapon(drawn ? (combatRef.value?.weaponIcon ?? null) : null, weaponMode.value === 'melee')
+  engine?.setAvatarWeapon(drawn ? (combatRef.value?.weaponIcon ?? null) : null, weaponMode.value)
 }
 /**
  * One [E] on a seam = one COMPLETE swing. The step is resolved at the contact

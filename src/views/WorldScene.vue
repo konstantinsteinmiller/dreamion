@@ -64,6 +64,7 @@ import { separateBodies } from '@/game/ai/separation'
 import { witnesses } from '@/game/systems/crime'
 import { townWanted, townFine, chargeRaisedArms, chargeTownKill, payTownFine, witnessMurder, isMurderWitness, murderUnpaid, forgetMurderWitness } from '@/game/systems/townArms'
 import { npcLoadout, type NpcLoadout } from '@/game/ai/npcCombat'
+import { BOW_MS, BOW_RELEASE } from '@/dream/bowAnim'
 import { registerDialogue, clearDialogues, startDialogue, dialogueActive } from '@/game/systems/dialogue'
 import { GAUNTLET_DIALOGUES } from '@/game/data/dialogues'
 import { TOWN_DIALOGUES } from '@/game/data/townDialogues'
@@ -316,18 +317,20 @@ let vmSwingTimer: number | undefined
 watch(armed, (v) => {
   if (axeDrawn.value) return
   engine?.setArmed(v)
-  if (v) engine?.setAvatarWeapon(combatRef.value?.weaponIcon ?? null, weaponMode.value === 'melee')
+  if (v) engine?.setAvatarWeapon(combatRef.value?.weaponIcon ?? null, weaponMode.value)
 })
 // keep the third-person avatar holding the ACTUAL drawn weapon (sword/bow/rune)
 watch([weaponMode, () => combatRef.value?.weaponIcon ?? null], ([mode, icon]) => {
   if (axeDrawn.value) return
-  engine?.setAvatarWeapon(icon as string | null, mode === 'melee')
+  engine?.setAvatarWeapon(icon as string | null, mode)
 })
 // a melee weapon equipped (in the slot) hangs sheathed at the hip until drawn
 watch(() => equipped.value.melee, (m) => engine?.setEquippedMelee(!!m))
 watch(() => combatRef.value?.swingTick ?? 0, (v, o) => {
   if (v === o) return
-  engine?.swingWeapon()
+  // ranged shots play the bow draw+loose; melee/magic use the swing arc
+  if (weaponMode.value === 'ranged') engine?.drawBow()
+  else engine?.swingWeapon()
   vmSwinging.value = true
   if (vmSwingTimer) clearTimeout(vmSwingTimer)
   vmSwingTimer = window.setTimeout(() => { vmSwinging.value = false }, 260)
@@ -341,7 +344,9 @@ const reactTarget = (id: string, outcome: HitOutcome): void => {
 }
 
 // ─── projectiles (arrows + spell bolts) ──────────────────────────────────────
-interface Proj { mesh: THREE.Object3D; vx: number; vy: number; vz: number; gravity: number; life: number; trackId?: string; payload: ProjectileSpawn['payload'] }
+// `vsPlayer` arrows are loosed by enemy ARCHERS and carry `dmg` to the hero on
+// impact (the player's own shots scan the NPC targets instead).
+interface Proj { mesh: THREE.Object3D; vx: number; vy: number; vz: number; gravity: number; life: number; trackId?: string; payload: ProjectileSpawn['payload']; vsPlayer?: boolean; dmg?: number }
 const projectiles: Proj[] = []
 const buildProjMesh = (s: ProjectileSpawn): THREE.Object3D => {
   const g = new THREE.Group()
@@ -363,6 +368,28 @@ const spawnProjectile = (s: ProjectileSpawn): void => {
   mesh.position.set(p.x + s.dir.x * 0.5, p.y + 1.5, p.z + s.dir.z * 0.5)
   world.group.add(mesh)
   projectiles.push({ mesh, vx: s.dir.x * s.speed, vy: s.dir.y * s.speed, vz: s.dir.z * s.speed, gravity: s.gravity, life: 3, trackId: s.trackTargetId, payload: s.payload })
+}
+// An enemy ARCHER looses at the player: play the bow draw+release on its sprite,
+// then loose the arrow at the release beat (matching the hero's timing) toward
+// wherever the player is THEN. The arrow carries the archer's damage (vsPlayer).
+const shootArrowAtPlayer = (id: string): void => {
+  const a = agentManager.get(id)
+  if (!a || !engine || !world) return
+  agentSprites?.shoot(id)
+  const dmg = npcLoadouts.get(id)?.damage ?? 8
+  window.setTimeout(() => {
+    if (!engine || !world || getTarget(id)?.state !== 'alive') return
+    const p = engine.player
+    const fromY = (a.y ?? 0) + 1.4
+    const dx = p.x - a.x, dy = p.y + 1.15 - fromY, dz = p.z - a.z
+    const d = Math.hypot(dx, dy, dz) || 1
+    const speed = 24
+    const mesh = buildProjMesh({ kind: 'arrow' } as ProjectileSpawn)
+    mesh.position.set(a.x, fromY, a.z)
+    world.group.add(mesh)
+    projectiles.push({ mesh, vx: (dx / d) * speed, vy: (dy / d) * speed, vz: (dz / d) * speed, gravity: 2, life: 3, payload: { type: 'arrow', weaponDamage: dmg }, vsPlayer: true, dmg })
+    playSound('clash-2', 0.03, 1.5)
+  }, BOW_MS * BOW_RELEASE)
 }
 const removeProjectile = (i: number): void => {
   const pr = projectiles[i]
@@ -391,6 +418,19 @@ const updateProjectiles = (dt: number): void => {
     if (pr.payload.type === 'arrow') pr.mesh.lookAt(pr.mesh.position.x + pr.vx, pr.mesh.position.y + pr.vy, pr.mesh.position.z + pr.vz)
     else pr.mesh.rotation.y += dt * 8
     if (pr.mesh.position.y <= 0.05) { removeProjectile(i); continue }
+    // ENEMY arrow → the hero: hit when it reaches the player's body column
+    if (pr.vsPlayer) {
+      const p = engine?.player
+      if (p) {
+        const dx = p.x - pr.mesh.position.x, dy = p.y + 1.1 - pr.mesh.position.y, dz = p.z - pr.mesh.position.z
+        if (dx * dx + dy * dy + dz * dz <= 0.55) {
+          combat?.damagePlayer(pr.dmg ?? 8) // routed through block/armor
+          playSound('clash-1', 0.04, 0.7)
+          removeProjectile(i)
+        }
+      }
+      continue // an enemy arrow never damages other NPCs
+    }
     for (const target of allTargets()) {
       if (target.state === 'dead') continue
       const dx = target.x - pr.mesh.position.x, dy = 0.9 - pr.mesh.position.y, dz = target.z - pr.mesh.position.z
@@ -492,9 +532,11 @@ const engageFighter = (id: string, hold: boolean, lethal: boolean): void => {
     damage: lo?.damage ?? 12,
     enemy: 'player',
     side: 'b',
-    hold
+    hold,
+    ranged: lo?.ranged,
+    shootRange: lo?.ranged ? 20 : undefined
   })
-  agentSprites?.setWeaponDrawn(id, true) // draw the blade as they close in
+  agentSprites?.setWeaponDrawn(id, true) // draw the blade / raise the bow as they engage
 }
 
 /** Break one NPC off the mob (calmed / leashed home / died). */
@@ -767,10 +809,11 @@ const spawnTownNpc = (spot: NpcSpot): string => {
     const loadout: NpcLoadout | null = spot.kind === 'prisoner' ? null : npcLoadout(spot.kind, spot.id)
     if (loadout) npcLoadouts.set(spot.id, loadout)
     npcHome.set(spot.id, { x: spot.x, z: spot.z })
-    const npcWeapon = loadout ? 'weapon-sword' : undefined
+    // archers carry a bow (built as the ranged rig); melee folk carry the sword
+    const npcWeapon = loadout && !loadout.ranged ? 'weapon-sword' : undefined
     // the Guildmistress is a touch taller with rich gilt robes so she stands out
     const isReceptionist = spot.id === 'guild-receptionist'
-    agentSprites?.add(agent, idle, walkTex, isReceptionist ? 1.05 : 0.95, isReceptionist ? 1.75 : 1.55, backTex, npcWeapon, !isMilitia)
+    agentSprites?.add(agent, idle, walkTex, isReceptionist ? 1.05 : 0.95, isReceptionist ? 1.75 : 1.55, backTex, npcWeapon, !isMilitia, !!loadout?.ranged)
     if (isReceptionist) agentSprites?.setTint(spot.id, 0xe8b24a) // warm gold — unmistakable from afar
     if (spot.id === 'herald') agentSprites?.setTint(spot.id, 0x9a6ad8) // the mage-priest's violet robes
 
@@ -923,7 +966,7 @@ const stowAxe = (): void => {
   engine?.setAvatarTool(null) // put the axe away, revert to the equipped weapon
   const drawn = combatRef.value?.weaponDrawn ?? false
   engine?.setArmed(drawn)
-  engine?.setAvatarWeapon(drawn ? (combatRef.value?.weaponIcon ?? null) : null, weaponMode.value === 'melee')
+  engine?.setAvatarWeapon(drawn ? (combatRef.value?.weaponIcon ?? null) : null, weaponMode.value)
 }
 /**
  * One [E] on a tree = one COMPLETE strike. The step resolves at the contact frame
@@ -1594,6 +1637,7 @@ onMounted(() => {
     damagePlayer: (raw) => combat?.damagePlayer(raw),
     playerAttacking: () => combatRef.value?.attacking ?? false,
     onFighterAttack: (id) => agentSprites?.react(id, 'attack'),
+    onFighterShoot: (id) => shootArrowAtPlayer(id),
     playSound: (n, r, p) => playSound(n, r, p),
     worldColliders: () => world?.colliders ?? [] // no hitting through walls
   })
