@@ -61,6 +61,7 @@ import BookOverlay from '@/components/game/BookOverlay.vue'
 import { floorMap, mapById } from '@/game/data/maps'
 import { reveal as revealFog, flushFog } from '@/game/systems/dungeonFog'
 import { bookById } from '@/game/data/books'
+import { awardFirstRead } from '@/game/systems/booksRead'
 import { tickLookHint, lookHintDone } from '@/game/systems/lookHint'
 import CharacterSheet from '@/components/game/CharacterSheet.vue'
 import JournalPanel from '@/components/game/JournalPanel.vue'
@@ -142,6 +143,9 @@ const openBook = (bookId: string): void => {
   showInventory.value = false
   if (document.pointerLockElement) document.exitPointerLock()
   activeBookId.value = bookId
+  // first read of any book pays a one-time XP bonus (shared ledger with the town)
+  const award = awardFirstRead(bookId)
+  if (award) lootToast(award.levels > 0 ? t('dream.progress.levelUp') : t('dream.progress.xpGain', { n: award.xp }))
   playDrawThen(bookById(bookId)?.kind === 'scroll' ? 'note' : 'book', () => { showBook.value = true })
 }
 const showContainer = ref(false)
@@ -188,6 +192,7 @@ const fpArmSrc = computed(() =>
 )
 const charging = computed(() => combatRef.value?.charging ?? false)
 const chargeProgress = computed(() => combatRef.value?.chargeProgress ?? 0)
+const ammoLeft = computed(() => combatRef.value?.ammoCount ?? 0)
 // weapon feel: a drawn weapon shows in view (1st person) or the avatar's hand
 // (3rd person), and swings on each attack
 const armed = computed(() => combatRef.value?.weaponDrawn ?? false)
@@ -826,7 +831,7 @@ let pickSwinging = false
 const swingPick = (): void => {
   if (combatRef.value?.weaponDrawn) combatRef.value.setMode('none') // sheathe the blade
   pickDrawn.value = true
-  engine?.setAvatarWeapon('pickaxe', true)
+  engine?.setAvatarTool('pickaxe') // hold the PICKAXE, not the sword, for the swing
   engine?.setArmed(true)
   engine?.lockControls(420)
   engine?.swingWeapon()
@@ -842,6 +847,7 @@ const stowPick = (): void => {
   if (pickStowTimer) { clearTimeout(pickStowTimer); pickStowTimer = undefined }
   if (!pickDrawn.value) return
   pickDrawn.value = false
+  engine?.setAvatarTool(null) // put the pickaxe away, revert to the equipped weapon
   const drawn = combatRef.value?.weaponDrawn ?? false
   engine?.setArmed(drawn)
   engine?.setAvatarWeapon(drawn ? (combatRef.value?.weaponIcon ?? null) : null, weaponMode.value === 'melee')
@@ -1181,6 +1187,12 @@ const offTravel = gameEvents.on('travel', ({ dest }) => { if (dest === 'dungeon'
 // using a map item in the inventory opens its overlay
 const offMapOpen = gameEvents.on('map:open', ({ mapId }) => openMapById(mapId))
 const offBookOpen = gameEvents.on('book:open', ({ bookId }) => openBook(bookId))
+// a level-editor-placed chest in the dungeon opens the same container panel
+const offChestOpen = gameEvents.on('chest:open', ({ id }) => {
+  if (document.pointerLockElement) document.exitPointerLock()
+  containerTarget.value = id
+  showContainer.value = true
+})
 
 let torchPhase = 0
 
@@ -1332,6 +1344,7 @@ onUnmounted(() => {
   offTravel()
   offMapOpen()
   offBookOpen()
+  offChestOpen()
   if (drawTimer) clearTimeout(drawTimer)
   if (vmSwingTimer) clearTimeout(vmSwingTimer)
   if (pickStowTimer) clearTimeout(pickStowTimer)
@@ -1401,10 +1414,11 @@ void mobsiState
           div.dg-bar-fill.dg-mana(:style="{ width: manaPct + '%' }")
         div.dg-text.text-right(class="!text-xs") {{ goldCount }} ⛃
 
-      //- weapon icon + charge
-      div.absolute(v-if="weaponIconSrc" style="bottom:calc(4.2rem + env(safe-area-inset-bottom,0px));left:calc(1rem + env(safe-area-inset-left,0px))")
+      //- weapon icon + charge; ranged shows the ammo left beside it
+      div.absolute.flex.items-center(v-if="weaponIconSrc" style="bottom:calc(4.2rem + env(safe-area-inset-bottom,0px));left:calc(1rem + env(safe-area-inset-left,0px))")
         img.dg-weapon(:src="weaponIconSrc" alt="")
         div.dg-charge(v-if="charging")
+        span.dg-ammo(v-if="weaponMode === 'ranged'" :class="{ 'dg-ammo-low': ammoLeft <= 5 }") {{ ammoLeft }}
 
       //- first-person MELEE: the player's arm + sword, slashing on attack.
       //- The same slot carries the PICKAXE while a seam is being worked (the
@@ -1617,6 +1631,15 @@ void mobsiState
   height: 2.6rem
   image-rendering: pixelated
   filter: drop-shadow(1px 1px 0 #000)
+.dg-ammo
+  margin-left: 0.3rem
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 1.1rem
+  color: #f3e4c0
+  text-shadow: 1px 1px 0 #000, 0 0 3px #000
+.dg-ammo-low
+  color: #ff6a5a
 .dg-charge
   height: 0.3rem
   margin-top: 0.2rem

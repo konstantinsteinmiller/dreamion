@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { type G2Prop, flat, tex, grp, box, cyl, cone, sphere, plane } from './kit'
+import { type G2Prop, flat, tex, texD, grp, box, cyl, cone, sphere, plane } from './kit'
 import { buildFire } from '../fireMesh'
 
 /**
@@ -349,7 +349,9 @@ const buildWeaponRack = (): THREE.Group => {
 const buildTanningRack = (): THREE.Group => {
   const g = grp()
   const wood = tex('wood-dark')
-  const leather = tex('leather')
+  // double-sided: the stretched hide is a thin plane and must read from BOTH
+  // faces (the rack is walkable all the way around) — `tex` culls the back.
+  const leather = texD('leather')
   // A-frame: two leaning post pairs joined by a top beam
   for (const sx of [-0.6, 0.6]) {
     const front = box(g, sx, 0.7, 0.22, 0.08, 1.5, 0.08, wood)

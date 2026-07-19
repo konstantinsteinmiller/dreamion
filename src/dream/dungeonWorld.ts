@@ -170,6 +170,16 @@ const swampWaterMat = ((): THREE.MeshBasicMaterial => {
   const m = new THREE.MeshBasicMaterial({ color: 0x2f3d2a, transparent: true, opacity: 0.82, depthWrite: false, ...DECAL_OFFSET })
   return m
 })() // murky green bog water (floor 9 slow-lakes)
+// ── flat GROUND-OVERLAY variants ────────────────────────────────────────────
+// A decal laid flat on the base floor (moss patch, snow drift, wall ore seam)
+// must carry the polygonOffset decal-bias — and, for the flat ones, also
+// depthWrite:false — or it z-fights the surface beneath it and any sibling
+// overlay it laps over. See decals.ts for the full rationale. These clone the
+// solid parent material so the parent (still used on 3D peaks/boulders) is left
+// untouched with its normal depth write.
+const mossDecalMat = ((): THREE.MeshBasicMaterial => { const m = (mossRockMat as THREE.MeshBasicMaterial).clone(); Object.assign(m, DECAL_OFFSET, { depthWrite: false }); return m })()
+const snowDriftMat = ((): THREE.MeshBasicMaterial => { const m = (snowRockMat as THREE.MeshBasicMaterial).clone(); Object.assign(m, DECAL_OFFSET, { depthWrite: false }); return m })()
+const oreSeamMat = ((): THREE.MeshBasicMaterial => { const m = (oreMat as THREE.MeshBasicMaterial).clone(); Object.assign(m, DECAL_OFFSET); return m })()
 
 // ─── craggy rock geometry (real 3D relief for the unlit look — form comes from
 //     the silhouette, so smooth cones/spheres are replaced by noise-displaced,
@@ -302,7 +312,14 @@ const makeCtx = (seed: number, veinPrefix = 'd'): Ctx => {
       box(group, colliders, cx, h / 2, cz, horiz ? len : 1, h, horiz ? 1 : len, mat)
     },
     floorPatch: (cx, cz, w, d, mat, y = 0.01) => {
-      const f = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat)
+      // Overlays (paving, trails, lava/frozen/bog seas, boss isles — anything
+      // lifted above the base floor) get the decal depth-bias + depthWrite:false
+      // so they neither z-fight the floor beneath nor flicker where two of them
+      // lap (path switchbacks, sea edges). The base floor (default y) is left as
+      // a normal opaque, depth-writing surface.
+      let m = mat
+      if (y > 0.011) { m = (mat as THREE.Material).clone(); Object.assign(m, DECAL_OFFSET, { depthWrite: false }) }
+      const f = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m)
       f.rotation.x = -Math.PI / 2
       f.position.set(cx, y, cz)
       group.add(f)
@@ -419,7 +436,9 @@ const addCrystals = (c: Ctx, x: number, z: number, s = 1): void => {
 }
 /** A flat cutout decal laid on the ground (bones, scorch, etc.). */
 const addFloorDecal = (c: Ctx, tex: string, x: number, z: number, size: number): void => {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size * 0.62), cutoutMaterial(tex, { doubleSide: true }))
+  const mat = cutoutMaterial(tex, { doubleSide: true }) // fresh material — safe to bias
+  Object.assign(mat, DECAL_OFFSET, { depthWrite: false }) // never fight the floor beneath
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size * 0.62), mat)
   m.rotation.x = -Math.PI / 2
   m.rotation.z = c.rnd() * Math.PI
   m.position.set(x, 0.03, z)
@@ -447,7 +466,9 @@ const scatterDetail = (c: Ctx, cx: number, cz: number, spread: number, count: nu
 
 /** A still puddle laid flat on the floor (cutout decal, non-colliding). */
 const addPuddle = (c: Ctx, x: number, z: number, size: number): void => {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size * 0.7), cutoutMaterial('puddle', { doubleSide: true }))
+  const mat = cutoutMaterial('puddle', { doubleSide: true }) // fresh material — safe to bias
+  Object.assign(mat, DECAL_OFFSET, { depthWrite: false }) // sits on the floor without flicker
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size * 0.7), mat)
   m.rotation.x = -Math.PI / 2
   m.rotation.z = c.rnd() * Math.PI
   m.position.set(x, 0.02, z)
@@ -455,7 +476,7 @@ const addPuddle = (c: Ctx, x: number, z: number, size: number): void => {
 }
 /** A damp, mossy floor patch (decoration only, sits just above the floor). */
 const addMossPatch = (c: Ctx, x: number, z: number, w: number, d: number): void => {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mossRockMat)
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mossDecalMat)
   m.rotation.x = -Math.PI / 2
   m.rotation.z = c.rnd() * Math.PI
   m.position.set(x, 0.015, z)
@@ -590,9 +611,9 @@ const buildFloor1Cave = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPortal
   for (const [x, z, s] of [[3, -20, 2.6], [-3, -24, 2.2], [-24, -20, 2.8], [24, -24, 2.6], [2, -45, 3.0], [-1, -8, 2.0]] as const) addPuddle(c, x * F, z * F, s * F)
   for (const [x, z, w, d] of [[-4, -25, 4, 3], [26, -21, 3.5, 3], [-26, -23, 3.5, 3], [1, -50, 5, 4]] as const) addMossPatch(c, x * F, z * F, w * F, d * F)
   // glowing ore-vein seams exposed in the flanking-chamber walls + the boss hall
-  box(c.group, null, -30.7 * F, 2, -22 * F, 0.2, 3.4, 3, oreMat)
-  box(c.group, null, 30.7 * F, 2, -22 * F, 0.2, 3.4, 3, oreMat)
-  box(c.group, null, -6.9 * F, 2, -47 * F, 0.2, 3.4, 3, oreMat)
+  box(c.group, null, -30.7 * F, 2, -22 * F, 0.2, 3.4, 3, oreSeamMat)
+  box(c.group, null, 30.7 * F, 2, -22 * F, 0.2, 3.4, 3, oreSeamMat)
+  box(c.group, null, -6.9 * F, 2, -47 * F, 0.2, 3.4, 3, oreSeamMat)
   // extra stalactite clusters overhead + cracked-rock rubble at the room edges
   for (const [x, z] of [[-4, -20], [4, -22], [-24, -23], [24, -20], [-3, -46], [3, -48], [0, -33]] as const) addStalactiteCluster(c, x * F, z * F)
   for (const [x, z] of [[-6, -19], [6, -25], [-28, -25], [22, -19], [-6, -50], [6, -44], [4, -3]] as const) addRockCluster(c, x * F, z * F, 0.7)
@@ -644,10 +665,12 @@ const buildFloor2Mountain = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPo
   seg(0, 0, 12, 10); seg(-10, -8, 14, 8); seg(-16, -18, 10, 16); seg(-6, -26, 14, 8)
   seg(6, -34, 14, 8); seg(14, -44, 10, 16); seg(4, -52, 16, 8); seg(0, -60, 14, 12)
   // cliff walls boxing the pass in (tall rock)
+  // collinear runs are single segments (not split), so c.wall's 1 m corner-cap
+  // extension never makes two of them overlap and z-fight along the cliff.
   const cliff: Array<[number, number, number, number]> = [
-    [-6, 6, 6, 6], [-16, 6, -16, -4], [6, 6, 22, 6], [22, 6, 22, -30],
+    [-6, 6, 22, 6], [-16, 6, -16, -4], [22, 6, 22, -56],
     [-24, -4, -24, -30], [-24, -30, -12, -30], [-2, -22, -2, -8], [-2, -8, 6, -8],
-    [10, -30, 10, -40], [-2, -40, 10, -40], [22, -30, 22, -56], [-12, -30, -12, -52],
+    [10, -30, 10, -40], [-2, -40, 10, -40], [-12, -30, -12, -52],
     [-12, -52, -6, -52], [-6, -66, -6, -52], [22, -56, 8, -56], [-6, -66, 12, -66], [12, -66, 12, -52]
   ]
   for (const [x0, z0, x1, z1] of cliff) c.wall(x0, z0, x1, z1, 12)
@@ -677,7 +700,7 @@ const buildFloor2Mountain = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPo
   addBrokenCart(c, -20, -12); addBrokenCart(c, 9, -58)
   for (const [x, z] of [[-14, -18], [12, -38], [-2, -30], [16, -48], [-18, -8]] as const) addFloorDecal(c, 'bones', x, z, 1.1)
   // wind-packed snow gathering on the high northern reaches of the pass
-  for (const [x, z, w, d] of [[-4, -54, 6, 5], [3, -62, 7, 5], [10, -46, 5, 4]] as const) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), snowRockMat); m.rotation.x = -Math.PI / 2; m.rotation.z = c.rnd(); m.position.set(x, 0.04, z); c.group.add(m) }
+  for (const [x, z, w, d] of [[-4, -54, 6, 5], [3, -62, 7, 5], [10, -46, 5, 4]] as const) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), snowDriftMat); m.rotation.x = -Math.PI / 2; m.rotation.z = c.rnd(); m.position.set(x, 0.04, z); c.group.add(m) }
   // wayfarer's braziers marking the switchbacks + crystal seams in the cliffs,
   // plus a pair flanking the descent portal so the exit reads as a lit climax
   for (const [x, z] of [[-10, -8], [6, -34], [4, -52], [-5, -62], [5, -62]] as const) addBrazier(c, x, z)
@@ -930,12 +953,39 @@ const buildLabyrinth = (c: Ctx, opts: LabyrinthOpts): { entrance: DungeonPortal;
   // NOTE: 'n' (y−1) maps to +Z because WZ = −gy·CELL, so the N wall sits at
   // wz+H and the S boundary at wz−H. (Getting these backwards left the +Z grid
   // edge unwalled → a black void looking out of the maze.)
-  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-    const m = maze[idx(x, y)]!, wx = WX(x), wz = WZ(y)
-    if (m.n) seg(wx - H, wz + H, wx + H, wz + H) // north = +Z
-    if (m.w) seg(wx - H, wz - H, wx - H, wz + H) // west = −X
-    if (y === rows - 1 && m.s) seg(wx - H, wz - H, wx + H, wz - H) // south boundary = −Z
-    if (x === cols - 1 && m.e) seg(wx + H, wz - H, wx + H, wz + H) // east boundary = +X
+  // Walls are emitted as MERGED collinear runs, not one box per cell edge. Each
+  // c.wall box is drawn 1 m longer than its span to cap corners, so per-cell
+  // segments used to overlap their neighbour by 1 m and z-fight over that band
+  // along every straight wall. One box per run has no internal seam, while still
+  // capping the run's true ends; the wall footprint (and thus collision) is
+  // identical, just built from fewer boxes.
+  // horizontal runs — north walls per row (+ the south grid boundary)
+  for (let y = 0; y < rows; y++) {
+    const wz = WZ(y)
+    for (let x = 0; x < cols;) {
+      if (!maze[idx(x, y)]!.n) { x++; continue }
+      let x2 = x; while (x2 + 1 < cols && maze[idx(x2 + 1, y)]!.n) x2++
+      seg(WX(x) - H, wz + H, WX(x2) + H, wz + H); x = x2 + 1 // north = +Z
+    }
+    if (y === rows - 1) for (let x = 0; x < cols;) {
+      if (!maze[idx(x, y)]!.s) { x++; continue }
+      let x2 = x; while (x2 + 1 < cols && maze[idx(x2 + 1, y)]!.s) x2++
+      seg(WX(x) - H, wz - H, WX(x2) + H, wz - H); x = x2 + 1 // south boundary = −Z
+    }
+  }
+  // vertical runs — west walls per column (+ the east grid boundary)
+  for (let x = 0; x < cols; x++) {
+    const wx = WX(x)
+    for (let y = 0; y < rows;) {
+      if (!maze[idx(x, y)]!.w) { y++; continue }
+      let y2 = y; while (y2 + 1 < rows && maze[idx(x, y2 + 1)]!.w) y2++
+      seg(wx - H, WZ(y2) - H, wx - H, WZ(y) + H); y = y2 + 1 // west = −X
+    }
+    if (x === cols - 1) for (let y = 0; y < rows;) {
+      if (!maze[idx(x, y)]!.e) { y++; continue }
+      let y2 = y; while (y2 + 1 < rows && maze[idx(x, y2 + 1)]!.e) y2++
+      seg(wx + H, WZ(y2) - H, wx + H, WZ(y) + H); y = y2 + 1 // east boundary = +X
+    }
   }
   // entrance = (0,0), exit = the opposite corner (naturally far through the maze)
   const exitI = idx(cols - 1, rows - 1)
@@ -1293,7 +1343,7 @@ const buildFloor8Glacier = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPor
   for (const [kx, kz] of [[-18, -18], [14, -32], [-24, -52], [8, -10], [-4, -40]] as const) addCrystals(c, kx, kz, 1.2)
   // wind-packed snow drifts gathering against the ridges + the cove
   for (const [x, z, sw, sd] of [[-4, -26, 7, 4], [6, -46, 6, 4], [-22, -60, 8, 5], [0, -2, 6, 4]] as const) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(sw, sd), snowRockMat); m.rotation.x = -Math.PI / 2; m.rotation.z = c.rnd(); m.position.set(x, 0.04, z); c.group.add(m)
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(sw, sd), snowDriftMat); m.rotation.x = -Math.PI / 2; m.rotation.z = c.rnd(); m.position.set(x, 0.04, z); c.group.add(m)
   }
   // explorers' fires marking the safe route across the ice (also the level's warm light)
   for (const [tx, tz] of [[0, -3], [15, -20], [17, -30], [-8, -40], [-20, -50]] as const) addBrazier(c, tx, tz)

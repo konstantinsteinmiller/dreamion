@@ -14,7 +14,7 @@ import {
   stationX
 } from '@/dream/gauntletWorld'
 import { debugMode, showColliders, installCheatListener } from '@/game/systems/debug'
-import { editorMode, installEditorListener, bindEditor, placeSelected, clearEditor, tickEditorPreview, rotatePreview, restorePlacements } from '@/game/systems/levelEditor'
+import { editorMode, installEditorListener, bindEditor, placeSelected, clearEditor, tickEditorPreview, rotatePreview, restorePlacements, setDoorTexts } from '@/game/systems/levelEditor'
 import LevelEditorPanel from '@/components/game/LevelEditorPanel.vue'
 import { validateWorld, makeColliderOverlay } from '@/dream/validateWorld'
 import { defineMobsi, tryOpenMobsi, unlockMobsi, mobsiState } from '@/game/systems/mobsi'
@@ -2048,6 +2048,11 @@ onMounted(() => {
   applyCameraKeys()
   cheatDispose = installCheatListener((on) => toast(on ? 'Cheat mode ON — focus shows object names' : 'Cheat mode OFF'))
   bindEditor(engine, 'gauntlet')
+  setDoorTexts(() => ({ // i18n for placement-door prompts (rich houses placed here)
+    open: t('dream.town.doorOpen'), close: t('dream.town.doorClose'),
+    locked: t('dream.mobsi.locked'), pick: t('dream.town.doorPick'),
+    noPicks: t('dream.mobsi.noLockpicks')
+  }))
   restorePlacements() // re-spawn any editor-placed objects saved for this scene
   editorDispose = installEditorListener((on) => { toast(on ? 'Level editor ON — pick an object, aim, press G' : 'Level editor OFF'); if (on && document.pointerLockElement) document.exitPointerLock() })
   document.addEventListener('pointerlockchange', onPointerLockChange)

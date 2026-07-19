@@ -1,0 +1,73 @@
+// @vitest-environment jsdom
+import { describe, it, expect, beforeEach } from 'vitest'
+import {
+  chestMobsiId, defineMobsi, mobsiState, depositLoot, withdrawLoot, setChestContents, __resetMobsi
+} from '@/game/systems/mobsi'
+import { addItem, countOf, clearInventory } from '@/game/systems/inventory'
+import { placementLine, type Placement } from '@/game/systems/levelEditor'
+
+/**
+ * Placed-chest STORAGE + FILL. The chest's stored items must survive reloads
+ * (keyed by a position-stable id, not the throwaway placement runtime id), the
+ * deposit/withdraw transfer must only ever relocate owned items, and a chest
+ * filled in the LevelEditor must serialize its `loot` into the exported source
+ * so it ships to every browser.
+ */
+
+beforeEach(() => {
+  __resetMobsi()
+  clearInventory()
+})
+
+describe('chest storage', () => {
+  it('chestMobsiId is position-stable and unique', () => {
+    expect(chestMobsiId('chest', 4, -13)).toBe(chestMobsiId('chest', 4.0, -13.0))
+    expect(chestMobsiId('chest', 4, -13)).not.toBe(chestMobsiId('chest', 5, -13))
+    expect(chestMobsiId('chest', 4, -13)).not.toBe(chestMobsiId('dresser', 4, -13))
+  })
+
+  it('deposit only relocates owned items; withdraw is partial', () => {
+    const id = chestMobsiId('chest', 1, 1)
+    defineMobsi({ id, kind: 'chest', loot: [] })
+    addItem('apple', 5)
+
+    // cannot deposit more than you hold — clamps to what you own
+    expect(depositLoot(id, 'apple', 99)).toBe(true)
+    expect(countOf('apple')).toBe(0)
+    expect(mobsiState(id)?.loot).toEqual([{ id: 'apple', count: 5 }])
+
+    // depositing an item you don't hold fails, conjures nothing
+    expect(depositLoot(id, 'gold', 10)).toBe(false)
+
+    // withdraw a partial stack back into the bag
+    expect(withdrawLoot(id, 'apple', 2)).toBe(true)
+    expect(countOf('apple')).toBe(2)
+    expect(mobsiState(id)?.loot).toEqual([{ id: 'apple', count: 3 }])
+
+    // withdraw the rest → stack removed
+    expect(withdrawLoot(id, 'apple', 999)).toBe(true)
+    expect(countOf('apple')).toBe(5)
+    expect(mobsiState(id)?.loot).toEqual([])
+  })
+
+  it('setChestContents overwrites runtime loot (the fill tool)', () => {
+    const id = chestMobsiId('chest', 2, 2)
+    defineMobsi({ id, kind: 'chest', loot: [{ id: 'bread', count: 1 }] })
+    setChestContents(id, [{ id: 'potionHp', count: 3 }])
+    expect(mobsiState(id)?.loot).toEqual([{ id: 'potionHp', count: 3 }])
+  })
+
+  it('a filled chest serializes its loot into the exported source', () => {
+    const pl: Placement = { propId: 'chest', x: 4, z: -13, rot: 0, seedId: 'ed-chest-1', loot: [{ id: 'potionHp', count: 3 }, { id: 'bread', count: 5 }] }
+    const line = placementLine(pl)
+    expect(line).toContain("propId: 'chest'")
+    expect(line).toContain("loot: [{ id: 'potionHp', count: 3 }, { id: 'bread', count: 5 }]")
+    // a chest with loot must NOT collapse to the p() short form (which drops loot)
+    expect(line.startsWith('p(')).toBe(false)
+  })
+
+  it('an empty chest uses the short p() form (no loot noise)', () => {
+    const pl: Placement = { propId: 'chest', x: 0, z: 0, rot: 0, seedId: 'ed-chest-2' }
+    expect(placementLine(pl).startsWith('p(')).toBe(true)
+  })
+})

@@ -93,6 +93,32 @@ matching the reference game).
   collected this dream, total dreams completed, sound settings, language.
 - Completion overlay when all shards are found → "dream again" resets shards.
 
+## Books, Lore & Message Scrolls
+
+The world tells its own history. Scattered through Dreamis are readable **books**
+(bound tomes) and **message scrolls** (single sheets) that carry lore, town
+history and quest hints — the founding of Dreamis, the Nine Descents beneath the
+town, a militia notice against drawing blades in the walls. Each opens a
+full-screen **aged-parchment reader**: a book as a two-page spread you turn leaf
+by leaf, a scroll as a single unfurled sheet, both drawn from the pocket with a
+short animation before the parchment appears. All text is localised.
+
+A player meets a book two ways. Some are **inventory items** (`docs` category) —
+carried and re-read at will, never consumed. Others are **physical bookstands**:
+a lectern standing in the world, Gothic 2–style, that you walk up to and read
+with `[E]` (a test bookstand, "The Dreaming Land", stands in the Adventurers'
+Guild hall). Both routes open the same reader.
+
+Reading rewards curiosity: the **first** time you read any given book or scroll —
+from a bookstand or from the inventory — you earn a fixed **50 XP**, once, saved
+across sessions. Every later read of the same text pays nothing, so lore is an
+exploration incentive, not a farm. Together these turn optional reading into
+worldbuilding, quest signposting and a small, honest progression nudge.
+
+Authoring details (adding a book, wiring an item or a bookstand, the i18n rules,
+the first-read ledger) are documented in **`book.md`** (companion to
+`dialog-system.md` for the dialogue system).
+
 ## Out of scope for the prototype (Gothic 2 roadmap parked)
 
 Combat, inventory, dialogue trees, quests, factions, day/night cycle, save

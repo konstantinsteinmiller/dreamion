@@ -331,11 +331,12 @@ export class AgentSpriteSet {
     for (const s of this.sprites) {
       if (s.agent.id !== agentId) continue
       s.dead = true
-      // a corpse is a SINGLE flat plane — hide the walk frame, the back plane
-      // (whose π-flip reads inverted when laid flat) and the interior depth
-      // layers, all of which fan out into ugly banding once the slab tips over
-      s.front.visible = true; s.walk.visible = false; s.back.visible = false
-      for (const c of s.cores) c.visible = false
+      // a corpse KEEPS its full extruded volume — it is the living slab laid
+      // over, not a single flat plane. Only the walk frame is dropped (the idle
+      // front image stays up); the back plane and the interior depth layers stay
+      // on so the body retains its thickness lying prone, viewed from any angle.
+      s.front.visible = true; s.walk.visible = false; s.back.visible = true
+      for (const c of s.cores) c.visible = true
       if (s.weapon) s.weapon.visible = false // drop the blade
       if (s.weaponTrail) s.weaponTrail.visible = false
       if (s.sheath) s.sheath.visible = false // the corpse is a single flat plane — no belt gear
@@ -365,16 +366,17 @@ export class AgentSpriteSet {
       s.lie = Math.max(0, Math.min(1, s.lie + ((sleeping ? dt : -dt) / LIE_SECONDS)))
       if (s.lie === 0) s.bed = null
       const lie = s.lie * s.lie * (3 - 2 * s.lie) // smoothstep — settle, don't snap
-      // past the halfway tilt the π-flipped back plane and the interior depth
-      // layers fan out into banding once the slab is edge-up (the same reason
-      // setDead drops them for a corpse) — hide them for the flat half.
+      // a sleeper KEEPS its full extruded volume while lying flat (same as a
+      // corpse): the back plane and interior depth layers stay on through the
+      // whole tip-over so the prone body retains its thickness from any angle,
+      // rather than degrading to a single flat plane at the halfway tilt.
       const flat = lie > 0.5
       const walking = s.agent.anim === 'walk'
       const stepUp = walking && Math.floor(s.agent.animPhase) % 2 === 1
       s.front.visible = !(walking && stepUp)
       s.walk.visible = walking && stepUp
-      s.back.visible = !flat
-      for (const c of s.cores) c.visible = !flat
+      s.back.visible = true
+      for (const c of s.cores) c.visible = true
       s.flash = Math.max(0, s.flash - dt * 5)
       s.block = Math.max(0, s.block - dt * 4)
       s.jolt = Math.max(0, s.jolt - dt * 1.6)

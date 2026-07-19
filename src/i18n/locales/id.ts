@@ -17,6 +17,7 @@ export default {
       'picking': 'Mencongkel kunci…',
       'take': 'Ambil',
       'takeAll': 'Ambil semua',
+      'store': "Simpan", 'storeAll': "Simpan semua", 'yourBag': "Tas Anda", 'transferHint': "Klik: 1 · Shift+klik: 10 · ⏏/⤓: seluruh tumpukan",
       'empty': 'Kosong',
       'needKey': 'Terkunci. Butuh kunci yang tepat.',
       'keyUsed': 'Terbuka dengan kunci.',
@@ -62,6 +63,7 @@ export default {
       'hornCutting': 'Memotong tanduk',
       'tanning': 'Penyamakan',
       'hardening': 'Pengerasan kulit',
+      'scrollwriting': 'Penulisan gulungan',
       'armorCraft': 'Pembuatan zirah'
     },
     'dia': {
@@ -204,6 +206,18 @@ export default {
         'e2': 'Sang Putri mengukur kuda-kudaku dan menaikkanku. Kedua: delapan warg dari kegelapan Gunung, dengan tanganku sendiri — buku gilda menjadi saksi.',
         'e3': 'Delapan warg tumbang, dan ia sudah memeriksa bukunya. Terakhir: empat serigala es dari Padang Beku — lebih cepat, lebih dingin, dan mereka balas memburu.',
         'done': 'Ketiga anak tangga Tantangan kulalui. Ravenna menyerahkan ramuan kemenangannya sendiri — dan menjanjikan latih tanding sungguhan.'
+      },
+      'firstScrolls': {
+        'name': 'Gulungan Sihir Pertamaku',
+        'e1': 'Haynold mengajariku menulis gulungan sihir dan memberiku tugas pertama: mengumpulkan bahan untuk resep pertamaku dan menuliskan gulungan di meja tulis. Ia memberiku gulungan resep — aku harus MEMBACANYA dulu untuk tahu bahan apa yang dibutuhkan.',
+        'e2': 'Aku membaca resepnya. Gulungan bola api butuh satu gulungan kosong, dua Herba Api, dan satu Akar Api. Tumbuk herba di lumpang, campur dengan sedikit alkohol dari meja untuk membuat tinta sihir, lalu gambar runa untuk menuliskannya.',
+        'done': 'Aku menulis gulungan sihir pertamaku. Keahlian Haynold kini milikku.'
+      }
+    },
+    'note': {
+      'scrollwriting': {
+        'name': 'Menulis Gulungan Sihir',
+        'text': 'Haynold mengajariku seni menulis gulungan sihir. Langkahnya:\n\n1. Setiap gulungan berawal dari RESEP — baca gulungan resep untuk mempelajarinya (beli atau temukan; Haynold menjual beberapa).\n2. Kumpulkan gulungan kosong dan bahan-bahan resep.\n3. Tumbuk bahan di lumpang dan campur sedikit alkohol dari meja tulis untuk membuat tinta sihir.\n4. Di meja tulis, gambar runa mantra dari resep untuk menuliskan gulungan.\n\nTips: gulungan tertulis hanya sekali pakai, tetapi biayanya hanya sebagian kecil dari mana mantra — simpan beberapa untuk pertarungan sulit.'
       }
     },
     'trade': {
@@ -232,6 +246,7 @@ export default {
     },
     'books': {
       'close': 'Tekan Esc atau klik untuk menutup',
+      'bookWorld': { 'title': 'Negeri yang Bermimpi' },
       'bookFounding': { 'title': 'Pendirian Dreamis' },
       'bookDescents': { 'title': 'Tentang Sembilan Penurunan' },
       'noticeBounty': { 'title': 'Pengumuman Milisi' }
@@ -355,6 +370,40 @@ export default {
       'poor': 'Emas tidak cukup.',
       'bought': 'Kamu kini tamu tetap Penginapan Guild.'
     },
+    'housing': {
+      'gold': 'Dompetmu: {n} ⛃',
+      'forSaleBlurb': 'Rumah ini kosong dan dijual. Belilah dan jadikan milikmu.',
+      'ownedBlurb': 'Rumah ini milikmu. Isi dengan perabot atau jual kembali.',
+      'buy': 'Beli rumah — {n} ⛃',
+      'sell': 'Jual rumah — {n} ⛃',
+      'bought': 'Kamu membeli {name}.',
+      'sold': 'Rumah terjual. {n} ⛃ dikembalikan.',
+      'poor': 'Emas tidak cukup.',
+      'alreadyOwned': 'Kamu sudah memiliki rumah ini.',
+      'shopTitle': 'Toko perabot',
+      'furnitureBought': 'Dibeli: {name}.',
+      'editorHint': 'Masuk ke rumahmu untuk menata perabot yang kamu beli.',
+      'editorTitle': 'Tata',
+      'selected': 'Terpilih',
+      'place': 'letakkan',
+      'grab': 'pindah',
+      'remove': 'hapus',
+      'rotate': 'putar',
+      'closeHint': 'Bidik ke dalam · letakkan di tempat kamu melihat.',
+      'placedToast': '{name} diletakkan',
+      'pickFirst': 'Pilih perabot dulu',
+      'grabbedToast': 'Diambil — G untuk letakkan, X untuk hapus',
+      'removedToast': 'Dihapus',
+      'recycledToast': 'Dihapus — kembali ke stokmu',
+      'houses': { 'small': 'Rumah kecil', 'middle': 'Rumah sedang', 'villa': 'Vila' },
+      'sign': { 'title': 'Papan dijual', 'forSale': 'Dijual — {n} ⛃', 'owned': 'Rumahmu' },
+      'furniture': {
+        'bed': 'Ranjang', 'table': 'Meja', 'stool': 'Bangku', 'cupboard': 'Lemari',
+        'chest': 'Peti', 'shelf': 'Rak', 'wallTorch': 'Obor dinding',
+        'wallCarpet': 'Permadani dinding', 'floorCarpet': 'Karpet',
+        'roundCarpet': 'Karpet bundar', 'candle': 'Kandil'
+      }
+    },
     'poi': {
       'placeTitle': 'Beri nama penanda',
       'placeholder': 'Nama penanda',
@@ -477,7 +526,7 @@ export default {
       'armorLeatherHeavy': 'Zirah kulit berat',
       'runeFire': 'Rune panah api', 'scrollFire': 'Gulungan panah api',
       'runeIce': 'Rune panah es', 'scrollFireball': 'Gulungan bola api',
- 'runeFireStorm': 'Rune hujan api', 'scrollFireStorm': 'Gulungan hujan api', 'scrollReturn': 'Gulungan kembali',
+ 'runeFireStorm': 'Rune hujan api', 'scrollFireStorm': 'Gulungan hujan api', 'scrollBlank': 'Gulungan kosong', 'scrollReturn': 'Gulungan kembali',
       'ringStr': 'Cincin kekuatan', 'ringDex': 'Cincin ketangkasan', 'amuletMana': 'Jimat kekuatan',
       'kingsSignet': 'Stempel Sang Raja', 'royalWrit': 'Surat kerajaan bersegel',
       'potionHp': 'Esens penyembuh', 'potionMana': 'Esens mana', 'elixirStr': 'Eliksir kekuatan',
@@ -501,6 +550,7 @@ export default {
       'recipeRiceBread': 'Resep: Roti beras', 'recipeFruitSalad': 'Resep: Salad buah',
       'recipeMeatHangover': 'Resep: Pengar daging', 'recipeMushroomStew': 'Resep: Semur jamur',
       'recipeHeartyRoast': 'Resep: Panggang mengenyangkan', 'recipeArcaneBroth': 'Resep: Kaldu gaib',
+      'recipeScrollFireball': 'Resep: Gulungan bola api',
       'healPlant': 'Tanaman penyembuh',
       'healHerb': 'Herba penyembuh',
       'healRoot': 'Akar penyembuh',
@@ -514,12 +564,14 @@ export default {
       'elixirMana': 'Ramuan mana'
     },
     'craft': {
+      'writeScrollFireball': 'Tulis gulungan bola api',
       'woodwork': 'Meja Kerja Kayu',
       'splitSticks': 'Belah tongkat', 'fletchBolts': 'Buat baut', 'fletchArrows': 'Buat anak panah', 'carveLockpicks': 'Buat pengait kunci',
       'forge': 'Tempa', 'anvil': 'Landasan', 'grindstone': 'Batu asah',
       'alchemy': 'Meja alkimia', 'cauldron': 'Kuali', 'bed': 'Ranjang',
       'tanningRack': 'Rak penyamakan', 'workbench': 'Meja kerja',
       'sleep': 'Tidur', 'sleepTitle': 'Tidur sampai…', 'slept': 'Kamu tidur {n} jam.',
+      'sleepMorning': 'Pagi', 'sleepAfternoon': 'Siang', 'sleepEvening': 'Sore', 'sleepMidnight': 'Tengah malam', 'sleepUntilN': 'Tidur sampai {h}:00',
       'nothing': 'Tak ada yang bisa kaubuat di sini.',
       'reforgeArrows': 'Tempa ulang panah', 'heatSteel': 'Panaskan baja', 'forgeBlade': 'Tempa bilah',
       'grindBlade': 'Asah pedang', 'brewHealing': 'Racik ramuan penyembuh',

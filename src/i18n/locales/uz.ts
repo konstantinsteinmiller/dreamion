@@ -17,6 +17,7 @@ export default {
       'picking': 'Qulf ochilmoqda…',
       'take': 'Olish',
       'takeAll': 'Hammasini olish',
+      'store': "Solish", 'storeAll': "Hammasini solish", 'yourBag': "Sizning qopingiz", 'transferHint': "Bosish: 1 · Shift+bosish: 10 · ⏏/⤓: butun toplam",
       'empty': 'Boʻsh',
       'needKey': 'Qulflangan. Toʻgʻri kalit kerak.',
       'keyUsed': 'Kalit bilan ochildi.',
@@ -62,6 +63,7 @@ export default {
       'hornCutting': 'Shox kesish',
       'tanning': 'Teri oshlash',
       'hardening': 'Charm qattiqlash',
+      'scrollwriting': 'Varaq yozish',
       'armorCraft': 'Sovut yasash'
     },
     'dia': {
@@ -204,6 +206,18 @@ export default {
         'e2': 'Malika turishimni o‘lchab, yuqoriga o‘tkazdi. Ikkinchi pog‘ona: Tog‘ zulmatidan sakkiz varg, o‘z qo‘lim bilan — gildiya daftari guvoh.',
         'e3': 'Sakkiz varg quladi, u esa daftarni allaqachon tekshirgan. So‘nggi pog‘ona: Muzlagan cho‘lning to‘rt muz bo‘risi — tezroq, sovuqroq, ular ham ovlaydi.',
         'done': 'Sinovning uchala pog‘onasidan o‘tdim. Ravenna o‘zining g‘olib ichimligini uzatdi — va chinakam mashq jangini va’da qildi.'
+      },
+      'firstScrolls': {
+        'name': 'Mening birinchi sehrli oʻramlarim',
+        'e1': 'Haynold menga sehrli oʻram yozishni oʻrgatdi va birinchi vazifa berdi: birinchi retseptim uchun ingredientlarni yigʻib, oʻramni yozuv stolida yozish. U menga retsept oʻramini berdi — qanday ingredientlar kerakligini bilish uchun avval uni OʻQIShim kerak.',
+        'e2': 'Retseptni oʻqidim. Olov shari oʻrami uchun bitta boʻsh oʻram, ikkita Olov oʻti va bitta Olov ildizi kerak. Oʻtlarni hovonchada ezib, stoldagi bir oz spirt bilan aralashtirib sehrli siyoh tayyorla, soʻng runani chizib yoz.',
+        'done': 'Birinchi sehrli oʻramimni yozdim. Endi Haynoldning hunari meniki.'
+      }
+    },
+    'note': {
+      'scrollwriting': {
+        'name': 'Sehrli oʻram yozish',
+        'text': 'Haynold menga sehrli oʻram yozish sanʼatini oʻrgatdi. Bosqichlar:\n\n1. Har bir oʻram RETSEPTdan boshlanadi — uni oʻrganish uchun retsept oʻramini oʻqi (sotib ol yoki top; Haynold bir nechtasini sotadi).\n2. Boʻsh oʻram va retsept ingredientlarini yigʻ.\n3. Ingredientlarni hovonchada ezib, yozuv stolidagi bir oz spirt bilan aralashtirib sehrli siyoh tayyorla.\n4. Yozuv stolida retseptdagi afsun runasini chizib, oʻramni yoz.\n\nMaslahat: yozilgan oʻram bir martalik, ammo afsun manasining faqat kichik qismini sarflaydi — qiyin janglar uchun bir nechtasini saqlab qoʻy.'
       }
     },
     'trade': {
@@ -232,6 +246,7 @@ export default {
     },
     'books': {
       'close': 'Yopish uchun Esc bosing yoki bosing',
+      'bookWorld': { 'title': 'Orzu yurti' },
       'bookFounding': { 'title': 'Dreamis asos solinishi' },
       'bookDescents': { 'title': 'Toʻqqiz tushish haqida' },
       'noticeBounty': { 'title': 'Militsiya eʼloni' }
@@ -355,6 +370,40 @@ export default {
       'poor': 'Oltin yetarli emas.',
       'bought': 'Endi sen Gildiya mehmonxonasining doimiy mehmonisan.'
     },
+    'housing': {
+      'gold': 'Hamyoning: {n} ⛃',
+      'forSaleBlurb': 'Bu uy bo\'sh va sotuvda. Uni sotib ol va o\'zingniki qil.',
+      'ownedBlurb': 'Bu uy seniki. Jihozlab ol yoki qaytarib sot.',
+      'buy': 'Uyni sotib olish — {n} ⛃',
+      'sell': 'Uyni sotish — {n} ⛃',
+      'bought': 'Sen {name} sotib olding.',
+      'sold': 'Uy sotildi. {n} ⛃ qaytarildi.',
+      'poor': 'Oltin yetarli emas.',
+      'alreadyOwned': 'Bu uy allaqachon seniki.',
+      'shopTitle': 'Mebel do\'koni',
+      'furnitureBought': 'Sotib olindi: {name}.',
+      'editorHint': 'Sotib olgan mebellaringni joylashtirish uchun uyingga kir.',
+      'editorTitle': 'Jihozlash',
+      'selected': 'Tanlangan',
+      'place': 'qo\'yish',
+      'grab': 'ko\'chirish',
+      'remove': 'olib tashlash',
+      'rotate': 'aylantirish',
+      'closeHint': 'Ichkariga mo\'ljalla · qaragan joyingga qo\'y.',
+      'placedToast': '{name} qo\'yildi',
+      'pickFirst': 'Avval mebel tanla',
+      'grabbedToast': 'Olindi — qo\'yish uchun G, olib tashlash uchun X',
+      'removedToast': 'Olib tashlandi',
+      'recycledToast': 'Olib tashlandi — zaxirangga qaytdi',
+      'houses': { 'small': 'Kichik uy', 'middle': 'O\'rta uy', 'villa': 'Villa' },
+      'sign': { 'title': 'Sotuvda taxtasi', 'forSale': 'Sotuvda — {n} ⛃', 'owned': 'Sening uying' },
+      'furniture': {
+        'bed': 'Karavot', 'table': 'Stol', 'stool': 'Taburetka', 'cupboard': 'Shkaf',
+        'chest': 'Sandiq', 'shelf': 'Javon', 'wallTorch': 'Devor mash\'ali',
+        'wallCarpet': 'Devor gilami', 'floorCarpet': 'Gilam',
+        'roundCarpet': 'Dumaloq gilam', 'candle': 'Shamdon'
+      }
+    },
     'poi': {
       'placeTitle': 'Belgiga nom bering',
       'placeholder': 'Belgi nomi',
@@ -477,7 +526,7 @@ export default {
       'armorLeatherHeavy': 'Ogʻir teri sovut',
       'runeFire': 'Olov oʻqi runasi', 'scrollFire': 'Olov oʻqi oʻrami',
       'runeIce': 'Muz oʻqi runasi', 'scrollFireball': 'Olov shari oʻrami',
- 'runeFireStorm': 'Olov yomgʻiri runasi', 'scrollFireStorm': 'Olov yomgʻiri oʻrami', 'scrollReturn': 'Qaytish oʻrami',
+ 'runeFireStorm': 'Olov yomgʻiri runasi', 'scrollFireStorm': 'Olov yomgʻiri oʻrami', 'scrollBlank': 'Boʻsh varaq', 'scrollReturn': 'Qaytish oʻrami',
       'ringStr': 'Kuch uzugi', 'ringDex': 'Chaqqonlik uzugi', 'amuletMana': 'Qudrat tumori',
       'kingsSignet': 'Qirol muhr uzugi', 'royalWrit': 'Muhrlangan qirollik maktubi',
       'potionHp': 'Shifo essensiyasi', 'potionMana': 'Mana essensiyasi', 'elixirStr': 'Kuch eliksiri',
@@ -501,6 +550,7 @@ export default {
       'recipeRiceBread': 'Retsept: Guruchli non', 'recipeFruitSalad': 'Retsept: Meva salati',
       'recipeMeatHangover': 'Retsept: Goʻshtli xumor', 'recipeMushroomStew': 'Retsept: Qoʻziqorin shoʻrvasi',
       'recipeHeartyRoast': 'Retsept: Toʻyimli qovurma', 'recipeArcaneBroth': 'Retsept: Sirli shoʻrva',
+      'recipeScrollFireball': 'Retsept: Olov shari oʻrami',
       'healPlant': 'Shifobaxsh o‘simlik',
       'healHerb': 'Shifobaxsh o‘t',
       'healRoot': 'Shifobaxsh ildiz',
@@ -514,12 +564,14 @@ export default {
       'elixirMana': 'Mana eliksiri'
     },
     'craft': {
+      'writeScrollFireball': 'Olovli shar varagʻini yozish',
       'woodwork': 'Duradgorlik dastgohi',
       'splitSticks': 'Tayoqcha yorish', 'fletchBolts': 'Kamon oʻqi yasash', 'fletchArrows': 'Oʻq yasash', 'carveLockpicks': 'Qulf ochgich yoʻnish',
       'forge': 'Bosxona', 'anvil': 'Sandon', 'grindstone': 'Charxtosh',
       'alchemy': 'Alkimyo stoli', 'cauldron': 'Qozon', 'bed': 'Karavot',
       'tanningRack': 'Oshlash dastgohi', 'workbench': 'Ish stoli',
       'sleep': 'Uxlash', 'sleepTitle': 'Qachongacha uxlash…', 'slept': '{n} soat uxlading.',
+      'sleepMorning': 'Ertalab', 'sleepAfternoon': 'Tushlik', 'sleepEvening': 'Kechqurun', 'sleepMidnight': 'Yarim tun', 'sleepUntilN': '{h}:00 gacha uxlash',
       'nothing': 'Bu yerda yasaydigan narsang yoʻq.',
       'reforgeArrows': 'Oʻqlarni qayta quyish', 'heatSteel': 'Poʻlatni qizdir', 'forgeBlade': 'Tigʻ boldirla',
       'grindBlade': 'Qilichni charxla', 'brewHealing': 'Shifo iksirini tayyorla',

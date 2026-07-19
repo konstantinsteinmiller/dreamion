@@ -60,6 +60,10 @@ const p = {
   // raw skin — flesh side
   flesh: hex('#bf8b74'), fleshD: hex('#96604d'), fleshL: hex('#dcab93'), fleshDD: hex('#6d4234'),
   fur: hex('#6a5140'), furD: hex('#453527'),
+  // tanned leather — the SAME ramp as the seamless `leather` tile (leather.mjs),
+  // so the finished-good icon reads as a cut of that hide
+  leat: hex('#9a663a'), leatD: hex('#6d4526'), leatL: hex('#c08a55'), leatDD: hex('#4e3018'),
+  crease: hex('#5c3a1f'), thread: hex('#e4d3a8'),
   // hardened / boiled leather
   hard: hex('#4e3118'), hardD: hex('#2b1a0b'), hardL: hex('#7a4f26'), hardLL: hex('#a06e37'),
   brass: hex('#b08830'), brassL: hex('#e8c463'), brassD: hex('#6f5216'),
@@ -81,6 +85,85 @@ const rim = (img, col) => {
     if (!solid(x, y)) continue
     if (!solid(x - 1, y) || !solid(x + 1, y) || !solid(x, y - 1) || !solid(x, y + 1)) img.set(x, y, col)
   }
+}
+
+// ─── LEATHER — a cut of finished tanned hide (the tanning-rack output) ──────
+// Reads as a soft, flexible sheet: a rounded rectangle in the `leather` tile's
+// tan ramp, a turned-over ("dog-eared") top-right corner that sells flexibility
+// (vs. the rigid hardened plate), a stitched edge, and grain/sheen so it is
+// unmistakably tanned leather — not the raw pink `skin` nor the dark `hardened`.
+const drawLeather = (S) => {
+  const rnd = mulberry32(7106)
+  const img = new Img(16 * S, 16 * S)
+  const x0 = 2 * S, y0 = 2.4 * S, x1 = 14 * S, y1 = 13.2 * S
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2
+
+  // rounded-corner sheet via a superellipse, dome-free (leather lies flat/soft)
+  const rx = (x1 - x0) / 2, ry = (y1 - y0) / 2
+  for (let y = Math.floor(y0); y <= y1; y++) for (let x = Math.floor(x0); x <= x1; x++) {
+    const dx = (x - cx) / rx, dy = (y - cy) / ry
+    if (Math.pow(Math.abs(dx), 5) + Math.pow(Math.abs(dy), 5) > 1) continue
+    // gentle top-left key light across a near-flat sheet
+    const lit = (-dx - dy) * 0.7071
+    img.set(x, y, shade(p.leat, 1 + lit * 0.16))
+  }
+
+  // turned-over top-right corner: the outer wedge shows the UNDERSIDE (darker),
+  // with a bright fold line — the tell that this is a limp sheet, not a rigid plate
+  const fx = 10.6 * S
+  for (let y = Math.floor(y0); y <= y0 + 3.4 * S; y++) for (let x = Math.floor(fx); x <= x1; x++) {
+    if ((x - fx) + (y - y0) < 3.4 * S) continue // outer wedge only (above the fold diagonal)
+    if (img.get(x, y)[3] === 0) continue
+    img.set(x, y, shade(p.leatDD, 1 + ((x - fx) / (4 * S)) * 0.25)) // underside, lighter toward the tip
+  }
+  // the fold crease itself (bright leather edge catching light)
+  for (let t = 0; t <= 3.4 * S; t++) {
+    const x = Math.round(fx + t), y = Math.round(y0 + 3.4 * S - t)
+    if (img.get(x, y)[3] > 0) img.set(x, y, p.leatL)
+  }
+
+  // grain: subtle tonal mottle so the sheet isn't a flat swatch — STRUCTURAL-ish,
+  // sparse at S=1 so it doesn't turn to noise
+  for (let i = 0; i < 10 * S * S; i++) {
+    const x = Math.floor(x0 + rnd() * (x1 - x0)), y = Math.floor(y0 + rnd() * (y1 - y0))
+    const u = img.get(x, y)
+    if (u[3] === 0) continue
+    img.set(x, y, shade(u, rnd() < 0.5 ? 0.92 : 1.07))
+  }
+
+  // stitched edge: dashed thread just inside the rim
+  if (S >= 2) {
+    let k = 0
+    for (let a = 0; a < 72; a++) {
+      const t = (a / 72) * Math.PI * 2
+      const sx = Math.round(cx + Math.cos(t) * rx * 0.86), sy = Math.round(cy + Math.sin(t) * ry * 0.86)
+      if (img.get(sx, sy)[3] === 0) continue
+      if (k++ % 2 === 0) img.set(sx, sy, p.thread)
+    }
+    // two soft horizontal creases across the belly
+    for (const cyf of [0.42, 0.66]) {
+      const yy = Math.round(y0 + (y1 - y0) * cyf)
+      for (let x = Math.round(x0 + 2 * S); x < x1 - 1.5 * S; x++) {
+        if (img.get(x, yy)[3] > 0) img.set(x, yy, shade(img.get(x, yy), 0.82))
+      }
+    }
+  }
+
+  // S>=4: pore stipple, a broad sheen band, brighter thread crowns
+  if (S >= 4) {
+    for (let i = 0; i < 120 * S; i++) {
+      const x = Math.floor(rnd() * 16 * S), y = Math.floor(rnd() * 16 * S)
+      const u = img.get(x, y)
+      if (u[3] === 0) continue
+      img.set(x, y, shade(u, rnd() < 0.5 ? 0.95 : 1.05))
+    }
+    for (let i = 0; i < 5 * S; i++) {
+      const x = Math.round(cx - 3 * S + i * 0.5), y = Math.round(cy - 2.6 * S + i)
+      if (img.get(x, y)[3] > 0) img.set(x, y, mix(img.get(x, y), p.leatL, 0.5))
+    }
+  }
+  img.outline()
+  return img
 }
 
 // ─── SKIN — the raw drop, straight off the carcass ──────────────────────────
@@ -218,16 +301,20 @@ const drawHardened = (S) => {
       if (img.get(sx, sy)[3] === 0) continue
       if (a % 2 === 0) img.set(sx, sy, p.hardD)
     }
-    // gloss band down the lit shoulder of the dome — ALPHA-GUARDED so it can
-    // never paint a floating line beside the plate.
-    for (let i = 0; i < 6 * S; i++) {
-      const x = Math.round(cx - 3 * S + i * 0.35), y = Math.round(cy - 3.4 * S + i)
-      if (img.get(x, y)[3] === 0) continue
-      img.set(x, y, mix(img.get(x, y), p.hardLL, 0.6))
+    // soft gloss on the lit shoulder of the dome — a compact upper-left
+    // highlight patch (an ellipse, not a streak), so it reads as a curved
+    // lacquered surface catching light rather than a stray scratch.
+    for (let y = -1.6 * S; y <= 1.6 * S; y++) for (let x = -2 * S; x <= 2 * S; x++) {
+      const dx = x / (2 * S), dy = y / (1.6 * S)
+      const d2 = dx * dx + dy * dy
+      if (d2 > 1) continue
+      const px = Math.round(cx - 2 * S + x), py = Math.round(cy - 2.2 * S + y)
+      if (img.get(px, py)[3] === 0) continue
+      img.set(px, py, mix(img.get(px, py), p.hardLL, 0.5 * (1 - d2)))
     }
   }
 
-  // S>=4: leather grain, stress cracks and a hot specular head
+  // S>=4: leather grain, a couple of fine hairline stress cracks and a hot head
   if (S >= 4) {
     for (let i = 0; i < 150 * S; i++) {
       const x = Math.floor(rnd() * 16 * S), y = Math.floor(rnd() * 16 * S)
@@ -235,16 +322,19 @@ const drawHardened = (S) => {
       if (u[3] === 0) continue
       img.set(x, y, shade(u, rnd() < 0.5 ? 0.9 : 1.1))
     }
-    for (let c = 0; c < 3; c++) { // stress cracks from the boiling
-      let x = Math.round(cx - 3 * S + rnd() * 6 * S), y = Math.round(cy - 3 * S + rnd() * 6 * S)
-      for (let s = 0; s < 5 * S; s++) {
-        if (img.get(x, y)[3] > 0) img.set(x, y, shade(img.get(x, y), 0.7))
-        x += rnd() < 0.6 ? 1 : 0
-        y += rnd() < 0.5 ? 1 : rnd() < 0.5 ? 0 : -1
+    // two short hairline cracks in the lower-right (away from the gloss), subtle
+    // so they read as boiled-leather stress lines, not a scribble
+    for (let c = 0; c < 2; c++) {
+      let x = Math.round(cx + (0.5 + rnd() * 2) * S), y = Math.round(cy + (0.5 + rnd() * 2) * S)
+      for (let s = 0; s < 3.5 * S; s++) {
+        if (img.get(x, y)[3] > 0) img.set(x, y, shade(img.get(x, y), 0.82))
+        x += rnd() < 0.55 ? 1 : 0
+        y += rnd() < 0.45 ? 1 : 0
       }
     }
-    for (let i = 0; i < 4 * S; i++) {
-      const x = Math.round(cx - 3 * S + rnd() * 1.6 * S), y = Math.round(cy - 3 * S + rnd() * 1.6 * S)
+    // hot specular pip inside the gloss patch
+    for (let i = 0; i < 3 * S; i++) {
+      const x = Math.round(cx - 2.4 * S + rnd() * 1.4 * S), y = Math.round(cy - 2.6 * S + rnd() * 1.4 * S)
       if (img.get(x, y)[3] > 0) img.set(x, y, p.hardLL)
     }
   }
@@ -373,6 +463,9 @@ const leatherArmor = (seed, tier, base, baseD, baseL) => (S) => {
 }
 
 export const textures = [
+  // item-leather: the finished tanned-hide cut (replaces the old flat legacy
+  // PNG that had no generator) — same tan ramp as the seamless `leather` tile
+  { name: 'item-leather', wrap: false, draw: drawLeather, authored4x: true },
   { name: 'item-skin', wrap: false, draw: drawSkin, authored4x: true },
   { name: 'item-hardened-leather', wrap: false, draw: drawHardened, authored4x: true },
   // Light → heavy: each tier is WIDER, DARKER and more layered than the last.

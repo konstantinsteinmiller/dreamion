@@ -24,6 +24,21 @@ const localeInFlight = new Map<string, Promise<Record<string, unknown>>>()
 
 const pathFor = (code: string) => `./locales/${code}.ts`
 
+/**
+ * Global translate accessor for NON-COMPONENT modules (prop builders, game
+ * systems) that need i18n but live outside a Vue `setup()` and so can't call
+ * `useI18n()`. `main.ts` registers the live vue-i18n `t` once the instance is
+ * created; until then (unit tests, early boot) `gt` echoes the key back so
+ * callers still get a stable, non-crashing string. Locale switches stay live
+ * because `translator` closes over `i18n.global.t`.
+ */
+let translator: ((key: string, params?: Record<string, unknown>) => string) | null = null
+export const registerTranslator = (
+  fn: (key: string, params?: Record<string, unknown>) => string
+): void => { translator = fn }
+export const gt = (key: string, params?: Record<string, unknown>): string =>
+  (translator ? translator(key, params) : key)
+
 export const isSupportedLocale = (code: string | null | undefined): code is string =>
   !!code && LANGUAGES.includes(code)
 

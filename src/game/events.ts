@@ -31,6 +31,13 @@ export interface GameEventMap {
    */
   'trainer:open': { id: string }
   /**
+   * Fired by TrainerPanel right after a successful purchase, so a scene can run
+   * a follow-up (e.g. Haynold's scroll-writing intro dialogue + quest once the
+   * `scrollwriting` skill is bought). `id` keys `TRAINERS`; `kind`/`what`
+   * identify the offer that was just learned.
+   */
+  'trainer:learned': { id: string; kind: string; what?: string; recipeId?: string }
+  /**
    * Open the CraftPanel scoped to a crafting station `kind` (from an
    * editor-placed station prop — see `STATION_PROP_KINDS` in
    * `game/systems/levelEditor.ts`). The hard-built town stations open the panel
@@ -38,10 +45,41 @@ export interface GameEventMap {
    * (WorldScene / GauntletScene) opens the panel, exactly like `guild:open`.
    */
   'craft:open': { kind: StationKind }
+  /**
+   * Sleep in an editor-placed BED (any prop in the `beds` category). Rest is
+   * universal — every bed in the world is sleepable — but a placed bed has no
+   * scene wiring, so it emits this and the scene opens the SleepOverlay, exactly
+   * like `craft:open`. `id` is the placement id (placed beds have no owner, so
+   * there is no trespass grumble). The hard-built town beds open the overlay
+   * directly via `world.beds`.
+   */
+  'bed:sleep': { id: string }
+  /**
+   * Open a PLACED chest's container panel (deposit/withdraw storage). Emitted by
+   * both placement paths — a LevelEditor `chest`/`dresser` prop and a
+   * HousingEditor furniture chest — since neither has scene wiring. `id` is the
+   * position-stable `chestMobsiId(...)` so the contents survive reloads. The
+   * hard-built town/dungeon chests open the panel directly via `w.containers`.
+   */
+  'chest:open': { id: string }
   /** Open a parchment map overlay by id (from using a map item in the inventory). */
   'map:open': { mapId: string }
   /** Open the book / message-scroll reader by id (from using a book item). */
   'book:open': { bookId: string }
+  /**
+   * A "FOR SALE" house sign post was read (outside editor mode). The housing
+   * system resolves the nearest house to (x,z) and opens the buy / sell +
+   * furniture-shop panel. Emitted from an editor-placed `houseSign` prop, exactly
+   * as an editor-placed quest board emits `guild:open`.
+   */
+  'house:sign': { x: number; z: number }
+  /**
+   * A night-locked PLACEMENT door (a placed rich house — see `wireDoor` in
+   * `game/systems/levelEditor.ts`) wants the lockpick minigame. The scene shows
+   * the same L/R panel the town doors use with `doorLockSequence(id)`, and on
+   * success calls `markDoorPicked(id)` + `openPlacedDoor(id)`.
+   */
+  'door:pick': { id: string }
 }
 
 type Handler<K extends keyof GameEventMap> = (payload: GameEventMap[K]) => void

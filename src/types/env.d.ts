@@ -20,10 +20,7 @@ declare global {
   }
 }
 
-declare module 'virtual:campaign-overrides' {
-  // Map of stage-id (as string keys, since JSON) → MawStage. Authored by
-  // the level editor via the dev-only Vite plugin and seeded as the
-  // initial campaign-override layer.
-  const overrides: Record<string, unknown>
-  export default overrides
-}
+// NOTE: the `virtual:campaign-overrides` / `virtual:world-placements` ambient
+// module declarations live in the root-level `env.d.ts` (a script file), where
+// `declare module` is unambiguously global and resolves during vue-tsc --build.
+// Declaring them here (a module file) did not resolve for consumers.

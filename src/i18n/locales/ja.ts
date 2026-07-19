@@ -17,6 +17,7 @@ export default {
       'picking': '解錠中…',
       'take': '取る',
       'takeAll': 'すべて取る',
+      'store': "収納", 'storeAll': "すべて収納", 'yourBag': "持ち物", 'transferHint': "クリック: 1 · Shift+クリック: 10 · ⏏/⤓: すべて",
       'empty': '空',
       'needKey': '施錠されている。正しい鍵が必要だ。',
       'keyUsed': '鍵で開けた。',
@@ -62,6 +63,7 @@ export default {
       'hornCutting': '角切り',
       'tanning': 'なめし',
       'hardening': '革の硬化',
+      'scrollwriting': '巻物書き',
       'armorCraft': '防具作成'
     },
     'dia': {
@@ -204,6 +206,18 @@ export default {
         'e2': '王女は構えを検分し、段を上げた。第二段:山の闇のワーグを八体、この手で — ギルドの台帳が証人だ。',
         'e3': 'ワーグ八体を仕留めると、王女はすでに台帳を確かめていた。最終段:凍てつく荒野の氷狼を四体 — より速く、より冷たく、向こうも狩ってくる。',
         'done': '試しの三段をすべて越えた。ラヴェンナは自ら醸した勝者の薬を差し出し — 本気の手合わせを約束した。'
+      },
+      'firstScrolls': {
+        'name': 'はじめての魔法の巻物',
+        'e1': 'ハイノルドから魔法の巻物の書き方を教わり、最初の課題を授かった。最初のレシピの材料を集め、書き物机で巻物を書くことだ。彼はレシピの巻物をくれた——まずそれを読み、必要な材料を知らねばならない。',
+        'e2': 'レシピを読んだ。ファイアボールの巻物には、白紙の巻物1枚、火のハーブ2つ、火の根1つが要る。ハーブを乳鉢ですりつぶし、机の酒を少し混ぜて魔法のインクを作り、ルーンを描いて書き上げる。',
+        'done': 'はじめての魔法の巻物を書き上げた。ハイノルドの技は今や私のものだ。'
+      }
+    },
+    'note': {
+      'scrollwriting': {
+        'name': '魔法の巻物の作成',
+        'text': 'ハイノルドから魔法の巻物を書く技を教わった。手順は次の通り。\n\n1. どの巻物もレシピから始まる——レシピの巻物を読んで覚える(買うか探す。ハイノルドがいくつか売っている)。\n2. 白紙の巻物とレシピの材料を用意する。\n3. 材料を乳鉢ですりつぶし、書き物机の酒を少し混ぜて魔法のインクを作る。\n4. 書き物机で、レシピの呪文のルーンを描いて巻物を書き上げる。\n\nヒント:書いた巻物は一度きりだが、消費する魔力は呪文のほんの一部で済む——難しい戦いのためにいくつか取っておくとよい。'
       }
     },
     'trade': {
@@ -232,6 +246,7 @@ export default {
     },
     'books': {
       'close': 'Escまたはクリックで閉じる',
+      'bookWorld': { 'title': '夢見る国' },
       'bookFounding': { 'title': 'ドリーミスの創建' },
       'bookDescents': { 'title': '九つの降下について' },
       'noticeBounty': { 'title': '自警団の告示' }
@@ -355,6 +370,40 @@ export default {
       'poor': '所持金が足りません。',
       'bought': 'ギルドの宿の常連客になりました。'
     },
+    'housing': {
+      'gold': '所持金: {n} ⛃',
+      'forSaleBlurb': 'この家は空き家で売りに出ている。買って自分のものにしよう。',
+      'ownedBlurb': 'この家はあなたのもの。家具を置くか、売り戻せる。',
+      'buy': '家を買う — {n} ⛃',
+      'sell': '家を売る — {n} ⛃',
+      'bought': '{name}を買った。',
+      'sold': '家を売却。{n} ⛃ 返金。',
+      'poor': '金貨が足りない。',
+      'alreadyOwned': 'この家はすでにあなたのものだ。',
+      'shopTitle': '家具店',
+      'furnitureBought': '購入: {name}。',
+      'editorHint': '買った家具を配置するには家に入ろう。',
+      'editorTitle': '模様替え',
+      'selected': '選択中',
+      'place': '置く',
+      'grab': '動かす',
+      'remove': '外す',
+      'rotate': '回す',
+      'closeHint': '内側を狙う · 見た場所に置く。',
+      'placedToast': '{name}を置いた',
+      'pickFirst': 'まず家具を選ぼう',
+      'grabbedToast': '持ち上げた — Gで置く、Xで外す',
+      'removedToast': '外した',
+      'recycledToast': '外した — 在庫に戻った',
+      'houses': { 'small': '小さな家', 'middle': '中くらいの家', 'villa': '邸宅' },
+      'sign': { 'title': '売り家の看板', 'forSale': '売り家 — {n} ⛃', 'owned': 'あなたの家' },
+      'furniture': {
+        'bed': 'ベッド', 'table': 'テーブル', 'stool': 'スツール', 'cupboard': '戸棚',
+        'chest': '長持', 'shelf': '棚', 'wallTorch': '壁の松明',
+        'wallCarpet': '壁掛け', 'floorCarpet': 'じゅうたん',
+        'roundCarpet': '丸いじゅうたん', 'candle': '燭台'
+      }
+    },
     'poi': {
       'placeTitle': '目印に名前を付ける',
       'placeholder': '目印の名前',
@@ -477,7 +526,7 @@ export default {
       'armorLeatherHeavy': '重革の鎧',
       'runeFire': 'ファイアボルトのルーン', 'scrollFire': 'ファイアボルトの巻物',
       'runeIce': 'アイスボルトのルーン', 'scrollFireball': 'ファイアボールの巻物',
- 'runeFireStorm': '火の雨のルーン', 'scrollFireStorm': '火の雨の巻物', 'scrollReturn': '帰還の巻物',
+ 'runeFireStorm': '火の雨のルーン', 'scrollFireStorm': '火の雨の巻物', 'scrollBlank': '白紙の巻物', 'scrollReturn': '帰還の巻物',
       'ringStr': '力の指輪', 'ringDex': '器用さの指輪', 'amuletMana': 'マナの護符',
       'kingsSignet': '王の印章指輪', 'royalWrit': '封印された王の書状',
       'potionHp': '治癒のエッセンス', 'potionMana': 'マナのエッセンス', 'elixirStr': '力のエリクサー',
@@ -501,6 +550,7 @@ export default {
       'recipeRiceBread': 'レシピ：米のパン', 'recipeFruitSalad': 'レシピ：フルーツサラダ',
       'recipeMeatHangover': 'レシピ：二日酔い肉', 'recipeMushroomStew': 'レシピ：キノコのシチュー',
       'recipeHeartyRoast': 'レシピ：ボリューム満点のロースト', 'recipeArcaneBroth': 'レシピ：秘術のスープ',
+      'recipeScrollFireball': 'レシピ：ファイアボールの巻物',
       'healPlant': '癒しの草花',
       'healHerb': '薬草',
       'healRoot': '癒しの根',
@@ -514,12 +564,14 @@ export default {
       'elixirMana': 'マナのエリクサー'
     },
     'craft': {
+      'writeScrollFireball': 'ファイアボールの巻物を書く',
       'woodwork': '木工作業台',
       'splitSticks': '棒を割る', 'fletchBolts': 'ボルトを作る', 'fletchArrows': '矢を作る', 'carveLockpicks': 'ロックピックを削る',
       'forge': '炉', 'anvil': '金床', 'grindstone': '砥石',
       'alchemy': '錬金台', 'cauldron': '大鍋', 'bed': 'ベッド',
       'tanningRack': 'なめし台', 'workbench': '作業台',
       'sleep': '眠る', 'sleepTitle': '眠る時刻…', 'slept': '{n}時間眠った。',
+      'sleepMorning': '朝', 'sleepAfternoon': '昼', 'sleepEvening': '夕方', 'sleepMidnight': '深夜', 'sleepUntilN': '{h}:00まで眠る',
       'nothing': 'ここで作れるものはない。',
       'reforgeArrows': '矢を打ち直す', 'heatSteel': '鋼を熱する', 'forgeBlade': '刃を鍛える',
       'grindBlade': '剣を研ぐ', 'brewHealing': '治癒ポーションを調合',

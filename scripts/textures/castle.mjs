@@ -235,11 +235,88 @@ const drawPennant = (S) => {
   return img
 }
 
+// ── 7. velvet-royal — crushed crimson velvet for the throne's upholstery ──
+const drawVelvet = (S) => {
+  const rnd = mulberry32(7807)
+  const W = 16 * S
+  const img = new Img(W, W)
+  const base = hex('#8e1f30')
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+    // nap sheen: two soft wrapped waves (integer cycle counts → seamless)
+    const sheen = 1 + 0.14 * Math.sin((y / W) * Math.PI * 4) + 0.08 * Math.sin(((x + y * 0.5) / W) * Math.PI * 6)
+    img.set(x, y, shade(base, sheen * (1 + (rnd() - 0.5) * 0.05)))
+  }
+  if (S >= 2) { // crush marks — darker pressed patches where the pile lies flat
+    for (let m = 0; m < 6; m++) {
+      const mx = h2(7817, m, 1) * W, my = h2(7817, m, 2) * W, mr = (1.5 + h2(7817, m, 3) * 2) * S
+      for (let dy = -mr; dy <= mr; dy++) for (let dx = -mr; dx <= mr; dx++) {
+        if (Math.hypot(dx, dy) > mr) continue
+        const at = (xx, yy) => img.get(((Math.round(xx) % W) + W) % W, ((Math.round(yy) % W) + W) % W)
+        img.setWrap(mx + dx, my + dy, shade(at(mx + dx, my + dy), 0.86))
+      }
+    }
+  }
+  if (S >= 4) { // pile catch-lights + fine thread noise
+    for (let i = 0; i < 260; i++) {
+      const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W)
+      const at = (xx, yy) => img.get(Math.round(xx), Math.round(yy))
+      img.set(x, y, shade(at(x, y), rnd() < 0.3 ? 1.22 : 0.95 + rnd() * 0.1))
+    }
+  }
+  return img
+}
+
+// ── 8. carpet-throne — the crimson runner to the dais: gold side borders along
+//     the x edges, a crowned-diamond motif column down the middle. Tiles along
+//     its RUN (y); lay it with repeat (1, N). ──
+const drawCarpetThrone = (S) => {
+  const rnd = mulberry32(7808)
+  const W = 20 * S, H = 24 * S
+  const img = new Img(W, H)
+  const field = hex('#71182a')
+  const gold = hex('#c9a03a')
+  const edge = hex('#3a1016')
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const weave = 0.94 + h2(7818, x, y) * 0.12 // coarse wool weave
+    let col = shade(field, weave)
+    if (x < S || x >= W - S) col = shade(edge, 0.9 + h2(7818, x + 7, y) * 0.2) // bound edges
+    else if ((x >= 2 * S && x < 3 * S) || (x >= W - 3 * S && x < W - 2 * S)) col = shade(gold, 0.85 + h2(7819, x, y) * 0.25) // gold border bands
+    img.set(x, y, col)
+  }
+  // motif column: a gold diamond every half-tile, seam-safe (centres at 1/4, 3/4)
+  for (const my of [H / 4, (3 * H) / 4]) {
+    const cx = W / 2, r = 2.5 * S
+    for (let d = -r; d <= r; d++) {
+      img.setWrap(cx + d, my - (r - Math.abs(d)), shade(gold, 1.0))
+      img.setWrap(cx + d, my + (r - Math.abs(d)), shade(gold, 0.78))
+    }
+    if (S >= 2) { // crown chevrons inside each diamond + border pinstripes
+      for (const px of [-1.2 * S, 0, 1.2 * S]) img.setWrap(cx + px, my, shade(gold, 1.2))
+      img.setWrap(cx, my - S, hex('#e8d48a'))
+    }
+  }
+  if (S >= 2) for (let y = 0; y < H; y++) { // pinstripe inside each gold band
+    img.set(3.5 * S, y, shade(field, 1.25)); img.set(W - 3.5 * S - 1, y, shade(field, 1.25))
+  }
+  if (S >= 4) { // worn pile down the walking line + fringe shadow at the edges
+    for (let i = 0; i < 220; i++) {
+      const x = Math.floor(W / 2 + (rnd() - 0.5) * 8 * S), y = Math.floor(rnd() * H)
+      const at = (xx, yy) => img.get(Math.round(xx), Math.round(yy))
+      const c = at(x, y)
+      if (c[3] > 0) img.set(x, y, shade(c, 1.06))
+    }
+    for (let y = 0; y < H; y++) if (h2(7820, 3, y) < 0.3) { img.set(S, y, shade(edge, 1.3)); img.set(W - S - 1, y, shade(edge, 1.3)) }
+  }
+  return img
+}
+
 export const textures = [
   { name: 'castle-stone', wrap: true, draw: drawCastleStone(7801, '#8a847a', true), authored4x: true },
   { name: 'castle-stone-dark', wrap: true, draw: drawCastleStone(7802, '#6b6862', false), authored4x: true },
   { name: 'door-castle', wrap: false, draw: drawDoorCastle, authored4x: true },
   { name: 'portcullis', wrap: false, draw: drawPortcullis, authored4x: true },
   { name: 'banner-castle', wrap: false, draw: drawBannerCastle, authored4x: true },
-  { name: 'pennant-castle', wrap: false, draw: drawPennant, authored4x: true }
+  { name: 'pennant-castle', wrap: false, draw: drawPennant, authored4x: true },
+  { name: 'velvet-royal', wrap: true, draw: drawVelvet, authored4x: true },
+  { name: 'carpet-throne', wrap: true, draw: drawCarpetThrone, authored4x: true }
 ]

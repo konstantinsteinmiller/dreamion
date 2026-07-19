@@ -17,6 +17,7 @@ export default {
       'picking': '撬锁中…',
       'take': '拿取',
       'takeAll': '全部拿取',
+      'store': "存入", 'storeAll': "全部存入", 'yourBag': "你的背包", 'transferHint': "点击: 1 · Shift+点击: 10 · ⏏/⤓: 整叠",
       'empty': '空的',
       'needKey': '已上锁。需要正确的钥匙。',
       'keyUsed': '用钥匙打开了。',
@@ -62,6 +63,7 @@ export default {
       'hornCutting': '割角',
       'tanning': '鞣皮',
       'hardening': '皮革硬化',
+      'scrollwriting': '卷轴书写',
       'armorCraft': '护甲制作'
     },
     'dia': {
@@ -204,6 +206,18 @@ export default {
         'e2': '公主量过我的架势,准我上进一级。第二级:亲手猎杀山之暗处的八头座狼——公会的账册可以作证。',
         'e3': '八头座狼倒下,而她早已查过账册。最后一级:冰封荒原的四头冰狼——更快、更冷,而且它们也在猎你。',
         'done': '我闯过了试炼的全部三级。拉文娜递来她亲手酿的胜者之饮——并许诺一场真正的切磋。'
+      },
+      'firstScrolls': {
+        'name': '我的第一批魔法卷轴',
+        'e1': '海诺德教我书写魔法卷轴，并交给我第一项任务：收集第一份配方所需的原料，在书写桌上刻写卷轴。他给了我一张配方卷轴——我得先阅读它，才能知道需要哪些原料。',
+        'e2': '我读了配方。火球卷轴需要一张空白卷轴、两份火草和一份火根。用研钵将草药捣碎，掺入桌上少许酒精调成魔法墨水，再画出符文来刻写。',
+        'done': '我写成了第一张魔法卷轴。海诺德的技艺如今归我所有。'
+      }
+    },
+    'note': {
+      'scrollwriting': {
+        'name': '魔法卷轴书写',
+        'text': '海诺德教了我书写魔法卷轴的技艺。步骤如下：\n\n1. 每张卷轴都始于一份配方——阅读配方卷轴来学会它（购买或寻找；海诺德出售几种）。\n2. 备好一张空白卷轴和配方所需的原料。\n3. 用研钵将原料捣碎，掺入书写桌上少许酒精调成魔法墨水。\n4. 在书写桌前，依配方画出法术符文，刻写卷轴。\n\n提示：写好的卷轴只能用一次，但只消耗法术法力的一小部分——留几张应对艰难的战斗。'
       }
     },
     'trade': {
@@ -232,6 +246,7 @@ export default {
     },
     'books': {
       'close': '按 Esc 或点击关闭',
+      'bookWorld': { 'title': '梦境之地' },
       'bookFounding': { 'title': '德里米斯的创建' },
       'bookDescents': { 'title': '论九重下降' },
       'noticeBounty': { 'title': '民兵告示' }
@@ -355,6 +370,40 @@ export default {
       'poor': '金币不足。',
       'bought': '你现在是公会旅店的常住客了。'
     },
+    'housing': {
+      'gold': '你的钱袋：{n} ⛃',
+      'forSaleBlurb': '这栋房子空置待售。买下它，让它成为你的家。',
+      'ownedBlurb': '这栋房子是你的了。布置它，或者卖回去。',
+      'buy': '购买房屋 — {n} ⛃',
+      'sell': '出售房屋 — {n} ⛃',
+      'bought': '你买下了{name}。',
+      'sold': '房屋已售出。退回 {n} ⛃。',
+      'poor': '金币不足。',
+      'alreadyOwned': '你已经拥有这栋房子。',
+      'shopTitle': '家具店',
+      'furnitureBought': '已购买：{name}。',
+      'editorHint': '进入你的房子来摆放买来的家具。',
+      'editorTitle': '布置',
+      'selected': '已选',
+      'place': '放置',
+      'grab': '移动',
+      'remove': '移除',
+      'rotate': '旋转',
+      'closeHint': '瞄准屋内 · 放在你看的位置。',
+      'placedToast': '已放置{name}',
+      'pickFirst': '先选择一件家具',
+      'grabbedToast': '已拿起 — G 放下，X 移除',
+      'removedToast': '已移除',
+      'recycledToast': '已移除 — 已放回库存',
+      'houses': { 'small': '小屋', 'middle': '中等房屋', 'villa': '别墅' },
+      'sign': { 'title': '出售牌', 'forSale': '出售中 — {n} ⛃', 'owned': '你的房子' },
+      'furniture': {
+        'bed': '床', 'table': '桌子', 'stool': '凳子', 'cupboard': '橱柜',
+        'chest': '箱子', 'shelf': '架子', 'wallTorch': '壁上火把',
+        'wallCarpet': '壁毯', 'floorCarpet': '地毯',
+        'roundCarpet': '圆地毯', 'candle': '烛台'
+      }
+    },
     'poi': {
       'placeTitle': '命名此标记',
       'placeholder': '标记名称',
@@ -477,7 +526,7 @@ export default {
       'armorLeatherHeavy': '重型皮甲',
       'runeFire': '火焰箭符文', 'scrollFire': '火焰箭卷轴',
       'runeIce': '寒冰箭符文', 'scrollFireball': '火球卷轴',
- 'runeFireStorm': '火焰骤雨符文', 'scrollFireStorm': '火焰骤雨卷轴', 'scrollReturn': '归返卷轴',
+ 'runeFireStorm': '火焰骤雨符文', 'scrollFireStorm': '火焰骤雨卷轴', 'scrollBlank': '空白卷轴', 'scrollReturn': '归返卷轴',
       'ringStr': '力量之戒', 'ringDex': '敏捷之戒', 'amuletMana': '法力护符',
       'kingsSignet': '国王的印章戒指', 'royalWrit': '密封的王室诏书',
       'potionHp': '治疗精华', 'potionMana': '法力精华', 'elixirStr': '力量药剂',
@@ -501,6 +550,7 @@ export default {
       'recipeRiceBread': '食谱：米面包', 'recipeFruitSalad': '食谱：水果沙拉',
       'recipeMeatHangover': '食谱：解酒肉', 'recipeMushroomStew': '食谱：蘑菇炖菜',
       'recipeHeartyRoast': '食谱：浓香烤肉', 'recipeArcaneBroth': '食谱：奥术浓汤',
+      'recipeScrollFireball': '食谱：火球卷轴',
       'healPlant': '治疗草',
       'healHerb': '药草',
       'healRoot': '治疗根',
@@ -514,12 +564,14 @@ export default {
       'elixirMana': '法力药剂'
     },
     'craft': {
+      'writeScrollFireball': '书写火球卷轴',
       'woodwork': '木工台',
       'splitSticks': '劈制木棍', 'fletchBolts': '制作弩矢', 'fletchArrows': '制作箭矢', 'carveLockpicks': '削制撬锁器',
       'forge': '锻炉', 'anvil': '铁砧', 'grindstone': '磨石',
       'alchemy': '炼金台', 'cauldron': '大锅', 'bed': '床',
       'tanningRack': '鞣皮架', 'workbench': '工作台',
       'sleep': '睡觉', 'sleepTitle': '睡到…', 'slept': '你睡了 {n} 小时。',
+      'sleepMorning': '早晨', 'sleepAfternoon': '下午', 'sleepEvening': '傍晚', 'sleepMidnight': '午夜', 'sleepUntilN': '睡到 {h}:00',
       'nothing': '这里没有可制作的东西。',
       'reforgeArrows': '重铸箭矢', 'heatSteel': '加热钢材', 'forgeBlade': '锻打剑刃',
       'grindBlade': '磨制长剑', 'brewHealing': '调配治疗药水',

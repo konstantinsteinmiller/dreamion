@@ -38,13 +38,15 @@ transition(name="book-fade")
   .book-overlay(v-if="open" @click="emit('close')")
     .book(:class="{ 'is-scroll': !isBook }" @click.stop)
       .book-title {{ title }}
-      //- BOOK: two-page spread with a central spine
-      .book-spread(v-if="isBook")
-        .book-page.left
-          p.book-text {{ leftText }}
-        .book-spine
-        .book-page.right
-          p.book-text {{ rightText }}
+      //- BOOK: two leaves bound in a leather cover (the cover peeks around the
+      //-   pages and shows through their worn/torn edges → reads as a real book)
+      .book-cover(v-if="isBook")
+        .book-spread
+          .book-page.left
+            p.book-text {{ leftText }}
+          .book-spine
+          .book-page.right
+            p.book-text {{ rightText }}
       //- SCROLL: a single unfurled sheet
       .book-spread(v-else)
         .book-page.single
@@ -66,6 +68,19 @@ transition(name="book-fade")
   justify-content: center;
   background: radial-gradient(ellipse at center, rgba(6, 4, 2, 0.74), rgba(2, 1, 0, 0.92));
   cursor: pointer;
+  /* Perlin (feTurbulence) parchment layers, shared by every page:
+   *  --grain : fine high-frequency tooth  ·  --blotch : soft low-frequency
+   *  worn patches  ·  --torn : a rounded rect displaced by fractal noise, used
+   *  as a mask so the leaf edges are ragged/hand-cut. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0.5' intercept='0.35'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --blotch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='420'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.018' numOctaves='3' seed='4'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.42  0 0 0 0 0.28  0 0 0 0 0.12  0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
+  --torn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='440' preserveAspectRatio='none'%3E%3Cfilter id='t'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.016 0.03' numOctaves='3' seed='7' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='11'/%3E%3C/filter%3E%3Crect x='8' y='6' width='304' height='428' rx='7' fill='%23fff' filter='url(%23t)'/%3E%3C/svg%3E");
+  /* A BOOK leaf is torn only on its 3 OUTER edges — the spine edge is straight,
+   * bound into the binding. Each mask rect runs PAST the spine side (off the
+   * 320-wide canvas), so displacement never reaches it and it clips to a clean
+   * vertical edge there, while the outer + top + bottom edges stay ragged. */
+  --torn-l: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='440' preserveAspectRatio='none'%3E%3Cfilter id='tl'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.016 0.03' numOctaves='3' seed='7' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='11'/%3E%3C/filter%3E%3Crect x='8' y='6' width='348' height='428' rx='7' fill='%23fff' filter='url(%23tl)'/%3E%3C/svg%3E");
+  --torn-r: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='440' preserveAspectRatio='none'%3E%3Cfilter id='tr'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.016 0.03' numOctaves='3' seed='13' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='11'/%3E%3C/filter%3E%3Crect x='-36' y='6' width='348' height='428' rx='7' fill='%23fff' filter='url(%23tr)'/%3E%3C/svg%3E");
 }
 .book {
   cursor: default;
@@ -86,23 +101,65 @@ transition(name="book-fade")
   display: flex;
   filter: drop-shadow(0 1.4rem 2.4rem rgba(0, 0, 0, 0.7));
 }
+/* the bound leather cover behind the two leaves — tooled dark hide with a
+ * gilt keyline; it sits a touch larger than the spread so it frames the pages
+ * and shows through their worn edges, telling the reader this is a BOOK. */
+.book-cover {
+  padding: 0.7rem 0.8rem;
+  border-radius: 8px;
+  background:
+    linear-gradient(160deg, #5a3418 0%, #43260f 55%, #341c0a 100%);
+  box-shadow:
+    0 1.4rem 2.4rem rgba(0, 0, 0, 0.7),
+    inset 0 0 0 2px rgba(190, 140, 60, 0.35),
+    inset 0 0 0 4px rgba(40, 22, 8, 0.6);
+}
+.book-cover .book-spread { filter: none; }
 .book-page {
   position: relative;
   width: min(38vmin, 42vw);
   height: min(56vmin, 68vh);
   padding: clamp(1rem, 3.4vmin, 2.4rem);
   overflow-y: auto;
-  /* aged parchment */
+  /* aged parchment: warm base wash under a Perlin grain + blotch overlay */
   background:
     radial-gradient(ellipse at 50% 30%, #f3e6c6 0%, #e7d2a6 62%, #d8bf8c 100%);
   box-shadow: inset 0 0 4rem rgba(120, 84, 40, 0.35), inset 0 0 0.5rem rgba(90, 60, 26, 0.4);
+  /* torn/worn outline: a rounded rect displaced by fractal noise nibbles the
+   * edges; the dark cover shows through the bites → old, hand-cut leaves */
+  -webkit-mask: var(--torn) center / 100% 100% no-repeat;
+  mask: var(--torn) center / 100% 100% no-repeat;
 }
-.book-page.left { border-radius: 6px 0 0 6px; }
-.book-page.right { border-radius: 0 6px 6px 0; }
+/* the noise layer — feTurbulence IS Perlin noise: a fine grain plus soft
+ * low-frequency blotches, multiplied over the parchment so it reads worn */
+.book-page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--grain), var(--blotch);
+  background-size: 180px 240px, 100% 100%;
+  background-blend-mode: multiply;
+  mix-blend-mode: multiply;
+  opacity: 0.5;
+}
+.book-page > * { position: relative; z-index: 1; }
+/* two-page spread: the spine-facing edge is straight (bound), only the outer
+ * edges tear. A scroll (single) keeps the all-around torn mask. */
+.book-page.left {
+  border-radius: 6px 0 0 6px;
+  -webkit-mask: var(--torn-l) center / 100% 100% no-repeat;
+  mask: var(--torn-l) center / 100% 100% no-repeat;
+}
+.book-page.right {
+  border-radius: 0 6px 6px 0;
+  -webkit-mask: var(--torn-r) center / 100% 100% no-repeat;
+  mask: var(--torn-r) center / 100% 100% no-repeat;
+}
 .book-page.single { border-radius: 6px; width: min(52vmin, 78vw); }
 .book-spine {
-  width: 0.5rem;
-  background: linear-gradient(to right, rgba(60, 38, 16, 0.55), rgba(120, 84, 40, 0.15), rgba(60, 38, 16, 0.55));
+  width: 0.6rem;
+  background: linear-gradient(to right, rgba(30, 18, 8, 0.8), rgba(120, 84, 40, 0.1), rgba(30, 18, 8, 0.8));
 }
 .book-text {
   font-family: 'Cormorant Garamond', Georgia, serif;

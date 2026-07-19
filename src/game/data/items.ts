@@ -214,6 +214,19 @@ const defs: ItemDef[] = [
     stackable: true
   },
   {
+    // a blank vellum sheet — the base stock of scroll-writing. Worthless as a
+    // spell (no `scrollItem`/`use`), it is only an INGREDIENT: Haynold's
+    // scrollcraft recipes inscribe a spell onto it at the scroll desk. Priced
+    // modestly (below the cheapest finished scroll, scrollFire at 80) so a
+    // written scroll is worth more than its blank + reagents.
+    id: 'scrollBlank',
+    nameKey: 'scrollBlank',
+    category: 'misc',
+    value: 30,
+    icon: 'scroll-blank',
+    stackable: true
+  },
+  {
     // teleports the player back INTO the dungeon; without one you must walk out
     // the entrance portal (which returns to town, not the previous floor)
     id: 'scrollReturn',
@@ -800,6 +813,18 @@ const defs: ItemDef[] = [
     icon: 'recipe',
     stackable: true,
     use: { kind: 'learnRecipe', recipeId: 'brewArcaneBroth' }
+  },
+  {
+    // SCROLL-WRITING recipe scroll — reading it teaches the Fireball-scroll
+    // recipe (the scroll desk's `learned` gate). Also taught by Haynold for LP;
+    // priced ≈ 2× the finished scrollFireball (80) as a combat-grade craft.
+    id: 'recipeScrollFireball',
+    nameKey: 'recipeScrollFireball',
+    category: 'docs',
+    value: 160,
+    icon: 'recipe',
+    stackable: true,
+    use: { kind: 'learnRecipe', recipeId: 'writeScrollFireball' }
   }
 ]
 

@@ -5,6 +5,7 @@ import { removeItem, countOf } from './inventory'
 import { learnRecipe } from './cookbook'
 import { startSprint } from './buffs'
 import { gameEvents } from '../events'
+import { addQuestEntry } from './quests'
 
 /**
  * Consuming/reading items — the TS port of Gothic's `on_state[0]` use
@@ -72,6 +73,9 @@ export const useItem = (id: string): UseItemResult => {
     case 'learnRecipe':
       // the scroll survives a re-read: only a NEW recipe consumes it
       if (!learnRecipe(use.recipeId)) return { ok: false, reason: 'alreadyKnown' }
+      // reading Haynold's Fireball recipe reveals its reagents — fill in the
+      // "My First Magic Scrolls" quest (no-op if the quest was never opened)
+      if (use.recipeId === 'writeScrollFireball') addQuestEntry('q_firstScrolls', 'quest.firstScrolls.e2')
       break
     case 'sprint':
       startSprint(use.ms, use.mult)

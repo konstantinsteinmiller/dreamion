@@ -93,3 +93,20 @@ export const SPELLS: Readonly<Record<string, SpellDef>> = {
 export const SPELL_HOTBAR: ReadonlyArray<string> = ['fireBolt', 'iceBolt', 'fireball', 'fireStorm']
 
 export const spellDef = (id: string): SpellDef | undefined => SPELLS[id]
+
+/**
+ * Mana cost of casting a spell FROM A SCROLL — a fraction of the rune cost,
+ * because the sheet burns up on use (one cast per scroll is the balance).
+ *
+ * Formula: `clamp(round(manaCost / 2), 5, 15)`. Sanity-checked against the
+ * actual SPELLS table:
+ *   fireBolt  5 → 3 → clamped to  5   (small spells floor at 5)
+ *   iceBolt  10 → 5 →             5
+ *   fireball 15 → 8 →             8
+ *   fireStorm 30 → 15 →          15   (the largest spell hits the 15 ceiling)
+ * So every scroll lands in the designed 5–15 band, ordered by spell power.
+ * A divisor of 3 was considered but leaves fireStorm at 10 — half-cost with a
+ * 5/15 clamp is what actually spans the band with the current table.
+ */
+export const scrollManaCost = (spell: SpellDef): number =>
+  Math.min(15, Math.max(5, Math.round(spell.manaCost / 2)))

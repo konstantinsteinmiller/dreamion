@@ -17,6 +17,7 @@ export default {
       'picking': 'Otwieranie zamka…',
       'take': 'Weź',
       'takeAll': 'Weź wszystko',
+      'store': "Włóż", 'storeAll': "Włóż wszystko", 'yourBag': "Twój worek", 'transferHint': "Klik: 1 · Shift+klik: 10 · ⏏/⤓: cały stos",
       'empty': 'Pusto',
       'needKey': 'Zamknięte. Potrzebujesz właściwego klucza.',
       'keyUsed': 'Otwarto kluczem.',
@@ -62,6 +63,7 @@ export default {
       'hornCutting': 'Ścinanie rogów',
       'tanning': 'Garbarstwo',
       'hardening': 'Utwardzanie skóry',
+      'scrollwriting': 'Zapisywanie zwojów',
       'armorCraft': 'Płatnerstwo'
     },
     'dia': {
@@ -204,6 +206,18 @@ export default {
         'e2': 'Księżniczka zmierzyła moją postawę i przepuściła dalej. Szczebel drugi: osiem wargów z Górskiego Mroku, własną ręką — księga gildii zaświadczy.',
         'e3': 'Osiem wargów padło, a ona już sprawdziła księgę. Ostatni szczebel: cztery lodowe wilki ze Zmarzliny — szybsze, zimniejsze, i też polują.',
         'done': 'Pokonałem wszystkie trzy szczeble Rękawicy. Ravenna wręczyła mi własny trunek zwycięzcy — i obiecała prawdziwy sparing.'
+      },
+      'firstScrolls': {
+        'name': 'Moje pierwsze magiczne zwoje',
+        'e1': 'Haynold nauczył mnie pisać magiczne zwoje i dał mi pierwsze zadanie: zebrać składniki mojego pierwszego przepisu i zapisać zwój przy pulpicie. Wręczył mi zwój z przepisem — muszę go najpierw PRZECZYTAĆ, by poznać potrzebne składniki.',
+        'e2': 'Przeczytałem przepis. Zwój kuli ognia wymaga jednego pustego zwoju, dwóch Ognistych ziół i jednego Ognistego korzenia. Utrzyj zioła w moździerzu, wymieszaj z odrobiną alkoholu z pulpitu, by zrobić magiczny atrament, a potem nakreśl runę, by go zapisać.',
+        'done': 'Zapisałem swój pierwszy magiczny zwój. Rzemiosło Haynolda należy teraz do mnie.'
+      }
+    },
+    'note': {
+      'scrollwriting': {
+        'name': 'Pisanie magicznych zwojów',
+        'text': 'Haynold nauczył mnie sztuki pisania magicznych zwojów. Kroki:\n\n1. Każdy zwój zaczyna się od PRZEPISU — przeczytaj zwój z przepisem, by się go nauczyć (kup je lub znajdź; Haynold sprzedaje kilka).\n2. Zdobądź pusty zwój i składniki z przepisu.\n3. Utrzyj składniki w moździerzu i wymieszaj z odrobiną alkoholu z pulpitu, by zrobić magiczny atrament.\n4. Przy pulpicie nakreśl runę zaklęcia z przepisu, by zapisać zwój.\n\nWskazówka: zapisany zwój jest jednorazowy, ale kosztuje tylko ułamek many zaklęcia — zachowaj kilka na trudne walki.'
       }
     },
     'trade': {
@@ -232,6 +246,7 @@ export default {
     },
     'books': {
       'close': 'Naciśnij Esc lub kliknij, by zamknąć',
+      'bookWorld': { 'title': 'Śniąca Kraina' },
       'bookFounding': { 'title': 'Założenie Dreamis' },
       'bookDescents': { 'title': 'O Dziewięciu Zejściach' },
       'noticeBounty': { 'title': 'Obwieszczenie Milicji' }
@@ -355,6 +370,40 @@ export default {
       'poor': 'Za mało złota.',
       'bought': 'Jesteś teraz stałym gościem Gospody Gildii.'
     },
+    'housing': {
+      'gold': 'Twoja sakiewka: {n} ⛃',
+      'forSaleBlurb': 'Ten dom stoi pusty i jest na sprzedaż. Kup go i uczyń swoim.',
+      'ownedBlurb': 'Ten dom należy do ciebie. Umebluj go lub sprzedaj z powrotem.',
+      'buy': 'Kup dom — {n} ⛃',
+      'sell': 'Sprzedaj dom — {n} ⛃',
+      'bought': 'Kupiłeś {name}.',
+      'sold': 'Dom sprzedany. Zwrócono {n} ⛃.',
+      'poor': 'Za mało złota.',
+      'alreadyOwned': 'Już posiadasz ten dom.',
+      'shopTitle': 'Sklep meblowy',
+      'furnitureBought': 'Kupiono: {name}.',
+      'editorHint': 'Wejdź do swojego domu, aby rozstawić kupione meble.',
+      'editorTitle': 'Urządź',
+      'selected': 'Wybrano',
+      'place': 'postaw',
+      'grab': 'przesuń',
+      'remove': 'usuń',
+      'rotate': 'obróć',
+      'closeHint': 'Celuj do środka · stawiaj tam, gdzie patrzysz.',
+      'placedToast': 'Postawiono {name}',
+      'pickFirst': 'Najpierw wybierz mebel',
+      'grabbedToast': 'Podniesiono — G aby położyć, X aby usunąć',
+      'removedToast': 'Usunięto',
+      'recycledToast': 'Usunięto — z powrotem w zapasie',
+      'houses': { 'small': 'Mały dom', 'middle': 'Średni dom', 'villa': 'Willa' },
+      'sign': { 'title': 'Tablica na sprzedaż', 'forSale': 'Na sprzedaż — {n} ⛃', 'owned': 'Twój dom' },
+      'furniture': {
+        'bed': 'Łóżko', 'table': 'Stół', 'stool': 'Stołek', 'cupboard': 'Szafa',
+        'chest': 'Skrzynia', 'shelf': 'Półka', 'wallTorch': 'Pochodnia ścienna',
+        'wallCarpet': 'Kilim', 'floorCarpet': 'Dywan',
+        'roundCarpet': 'Okrągły dywan', 'candle': 'Świecznik'
+      }
+    },
     'poi': {
       'placeTitle': 'Nazwij znacznik',
       'placeholder': 'Nazwa znacznika',
@@ -477,7 +526,7 @@ export default {
       'armorLeatherHeavy': 'Ciężka skórzana zbroja',
       'runeFire': 'Runa ognistego pocisku', 'scrollFire': 'Zwój ognistego pocisku',
       'runeIce': 'Runa lodowego pocisku', 'scrollFireball': 'Zwój kuli ognia',
- 'runeFireStorm': 'Runa deszczu ognia', 'scrollFireStorm': 'Zwój deszczu ognia', 'scrollReturn': 'Zwój powrotu',
+ 'runeFireStorm': 'Runa deszczu ognia', 'scrollFireStorm': 'Zwój deszczu ognia', 'scrollBlank': 'Pusty zwój', 'scrollReturn': 'Zwój powrotu',
       'ringStr': 'Pierścień siły', 'ringDex': 'Pierścień zręczności', 'amuletMana': 'Amulet mocy',
       'kingsSignet': 'Sygnet Króla', 'royalWrit': 'Zapieczętowane pismo królewskie',
       'potionHp': 'Esencja lecznicza', 'potionMana': 'Esencja many', 'elixirStr': 'Eliksir siły',
@@ -501,6 +550,7 @@ export default {
       'recipeRiceBread': 'Przepis: Chleb ryżowy', 'recipeFruitSalad': 'Przepis: Sałatka owocowa',
       'recipeMeatHangover': 'Przepis: Mięsny kac', 'recipeMushroomStew': 'Przepis: Gulasz grzybowy',
       'recipeHeartyRoast': 'Przepis: Sycąca pieczeń', 'recipeArcaneBroth': 'Przepis: Tajemny wywar',
+      'recipeScrollFireball': 'Przepis: Zwój kuli ognia',
       'healPlant': 'Roślina lecznicza',
       'healHerb': 'Ziele lecznicze',
       'healRoot': 'Korzeń leczniczy',
@@ -514,12 +564,14 @@ export default {
       'elixirMana': 'Eliksir many'
     },
     'craft': {
+      'writeScrollFireball': 'Zapisz zwój kuli ognia',
       'woodwork': 'Stół stolarski',
       'splitSticks': 'Rozłupywanie patyków', 'fletchBolts': 'Wyrób bełtów', 'fletchArrows': 'Wyrób strzał', 'carveLockpicks': 'Struganie wytrychów',
       'forge': 'Palenisko', 'anvil': 'Kowadło', 'grindstone': 'Kamień szlifierski',
       'alchemy': 'Stół alchemiczny', 'cauldron': 'Kocioł', 'bed': 'Łóżko',
       'tanningRack': 'Stelaż garbarski', 'workbench': 'Stół warsztatowy',
       'sleep': 'Śpij', 'sleepTitle': 'Śpij do…', 'slept': 'Spałeś {n} godzin.',
+      'sleepMorning': 'Rano', 'sleepAfternoon': 'Popołudnie', 'sleepEvening': 'Wieczór', 'sleepMidnight': 'Północ', 'sleepUntilN': 'Śpij do {h}:00',
       'nothing': 'Nie masz tu nic do wykonania.',
       'reforgeArrows': 'Przekuj strzały', 'heatSteel': 'Rozgrzej stal', 'forgeBlade': 'Wykuj ostrze',
       'grindBlade': 'Naostrz miecz', 'brewHealing': 'Uwarz miksturę leczniczą',

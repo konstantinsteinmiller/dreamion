@@ -7,7 +7,7 @@ import type { SkillId } from '../../stats'
  * and the `recipes.ts` index can all import them without a circular reference.
  */
 
-export type StationKind = 'forge' | 'anvil' | 'grindstone' | 'alchemy' | 'cauldron' | 'tanningRack' | 'workbench' | 'woodwork'
+export type StationKind = 'forge' | 'anvil' | 'grindstone' | 'alchemy' | 'cauldron' | 'tanningRack' | 'workbench' | 'woodwork' | 'scrollDesk'
 
 export interface RecipeDef {
   id: string

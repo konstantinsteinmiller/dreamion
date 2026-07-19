@@ -40,7 +40,8 @@ const EXPECTED_IDS = [
   'splitSticks',
   'fletchBolts',
   'fletchArrows',
-  'carveLockpicks'
+  'carveLockpicks',
+  'writeScrollFireball'
 ].sort()
 
 const LEARNABLE_ALCHEMY = ['brewMana', 'brewStrongHealing', 'brewElixirStr', 'brewElixirDex', 'brewElixirHp', 'brewElixirMana']

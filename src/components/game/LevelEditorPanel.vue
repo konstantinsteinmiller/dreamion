@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { editorCatalog, editorSelected, exportScenePlacementsToClipboard } from '@/game/systems/levelEditor'
+import { editorCatalog, editorSelected, exportScenePlacementsToClipboard, persistScenePlacements } from '@/game/systems/levelEditor'
 import type { ExportMode } from '@/game/systems/levelEditor'
 import { thumbCache, ensureThumbnails } from '@/dream/thumbnails'
 import { deName } from '@/dream/g2props/deNames'
@@ -54,6 +54,16 @@ const runExport = async (mode: ExportMode): Promise<void> => {
   if (msgTimer) clearTimeout(msgTimer)
   msgTimer = setTimeout(() => { exportMsg.value = '' }, 6000)
 }
+
+// SAVE TO CODE: write the edits straight into data/world-placements.json via the
+// dev server (persists to the repo + reloads every browser), instead of the
+// copy-and-paste export. Falls back to the clipboard on a non-dev build.
+const runSave = async (): Promise<void> => {
+  exportMsg.value = 'Saving to code…'
+  exportMsg.value = await persistScenePlacements()
+  if (msgTimer) clearTimeout(msgTimer)
+  msgTimer = setTimeout(() => { exportMsg.value = '' }, 6000)
+}
 </script>
 
 <template lang="pug">
@@ -69,6 +79,8 @@ const runExport = async (mode: ExportMode): Promise<void> => {
     | Aim an object: #[b F] pick up · #[b X] delete
     br
     | Holding: #[b G] drop · #[b X] delete · #[b wheel] / #[b Q] / #[b E] rotate
+  .ed-export
+    button.ed-export-btn.save(title="Write the edits into data/world-placements.json via the dev server — persists to the repo and reloads every browser" @click="runSave" @pointerdown.stop) 💾 Save to code
   .ed-export
     button.ed-export-btn(title="Copy what changed vs. the shipped defaults as worldFurnishings.ts source" @click="runExport('delta')" @pointerdown.stop) ⤓ Export changes
     button.ed-export-btn.alt(title="Copy the WHOLE scene as a WORLD_PLACEMENTS replacement" @click="runExport('all')" @pointerdown.stop) full
@@ -158,6 +170,12 @@ const runExport = async (mode: ExportMode): Promise<void> => {
     font-weight: 400
     &:hover
       background: #343c50
+  &.save
+    background: #2f5a3a
+    border-color: #52a06a
+    color: #e2ffec
+    &:hover
+      background: #3a6e48
 .ed-export-msg
   font-size: 0.62rem
   color: #9fe0b4

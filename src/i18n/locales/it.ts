@@ -17,6 +17,7 @@ export default {
       'picking': 'Scassinando…',
       'take': 'Prendi',
       'takeAll': 'Prendi tutto',
+      'store': "Riponi", 'storeAll': "Riponi tutto", 'yourBag': "La tua sacca", 'transferHint': "Clic: 1 · Maiusc+clic: 10 · ⏏/⤓: pila intera",
       'empty': 'Vuoto',
       'needKey': 'Chiuso. Serve la chiave giusta.',
       'keyUsed': 'Aperto con la chiave.',
@@ -62,6 +63,7 @@ export default {
       'hornCutting': 'Taglio corna',
       'tanning': 'Concia',
       'hardening': 'Indurimento del cuoio',
+      'scrollwriting': 'Scrittura di pergamene',
       'armorCraft': 'Armaiolo'
     },
     'dia': {
@@ -204,6 +206,18 @@ export default {
         'e2': 'La Principessa ha misurato la mia guardia e mi ha promosso. Secondo piolo: otto warg dal buio della Montagna, di mia mano — il registro della gilda ne fa fede.',
         'e3': 'Otto warg abbattuti, e lei aveva già controllato il registro. Ultimo piolo: quattro lupi dei ghiacci della Landa Gelata — più veloci, più freddi, e cacciano anche loro.',
         'done': 'Ho superato tutti e tre i pioli del Guanto. Ravenna mi ha porto la sua stessa pozione del vincitore — e mi ha promesso un vero duello.'
+      },
+      'firstScrolls': {
+        'name': 'Le mie prime pergamene magiche',
+        'e1': 'Haynold mi ha insegnato a scrivere pergamene magiche e mi ha affidato un primo compito: raccogliere i reagenti della mia prima ricetta e vergare la pergamena a uno scrittoio. Mi ha consegnato una pergamena-ricetta: devo prima LEGGERLA per sapere quali ingredienti servono.',
+        'e2': 'Ho letto la ricetta. La pergamena di palla di fuoco richiede una pergamena vuota, due Erbe di fuoco e una Radice di fuoco. Pesta le erbe nel mortaio, mescolale con un po\' di alcol dello scrittoio per ottenere inchiostro magico, poi traccia la runa per vergarla.',
+        'done': 'Ho scritto la mia prima pergamena magica. L\'arte di Haynold è ora mia.'
+      }
+    },
+    'note': {
+      'scrollwriting': {
+        'name': 'Scrittura di pergamene magiche',
+        'text': 'Haynold mi ha insegnato l\'arte di scrivere pergamene magiche. I passi:\n\n1. Ogni pergamena parte da una RICETTA — leggi una pergamena-ricetta per impararla (comprala o trovala; Haynold ne vende alcune).\n2. Procurati una pergamena vuota e i reagenti della ricetta.\n3. Pesta i reagenti nel mortaio e mescolali con un po\' di alcol dello scrittoio per fare inchiostro magico.\n4. Allo scrittoio, traccia la runa dell\'incantesimo dalla ricetta per vergare la pergamena.\n\nConsiglio: una pergamena scritta è monouso, ma costa solo una frazione del mana dell\'incantesimo — tienine alcune per gli scontri difficili.'
       }
     },
     'trade': {
@@ -232,6 +246,7 @@ export default {
     },
     'books': {
       'close': 'Premi Esc o clicca per chiudere',
+      'bookWorld': { 'title': 'La Terra che Sogna' },
       'bookFounding': { 'title': 'La Fondazione di Dreamis' },
       'bookDescents': { 'title': 'Sulle Nove Discese' },
       'noticeBounty': { 'title': 'Avviso della Milizia' }
@@ -355,6 +370,40 @@ export default {
       'poor': 'Oro insufficiente.',
       'bought': 'Ora sei ospite permanente della Locanda della Gilda.'
     },
+    'housing': {
+      'gold': 'La tua borsa: {n} ⛃',
+      'forSaleBlurb': 'Questa casa è vuota e in vendita. Comprala e falla tua.',
+      'ownedBlurb': 'Questa casa è tua. Arredala o rivendila.',
+      'buy': 'Compra la casa — {n} ⛃',
+      'sell': 'Vendi la casa — {n} ⛃',
+      'bought': 'Hai comprato la {name}.',
+      'sold': 'Casa venduta. {n} ⛃ rimborsati.',
+      'poor': 'Oro insufficiente.',
+      'alreadyOwned': 'Possiedi già questa casa.',
+      'shopTitle': 'Negozio di mobili',
+      'furnitureBought': 'Comprato: {name}.',
+      'editorHint': 'Entra nella tua casa per sistemare i mobili che hai comprato.',
+      'editorTitle': 'Arreda',
+      'selected': 'Selezionato',
+      'place': 'posiziona',
+      'grab': 'sposta',
+      'remove': 'rimuovi',
+      'rotate': 'ruota',
+      'closeHint': 'Mira all\'interno · posiziona dove guardi.',
+      'placedToast': '{name} posizionato',
+      'pickFirst': 'Scegli prima un mobile',
+      'grabbedToast': 'Raccolto — G per posare, X per rimuovere',
+      'removedToast': 'Rimosso',
+      'recycledToast': 'Rimosso — di nuovo in magazzino',
+      'houses': { 'small': 'Casa piccola', 'middle': 'Casa media', 'villa': 'Villa' },
+      'sign': { 'title': 'Cartello Vendesi', 'forSale': 'In vendita — {n} ⛃', 'owned': 'Casa tua' },
+      'furniture': {
+        'bed': 'Letto', 'table': 'Tavolo', 'stool': 'Sgabello', 'cupboard': 'Armadio',
+        'chest': 'Baule', 'shelf': 'Scaffale', 'wallTorch': 'Torcia da parete',
+        'wallCarpet': 'Arazzo', 'floorCarpet': 'Tappeto',
+        'roundCarpet': 'Tappeto rotondo', 'candle': 'Candeliere'
+      }
+    },
     'poi': {
       'placeTitle': 'Dai un nome al segnale',
       'placeholder': 'Nome del segnale',
@@ -477,7 +526,7 @@ export default {
       'armorLeatherHeavy': 'Armatura di cuoio pesante',
       'runeFire': 'Runa dardo di fuoco', 'scrollFire': 'Pergamena dardo di fuoco',
       'runeIce': 'Runa dardo di ghiaccio', 'scrollFireball': 'Pergamena palla di fuoco',
- 'runeFireStorm': 'Runa di pioggia di fuoco', 'scrollFireStorm': 'Pergamena di pioggia di fuoco', 'scrollReturn': 'Pergamena del ritorno',
+ 'runeFireStorm': 'Runa di pioggia di fuoco', 'scrollFireStorm': 'Pergamena di pioggia di fuoco', 'scrollBlank': 'Pergamena vuota', 'scrollReturn': 'Pergamena del ritorno',
       'ringStr': 'Anello della forza', 'ringDex': 'Anello della destrezza', 'amuletMana': 'Amuleto del potere',
       'kingsSignet': 'Il Sigillo del Re', 'royalWrit': 'Scritto reale sigillato',
       'potionHp': 'Essenza curativa', 'potionMana': 'Essenza di mana', 'elixirStr': 'Elisir di forza',
@@ -501,6 +550,7 @@ export default {
       'recipeRiceBread': 'Ricetta: Pane di riso', 'recipeFruitSalad': 'Ricetta: Macedonia di frutta',
       'recipeMeatHangover': 'Ricetta: Sbornia di carne', 'recipeMushroomStew': 'Ricetta: Stufato di funghi',
       'recipeHeartyRoast': 'Ricetta: Arrosto sostanzioso', 'recipeArcaneBroth': 'Ricetta: Brodo arcano',
+      'recipeScrollFireball': 'Ricetta: Pergamena di palla di fuoco',
       'healPlant': 'Pianta curativa',
       'healHerb': 'Erba curativa',
       'healRoot': 'Radice curativa',
@@ -514,12 +564,14 @@ export default {
       'elixirMana': 'Elisir di mana'
     },
     'craft': {
+      'writeScrollFireball': 'Scrivere una pergamena della palla di fuoco',
       'woodwork': 'Banco da falegname',
       'splitSticks': 'Spaccare bastoni', 'fletchBolts': 'Impennare quadrelli', 'fletchArrows': 'Impennare frecce', 'carveLockpicks': 'Intagliare grimaldelli',
       'forge': 'Forgia', 'anvil': 'Incudine', 'grindstone': 'Mola',
       'alchemy': 'Banco alchemico', 'cauldron': 'Calderone', 'bed': 'Letto',
       'tanningRack': 'Telaio da concia', 'workbench': 'Banco da lavoro',
       'sleep': 'Dormi', 'sleepTitle': 'Dormi fino a…', 'slept': 'Hai dormito {n} ore.',
+      'sleepMorning': 'Mattina', 'sleepAfternoon': 'Pomeriggio', 'sleepEvening': 'Sera', 'sleepMidnight': 'Mezzanotte', 'sleepUntilN': 'Dormi fino alle {h}:00',
       'nothing': 'Non hai nulla da creare qui.',
       'reforgeArrows': 'Riforgiare frecce', 'heatSteel': 'Scalda l’acciaio', 'forgeBlade': 'Forgia una lama',
       'grindBlade': 'Affila la spada', 'brewHealing': 'Prepara una pozione curativa',

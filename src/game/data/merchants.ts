@@ -85,6 +85,34 @@ export const MERCHANTS: Readonly<Record<string, MerchantDef>> = {
       { id: 'recipeMushroomStew', count: 1 }
     ]
   },
+  /**
+   * Haynold — the mage-tower scribe and scroll-writer. He deals in written
+   * spell scrolls, the blank vellum they are written on, and the fire-flavoured
+   * reagents his own recipes take (so a student can buy everything the scroll
+   * desk needs from him). One of each finished scroll is a SAMPLE, not a supply
+   * — the point of learning to write them yourself. He buys no arms or armour;
+   * a scholar trades in paper and reagents.
+   */
+  haynold: {
+    id: 'haynold',
+    nameKey: 'haynold',
+    gold: 500,
+    wontBuy: ['melee', 'ranged', 'ammo', 'armor'],
+    stock: [
+      { id: 'scrollFire', count: 2 },
+      { id: 'scrollFireball', count: 1 },
+      { id: 'scrollFireStorm', count: 1 },
+      { id: 'scrollBlank', count: 5 },
+      // the Fireball-scroll recipe, for a delver who'd rather buy the knowing
+      // than spend Learning Points on it (he also teaches it — see trainers.ts)
+      { id: 'recipeScrollFireball', count: 1 },
+      // the reagents his scrollcraft recipes take (Fire Herb / Fire Root)
+      { id: 'manaHerb', count: 6 },
+      { id: 'manaRoot', count: 4 },
+      // a spare Scroll of Return for a delver heading back down
+      { id: 'scrollReturn', count: 2 }
+    ]
+  },
   /** Smith Gorlan — blades and tools. Refuses potions/food, as G2's
    *  blacksmiths do. */
   smith: {

@@ -17,6 +17,7 @@ export default {
       'picking': 'Slot kraken…',
       'take': 'Pakken',
       'takeAll': 'Alles pakken',
+      'store': "Opbergen", 'storeAll': "Alles opbergen", 'yourBag': "Je tas", 'transferHint': "Klik: 1 · Shift+klik: 10 · ⏏/⤓: hele stapel",
       'empty': 'Leeg',
       'needKey': 'Op slot. Je hebt de juiste sleutel nodig.',
       'keyUsed': 'Geopend met de sleutel.',
@@ -62,6 +63,7 @@ export default {
       'hornCutting': 'Hoorns snijden',
       'tanning': 'Looien',
       'hardening': 'Leer harden',
+      'scrollwriting': 'Rolschrijven',
       'armorCraft': 'Harnasmaken'
     },
     'dia': {
@@ -204,6 +206,18 @@ export default {
         'e2': 'De Prinses mat mijn houding en liet me klimmen. Sport twee: acht wargs uit het Bergduister, eigenhandig — het gildeboek staat er borg voor.',
         'e3': 'Acht wargs geveld, en zij had het boek al nagekeken. Laatste sport: vier ijswolven van de Bevroren Woestenij — sneller, kouder, en ze jagen terug.',
         'done': 'Alle drie de sporten gehaald. Ravenna reikte mij haar eigen overwinnaarsdrank aan — en beloofde een echt sparringgevecht.'
+      },
+      'firstScrolls': {
+        'name': 'Mijn eerste magische perkamenten',
+        'e1': 'Haynold leerde me magische perkamenten schrijven en gaf me een eerste taak: de reagentia voor mijn eerste recept verzamelen en het perkament aan een schrijftafel beschrijven. Hij gaf me een receptperkament — ik moet het eerst LEZEN om te weten welke ingrediënten het vraagt.',
+        'e2': 'Ik heb het recept gelezen. Het vuurbalperkament vraagt één blanco perkament, twee Vuurkruiden en één Vuurwortel. Vermaal de kruiden in een vijzel, meng er wat alcohol van de tafel doorheen voor magische inkt, en teken dan de rune om het te beschrijven.',
+        'done': 'Ik heb mijn eerste magische perkament geschreven. Haynolds ambacht is nu het mijne.'
+      }
+    },
+    'note': {
+      'scrollwriting': {
+        'name': 'Magische perkamenten schrijven',
+        'text': 'Haynold leerde me de kunst van het schrijven van magische perkamenten. De stappen:\n\n1. Elk perkament begint met een RECEPT — lees een receptperkament om het te leren (koop of vind ze; Haynold verkoopt er een paar).\n2. Verzamel een blanco perkament en de reagentia van het recept.\n3. Vermaal de reagentia in een vijzel en meng er wat alcohol van de schrijftafel doorheen voor magische inkt.\n4. Teken aan de schrijftafel de rune van de spreuk uit het recept om het perkament te beschrijven.\n\nTip: een geschreven perkament is voor eenmalig gebruik, maar kost slechts een fractie van de mana van de spreuk — bewaar er een paar voor zware gevechten.'
       }
     },
     'trade': {
@@ -232,6 +246,7 @@ export default {
     },
     'books': {
       'close': 'Druk op Esc of klik om te sluiten',
+      'bookWorld': { 'title': 'Het Dromende Land' },
       'bookFounding': { 'title': 'De Stichting van Dreamis' },
       'bookDescents': { 'title': 'Over de Negen Afdalingen' },
       'noticeBounty': { 'title': 'Militiebericht' }
@@ -355,6 +370,40 @@ export default {
       'poor': 'Niet genoeg goud.',
       'bought': 'Je bent nu vaste gast van de Gilde-Herberg.'
     },
+    'housing': {
+      'gold': 'Je beurs: {n} ⛃',
+      'forSaleBlurb': 'Dit huis staat leeg en te koop. Koop het en maak het van jou.',
+      'ownedBlurb': 'Dit huis is van jou. Richt het in of verkoop het terug.',
+      'buy': 'Huis kopen — {n} ⛃',
+      'sell': 'Huis verkopen — {n} ⛃',
+      'bought': 'Je hebt het {name} gekocht.',
+      'sold': 'Huis verkocht. {n} ⛃ terugbetaald.',
+      'poor': 'Niet genoeg goud.',
+      'alreadyOwned': 'Je bezit dit huis al.',
+      'shopTitle': 'Meubelwinkel',
+      'furnitureBought': 'Gekocht: {name}.',
+      'editorHint': 'Ga je huis binnen om de gekochte meubels te plaatsen.',
+      'editorTitle': 'Inrichten',
+      'selected': 'Geselecteerd',
+      'place': 'plaatsen',
+      'grab': 'verplaatsen',
+      'remove': 'verwijderen',
+      'rotate': 'draaien',
+      'closeHint': 'Richt naar binnen · plaats waar je kijkt.',
+      'placedToast': '{name} geplaatst',
+      'pickFirst': 'Kies eerst een meubel',
+      'grabbedToast': 'Opgepakt — G om neer te zetten, X om te verwijderen',
+      'removedToast': 'Verwijderd',
+      'recycledToast': 'Verwijderd — terug in je voorraad',
+      'houses': { 'small': 'Klein huis', 'middle': 'Middelgroot huis', 'villa': 'Villa' },
+      'sign': { 'title': 'Te-koop-bord', 'forSale': 'Te koop — {n} ⛃', 'owned': 'Jouw huis' },
+      'furniture': {
+        'bed': 'Bed', 'table': 'Tafel', 'stool': 'Kruk', 'cupboard': 'Kast',
+        'chest': 'Kist', 'shelf': 'Plank', 'wallTorch': 'Wandfakkel',
+        'wallCarpet': 'Wandkleed', 'floorCarpet': 'Vloerkleed',
+        'roundCarpet': 'Rond kleed', 'candle': 'Kandelaar'
+      }
+    },
     'poi': {
       'placeTitle': 'Markering benoemen',
       'placeholder': 'Naam markering',
@@ -477,7 +526,7 @@ export default {
       'armorLeatherHeavy': 'Zwaar leren harnas',
       'runeFire': 'Vuurpijl-rune', 'scrollFire': 'Vuurpijl-perkament',
       'runeIce': 'IJspijl-rune', 'scrollFireball': 'Vuurbal-perkament',
- 'runeFireStorm': 'Vuurregenrune', 'scrollFireStorm': 'Vuurregenrol', 'scrollReturn': 'Terugkeerrol',
+ 'runeFireStorm': 'Vuurregenrune', 'scrollFireStorm': 'Vuurregenrol', 'scrollBlank': 'Blanco perkament', 'scrollReturn': 'Terugkeerrol',
       'ringStr': 'Ring van kracht', 'ringDex': 'Ring van behendigheid', 'amuletMana': 'Amulet van macht',
       'kingsSignet': 'Het Zegel van de Koning', 'royalWrit': 'Verzegeld koninklijk schrijven',
       'potionHp': 'Helende essence', 'potionMana': 'Mana-essence', 'elixirStr': 'Elixer van kracht',
@@ -501,6 +550,7 @@ export default {
       'recipeRiceBread': 'Recept: Rijstbrood', 'recipeFruitSalad': 'Recept: Fruitsalade',
       'recipeMeatHangover': 'Recept: Vleeskater', 'recipeMushroomStew': 'Recept: Paddenstoelenstoofpot',
       'recipeHeartyRoast': 'Recept: Stevig gebraad', 'recipeArcaneBroth': 'Recept: Arcane bouillon',
+      'recipeScrollFireball': 'Recept: Vuurbal-perkament',
       'healPlant': 'Geneesplant',
       'healHerb': 'Geneeskruid',
       'healRoot': 'Geneeswortel',
@@ -514,12 +564,14 @@ export default {
       'elixirMana': 'Elixer van mana'
     },
     'craft': {
+      'writeScrollFireball': 'Schrijf een vuurbal-perkament',
       'woodwork': 'Houtbewerkingsbank',
       'splitSticks': 'Stokken splijten', 'fletchBolts': 'Bouten maken', 'fletchArrows': 'Pijlen maken', 'carveLockpicks': 'Lopers snijden',
       'forge': 'Smidsvuur', 'anvil': 'Aambeeld', 'grindstone': 'Slijpsteen',
       'alchemy': 'Alchemietafel', 'cauldron': 'Ketel', 'bed': 'Bed',
       'tanningRack': 'Looiraam', 'workbench': 'Werkbank',
       'sleep': 'Slapen', 'sleepTitle': 'Slapen tot…', 'slept': 'Je hebt {n} uur geslapen.',
+      'sleepMorning': 'Ochtend', 'sleepAfternoon': 'Middag', 'sleepEvening': 'Avond', 'sleepMidnight': 'Middernacht', 'sleepUntilN': 'Slapen tot {h}:00',
       'nothing': 'Je hebt hier niets te maken.',
       'reforgeArrows': 'Pijlen omsmeden', 'heatSteel': 'Verhit het staal', 'forgeBlade': 'Smeed een lemmet',
       'grindBlade': 'Slijp het zwaard', 'brewHealing': 'Brouw een helend drankje',

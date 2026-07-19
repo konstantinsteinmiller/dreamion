@@ -232,20 +232,24 @@ const buildLectern = (): THREE.Group => {
   // central post
   cyl(g, 0, 0.6, 0, 0.06, 0.07, 0.8, 10, oak())
   sphere(g, 0, 0.4, 0, 0.09, oak()) // turned bulge
-  // slanted podium (tilted toward the reader, +z)
+  // Slanted podium: the reading surface faces the reader on the +z (front) side,
+  // its near edge low and its far edge high. rotation.x = +0.5 tilts the top's
+  // normal toward +z (downhill toward the reader); a NEGATIVE angle here tilted
+  // it toward −z — the whole reading face pointed away from the front, so every
+  // lectern read backwards (and tp()-placed tower lecterns faced into the void).
   const top = 1.06
   const podium = box(g, 0, top, 0, 0.62, 0.05, 0.44, oak())
-  podium.rotation.x = -0.5
-  // lip to stop the book sliding off the low (front) edge
+  podium.rotation.x = 0.5
+  // lip to stop the book sliding off the low (front, +z) edge
   const lip = box(g, 0, top - 0.1, 0.19, 0.62, 0.05, 0.04, oak())
-  lip.rotation.x = -0.5
+  lip.rotation.x = 0.5
   // open book resting on the slope (two parchment leaves + a spine)
   const pageL = box(g, -0.16, top + 0.05, 0.0, 0.28, 0.02, 0.4, parchment())
-  pageL.rotation.x = -0.5
+  pageL.rotation.x = 0.5
   const pageR = box(g, 0.16, top + 0.05, 0.0, 0.28, 0.02, 0.4, parchment())
-  pageR.rotation.x = -0.5
+  pageR.rotation.x = 0.5
   const spine = box(g, 0, top + 0.06, 0.0, 0.04, 0.03, 0.42, flat(0x5a2a1a))
-  spine.rotation.x = -0.5
+  spine.rotation.x = 0.5
   return g
 }
 

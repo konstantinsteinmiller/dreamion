@@ -111,6 +111,18 @@ export const TRAINERS: Record<string, TrainerInfo> = {
       recipeId,
       cost: ALCHEMY_RECIPE_COST[recipeId] ?? 5
     }))
+  },
+  // Haynold — the mage-tower scribe. He teaches the base `scrollwriting` SKILL
+  // (the "you are a scribe now" gate) for 3 LP. Learning it fires the immersive
+  // DIA_HAYNOLD_SCROLLWRITING_LEARN dialogue, which hands over the first recipe
+  // scroll and opens the "My first magic scrolls" quest. Individual recipes are
+  // then learnt per-recipe by reading recipe scrolls (found / bought from him).
+  haynold: {
+    id: 'haynold',
+    name: 'Haynold',
+    offers: [
+      { kind: 'talent', what: 'scrollwriting', cost: 3, maxTier: 1 }
+    ]
   }
 }
 

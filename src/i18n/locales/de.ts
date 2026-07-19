@@ -17,6 +17,7 @@ export default {
       'picking': 'Knacke das Schloss…',
       'take': 'Nehmen',
       'takeAll': 'Alles nehmen',
+      'store': "Ablegen", 'storeAll': "Alles ablegen", 'yourBag': "Dein Beutel", 'transferHint': "Klick: 1 · Umschalt+Klick: 10 · ⏏/⤓: ganzer Stapel",
       'empty': 'Leer',
       'needKey': 'Verschlossen. Du brauchst den passenden Schlüssel.',
       'keyUsed': 'Mit dem Schlüssel geöffnet.',
@@ -62,6 +63,7 @@ export default {
       'hornCutting': 'Hörner schneiden',
       'tanning': 'Gerben',
       'hardening': 'Lederhärten',
+      'scrollwriting': 'Schriftrollenkunde',
       'armorCraft': 'Rüstungsbau'
     },
     'dia': {
@@ -204,6 +206,18 @@ export default {
         'e2': 'Die Prinzessin maß meinen Stand und ließ mich aufsteigen. Sprosse zwei: acht Warge aus dem Bergdunkel, von eigener Hand — das Buch der Gilde bürgt.',
         'e3': 'Acht Warge erlegt, und sie hatte das Buch längst geprüft. Letzte Sprosse: vier Eiswölfe der Frostöde — schneller, kälter, und sie jagen zurück.',
         'done': 'Alle drei Sprossen bestanden. Ravenna reichte mir ihren eigenen Siegertrunk — und versprach mir einen echten Übungskampf.'
+      },
+      'firstScrolls': {
+        'name': 'Meine ersten Zauberschriftrollen',
+        'e1': 'Haynold brachte mir das Schreiben von Zauberschriftrollen bei und stellte mir eine erste Aufgabe: die Zutaten für mein erstes Rezept zu sammeln und die Schriftrolle an einem Schreibtisch zu verfassen. Er gab mir eine Rezeptrolle — ich muss sie zuerst LESEN, um zu erfahren, welche Zutaten sie verlangt.',
+        'e2': 'Ich habe das Rezept gelesen. Die Feuerball-Schriftrolle braucht eine leere Schriftrolle, zwei Feuerkräuter und eine Feuerwurzel. Zerstoße die Kräuter im Mörser, vermenge sie mit etwas Alkohol vom Tisch zu magischer Tinte und zeichne dann die Rune, um sie zu schreiben.',
+        'done': 'Ich habe meine erste Zauberschriftrolle geschrieben. Haynolds Kunst gehört nun mir.'
+      }
+    },
+    'note': {
+      'scrollwriting': {
+        'name': 'Zauberschriftrollen schreiben',
+        'text': 'Haynold lehrte mich die Kunst, Zauberschriftrollen zu schreiben. Die Schritte:\n\n1. Jede Schriftrolle beginnt mit einem REZEPT — lies eine Rezeptrolle, um es zu lernen (kaufe oder finde sie; Haynold verkauft einige).\n2. Besorge eine leere Schriftrolle und die Zutaten des Rezepts.\n3. Zerstoße die Zutaten im Mörser und vermenge sie mit etwas Alkohol vom Schreibtisch zu magischer Tinte.\n4. Zeichne am Schreibtisch die Rune des Zaubers aus dem Rezept, um die Schriftrolle zu schreiben.\n\nTipp: Eine geschriebene Schriftrolle ist einmalig, kostet aber nur einen Bruchteil des Manas des Zaubers — hebe dir ein paar für schwere Kämpfe auf.'
       }
     },
     'trade': {
@@ -232,6 +246,7 @@ export default {
     },
     'books': {
       'close': 'Esc drücken oder klicken zum Schließen',
+      'bookWorld': { 'title': 'Das träumende Land' },
       'bookFounding': { 'title': 'Die Gründung von Dreamis' },
       'bookDescents': { 'title': 'Über die Neun Abstiege' },
       'noticeBounty': { 'title': 'Miliz-Aushang' }
@@ -355,6 +370,40 @@ export default {
       'poor': 'Nicht genug Gold.',
       'bought': 'Du bist nun Dauergast der Gildenherberge.'
     },
+    'housing': {
+      'gold': 'Deine Börse: {n} ⛃',
+      'forSaleBlurb': 'Dieses Haus steht leer und zum Verkauf. Kaufe es und mach es zu deinem.',
+      'ownedBlurb': 'Dieses Haus gehört dir. Richte es ein oder verkaufe es wieder.',
+      'buy': 'Haus kaufen — {n} ⛃',
+      'sell': 'Haus verkaufen — {n} ⛃',
+      'bought': 'Du hast das {name} gekauft.',
+      'sold': 'Haus verkauft. {n} ⛃ erstattet.',
+      'poor': 'Nicht genug Gold.',
+      'alreadyOwned': 'Dieses Haus gehört dir bereits.',
+      'shopTitle': 'Möbelladen',
+      'furnitureBought': 'Gekauft: {name}.',
+      'editorHint': 'Betritt dein Haus, um die gekauften Möbel aufzustellen.',
+      'editorTitle': 'Einrichten',
+      'selected': 'Ausgewählt',
+      'place': 'setzen',
+      'grab': 'bewegen',
+      'remove': 'entfernen',
+      'rotate': 'drehen',
+      'closeHint': 'Ziele hinein · setze, wohin du blickst.',
+      'placedToast': '{name} platziert',
+      'pickFirst': 'Wähle zuerst ein Möbelstück',
+      'grabbedToast': 'Aufgehoben — G zum Ablegen, X zum Entfernen',
+      'removedToast': 'Entfernt',
+      'recycledToast': 'Entfernt — zurück im Vorrat',
+      'houses': { 'small': 'Kleines Haus', 'middle': 'Mittleres Haus', 'villa': 'Villa' },
+      'sign': { 'title': 'Verkaufsschild', 'forSale': 'Zu verkaufen — {n} ⛃', 'owned': 'Dein Haus' },
+      'furniture': {
+        'bed': 'Bett', 'table': 'Tisch', 'stool': 'Hocker', 'cupboard': 'Schrank',
+        'chest': 'Truhe', 'shelf': 'Regal', 'wallTorch': 'Wandfackel',
+        'wallCarpet': 'Wandteppich', 'floorCarpet': 'Bodenteppich',
+        'roundCarpet': 'Runder Teppich', 'candle': 'Kerzenständer'
+      }
+    },
     'poi': {
       'placeTitle': 'Marke benennen',
       'placeholder': 'Markenname',
@@ -477,7 +526,7 @@ export default {
       'armorLeatherHeavy': 'Schwere Lederrüstung',
       'runeFire': 'Feuerpfeil-Rune', 'scrollFire': 'Feuerpfeil-Schriftrolle',
       'runeIce': 'Eispfeil-Rune', 'scrollFireball': 'Feuerball-Schriftrolle',
- 'runeFireStorm': 'Feuerschnuppe-Rune', 'scrollFireStorm': 'Feuerschnuppe-Schriftrolle', 'scrollReturn': 'Rückkehr-Schriftrolle',
+ 'runeFireStorm': 'Feuerschnuppe-Rune', 'scrollFireStorm': 'Feuerschnuppe-Schriftrolle', 'scrollBlank': 'Leere Schriftrolle', 'scrollReturn': 'Rückkehr-Schriftrolle',
       'ringStr': 'Ring der Kraft', 'ringDex': 'Ring der Geschicklichkeit', 'amuletMana': 'Amulett der Macht',
       'kingsSignet': 'Der Siegelring des Königs', 'royalWrit': 'Versiegeltes königliches Schreiben',
       'potionHp': 'Heilessenz', 'potionMana': 'Manaessenz', 'elixirStr': 'Elixier der Stärke',
@@ -501,6 +550,7 @@ export default {
       'recipeRiceBread': 'Rezept: Reisbrot', 'recipeFruitSalad': 'Rezept: Obstsalat',
       'recipeMeatHangover': 'Rezept: Katerfrühstück', 'recipeMushroomStew': 'Rezept: Pilzeintopf',
       'recipeHeartyRoast': 'Rezept: Deftiger Braten', 'recipeArcaneBroth': 'Rezept: Arkane Brühe',
+      'recipeScrollFireball': 'Rezept: Feuerball-Schriftrolle',
       'healPlant': 'Heilpflanze',
       'healHerb': 'Heilkraut',
       'healRoot': 'Heilwurzel',
@@ -514,12 +564,14 @@ export default {
       'elixirMana': 'Elixier des Manas'
     },
     'craft': {
+      'writeScrollFireball': 'Feuerball-Schriftrolle schreiben',
       'woodwork': 'Holzwerkbank',
       'splitSticks': 'Stäbe spalten', 'fletchBolts': 'Bolzen fertigen', 'fletchArrows': 'Pfeile fertigen', 'carveLockpicks': 'Dietriche fertigen',
       'forge': 'Schmiedeesse', 'anvil': 'Amboss', 'grindstone': 'Schleifstein',
       'alchemy': 'Alchemietisch', 'cauldron': 'Kessel', 'bed': 'Bett',
       'tanningRack': 'Gerbgestell', 'workbench': 'Werkbank',
       'sleep': 'Schlafen', 'sleepTitle': 'Schlafen bis…', 'slept': 'Du hast {n} Stunden geschlafen.',
+      'sleepMorning': 'Morgen', 'sleepAfternoon': 'Mittag', 'sleepEvening': 'Abend', 'sleepMidnight': 'Mitternacht', 'sleepUntilN': 'Schlafen bis {h}:00',
       'nothing': 'Hier gibt es nichts zu fertigen.',
       'reforgeArrows': 'Pfeile umschmieden', 'heatSteel': 'Stahl erhitzen', 'forgeBlade': 'Klinge schmieden',
       'grindBlade': 'Schwert schleifen', 'brewHealing': 'Heiltrank brauen',

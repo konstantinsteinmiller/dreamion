@@ -12,10 +12,12 @@ const stubCampaignOverridesPlugin = () => ({
   name: 'stub-campaign-overrides',
   resolveId(id: string) {
     if (id === 'virtual:campaign-overrides') return '\0virtual:campaign-overrides'
+    if (id === 'virtual:world-placements') return '\0virtual:world-placements'
     return null
   },
   load(id: string) {
     if (id === '\0virtual:campaign-overrides') return 'export default {}'
+    if (id === '\0virtual:world-placements') return 'export default {}'
     return null
   }
 })

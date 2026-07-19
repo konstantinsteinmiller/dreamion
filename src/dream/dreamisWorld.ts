@@ -6,8 +6,8 @@ import { buildPortal } from './portalMesh'
 import { buildMageTower } from './towerKit'
 import { groundShadow, lightPool } from './decals'
 import { buildChest3D } from './chestMesh'
-import { SMITHY_PROPS } from './g2props/smithy'
 import { ALL_G2_PROPS } from './g2props'
+import { castleColliders, castleGates, castleWalkSurfaces } from './g2props/rich'
 import { Waynet } from '@/game/ai/waynet'
 import type { RoutineEntry } from '@/game/ai/agent'
 
@@ -80,6 +80,9 @@ export interface DreamisWorld extends DreamWorld {
   npcSpots: NpcSpot[]
   gates: Array<{
     id: string; x: number; z: number
+    /** Ground height at the gate (deck gates like the castle's sit at y 6);
+     *  the scene lifts the focus label by it. Defaults to street level (0). */
+    y?: number
     /** The two door leaves — pivot to rotate, open angle, and the collider
      *  that blocks where the leaf sits while OPEN (swung against the tower). */
     leaves: Array<{ pivot: THREE.Object3D; openRot: number; openAabb: Aabb }>
@@ -100,7 +103,7 @@ export interface DreamisWorld extends DreamWorld {
   /** Craft stations (forge/anvil/grindstone/alchemy/cauldron/tanningRack/
    *  workbench) — the scene registers each as an interactable that opens the
    *  craft panel for its kind. */
-  stations: Array<{ id: string; kind: 'forge' | 'anvil' | 'grindstone' | 'alchemy' | 'cauldron' | 'tanningRack' | 'workbench' | 'woodwork'; x: number; z: number; nameKey: string }>
+  stations: Array<{ id: string; kind: 'forge' | 'anvil' | 'grindstone' | 'alchemy' | 'cauldron' | 'tanningRack' | 'workbench' | 'woodwork' | 'scrollDesk'; x: number; z: number; nameKey: string }>
   /** Choppable trees in the outskirts (the scene registers each as an axe
    *  interactable and swaps it for a stump once felled). */
   trees: DreamisTree[]
@@ -440,6 +443,12 @@ export const MAGE_TOWER = { x: -28, z: -57.5, doorA: Math.PI / 2 }
 // town interior extents (wall runs just outside these)
 const X0 = -38
 const X1 = 38
+// the WEST wall is pushed 15 m further out than the other interior faces to open
+// up a new PRIVATE-HOUSING DISTRICT on the west side (empty ground, dressed later
+// via the level editor). Only the wall geometry uses WEST_X; the mine road,
+// forage and forest-ring scatter keep referencing X0 so their layout (and the
+// persisted forest-tree rnd stream) is unchanged.
+const WEST_X = X0 - 30 // −68 (west wall pushed out twice for the housing district)
 const ZS = 26 // south wall (Harbour Gate)
 const ZN = -66 // north wall (Upper Gate) — extended north to clear the Guild Hall's back wall (z−58)
 const WALL_H = 5
@@ -544,14 +553,15 @@ export const buildDreamisWorld = (): DreamisWorld => {
     }
   }
   const GATE_W = 5
-  // south wall (harbour) with a central gate gap
-  wallRun(X0, ZS, -GATE_W / 2, ZS)
+  // south wall (harbour) with a central gate gap — the WEST run reaches to WEST_X
+  // so it closes the corner with the pushed-out west wall (private-housing district)
+  wallRun(WEST_X, ZS, -GATE_W / 2, ZS)
   wallRun(GATE_W / 2, ZS, X1, ZS)
-  // north wall (upper) with a central gate gap
-  wallRun(X0, ZN, -GATE_W / 2, ZN)
+  // north wall (upper) with a central gate gap — WEST run likewise reaches WEST_X
+  wallRun(WEST_X, ZN, -GATE_W / 2, ZN)
   wallRun(GATE_W / 2, ZN, X1, ZN)
-  // west wall (solid)
-  wallRun(X0, ZS, X0, ZN)
+  // west wall (solid) — pushed 15 m west of X0 to enclose the new housing district
+  wallRun(WEST_X, ZS, WEST_X, ZN)
   // east wall — split by the Farm Gate (z −7) and the broken WALL HOLE that
   // leads to the rich plateau's grand stairs (z −38.5..−33.5 — a hole, no gate)
   wallRun(X1, ZS, X1, FARM_GZ + GATE_W / 2)
@@ -1013,6 +1023,22 @@ export const buildDreamisWorld = (): DreamisWorld => {
   buildingRects.push({ x: MAGE_TOWER.x, z: MAGE_TOWER.z, w: 12.4, d: 12.4 })
   labels.push({ x: MAGE_TOWER.x, z: MAGE_TOWER.z + 5.6, text: 'Mage Tower' }) // at the doorway (bearing π/2 → +z)
 
+  // ── HAYNOLD — the tower scribe, on the FIRST living floor (y=3). He stands in
+  //    front of the floor-2 bookshelf at bearing 135° (the shelf itself is at
+  //    r 2.75; he reads a step inward at r 1.7), well clear of the spiral exit
+  //    (254°..324°) and the bed/desk cluster. No routine: a fixture NPC who
+  //    stays where he reads — the agent snaps to the floor-2 walk-surface, so
+  //    y=3 puts his feet on the disc. Merchant AND trainer (scroll-writing).
+  npcSpots.push(
+    {
+      id: 'haynold', kind: 'noble',
+      x: MAGE_TOWER.x + Math.cos((135 * Math.PI) / 180) * 1.7,
+      z: MAGE_TOWER.z + Math.sin((135 * Math.PI) / 180) * 1.7,
+      y: 3,
+      name: 'Haynold', dialogue: 'haynold', trainer: 'haynold', merchant: 'haynold'
+    }
+  )
+
   // ══ GUILD QUARTER (the extended north end) — the grand two-storey ADVENTURERS'
   // GUILD HALL (built below, after the furniture materials are ready). Reserve its
   // footprint now so stalls/trees never spawn inside it. ══
@@ -1125,7 +1151,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
   // palette uses rather than re-modelling them here — edit the prop once and the
   // station, the palette and the gauntlet showcase all follow.
   const g2Prop = (propId: string): THREE.Group => {
-    const prop = SMITHY_PROPS.find((p) => p.id === propId)
+    const prop = ALL_G2_PROPS.find((p) => p.id === propId)
     if (!prop) throw new Error(`[dreamisWorld] missing G2 prop '${propId}'`)
     return prop.build()
   }
@@ -1149,6 +1175,19 @@ export const buildDreamisWorld = (): DreamisWorld => {
     // plank top 1.7 × 0.64 (the leg-vice chop overhangs the front lip — not blocking)
     colliders.push({ x0: x - 0.87, z0: z - 0.34, x1: x + 0.87, z1: z + 0.34 })
     stations.push({ id, kind: 'woodwork', x, z: z + 0.9, nameKey: 'dream.craft.woodwork' })
+  }
+  /** Writing table — inscribe spells onto blank scrolls. `rotY` turns the desk
+   *  so its slope/drawer front faces into the room; the collider + interaction
+   *  point rotate with it (only 0 and ±π/2 are used, so a quarter turn just
+   *  swaps the body's width↔depth). Body is 1.34 (local x) × 0.72 (local z). */
+  const addWritingTable = (id: string, x: number, z: number, rotY: number): void => {
+    const g = g2Prop('writingTable'); g.position.set(x, 0, z); g.rotation.y = rotY; group.add(g)
+    const turned = Math.abs(Math.sin(rotY)) > 0.5 // ±90° swaps the footprint axes
+    const hw = turned ? 0.36 : 0.67, hd = turned ? 0.67 : 0.36
+    colliders.push({ x0: x - hw, z0: z - hd, x1: x + hw, z1: z + hd })
+    // interaction point sits in FRONT of the desk (local +z), rotated by rotY
+    const fx = Math.sin(rotY) * 0.9, fz = Math.cos(rotY) * 0.9
+    stations.push({ id, kind: 'scrollDesk', x: x + fx, z: z + fz, nameKey: 'dream.craft.scrollDesk' })
   }
   // A proper wardrobe/cupboard: textured carcass, cornice + plinth, feet, two
   // recessed panel doors with iron handles (no more flat brown box).
@@ -1216,6 +1255,11 @@ export const buildDreamisWorld = (): DreamisWorld => {
   // alchemy bench for brewing + a kitchen hearth for cooking between quests
   addAlchemyTable('st-guild-alchemy', 5.4, -42.6)
   addStove('stove-guild', 8.4, -40.9, 1)
+  // a scribe's WRITING TABLE (scrollDesk) tucked against the hall's WEST wall in
+  // the clear gap between the hearth (z−51) and the south wall-trophy (z−54.5),
+  // its slope/drawer facing east into the room. Well clear of the SW kitchen
+  // nook, the dining tables, the trainer row (z−47) and the receptionist bar.
+  addWritingTable('st-guild-scribe', 4.1, -53.3, Math.PI / 2)
   // the two Estates — the noble bed + wardrobe (openable) stay built
   addBed('bed-estate-w', 'noble-1', -32, -33, 'z', 1); addWardrobe('wardrobe-estate-w', -26.3, -33.5, 'z')
   addBed('bed-estate-e', 'noble-1', 24.4, -35, 'x', -1); addWardrobe('wardrobe-estate-e', 18.2, -34.5, 'z')
@@ -1350,9 +1394,26 @@ export const buildDreamisWorld = (): DreamisWorld => {
       box(group, colliders, wx1, wh / 2, wcz, t, wh, wd, wallMat) // outer (east) wall
       void doorZ // the doorway is the gap in the shared hall east wall (built above)
       const wceil = new THREE.Mesh(new THREE.PlaneGeometry(ww, wd), flat(0x33302a)); wceil.rotation.x = Math.PI / 2; wceil.position.set(wcx, wh - 0.06, wcz); group.add(wceil)
-      // exposed ceiling beams + a shed roof sloping down to the east
+      // exposed ceiling beams + a proper gabled roof CAPPING the walls. The old
+      // "shed roof" was a flat box tilted rotation.z=0.24: over a ~9 m span its
+      // low edge dropped ~1.1 m BELOW the wall head, so a red plane knifed
+      // diagonally through the wing's walls. This is a closed prism (capped
+      // gable ends) like the office roof: eaves rest on the wall tops, ridge
+      // runs out from the hall, the west end sinks into the tall hall wall.
       for (let i = 1; i <= 2; i++) box(group, null, wcx, wh - 0.14, wz0 + (i * wd) / 3, ww, 0.12, 0.16, flat(0x3a2a1a))
-      const rs = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.6, 0.2, wd + 0.6), tint('roof-shingle', 3, 3, 0xd0c0b4)); rs.position.set(wcx + 0.3, wh + 0.5, wcz); rs.rotation.z = 0.24; group.add(rs)
+      const wrH = Math.max(1.3, wd * 0.16), we = 0.4, wrun = wd / 2 + we
+      // The ridge runs out along X from the hall wall (wx0 = the hall's east wall)
+      // to the wing's outer end. The INNER end must NOT overhang — a west eave would
+      // push the big triangular gable cap ~0.4 m WEST of the hall wall and it would
+      // float, red, inside the hall (the reported bug). So the eave is on the OUTER
+      // end only: the roof spans [wx0, wx1 + we], its inner cap buried in the tall
+      // hall wall (H ≫ roof) which fully occludes it from the hall interior.
+      const wxLen = ww + we, wrx = wcx + we / 2
+      const wsh = new THREE.Shape(); wsh.moveTo(-wrun, 0); wsh.lineTo(wrun, 0); wsh.lineTo(0, wrH); wsh.closePath()
+      const wgeo = new THREE.ExtrudeGeometry(wsh, { depth: wxLen, bevelEnabled: false }); wgeo.translate(0, 0, -wxLen / 2); wgeo.rotateY(Math.PI / 2)
+      const wroof = new THREE.Mesh(wgeo, tint('roof-shingle', 3, 3, 0xd0c0b4)); wroof.position.set(wrx, wh, wcz); group.add(wroof)
+      box(group, null, wrx, wh + wrH, wcz, wxLen + 0.1, 0.14, 0.2, flat(0x3a2a22)) // ridge cap
+      for (const sz of [-1, 1]) box(group, null, wrx, wh + 0.03, wcz + sz * wrun, wxLen + 0.12, 0.18, 0.12, flat(0x3a2a22)) // eave trims
     }
     wing(x1, -55, 34, -46, 4.6, -50.5) // east companions' bunkroom
     wing(x1, -44.5, 33, -40, 4.0, -42.3) // east store / spare bunk
@@ -1931,25 +1992,34 @@ export const buildDreamisWorld = (): DreamisWorld => {
     // ── the CASTLE anchor: pre-placed at (74,−48) on the deck, FACING WEST
     //    toward the stair head. Defensive: the `castle` prop is another
     //    builder's work-in-progress — instantiate it from the shared catalog IF
-    //    it has landed; otherwise skip the mesh. The collider footprint, label
-    //    and waynet anchor stand either way, so nothing depends on landing
-    //    order. ──
+    //    it has landed; otherwise skip the mesh + gate wiring. The collider
+    //    set, label and waynet anchor stand either way. ──
+    const CASTLE_X = 74, CASTLE_Z = -48, CASTLE_ROT = -Math.PI / 2
     const castleProp = ALL_G2_PROPS.find((p) => p.id === 'castle')
     if (castleProp) {
       const castle = castleProp.build()
-      castle.position.set(74, PLAT_Y, -48)
-      castle.rotation.y = -Math.PI / 2 // catalog fronts face +z → turn to −x (west)
+      castle.position.set(CASTLE_X, PLAT_Y, CASTLE_Z)
+      castle.rotation.y = CASTLE_ROT // catalog fronts face +z → turn to −x (west)
       group.add(castle)
-      // NOTE: a structural prop's parts() assume a ground (y 0) placement, so
-      // they are deliberately NOT merged — the hand colliders below are the
-      // footprint's authority on the elevated deck.
+      // the gatehouse double door + the keep's throne-hall door, wired exactly
+      // like the town fortress gates (the scene auto-registers world.gates).
+      // The pivots live INSIDE the rotated castle group, so openRot stays local;
+      // the AABBs come out of the placement transform in world space.
+      for (const spec of castleGates(castle, CASTLE_X, PLAT_Y, CASTLE_Z, CASTLE_ROT)) {
+        colliders.push(spec.centerAabb) // starts shut; the scene opens it
+        gates.push({ ...spec, y: PLAT_Y })
+      }
     }
-    // generous footprint (~22×18 rotated to face west), leaving the z −48 gate
-    // corridor open so CASTLE_WP (70,−48) stays reachable (≥0.48 clear)
-    colliders.push({ x0: 65, z0: -59, x1: 85, z1: -51, y0: PLAT_Y - 0.2, y1: PLAT_Y + 9 })
-    colliders.push({ x0: 65, z0: -45, x1: 85, z1: -37, y0: PLAT_Y - 0.2, y1: PLAT_Y + 9 })
-    colliders.push({ x0: 71, z0: -51, x1: 85, z1: -45, y0: PLAT_Y - 0.2, y1: PLAT_Y + 9 })
-    buildingRects.push({ x: 75, z: -48, w: 20, d: 22 })
+    // ACCURATE collider set derived from the prop's real layout (curtain runs at
+    // plinth extents, tower octagons, buttresses, gatehouse, the hollow keep and
+    // its throne furniture) — replaces the old three hand boxes whose faces sat
+    // up to a metre off the visuals (invisible walls in the courtyard, walk-into
+    // walls elsewhere). The z −48 corridor runs open through the gate tunnel, so
+    // CASTLE_WP (70,−48) stays reachable (≥0.48 clear of every face).
+    colliders.push(...castleColliders(CASTLE_X, PLAT_Y, CASTLE_Z, CASTLE_ROT))
+    // the throne dais is climbable: deck 6 → step 6.22 → platform 6.44 (≤ stepUp)
+    surfaces.push(...castleWalkSurfaces(CASTLE_X, PLAT_Y, CASTLE_Z, CASTLE_ROT))
+    buildingRects.push({ x: 74.5, z: -48, w: 24, d: 28 }) // full footprint incl. corner towers
     labels.push({ x: 67.5, z: -48, text: 'Castle' })
   }
 
@@ -1964,7 +2034,8 @@ export const buildDreamisWorld = (): DreamisWorld => {
   }
   road(0, ZN - 24, 5, 40, false) // north road to the mountains
   road(X1 + 22, -8, 5, 40, true) // east road to the farms
-  road(X0 - 22, -8, 5, 40, true) // west road to the mines
+  // (the west "mine road" ground strip + its signpost were removed: the west
+  //  side is now the walled-in private-housing district, not a road out.)
   // signposts marking the roads
   const signpost = (x: number, z: number): void => {
     box(group, colliders, x, 1.2, z, 0.16, 2.4, 0.16, woodMat)
@@ -1974,7 +2045,6 @@ export const buildDreamisWorld = (): DreamisWorld => {
   }
   signpost(3, ZN - 4)
   signpost(X1 + 3, -6)
-  signpost(X0 - 3, -6)
   // farmland patches to the east (tilled rows + a barn) — a single row along
   // the plateau's south cliff foot (the old northern row at z −20 would now sit
   // UNDER the terrace, whose deck starts at z −16)
@@ -2042,6 +2112,10 @@ export const buildDreamisWorld = (): DreamisWorld => {
     // id after this point — keeps its exact layout
     if (px > PLAT_X0 - 1 && px < PLAT_X1 + 1 && pz > PLAT_Z0 - 1 && pz < PLAT_Z1 + 1) continue
     if (px > 39 && px < PLAT_X0 + 1 && pz > -40 && pz < -32) continue // the stair run
+    // the new WEST housing district (x WEST_X..X0, now inside the pushed-out west
+    // wall): skip AFTER the rnd draws above, same stream rule as the plateau, so
+    // no forest tree grows inside the walled district
+    if (px > WEST_X - 1 && px < X0 && pz > ZN - 1 && pz < ZS + 1) continue
     // `i` (not `trees.length`) keys the tree: the id is persisted, so it must not
     // shift if the choppable predicate is ever retuned.
     const choppable = i % 4 === 0
@@ -2070,6 +2144,8 @@ export const buildDreamisWorld = (): DreamisWorld => {
     const r = rnd()
     // the plateau: skip AFTER consuming the kind draw (same stream rule)
     if (px > PLAT_X0 && px < PLAT_X1 && pz > PLAT_Z0 && pz < PLAT_Z1) continue
+    // the new west housing district — skip AFTER the kind draw (same rule)
+    if (px > WEST_X && px < X0 && pz > ZN && pz < ZS) continue
     forage.push({ kind: r < 0.4 ? 'herb' : r < 0.6 ? 'berry' : r < 0.8 ? 'mushroomBrown' : 'mushroomRed', x: px, z: pz })
   }
   // (the old spots at (56,−16)/(62,−22) sat inside the plateau's footprint —

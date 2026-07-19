@@ -14,6 +14,7 @@ import {
 import { recipeDef } from '@/game/data/recipes'
 import { itemDef } from '@/game/data/items'
 import { knowsRecipe } from '@/game/systems/cookbook'
+import { gameEvents } from '@/game/events'
 
 /**
  * Trainer menu — the learning screen a teacher hands you off to.
@@ -95,6 +96,16 @@ const buy = (offer: TrainerOffer, amount: 1 | 5): void => {
   }
   if (!res.ok) {
     emit('feedback', t(res.reason === 'noLp' ? 'dream.progress.noLp' : 'dream.progress.capReached'))
+    return
+  }
+  // let a scene run a follow-up (Haynold's scroll-writing intro dialogue + quest)
+  if (props.trainer) {
+    gameEvents.emit('trainer:learned', {
+      id: props.trainer.id,
+      kind: offer.kind,
+      what: offer.what,
+      recipeId: offer.recipeId
+    })
   }
 }
 </script>

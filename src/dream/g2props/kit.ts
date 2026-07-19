@@ -13,6 +13,26 @@ import type { Aabb, WalkSurface } from '@/dream/worldKit'
  * flat-colour blocks for the main body of a prop).
  */
 
+/** An OPENABLE door contributed by a placed structural prop (see `parts`) —
+ *  the scene-agnostic spec `spawnPlacement` turns into a working door: an
+ *  interactable at (x,z) that toggles the hinge pivots between closed (0) and
+ *  `openRot`, and swaps the blocking `aabb` in/out of the world colliders.
+ *  Each hinge names a node inside the BUILT group via `userData.doorHinge`. */
+export interface PropDoorSpec {
+  /** Interact point (world space). */
+  x: number
+  z: number
+  /** Blocking collider across the doorway while CLOSED (world space). */
+  aabb: Aabb
+  /** Hinge pivots to swing: `name` matches `userData.doorHinge` on a node in
+   *  the built group; `openRot` is that pivot's OPEN y-rotation (closed = 0). */
+  hinges: Array<{ name: string; openRot: number }>
+  /** Focus label shown on the door. */
+  label: string
+  /** Door takes part in the town's 22:00–08:00 night curfew (world scene). */
+  lockable?: boolean
+}
+
 export interface G2Prop {
   /** kebab-case unique id (also the debug render-name). */
   id: string
@@ -34,8 +54,9 @@ export interface G2Prop {
    *  colliders (via `parts`) so the player can actually walk on/up it. */
   structural?: boolean
   /** For structural pieces: the world-space walkable surfaces + colliders this
-   *  piece contributes, given its placement origin (ox,oz) and Y-rotation. */
-  parts?: (ox: number, oz: number, rot: number) => { surfaces: WalkSurface[]; colliders: Aabb[] }
+   *  piece contributes, given its placement origin (ox,oz) and Y-rotation —
+   *  plus, for enterable buildings, an openable `door`. */
+  parts?: (ox: number, oz: number, rot: number) => { surfaces: WalkSurface[]; colliders: Aabb[]; door?: PropDoorSpec }
 }
 
 // ── palette categories — how the level-editor groups the catalog so the flat

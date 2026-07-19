@@ -169,6 +169,7 @@ const bountyLabel = (b: Bounty): string =>
   color: #e8e2d0
   line-height: 1.35
   text-shadow: 1px 1px 0 #000
+  white-space: pre-line // honour the \n breaks in multi-step notes
 
 .jr-empty
   font-family: 'Courier New', ui-monospace, monospace

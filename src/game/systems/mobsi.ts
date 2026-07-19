@@ -2,7 +2,7 @@ import { ref } from 'vue'
 import { getState, setState } from '@/use/useEpicState'
 import { G2_MOBSI_KEY } from '@/keys'
 import type { InvEntry } from './inventory'
-import { addItem, countOf } from './inventory'
+import { addItem, countOf, removeItem } from './inventory'
 
 /**
  * MOBSI state layer — Gothic's interactive-object state machines reduced to
@@ -112,6 +112,22 @@ export const unlockMobsi = (id: string): void => {
   patch(id, { unlocked: true, open: true })
 }
 
+/**
+ * Stable MOBSI id for a PLACED chest, keyed by prop + rounded position. A
+ * placement's runtime interactable id (`edit-7`, `house-furn-3`) is minted
+ * fresh every reload, so a chest's STORED contents must hang off something
+ * position-stable instead — this is that key. Two chests can't share a spot
+ * (their colliders would overlap), so it's unique.
+ */
+export const chestMobsiId = (propId: string, x: number, z: number): string =>
+  `chest@${propId}@${Math.round(x * 100) / 100}@${Math.round(z * 100) / 100}`
+
+/** Overwrite a chest's contents outright (the LevelEditor fill tool). Registers
+ *  the mobsi if new; always resets its runtime loot to `loot`. */
+export const setChestContents = (id: string, loot: InvEntry[]): void => {
+  defineMobsi({ id, kind: 'chest', loot }, true)
+}
+
 /** Take one loot stack out of a chest into the inventory. */
 export const takeLoot = (id: string, itemId: string): boolean => {
   const st = mobsiStore.value[id]
@@ -119,6 +135,38 @@ export const takeLoot = (id: string, itemId: string): boolean => {
   if (!st || !entry) return false
   addItem(entry.id, entry.count)
   patch(id, { loot: st.loot.filter((e) => e.id !== itemId) })
+  return true
+}
+
+/** Withdraw up to `count` of one chest stack into the inventory (partial take
+ *  for the deposit/withdraw storage UI). */
+export const withdrawLoot = (id: string, itemId: string, count = 1): boolean => {
+  const st = mobsiStore.value[id]
+  const entry = st?.loot.find((e) => e.id === itemId)
+  if (!st || !entry || count <= 0) return false
+  const n = Math.min(count, entry.count)
+  if (n <= 0) return false
+  addItem(itemId, n)
+  const loot = st.loot
+    .map((e) => (e.id === itemId ? { ...e, count: e.count - n } : e))
+    .filter((e) => e.count > 0)
+  patch(id, { loot })
+  return true
+}
+
+/** Move up to `count` of an owned item from the inventory INTO the chest. Only
+ *  relocates items the player already holds — never conjures anything (that is
+ *  the LevelEditor's `setChestContents`, an owner-only tool). */
+export const depositLoot = (id: string, itemId: string, count = 1): boolean => {
+  const st = mobsiStore.value[id]
+  if (!st || count <= 0) return false
+  const n = Math.min(count, countOf(itemId))
+  if (n <= 0 || !removeItem(itemId, n)) return false
+  const has = st.loot.some((e) => e.id === itemId)
+  const loot = has
+    ? st.loot.map((e) => (e.id === itemId ? { ...e, count: e.count + n } : e))
+    : [...st.loot, { id: itemId, count: n }]
+  patch(id, { loot })
   return true
 }
 

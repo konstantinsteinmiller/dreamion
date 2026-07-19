@@ -24,6 +24,9 @@ export type SkillId =
   | 'skinning' | 'hornCutting' // hunting-trophy talents (harvest hides / horns)
   | 'tanning' | 'hardening' // leather-working talents (skin → leather → hardened)
   | 'armorCraft' // armour crafting, tiered 1..3 (light / medium / heavy)
+  | 'scrollwriting' // the base scroll-writing SKILL (Haynold teaches it); the craft
+  // gate. Individual scroll recipes are ALSO learned per-recipe (recipe scrolls /
+  // Haynold) — you need the skill AND the recipe. See scrollcraft.ts.
 
 export interface PlayerStatsData {
   hp: number
@@ -68,7 +71,8 @@ const DEFAULT_STATS: PlayerStatsData = {
     hornCutting: 0,
     tanning: 0,
     hardening: 0,
-    armorCraft: 0
+    armorCraft: 0,
+    scrollwriting: 0
   }
 }
 

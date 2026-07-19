@@ -17,6 +17,7 @@ export default {
       'picking': 'Arrombando…',
       'take': 'Pegar',
       'takeAll': 'Pegar tudo',
+      'store': "Guardar", 'storeAll': "Guardar tudo", 'yourBag': "Sua bolsa", 'transferHint': "Clique: 1 · Shift+clique: 10 · ⏏/⤓: pilha inteira",
       'empty': 'Vazio',
       'needKey': 'Trancado. Você precisa da chave certa.',
       'keyUsed': 'Destrancado com a chave.',
@@ -62,6 +63,7 @@ export default {
       'hornCutting': 'Corte de chifres',
       'tanning': 'Curtimento',
       'hardening': 'Endurecimento de couro',
+      'scrollwriting': 'Escrita de pergaminhos',
       'armorCraft': 'Armaria'
     },
     'dia': {
@@ -204,6 +206,18 @@ export default {
         'e2': 'A Princesa mediu a minha postura e fez-me subir. Segundo degrau: oito wargs da escuridão da Montanha, pela minha própria mão — o livro da guilda atesta.',
         'e3': 'Oito wargs abatidos, e ela já tinha conferido o livro. Último degrau: quatro lobos de gelo do Ermo Gelado — mais rápidos, mais frios, e também caçam.',
         'done': 'Venci os três degraus da Manopla. Ravenna entregou-me a sua própria poção do vencedor — e prometeu-me um duelo a sério.'
+      },
+      'firstScrolls': {
+        'name': 'Meus primeiros pergaminhos mágicos',
+        'e1': 'Haynold me ensinou a escrever pergaminhos mágicos e me deu uma primeira tarefa: reunir os reagentes da minha primeira receita e inscrever o pergaminho numa escrivaninha. Ele me entregou um pergaminho de receita — preciso LÊ-LO primeiro para saber quais ingredientes ele exige.',
+        'e2': 'Li a receita. O pergaminho de bola de fogo requer um pergaminho em branco, duas Ervas de fogo e uma Raiz de fogo. Triture as ervas num almofariz, misture com um pouco de álcool da escrivaninha para fazer tinta mágica e então desenhe a runa para inscrevê-lo.',
+        'done': 'Escrevi meu primeiro pergaminho mágico. O ofício de Haynold agora é meu.'
+      }
+    },
+    'note': {
+      'scrollwriting': {
+        'name': 'Escrita de pergaminhos mágicos',
+        'text': 'Haynold me ensinou a arte de escrever pergaminhos mágicos. Os passos:\n\n1. Todo pergaminho parte de uma RECEITA — leia um pergaminho de receita para aprendê-la (compre-as ou encontre-as; Haynold vende algumas).\n2. Consiga um pergaminho em branco e os reagentes da receita.\n3. Triture os reagentes num almofariz e misture com um pouco de álcool da escrivaninha para fazer tinta mágica.\n4. Na escrivaninha, desenhe a runa do feitiço a partir da receita para inscrever o pergaminho.\n\nDica: um pergaminho escrito é de uso único, mas custa apenas uma fração da mana do feitiço — guarde alguns para as lutas difíceis.'
       }
     },
     'trade': {
@@ -232,6 +246,7 @@ export default {
     },
     'books': {
       'close': 'Pressione Esc ou clique para fechar',
+      'bookWorld': { 'title': 'A Terra Sonhadora' },
       'bookFounding': { 'title': 'A Fundação de Dreamis' },
       'bookDescents': { 'title': 'Sobre as Nove Descidas' },
       'noticeBounty': { 'title': 'Aviso da Milícia' }
@@ -355,6 +370,40 @@ export default {
       'poor': 'Ouro insuficiente.',
       'bought': 'Agora você é hóspede permanente da Estalagem da Guilda.'
     },
+    'housing': {
+      'gold': 'Sua bolsa: {n} ⛃',
+      'forSaleBlurb': 'Esta casa está vazia e à venda. Compre-a e torne-a sua.',
+      'ownedBlurb': 'Esta casa é sua. Mobílie-a ou venda-a de volta.',
+      'buy': 'Comprar a casa — {n} ⛃',
+      'sell': 'Vender a casa — {n} ⛃',
+      'bought': 'Você comprou a {name}.',
+      'sold': 'Casa vendida. {n} ⛃ reembolsados.',
+      'poor': 'Ouro insuficiente.',
+      'alreadyOwned': 'Você já possui esta casa.',
+      'shopTitle': 'Loja de móveis',
+      'furnitureBought': 'Comprado: {name}.',
+      'editorHint': 'Entre em sua casa para arranjar os móveis que comprou.',
+      'editorTitle': 'Mobiliar',
+      'selected': 'Selecionado',
+      'place': 'colocar',
+      'grab': 'mover',
+      'remove': 'remover',
+      'rotate': 'girar',
+      'closeHint': 'Mire dentro · coloque onde olhar.',
+      'placedToast': '{name} colocado',
+      'pickFirst': 'Escolha um móvel primeiro',
+      'grabbedToast': 'Pego — G para soltar, X para remover',
+      'removedToast': 'Removido',
+      'recycledToast': 'Removido — de volta ao estoque',
+      'houses': { 'small': 'Casa pequena', 'middle': 'Casa média', 'villa': 'Vila' },
+      'sign': { 'title': 'Placa de venda', 'forSale': 'À venda — {n} ⛃', 'owned': 'Sua casa' },
+      'furniture': {
+        'bed': 'Cama', 'table': 'Mesa', 'stool': 'Banquinho', 'cupboard': 'Armário',
+        'chest': 'Baú', 'shelf': 'Prateleira', 'wallTorch': 'Tocha de parede',
+        'wallCarpet': 'Tapeçaria', 'floorCarpet': 'Tapete',
+        'roundCarpet': 'Tapete redondo', 'candle': 'Castiçal'
+      }
+    },
     'poi': {
       'placeTitle': 'Nomear esta marca',
       'placeholder': 'Nome da marca',
@@ -477,7 +526,7 @@ export default {
       'armorLeatherHeavy': 'Armadura de couro pesada',
       'runeFire': 'Runa da seta de fogo', 'scrollFire': 'Pergaminho da seta de fogo',
       'runeIce': 'Runa da seta de gelo', 'scrollFireball': 'Pergaminho de bola de fogo',
- 'runeFireStorm': 'Runa de chuva de fogo', 'scrollFireStorm': 'Pergaminho de chuva de fogo', 'scrollReturn': 'Pergaminho de retorno',
+ 'runeFireStorm': 'Runa de chuva de fogo', 'scrollFireStorm': 'Pergaminho de chuva de fogo', 'scrollBlank': 'Pergaminho em branco', 'scrollReturn': 'Pergaminho de retorno',
       'ringStr': 'Anel de força', 'ringDex': 'Anel de destreza', 'amuletMana': 'Amuleto de poder',
       'kingsSignet': 'O Sinete do Rei', 'royalWrit': 'Escrito real selado',
       'potionHp': 'Essência de cura', 'potionMana': 'Essência de mana', 'elixirStr': 'Elixir de força',
@@ -501,6 +550,7 @@ export default {
       'recipeRiceBread': 'Receita: Pão de arroz', 'recipeFruitSalad': 'Receita: Salada de frutas',
       'recipeMeatHangover': 'Receita: Ressaca de carne', 'recipeMushroomStew': 'Receita: Ensopado de cogumelos',
       'recipeHeartyRoast': 'Receita: Assado reforçado', 'recipeArcaneBroth': 'Receita: Caldo arcano',
+      'recipeScrollFireball': 'Receita: Pergaminho de bola de fogo',
       'healPlant': 'Planta curativa',
       'healHerb': 'Erva curativa',
       'healRoot': 'Raiz curativa',
@@ -514,12 +564,14 @@ export default {
       'elixirMana': 'Elixir de mana'
     },
     'craft': {
+      'writeScrollFireball': 'Escrever um pergaminho de bola de fogo',
       'woodwork': 'Bancada de carpintaria',
       'splitSticks': 'Rachar gravetos', 'fletchBolts': 'Empenar virotes', 'fletchArrows': 'Empenar flechas', 'carveLockpicks': 'Talhar gazuas',
       'forge': 'Forja', 'anvil': 'Bigorna', 'grindstone': 'Rebolo',
       'alchemy': 'Bancada de alquimia', 'cauldron': 'Caldeirão', 'bed': 'Cama',
       'tanningRack': 'Cavalete de curtimento', 'workbench': 'Bancada de trabalho',
       'sleep': 'Dormir', 'sleepTitle': 'Dormir até…', 'slept': 'Você dormiu {n} horas.',
+      'sleepMorning': 'Manhã', 'sleepAfternoon': 'Tarde', 'sleepEvening': 'Noite', 'sleepMidnight': 'Meia-noite', 'sleepUntilN': 'Dormir até {h}:00',
       'nothing': 'Você não tem nada para fabricar aqui.',
       'reforgeArrows': 'Reforjar flechas', 'heatSteel': 'Aquecer o aço', 'forgeBlade': 'Forjar uma lâmina',
       'grindBlade': 'Afiar a espada', 'brewHealing': 'Preparar uma poção de cura',

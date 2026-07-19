@@ -1,26 +1,28 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { itemDef } from '@/game/data/items'
-import { mobsiStore, takeLoot, takeAllLoot } from '@/game/systems/mobsi'
+import { itemDef, GOLD_ID } from '@/game/data/items'
+import { mobsiStore, withdrawLoot, depositLoot, takeAllLoot } from '@/game/systems/mobsi'
+import { inventory } from '@/game/systems/inventory'
 import { prependBaseUrl } from '@/utils/function'
 import { detailAssetSuffix } from '@/use/useDetailLevel'
 import useSounds from '@/use/useSound'
 
-/** Chest contents — G2's container transfer screen reduced to its loot
- *  half (we have no NPC-facing containers yet): item rows with icons,
- *  Take / Take-all. */
-
+/**
+ * Container storage screen — a two-pane transfer (G2's chest ↔ inventory
+ * exchange). LEFT is the chest, RIGHT is what the player carries; a row moves
+ * items between them. Click = 1, Shift+click = 10, the ⏏/⤓ button = the whole
+ * stack. Gold is never storable. This is real personal storage: it only
+ * relocates owned items, never conjures any (that is the LevelEditor's job).
+ */
 const props = defineProps<{ open: boolean; mobsiId: string | null; titleKey?: string }>()
 const emit = defineEmits<{ close: []; taken: [text: string] }>()
 
 const { t } = useI18n()
 const { playSound } = useSounds()
 
-const loot = computed(() => {
-  if (!props.mobsiId) return []
-  return mobsiStore.value[props.mobsiId]?.loot ?? []
-})
+const chest = computed(() => (props.mobsiId ? mobsiStore.value[props.mobsiId]?.loot ?? [] : []))
+const bag = computed(() => inventory.value.filter((e) => e.id !== GOLD_ID))
 
 const iconSrc = (id: string): string => {
   const def = itemDef(id)
@@ -31,25 +33,21 @@ const nameOf = (id: string): string => {
   return def ? t(`dream.items.${def.nameKey}`) : id
 }
 
-const take = (id: string): void => {
-  if (!props.mobsiId) return
-  const entry = loot.value.find((e) => e.id === id)
-  if (takeLoot(props.mobsiId, id) && entry) {
-    playSound('level-up', 0.04)
-    emit('taken', `+ ${nameOf(id)}${entry.count > 1 ? ` (${entry.count})` : ''}`)
-  }
+const withdraw = (id: string, n: number): void => {
+  if (props.mobsiId && withdrawLoot(props.mobsiId, id, n)) playSound('coin-pickup', 0.03)
 }
+const deposit = (id: string, n: number): void => {
+  if (props.mobsiId && depositLoot(props.mobsiId, id, n)) playSound('coin-pickup', 0.03)
+}
+const amount = (e: MouseEvent): number => (e.shiftKey ? 10 : 1)
 
 const takeAll = (): void => {
-  if (!props.mobsiId) return
-  if (takeAllLoot(props.mobsiId) > 0) playSound('level-up', 0.05)
-  emit('close')
+  if (props.mobsiId && takeAllLoot(props.mobsiId) > 0) playSound('level-up', 0.05)
 }
 
 const onKey = (e: KeyboardEvent): void => {
   if (!props.open) return
   if (e.code === 'Escape') emit('close')
-  else if (e.code === 'KeyE' || e.code === 'Enter') takeAll()
   else return
   e.preventDefault()
   e.stopPropagation()
@@ -60,18 +58,37 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
 
 <template lang="pug">
   Transition(name="ct-fade")
-    div.fixed.inset-0.flex.items-center.justify-center.p-4(v-if="open" class="z-[104] bg-black/50")
-      div.ct-panel.flex.flex-col.gap-2.px-4.py-3(class="w-full max-w-xs")
+    div.fixed.inset-0.flex.items-center.justify-center.p-4(v-if="open" class="z-[104] bg-black/50" @click="emit('close')")
+      div.ct-panel.flex.flex-col.gap-2.px-4.py-3(class="w-full max-w-2xl" @click.stop)
         div.ct-title {{ t(titleKey || 'dream.mobsi.chest') }}
-        div.ct-text.opacity-60.text-center.py-3(v-if="loot.length === 0") {{ t('dream.mobsi.empty') }}
-        div.flex.items-center.gap-2(v-for="entry in loot" :key="entry.id")
-          img.ct-icon(:src="iconSrc(entry.id)" :alt="nameOf(entry.id)")
-          span.ct-text.flex-1 {{ nameOf(entry.id) }}
-            span.opacity-70(v-if="entry.count > 1")  ×{{ entry.count }}
-          button.ct-btn(@click="take(entry.id)") {{ t('dream.mobsi.take') }}
-        div.flex.gap-2.mt-1
-          button.ct-btn.flex-1(v-if="loot.length" @click="takeAll") [E] {{ t('dream.mobsi.takeAll') }}
-          button.ct-btn.flex-1(@click="emit('close')") {{ t('close') }}
+        div.ct-cols
+          //- CHEST side (withdraw)
+          div.ct-col
+            div.ct-col-head {{ t('dream.mobsi.chest') }}
+            div.ct-list
+              div.ct-text.opacity-60.text-center.py-3(v-if="chest.length === 0") {{ t('dream.mobsi.empty') }}
+              div.ct-row(v-for="e in chest" :key="e.id")
+                img.ct-icon(:src="iconSrc(e.id)" :alt="nameOf(e.id)")
+                span.ct-text.flex-1 {{ nameOf(e.id) }}
+                  span.opacity-70(v-if="e.count > 1")  ×{{ e.count }}
+                button.ct-btn(@click="withdraw(e.id, amount($event))") {{ t('dream.mobsi.take') }}
+                button.ct-btn.ct-mini(:title="t('dream.mobsi.takeAll')" @click="withdraw(e.id, e.count)") ⏏
+          //- INVENTORY side (deposit)
+          div.ct-col
+            div.ct-col-head {{ t('dream.mobsi.yourBag') }}
+            div.ct-list
+              div.ct-text.opacity-60.text-center.py-3(v-if="bag.length === 0") {{ t('dream.mobsi.empty') }}
+              div.ct-row(v-for="e in bag" :key="e.id")
+                img.ct-icon(:src="iconSrc(e.id)" :alt="nameOf(e.id)")
+                span.ct-text.flex-1 {{ nameOf(e.id) }}
+                  span.opacity-70(v-if="e.count > 1")  ×{{ e.count }}
+                button.ct-btn(@click="deposit(e.id, amount($event))") {{ t('dream.mobsi.store') }}
+                button.ct-btn.ct-mini(:title="t('dream.mobsi.storeAll')" @click="deposit(e.id, e.count)") ⤓
+        div.flex.items-center.justify-between.gap-2.mt-1
+          span.ct-hint {{ t('dream.mobsi.transferHint') }}
+          div.flex.gap-2
+            button.ct-btn(v-if="chest.length" @click="takeAll") {{ t('dream.mobsi.takeAll') }}
+            button.ct-btn(@click="emit('close')") {{ t('close') }}
 </template>
 
 <style scoped lang="sass">
@@ -88,32 +105,83 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
   font-size: 0.95rem
   text-shadow: 1px 1px 0 #000
 
+.ct-cols
+  display: grid
+  grid-template-columns: 1fr 1fr
+  gap: 0.8rem
+
+.ct-col
+  display: flex
+  flex-direction: column
+  gap: 0.3rem
+  min-width: 0
+
+.ct-col-head
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.72rem
+  color: #b89a5a
+  text-transform: uppercase
+  letter-spacing: 0.06em
+  border-bottom: 1px solid rgba(232, 178, 58, 0.2)
+  padding-bottom: 0.15rem
+
+.ct-list
+  display: flex
+  flex-direction: column
+  gap: 2px
+  max-height: 46vh
+  overflow-y: auto
+
+.ct-row
+  display: flex
+  align-items: center
+  gap: 0.4rem
+  padding: 0.15rem 0.2rem
+  border-radius: 0.25rem
+  &:hover
+    background: rgba(232, 178, 58, 0.08)
+
 .ct-text
   font-family: 'Courier New', ui-monospace, monospace
   font-weight: 700
-  font-size: 0.8rem
+  font-size: 0.78rem
   color: #e8e2d0
   text-shadow: 1px 1px 0 #000
+  min-width: 0
+  overflow: hidden
+  text-overflow: ellipsis
+  white-space: nowrap
 
 .ct-icon
-  width: 1.6rem
-  height: 1.6rem
+  width: 1.5rem
+  height: 1.5rem
   image-rendering: pixelated
+  flex: none
+
+.ct-hint
+  font-family: 'Courier New', ui-monospace, monospace
+  font-size: 0.62rem
+  color: rgba(232, 226, 208, 0.55)
 
 .ct-btn
   font-family: 'Courier New', ui-monospace, monospace
   font-weight: 700
-  font-size: 0.72rem
+  font-size: 0.7rem
   color: #e8e2d0
   background: rgba(60, 48, 28, 0.85)
   border: 1px solid rgba(232, 178, 58, 0.45)
   border-radius: 0.3rem
-  padding: 0.25rem 0.6rem
+  padding: 0.15rem 0.5rem
   cursor: pointer
+  flex: none
   &:hover
     background: rgba(90, 72, 40, 0.9)
   &:active
     transform: scale(0.95)
+
+.ct-mini
+  padding: 0.15rem 0.35rem
 
 .ct-fade-enter-active, .ct-fade-leave-active
   transition: opacity 0.2s ease

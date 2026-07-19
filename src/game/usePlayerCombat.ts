@@ -1,7 +1,7 @@
 import { ref, computed } from 'vue'
 import type { DreamEngine } from '@/dream/engine'
 import { itemDef } from './data/items'
-import { spellDef, SPELL_HOTBAR, type SpellDef } from './data/spells'
+import { spellDef, scrollManaCost, SPELL_HOTBAR, type SpellDef } from './data/spells'
 import { equipped, effectiveStat, totalProtection } from './systems/equipment'
 import { playerStats, setAttribute } from './stats'
 import { meleeDamage, fistDamage } from './systems/combat'
@@ -125,6 +125,17 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     return 'ok'
   }
 
+  /** True when THIS cast would come off a scroll — the same "granting source"
+   *  rule the consumption below uses: the scroll is spent (and its reduced
+   *  mana price applies) only when no rune is owned to cast from instead. */
+  const isScrollCast = (spell: SpellDef): boolean =>
+    !!spell.scrollItem && (!spell.runeItem || countOf(spell.runeItem) < 1)
+
+  /** What the pending cast will cost: scrolls burn a one-use sheet, so they
+   *  cost only a fraction of the rune's mana (see `scrollManaCost`). */
+  const castManaCost = (spell: SpellDef): number =>
+    isScrollCast(spell) ? scrollManaCost(spell) : spell.manaCost
+
   const setMode = (next: CombatMode): void => {
     const wasArmed = mode.value !== 'none'
     mode.value = mode.value === next ? 'none' : next
@@ -236,7 +247,7 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     const spell = selectedSpell.value
     if (mode.value !== 'magic' || !engine || engine.isPaused() || !spell || charging.value) return
     if (spellAvailability(spell) !== 'ok') return
-    if (playerStats.value.mana < spell.manaCost) {
+    if (playerStats.value.mana < castManaCost(spell)) {
       opts.onFeedback?.('noMana')
       return
     }
@@ -261,14 +272,15 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     const spell = selectedSpell.value
     if (!engine || !spell) return
     if (performance.now() - chargeStartedAt < CHARGE_MIN_MS) return // fizzle
-    if (playerStats.value.mana < spell.manaCost) {
+    if (playerStats.value.mana < castManaCost(spell)) {
       opts.onFeedback?.('noMana')
       return
     }
-    setAttribute('mana', playerStats.value.mana - spell.manaCost)
-    // scroll is consumed when it is the granting source (no rune owned)
-    if (spell.scrollItem && (!spell.runeItem || countOf(spell.runeItem) < 1)) {
-      removeItem(spell.scrollItem, 1)
+    setAttribute('mana', playerStats.value.mana - castManaCost(spell))
+    // scroll is consumed when it is the granting source (no rune owned) — the
+    // reduced `castManaCost` above matches this same "is a scroll cast" rule
+    if (isScrollCast(spell)) {
+      removeItem(spell.scrollItem!, 1)
     }
     swingTick.value++
     const p = engine.player

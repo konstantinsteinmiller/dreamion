@@ -17,6 +17,7 @@ export default {
       'picking': 'Đang cạy khóa…',
       'take': 'Lấy',
       'takeAll': 'Lấy hết',
+      'store': "Cất", 'storeAll': "Cất tất cả", 'yourBag': "Túi của bạn", 'transferHint': "Nhấp: 1 · Shift+nhấp: 10 · ⏏/⤓: cả chồng",
       'empty': 'Trống',
       'needKey': 'Bị khóa. Cần đúng chìa.',
       'keyUsed': 'Đã mở bằng chìa khóa.',
@@ -62,6 +63,7 @@ export default {
       'hornCutting': 'Cắt sừng',
       'tanning': 'Thuộc da',
       'hardening': 'Làm cứng da',
+      'scrollwriting': 'Viết cuộn phép',
       'armorCraft': 'Chế giáp'
     },
     'dia': {
@@ -204,6 +206,18 @@ export default {
         'e2': 'Công chúa đo thế đứng của ta và cho lên bậc. Bậc hai: tám warg từ bóng tối Ngọn Núi, bằng chính tay ta — sổ cái của hội làm chứng.',
         'e3': 'Tám warg đã ngã, và nàng đã soát sổ từ trước. Bậc cuối: bốn sói băng của Hoang Mạc Băng Giá — nhanh hơn, lạnh hơn, và chúng săn ngược lại.',
         'done': 'Ta vượt cả ba bậc của Găng Thép. Ravenna trao ta chính bình thuốc chiến thắng của nàng — và hứa một trận đấu tập thực thụ.'
+      },
+      'firstScrolls': {
+        'name': 'Những cuộn phép đầu tiên của tôi',
+        'e1': 'Haynold dạy tôi viết cuộn phép và giao nhiệm vụ đầu tiên: thu thập nguyên liệu cho công thức đầu tiên và ghi cuộn phép tại bàn viết. Ông đưa tôi một cuộn công thức — trước tiên tôi phải ĐỌC nó để biết cần những nguyên liệu gì.',
+        'e2': 'Tôi đã đọc công thức. Cuộn cầu lửa cần một cuộn trống, hai Thảo dược lửa và một Rễ lửa. Nghiền thảo dược trong cối, trộn với một chút rượu từ bàn để làm mực phép, rồi vẽ ký tự rune để ghi cuộn.',
+        'done': 'Tôi đã viết cuộn phép đầu tiên của mình. Nghề của Haynold giờ là của tôi.'
+      }
+    },
+    'note': {
+      'scrollwriting': {
+        'name': 'Viết cuộn phép',
+        'text': 'Haynold dạy tôi nghệ thuật viết cuộn phép. Các bước:\n\n1. Mọi cuộn đều bắt đầu từ một CÔNG THỨC — đọc một cuộn công thức để học nó (mua hoặc tìm; Haynold bán vài cuộn).\n2. Kiếm một cuộn trống và nguyên liệu của công thức.\n3. Nghiền nguyên liệu trong cối và trộn một chút rượu từ bàn viết để làm mực phép.\n4. Tại bàn viết, vẽ ký tự rune của phép từ công thức để ghi cuộn.\n\nMẹo: một cuộn đã viết chỉ dùng một lần, nhưng chỉ tốn một phần nhỏ mana của phép — hãy giữ vài cuộn cho những trận khó.'
       }
     },
     'trade': {
@@ -232,6 +246,7 @@ export default {
     },
     'books': {
       'close': 'Nhấn Esc hoặc bấm để đóng',
+      'bookWorld': { 'title': 'Vùng Đất Mộng Mơ' },
       'bookFounding': { 'title': 'Sự Thành Lập Dreamis' },
       'bookDescents': { 'title': 'Về Chín Lối Xuống' },
       'noticeBounty': { 'title': 'Cáo Thị Dân Quân' }
@@ -355,6 +370,40 @@ export default {
       'poor': 'Không đủ vàng.',
       'bought': 'Giờ bạn là khách thường trú của Quán Trọ Hội.'
     },
+    'housing': {
+      'gold': 'Túi tiền: {n} ⛃',
+      'forSaleBlurb': 'Ngôi nhà này đang bỏ trống và rao bán. Hãy mua và biến nó thành của bạn.',
+      'ownedBlurb': 'Ngôi nhà này là của bạn. Trang bị nội thất hoặc bán lại.',
+      'buy': 'Mua nhà — {n} ⛃',
+      'sell': 'Bán nhà — {n} ⛃',
+      'bought': 'Bạn đã mua {name}.',
+      'sold': 'Đã bán nhà. Hoàn lại {n} ⛃.',
+      'poor': 'Không đủ vàng.',
+      'alreadyOwned': 'Bạn đã sở hữu ngôi nhà này.',
+      'shopTitle': 'Cửa hàng nội thất',
+      'furnitureBought': 'Đã mua: {name}.',
+      'editorHint': 'Bước vào nhà để sắp xếp nội thất bạn đã mua.',
+      'editorTitle': 'Bài trí',
+      'selected': 'Đã chọn',
+      'place': 'đặt',
+      'grab': 'di chuyển',
+      'remove': 'gỡ',
+      'rotate': 'xoay',
+      'closeHint': 'Ngắm vào trong · đặt nơi bạn nhìn.',
+      'placedToast': 'Đã đặt {name}',
+      'pickFirst': 'Chọn một món nội thất trước',
+      'grabbedToast': 'Đã nhặt — G để đặt, X để gỡ',
+      'removedToast': 'Đã gỡ',
+      'recycledToast': 'Đã gỡ — trở lại kho của bạn',
+      'houses': { 'small': 'Nhà nhỏ', 'middle': 'Nhà vừa', 'villa': 'Biệt thự' },
+      'sign': { 'title': 'Biển rao bán', 'forSale': 'Đang bán — {n} ⛃', 'owned': 'Nhà của bạn' },
+      'furniture': {
+        'bed': 'Giường', 'table': 'Bàn', 'stool': 'Ghế đẩu', 'cupboard': 'Tủ',
+        'chest': 'Rương', 'shelf': 'Kệ', 'wallTorch': 'Đuốc tường',
+        'wallCarpet': 'Thảm tường', 'floorCarpet': 'Thảm sàn',
+        'roundCarpet': 'Thảm tròn', 'candle': 'Chân nến'
+      }
+    },
     'poi': {
       'placeTitle': 'Đặt tên mốc này',
       'placeholder': 'Tên mốc',
@@ -477,7 +526,7 @@ export default {
       'armorLeatherHeavy': 'Giáp da nặng',
       'runeFire': 'Rune tia lửa', 'scrollFire': 'Cuộn giấy tia lửa',
       'runeIce': 'Rune tia băng', 'scrollFireball': 'Cuộn giấy cầu lửa',
- 'runeFireStorm': 'Rune mưa lửa', 'scrollFireStorm': 'Cuộn giấy mưa lửa', 'scrollReturn': 'Cuộn giấy hồi quy',
+ 'runeFireStorm': 'Rune mưa lửa', 'scrollFireStorm': 'Cuộn giấy mưa lửa', 'scrollBlank': 'Cuộn giấy trắng', 'scrollReturn': 'Cuộn giấy hồi quy',
       'ringStr': 'Nhẫn sức mạnh', 'ringDex': 'Nhẫn khéo léo', 'amuletMana': 'Bùa mana',
       'kingsSignet': 'Nhẫn Ấn Của Nhà Vua', 'royalWrit': 'Chiếu thư niêm phong',
       'potionHp': 'Tinh chất hồi máu', 'potionMana': 'Tinh chất mana', 'elixirStr': 'Tiên dược sức mạnh',
@@ -501,6 +550,7 @@ export default {
       'recipeRiceBread': 'Công thức: Bánh mì gạo', 'recipeFruitSalad': 'Công thức: Salad trái cây',
       'recipeMeatHangover': 'Công thức: Thịt giã rượu', 'recipeMushroomStew': 'Công thức: Món hầm nấm',
       'recipeHeartyRoast': 'Công thức: Món quay no bụng', 'recipeArcaneBroth': 'Công thức: Nước dùng huyền bí',
+      'recipeScrollFireball': 'Công thức: Cuộn giấy cầu lửa',
       'healPlant': 'Cây chữa thương',
       'healHerb': 'Thảo dược chữa thương',
       'healRoot': 'Rễ chữa thương',
@@ -514,12 +564,14 @@ export default {
       'elixirMana': 'Tiên dược pháp lực'
     },
     'craft': {
+      'writeScrollFireball': 'Viết cuộn cầu lửa',
       'woodwork': 'Bàn mộc',
       'splitSticks': 'Chẻ que gỗ', 'fletchBolts': 'Làm đạn nỏ', 'fletchArrows': 'Làm mũi tên', 'carveLockpicks': 'Vót que móc khóa',
       'forge': 'Lò rèn', 'anvil': 'Đe', 'grindstone': 'Đá mài',
       'alchemy': 'Bàn giả kim', 'cauldron': 'Vạc', 'bed': 'Giường',
       'tanningRack': 'Giá thuộc da', 'workbench': 'Bàn thợ',
       'sleep': 'Ngủ', 'sleepTitle': 'Ngủ đến…', 'slept': 'Bạn đã ngủ {n} giờ.',
+      'sleepMorning': 'Buổi sáng', 'sleepAfternoon': 'Buổi chiều', 'sleepEvening': 'Buổi tối', 'sleepMidnight': 'Nửa đêm', 'sleepUntilN': 'Ngủ đến {h}:00',
       'nothing': 'Ở đây không có gì để chế tạo.',
       'reforgeArrows': 'Rèn lại mũi tên', 'heatSteel': 'Nung thép', 'forgeBlade': 'Rèn lưỡi kiếm',
       'grindBlade': 'Mài kiếm', 'brewHealing': 'Pha thuốc hồi máu',

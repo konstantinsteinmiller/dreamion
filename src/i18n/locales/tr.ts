@@ -17,6 +17,7 @@ export default {
       'picking': 'Kilit açılıyor…',
       'take': 'Al',
       'takeAll': 'Hepsini al',
+      'store': "Koy", 'storeAll': "Hepsini koy", 'yourBag': "Çantan", 'transferHint': "Tık: 1 · Shift+tık: 10 · ⏏/⤓: tüm yığın",
       'empty': 'Boş',
       'needKey': 'Kilitli. Doğru anahtar gerekli.',
       'keyUsed': 'Anahtarla açıldı.',
@@ -62,6 +63,7 @@ export default {
       'hornCutting': 'Boynuz kesme',
       'tanning': 'Tabaklama',
       'hardening': 'Deri sertleştirme',
+      'scrollwriting': 'Parşömen yazımı',
       'armorCraft': 'Zırh yapımı'
     },
     'dia': {
@@ -204,6 +206,18 @@ export default {
         'e2': 'Prenses duruşumu ölçtü ve beni yükseltti. İkinci basamak: Dağ karanlığından sekiz warg, kendi elimle — loncanın defteri tanıktır.',
         'e3': 'Sekiz warg düştü; o defteri çoktan kontrol etmişti. Son basamak: Donmuş Çorak’ın dört buz kurdu — daha hızlı, daha soğuk, ve onlar da avlanır.',
         'done': 'Eldivenin üç basamağını da geçtim. Ravenna kendi zafer iksirini uzattı — ve gerçek bir idman dövüşü sözü verdi.'
+      },
+      'firstScrolls': {
+        'name': 'İlk Sihirli Parşömenlerim',
+        'e1': 'Haynold bana sihirli parşömen yazmayı öğretti ve ilk bir görev verdi: ilk tarifimin bileşenlerini toplayıp parşömeni bir yazı masasında yazmak. Bana bir tarif parşömeni verdi — hangi malzemelerin gerektiğini öğrenmek için önce onu OKUMALIYIM.',
+        'e2': 'Tarifi okudum. Ateş topu parşömeni bir boş parşömen, iki Ateş Otu ve bir Ateş Kökü ister. Otları havanda ez, masadaki biraz alkolle karıştırıp sihirli mürekkep yap, sonra rünü çizerek yaz.',
+        'done': 'İlk sihirli parşömenimi yazdım. Haynold\'un zanaatı artık benim.'
+      }
+    },
+    'note': {
+      'scrollwriting': {
+        'name': 'Sihirli Parşömen Yazımı',
+        'text': 'Haynold bana sihirli parşömen yazma sanatını öğretti. Adımlar:\n\n1. Her parşömen bir TARİFle başlar — öğrenmek için bir tarif parşömeni oku (satın al ya da bul; Haynold birkaç tane satıyor).\n2. Boş bir parşömen ve tarifin bileşenlerini topla.\n3. Bileşenleri havanda ez ve yazı masasındaki biraz alkolle karıştırıp sihirli mürekkep yap.\n4. Yazı masasında, tariften büyünün rününü çizerek parşömeni yaz.\n\nİpucu: yazılı bir parşömen tek kullanımlıktır, ama büyünün manasının yalnızca küçük bir kısmına mal olur — zorlu savaşlar için birkaç tane sakla.'
       }
     },
     'trade': {
@@ -232,6 +246,7 @@ export default {
     },
     'books': {
       'close': 'Kapatmak için Esc’e bas veya tıkla',
+      'bookWorld': { 'title': 'Rüya Gören Diyar' },
       'bookFounding': { 'title': 'Dreamis’in Kuruluşu' },
       'bookDescents': { 'title': 'Dokuz İniş Üzerine' },
       'noticeBounty': { 'title': 'Milis Duyurusu' }
@@ -355,6 +370,40 @@ export default {
       'poor': 'Yeterli altın yok.',
       'bought': 'Artık Lonca Hanı’nın kalıcı konuğusun.'
     },
+    'housing': {
+      'gold': 'Kesen: {n} ⛃',
+      'forSaleBlurb': 'Bu ev boş ve satılık. Satın al ve kendine ait yap.',
+      'ownedBlurb': 'Bu ev senin. Döşe ya da geri sat.',
+      'buy': 'Evi satın al — {n} ⛃',
+      'sell': 'Evi sat — {n} ⛃',
+      'bought': '{name} satın aldın.',
+      'sold': 'Ev satıldı. {n} ⛃ iade edildi.',
+      'poor': 'Yeterli altın yok.',
+      'alreadyOwned': 'Bu eve zaten sahipsin.',
+      'shopTitle': 'Mobilya dükkanı',
+      'furnitureBought': 'Satın alındı: {name}.',
+      'editorHint': 'Satın aldığın mobilyaları yerleştirmek için evine gir.',
+      'editorTitle': 'Döşe',
+      'selected': 'Seçili',
+      'place': 'yerleştir',
+      'grab': 'taşı',
+      'remove': 'kaldır',
+      'rotate': 'döndür',
+      'closeHint': 'İçeriyi nişanla · baktığın yere koy.',
+      'placedToast': '{name} yerleştirildi',
+      'pickFirst': 'Önce bir mobilya seç',
+      'grabbedToast': 'Alındı — bırakmak için G, kaldırmak için X',
+      'removedToast': 'Kaldırıldı',
+      'recycledToast': 'Kaldırıldı — stoğuna geri döndü',
+      'houses': { 'small': 'Küçük ev', 'middle': 'Orta ev', 'villa': 'Villa' },
+      'sign': { 'title': 'Satılık tabelası', 'forSale': 'Satılık — {n} ⛃', 'owned': 'Senin evin' },
+      'furniture': {
+        'bed': 'Yatak', 'table': 'Masa', 'stool': 'Tabure', 'cupboard': 'Dolap',
+        'chest': 'Sandık', 'shelf': 'Raf', 'wallTorch': 'Duvar meşalesi',
+        'wallCarpet': 'Duvar halısı', 'floorCarpet': 'Halı',
+        'roundCarpet': 'Yuvarlak halı', 'candle': 'Şamdan'
+      }
+    },
     'poi': {
       'placeTitle': 'Bu işareti adlandır',
       'placeholder': 'İşaret adı',
@@ -477,7 +526,7 @@ export default {
       'armorLeatherHeavy': 'Ağır deri zırh',
       'runeFire': 'Ateş oku rünü', 'scrollFire': 'Ateş oku parşömeni',
       'runeIce': 'Buz oku rünü', 'scrollFireball': 'Ateş topu parşömeni',
- 'runeFireStorm': 'Ateş yağmuru rünü', 'scrollFireStorm': 'Ateş yağmuru parşömeni', 'scrollReturn': 'Dönüş parşömeni',
+ 'runeFireStorm': 'Ateş yağmuru rünü', 'scrollFireStorm': 'Ateş yağmuru parşömeni', 'scrollBlank': 'Boş parşömen', 'scrollReturn': 'Dönüş parşömeni',
       'ringStr': 'Güç yüzüğü', 'ringDex': 'Çeviklik yüzüğü', 'amuletMana': 'Kudret tılsımı',
       'kingsSignet': 'Kralın Mührü', 'royalWrit': 'Mühürlü kraliyet fermanı',
       'potionHp': 'Şifa özü', 'potionMana': 'Mana özü', 'elixirStr': 'Güç iksiri',
@@ -501,6 +550,7 @@ export default {
       'recipeRiceBread': 'Tarif: Pirinç ekmeği', 'recipeFruitSalad': 'Tarif: Meyve salatası',
       'recipeMeatHangover': 'Tarif: Akşamdan kalma eti', 'recipeMushroomStew': 'Tarif: Mantar güveci',
       'recipeHeartyRoast': 'Tarif: Doyurucu kızartma', 'recipeArcaneBroth': 'Tarif: Gizemli çorba',
+      'recipeScrollFireball': 'Tarif: Ateş topu parşömeni',
       'healPlant': 'Şifa bitkisi',
       'healHerb': 'Şifa otu',
       'healRoot': 'Şifa kökü',
@@ -514,12 +564,14 @@ export default {
       'elixirMana': 'Mana iksiri'
     },
     'craft': {
+      'writeScrollFireball': 'Ateş topu parşömeni yaz',
       'woodwork': 'Marangoz Tezgâhı',
       'splitSticks': 'Çubuk yar', 'fletchBolts': 'Kısa ok yap', 'fletchArrows': 'Ok yap', 'carveLockpicks': 'Maymuncuk yont',
       'forge': 'Ocak', 'anvil': 'Örs', 'grindstone': 'Bileği taşı',
       'alchemy': 'Simya tezgâhı', 'cauldron': 'Kazan', 'bed': 'Yatak',
       'tanningRack': 'Tabaklama sehpası', 'workbench': 'Tezgâh',
       'sleep': 'Uyu', 'sleepTitle': 'Şuna kadar uyu…', 'slept': '{n} saat uyudun.',
+      'sleepMorning': 'Sabah', 'sleepAfternoon': 'Öğle', 'sleepEvening': 'Akşam', 'sleepMidnight': 'Gece yarısı', 'sleepUntilN': "{h}:00'e kadar uyu",
       'nothing': 'Burada yapacak bir şeyin yok.',
       'reforgeArrows': 'Okları yeniden döv', 'heatSteel': 'Çeliği ısıt', 'forgeBlade': 'Namlu döv',
       'grindBlade': 'Kılıcı bile', 'brewHealing': 'Şifa iksiri hazırla',

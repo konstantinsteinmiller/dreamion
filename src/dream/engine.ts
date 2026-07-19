@@ -31,6 +31,7 @@ const RENDER_DETAIL: Record<DetailLevel, { pixelScale: number; maxInternalWidth:
 }
 const SHARD_PICKUP_RADIUS = 1.3
 const NPC_NEAR_RADIUS = 3.2
+const RAY_CENTER = new THREE.Vector2(0, 0) // crosshair (screen centre) for surface raycasts
 
 interface Shard {
   id: string
@@ -93,6 +94,7 @@ export class DreamEngine {
   private focusProject = new THREE.Vector3()
   private projectVec = new THREE.Vector3()
   private aimDir = new THREE.Vector3()
+  private _ray = new THREE.Raycaster()
 
   // ── camera modes (rebindable keys set by the scene) ──
   private thirdPerson = false
@@ -383,6 +385,10 @@ export class DreamEngine {
 
   private avatarWeaponIcon: string | null = null
   private avatarWeaponMelee = true
+  // A mining/chopping TOOL held in place of the weapon (pickaxe/axe). When set it
+  // OWNS the blade slot — its sprite swings on the same rig as the sword — and
+  // reverts to the normal weapon display when cleared back to null.
+  private avatarToolIcon: 'pickaxe' | 'axe' | null = null
   private applyAvatarWeapon(): void {
     if (!this.avatarBlade) return
     const icon = this.avatarWeaponIcon
@@ -399,7 +405,13 @@ export class DreamEngine {
     // the material here must re-apply the rig flags (depthWrite off; depth TEST
     // stays on so walls occlude the blade)
     const overlay = (m: THREE.MeshBasicMaterial): THREE.MeshBasicMaterial => { m.depthWrite = false; return m }
-    if (this.avatarWeaponMelee) {
+    if (this.avatarToolIcon) {
+      // a TOOL is up (mining/chopping): show its held sprite, not the sword. The
+      // tool textures are authored on the sword's convention (business-end UP,
+      // grip at the image bottom), so they use the same melee V-flip below.
+      this.avatarBlade.visible = true
+      this.avatarBlade.material = overlay(cutoutMaterial(`tool-${this.avatarToolIcon}`, { doubleSide: true }) as THREE.MeshBasicMaterial)
+    } else if (this.avatarWeaponMelee) {
       this.avatarBlade.visible = true
       this.avatarBlade.material = overlay(cutoutMaterial('weapon-sword', { doubleSide: true }) as THREE.MeshBasicMaterial)
     } else if (icon) {
@@ -414,8 +426,9 @@ export class DreamEngine {
     // in the dirt. Melee mirrors V so the hilt lands at the fist and the tip
     // leads the swing arc; item icons (bow/rune/scroll) keep the authored way up.
     // (PlaneGeometry's V runs 1 on the top row of vertices, 0 on the bottom.)
+    const flip = this.avatarWeaponMelee || this.avatarToolIcon != null
     const buv = (this.avatarBlade.geometry as THREE.BufferGeometry).attributes.uv as THREE.BufferAttribute
-    for (let i = 0; i < buv.count; i++) buv.setY(i, this.avatarWeaponMelee ? (i < 2 ? 0 : 1) : (i < 2 ? 1 : 0))
+    for (let i = 0; i < buv.count; i++) buv.setY(i, flip ? (i < 2 ? 0 : 1) : (i < 2 ? 1 : 0))
     buv.needsUpdate = true
   }
 
@@ -424,6 +437,17 @@ export class DreamEngine {
   setAvatarWeapon(icon: string | null, melee: boolean): void {
     this.avatarWeaponIcon = icon
     this.avatarWeaponMelee = melee
+    this.applyAvatarWeapon()
+  }
+
+  /** Temporarily hold a mining/chopping TOOL in the avatar's right hand instead
+   *  of the equipped weapon. Reuses the swing rig and the sword's corrected
+   *  right-hand-in-front placement, so the tool sits and swings exactly where the
+   *  blade would. `null` reverts to the normal weapon/idle display. Independent of
+   *  the drawn weapon's melee/ranged mode — the tool always shows while set. */
+  setAvatarTool(tool: 'pickaxe' | 'axe' | null): void {
+    this.avatarToolIcon = tool
+    if (tool && !this.avatarWeapon) this.buildAvatar()
     this.applyAvatarWeapon()
   }
 
@@ -615,7 +639,8 @@ export class DreamEngine {
         // just in front of the body plane; the shoulder pivot carries the arm
         // through the swing arc, the hand adds the wrist snap.
         if (this.avatarWeapon && this.avatarHand) {
-          const showArm = this.armed && this.avatarWeaponMelee
+          // a drawn melee weapon OR a held mining/chopping tool shows the rig arm
+          const showArm = (this.armed && this.avatarWeaponMelee) || this.avatarToolIcon != null
           this.avatarWeapon.visible = showArm
           if (showArm) {
             // Place the rig by the PLAYER'S OWN orientation, NOT the camera's: at
@@ -758,6 +783,26 @@ export class DreamEngine {
     }
     const h = Math.hypot(dir.x, dir.z) || 1
     return { x: this.player.x + (dir.x / h) * maxDist, z: this.player.z + (dir.z / h) * maxDist }
+  }
+
+  /** Raycast from the camera THROUGH THE CROSSHAIR (screen centre) against the
+   *  world's meshes and return the closest hit's point + object, or null. Unlike
+   *  `groundAimPoint` (a flat plane), this finds the actual SURFACE under the
+   *  crosshair — the wood floor, a table top, a shelf — so the housing editor can
+   *  drop a carpet ON the floor (not under it) and a candle ON the table. `skip`
+   *  filters out transient nodes (the green placement ghost / the held preview). */
+  raycastSurface(skip?: (o: THREE.Object3D) => boolean): { x: number; y: number; z: number; ny: number; object: THREE.Object3D } | null {
+    this._ray.setFromCamera(RAY_CENTER, this.camera)
+    const hits = this._ray.intersectObjects(this.world.group.children, true)
+    for (const h of hits) {
+      if (skip && skip(h.object)) continue
+      // world-space up-component of the hit face — lets the caller tell a floor /
+      // table TOP (ny≈1) from a wall (ny≈0) so a floor item never sticks to a wall.
+      let ny = 1
+      if (h.face) ny = h.face.normal.clone().transformDirection(h.object.matrixWorld).y
+      return { x: h.point.x, y: h.point.y, z: h.point.z, ny, object: h.object }
+    }
+    return null
   }
 
   /** Project a world point to screen percentages. `visible` is false when

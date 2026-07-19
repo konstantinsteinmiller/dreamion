@@ -36,7 +36,7 @@ One plant(called "Powerroot") for permanent strength boost(+1 strength on consum
 One plant(called "Swiftherb") for permanent dexterity boost(+1 dexterity on consumption), + 5 on brewed potion of dexterity.
 Add potion recipes to the alchemy lab interactable like in Gothic 2. The player needs to learn alchemy potion recipes from an alchemy teacher to unlock those
 in the interactable. Add a teacher called Gremlis to the Alchemy labs house with appropriate teacher dialog and some basic introduction dialogs.
-Add a small Herb (e.g. parchement list of herbs to gather ~3 different, total 6 plants) gathering quest, with a free recipe to learn as the quest reward and some xp.
+Add a small Herb (e.g. parchement list of herbs to gather ca.3 different, total 6 plants) gathering quest, with a free recipe to learn as the quest reward and some xp.
 Fan out subagents.
 Use ultra high fidelity textures and models for the herbs as they need to be extra easy to distinguish from the ground and from each others.
 Place some common herbs along all floors, even future ones. rare herbs are mostly found in high-reward chests or in very special cases on a few dungeon floors.
@@ -60,7 +60,7 @@ Fan out subagents. Do your absolute best and amaze me with the results. Dont do 
 
 
 ~~XX Currently when I go into LevelEditor mode and change something in the world like move an object and add some bookshelfs, this changes
-do get persisted in LocalStorage, which is nice, but not accross all players. In this early stage, especially if I am editing the game world
+do get persisted in LocalStorage, which is nice, but not across all players. In this early stage, especially if I am editing the game world
 on a localhost address I want this changes to be persisted in code also, so all instances of the game get updated and have the new world.
 I want to use the LevelEditor as the main way to build the world out with objects to use and decorate.
 
@@ -144,18 +144,40 @@ Add a houses category to the LevelEditor that allows placing the rich house as a
 At night(22-08 o'clock) when people are sleeping, all houses doors(Except for Adventurers Guild house) are locked and can only be unlocked with lockpicking.~~
 
 
-- [ ] full leveling up process simulation.
+- [x] scroll writing system at a writing table.
+  ~~I would like to introduce a scroll writing system, that allows the player to 
+  write his own magic scrolls and store them in his inventory. Magic scrolls are like in Gothic 2 rare
+  highly powerful spells incantations that can be used once and then they are gone. The player can 
+  write a scroll by going to a writing table interactable, which is placed in the Adventurers guild house and through the.
+  LevelEditorPanel. Magic scrolls cost only a fraction of the mana needed to cast(generally 5-15 mana based on 
+  spell power and level), but are one-use objects, which balances them. They are supposed to help the player
+  to overcome hard encounters with costly utilities. Magic spells scrolls can be bought in the Magic guild tower
+  from the magic goods trader "Haynold" that usually reads books on the first floor of the Magic Guild Tower.
+  Use ultra high fidelity textures for the scrolls and the writing table. The player can write a scroll by interacting with the writing table,
+  which opens a scroll writing modal. Usually a scroll recipe consist of 1 blank scroll and 1-3 ingredients of one or multiple
+  items. Create a fireball scroll recipe for the beginning. The scrollwriting needs to be learnt from a Mage first, the trader Haynold
+  can teach the Scrollwriting to the player with a dialogue option "Can you teach me something?" and then the teaching modal opens,
+  similar to the strength and one-hand and two-hand teacher.
+  Fan out subagents. Document the new scroll writing system under scrollwriting.md.
+  I would like to make the learning of the scroll writing skill more immersive. After the player has payed for the scroll writing skill, close the teaching modal and Haynold opens an important dialog called DIA_HAYNOLD_SCROLLWRITING_LEARN, basicly the first dialog line from Haynold is: "I see you are interested in learning the art of magic scroll writing, it is a fine art. Every new magic scroll starts with a recipe, that you can find or buy from traders, I myself am selling a few of them.", second dialog line "Read the recipe scroll carefully and memorize the ingedients as they are crucial for the success of the scroll writing process. Before you begin, you need a blank scroll and the ingredients for the recipe. Use the mortar to pulverize the ingredients and mix it with a bit of alcohol from the writing desk to create a magic ink.", third dialog line: "Once you have the magic ink, you can start to write the magic scroll by drawing the magical rune from the recipe letter.", fourth dialog line: "This is basically all you need to know to start writing your first magic scroll.". I will give you a small quest to gather the ingredients for your first scroll recipe.". Also right after learning the player should be able to talk to the teacher Haynold and the teacher should give him a small quest to gather some ingredients for the first scroll recipe. After learning scroll writing, a note is added to the players journal explaining all neccessary steps and tips in a "Magic ccrolls writing" entry. The quest also needs to be added to the journal with a "My first magic scrolls" quest entry, that explains the quest and the ingredients needed for the first scroll recipe, but the player needs to read the recipe first to know the ingredients, a hint in the quest log needs to mention that the player needs to read the recipe Haynold gave the player.~~
 
-- [ ] Ogre, skeleton, skeleton mage, skeleton wolf, aligator like reptile(find a good name),
+- [x] books with helpful information and lore.
+  ~~It should be possible to read books at a bookstand, basicly like in Gothic 2, where the player can read books and 
+  gain helpful information about the world, the lore and the history of Dreamion. But give also a fixed 50XP for each new book read for the first time.
+  Don't add any books yet except for a testing book stand with a book in the Adventurers Guild first floor.
+  The bookstand in the Magic Guild Tower is placed the wrong way around, please check if the model is wrongly rotated
+  or just the one instance is incorrectly rotated.
+  Fan out subagents. Document the new scroll writing system under book.md and unter the GDD.~~
 
-- [ ] scroll writing system at a writing table.
-
-- [ ] books with helpful information and lore.
 
 - [ ] different loading screens for dungeon floors and town.
 
-- [ ] housing system.
-  I would like to introduce a housing system, that allows the player to  
+- [ ] full leveling up process simulation.
+
+- [ ] Ogre, skeleton, skeleton mage, skeleton wolf, alligator like reptile(find a good name and model design),
+
+- [x] housing system.
+  ~~I would like to introduce a housing system, that allows the player to  
   purchase a free house on the towns house market (one small 1000        
   gold, one middle sized 5000 gold and 1 villa 25000 gold) by reading    
   the selling sign post in front of the house -> entering a house        
@@ -179,7 +201,7 @@ At night(22-08 o'clock) when people are sleeping, all houses doors(Except for Ad
   the player has no house objects acquired, no HousingEditor is shown.
   In order to have enough space for the new house buying options. Extend the wall to the west of the town, so there is more space for
   private houses. Also remove that weird block from the world and there grey boxes that serve no purpose.
-  Fan out subagents
+  Fan out subagents~~
 
 - [ ] minigames for puzzles for dungeon loot, like Zanzarah lockpick game, 2048 like, candy crusher etc.
  

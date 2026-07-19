@@ -7,7 +7,8 @@ import {
   loadLocaleMessages,
   resolveInitialLocale,
   setI18nLocale,
-  isSupportedLocale
+  isSupportedLocale,
+  registerTranslator
 } from '@/i18n'
 import { LANGUAGES } from '@/utils/enums'
 import { initAds } from '@/use/useAds'
@@ -355,6 +356,10 @@ const bootstrap = async () => {
     missingWarn: false,
     fallbackWarn: false
   })
+
+  // Expose the live translator to non-component modules (e.g. placed-house door
+  // interactables in src/dream/g2props/housing.ts) — see `gt` in src/i18n.
+  registerTranslator((key, params) => i18n.global.t(key, params as never))
 
   // Apply the player's saved language once hydrate finishes. The portal
   // locale (CG / Yandex) is used ONLY to seed first-time players — it

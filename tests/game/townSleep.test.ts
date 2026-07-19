@@ -34,8 +34,14 @@ describe('town sleep routines', () => {
   })
 
   it('NO non-guard townsperson lacks a routine entirely (they would never sleep)', () => {
+    // Haynold lives INSIDE the mage tower on the first living floor (y 3). He is
+    // a stationary fixture with no routine on purpose: there is no interior
+    // waynet on the tower's upper floors, so he cannot walk the town to a tavern
+    // bed — he reads at his desk and sleeps in the tower. A routineless idle is
+    // the intended behaviour for such a fixture (spawnTownNpc idles him in place).
+    const TOWER_FIXTURES = new Set(['haynold'])
     const routineless = world.npcSpots
-      .filter((s) => s.kind !== 'guard' && s.kind !== 'prisoner' && !s.routine)
+      .filter((s) => s.kind !== 'guard' && s.kind !== 'prisoner' && !s.routine && !TOWER_FIXTURES.has(s.id))
       .map((s) => `${s.id} (${s.name})`)
     expect(routineless).toEqual([])
   })

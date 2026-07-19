@@ -53,10 +53,21 @@ export const craft = (recipeId: string, station: StationKind): CraftResult => {
  * Sleep in a bed: advance the clock to `wakeHour` (next occurrence) and fully
  * restore HP (design doc / G2 rest behaviour). Returns hours slept.
  */
+/**
+ * Sleep until `wakeHour`, advancing the clock and regenerating vitals. Rest is
+ * the game's primary heal: each STARTED slept hour restores 50% of max HP AND
+ * 50% of max mana, so a 2-hour nap is a full recovery and a single hour is a
+ * half — capped at full, never overflowing (clampVitals only enforces the
+ * lower bound, so the Math.min ceiling here is load-bearing). Returns the whole
+ * hours slept for the "you slept N hours" toast.
+ */
 export const sleepUntil = (wakeHour: number): number => {
   const now = clockHour.value
   const hours = ((wakeHour - now) % 24 + 24) % 24 || 24
   setClock(wakeHour, 0)
-  setAttribute('hp', effectiveStat('hpMax'))
+  const frac = Math.min(1, 0.5 * hours)
+  const hpMax = effectiveStat('hpMax'), manaMax = effectiveStat('manaMax')
+  setAttribute('hp', Math.min(hpMax, playerStats.value.hp + frac * hpMax))
+  setAttribute('mana', Math.min(manaMax, playerStats.value.mana + frac * manaMax))
   return hours
 }

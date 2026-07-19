@@ -22,6 +22,10 @@ export default {
       'picking': 'Picking the lock…',
       'take': 'Take',
       'takeAll': 'Take all',
+      'store': 'Store',
+      'storeAll': 'Store all',
+      'yourBag': 'Your Bag',
+      'transferHint': 'Click: 1 · Shift+click: 10 · ⏏/⤓: whole stack',
       'empty': 'Empty',
       'needKey': 'Locked. You need the right key.',
       'keyUsed': 'Unlocked with the key.',
@@ -67,6 +71,7 @@ export default {
       'hornCutting': 'Horn Cutting',
       'tanning': 'Tanning',
       'hardening': 'Leather Hardening',
+      'scrollwriting': 'Scroll-Writing',
       'armorCraft': 'Armourer'
     },
     'dia': {
@@ -209,6 +214,18 @@ export default {
         'e2': 'The Princess measured my stance and moved me up. Rung two: eight wargs from the Mountain dark, by my own hand — the guild\'s ledger will vouch.',
         'e3': 'Eight wargs down, and she had already checked the ledger. Final rung: four ice wolves of the Frozen Waste — faster, colder, and they hunt back.',
         'done': 'I beat all three rungs of the Heir\'s Gauntlet. Ravenna handed me her own victor\'s draught — and promised me a real spar.'
+      },
+      'firstScrolls': {
+        'name': 'My First Magic Scrolls',
+        'e1': 'Haynold taught me to write magic scrolls and set me a first task: gather the reagents for my first recipe and inscribe the scroll at a writing desk. He handed me a recipe scroll — I must READ it first to learn which ingredients it needs.',
+        'e2': 'I read the recipe. The Fireball scroll takes one blank scroll, two Fire Herbs and one Fire Root. Grind the herbs in a mortar, mix in a little alcohol from the desk for magic ink, then draw the rune to inscribe it.',
+        'done': 'I wrote my first magic scroll. Haynold\'s craft is mine now.'
+      }
+    },
+    'note': {
+      'scrollwriting': {
+        'name': 'Magic Scroll Writing',
+        'text': 'Haynold taught me the art of writing magic scrolls. The steps:\n\n1. Every scroll starts from a RECIPE — read a recipe scroll to learn it (buy or find them; Haynold sells a few).\n2. Gather a blank scroll and the recipe\'s reagents.\n3. Grind the reagents in a mortar and mix in a little alcohol from the writing desk to make magic ink.\n4. At the writing desk, draw the spell\'s rune from the recipe to inscribe the scroll.\n\nTip: a written scroll is one-use, but costs only a fraction of the spell\'s mana — keep a few for hard fights.'
       }
     },
     'trade': {
@@ -254,6 +271,10 @@ export default {
     },
     'books': {
       'close': 'Press Esc or click to close',
+      'bookWorld': {
+        'title': 'The Dreaming Land',
+        'p1': 'They say Dreamis was not built so much as remembered. The first settlers woke on this shore with the shape of the town already in their minds — the fountain square, the guild hall, the tower of the mages — as though the land had dreamt itself and needed only hands to make it real.\n\nWhether that is history or a tale for children no one can now say. But stand in the quiet of the hall at dusk, and you may feel it: that Dreamis is dreaming still, and that we are the dream.'
+      },
       'bookFounding': {
         'title': 'The Founding of Dreamis',
         'p1': 'In the years after the Great Sundering, when the old roads lay broken and the coast was black with wreck-timber, a band of survivors put in at this sheltered bay and would go no further.\n\nThey raised a palisade against the wolves, dug a well in what is now the fountain square, and named the place Dreamis — for they said the land had come to them in a dream, and would not let them wake until they built upon it.',
@@ -385,6 +406,40 @@ export default {
       'poor': 'Not enough gold.',
       'bought': 'You are now a permanent guest of the Guild Inn.'
     },
+    'housing': {
+      'gold': 'Your purse: {n} ⛃',
+      'forSaleBlurb': 'This house stands empty and for sale. Buy it and make it your own.',
+      'ownedBlurb': 'This house is yours. Furnish it, or sell it back.',
+      'buy': 'Buy the house — {n} ⛃',
+      'sell': 'Sell the house — {n} ⛃',
+      'bought': 'You bought the {name}.',
+      'sold': 'House sold. {n} ⛃ refunded.',
+      'poor': 'Not enough gold.',
+      'alreadyOwned': 'You already own this house.',
+      'shopTitle': 'Furniture Shop',
+      'furnitureBought': 'Bought: {name}.',
+      'editorHint': 'Step inside your house to arrange the furniture you have bought.',
+      'editorTitle': 'Furnish',
+      'selected': 'Selected',
+      'place': 'place',
+      'grab': 'move',
+      'remove': 'remove',
+      'rotate': 'rotate',
+      'closeHint': 'Aim inside · place where you look.',
+      'placedToast': 'Placed {name}',
+      'pickFirst': 'Pick a furnishing first',
+      'grabbedToast': 'Picked up — G to drop, X to remove',
+      'removedToast': 'Removed',
+      'recycledToast': 'Removed — back in your stock',
+      'houses': { 'small': 'Small House', 'middle': 'Middle House', 'villa': 'Villa' },
+      'sign': { 'title': 'For Sale Sign', 'forSale': 'For Sale — {n} ⛃', 'owned': 'Your House' },
+      'furniture': {
+        'bed': 'Bed', 'table': 'Table', 'stool': 'Stool', 'cupboard': 'Cupboard',
+        'chest': 'Chest', 'shelf': 'Shelf', 'wallTorch': 'Wall Torch',
+        'wallCarpet': 'Wall Carpet', 'floorCarpet': 'Floor Carpet',
+        'roundCarpet': 'Round Carpet', 'candle': 'Candlestick'
+      }
+    },
     'poi': {
       'placeTitle': 'Name this marker',
       'placeholder': 'Marker name',
@@ -507,7 +562,7 @@ export default {
       'armorLeatherHeavy': 'Heavy Leather Armor',
       'runeFire': 'Fire Bolt Rune', 'scrollFire': 'Fire Bolt Scroll',
       'runeIce': 'Ice Bolt Rune', 'scrollFireball': 'Fireball Scroll',
- 'runeFireStorm': 'Fire Shower Rune', 'scrollFireStorm': 'Fire Shower Scroll', 'scrollReturn': 'Scroll of Return',
+ 'runeFireStorm': 'Fire Shower Rune', 'scrollFireStorm': 'Fire Shower Scroll', 'scrollBlank': 'Blank Scroll', 'scrollReturn': 'Scroll of Return',
       'ringStr': 'Ring of Strength', 'ringDex': 'Ring of Dexterity', 'amuletMana': 'Amulet of Power',
       'kingsSignet': 'The King\'s Signet', 'royalWrit': 'Sealed Royal Writ',
       'potionHp': 'Essence of Healing', 'potionMana': 'Essence of Mana', 'elixirStr': 'Elixir of Strength',
@@ -533,6 +588,7 @@ export default {
       'recipeRiceBread': 'Recipe: Rice Bread', 'recipeFruitSalad': 'Recipe: Fruit Salad',
       'recipeMeatHangover': 'Recipe: Meat Hangover', 'recipeMushroomStew': 'Recipe: Mushroom Stew',
       'recipeHeartyRoast': 'Recipe: Hearty Roast', 'recipeArcaneBroth': 'Recipe: Arcane Broth',
+      'recipeScrollFireball': 'Recipe: Fireball Scroll',
       'healPlant': 'Healing Plant',
       'healHerb': 'Healing Herb',
       'healRoot': 'Healing Root',
@@ -546,12 +602,14 @@ export default {
       'elixirMana': 'Elixir of Mana'
     },
     'craft': {
+      'writeScrollFireball': 'Write a fireball scroll',
       'woodwork': 'Woodworking Bench',
       'splitSticks': 'Split sticks', 'fletchBolts': 'Fletch bolts', 'fletchArrows': 'Fletch arrows', 'carveLockpicks': 'Carve lockpicks',
       'forge': 'Forge', 'anvil': 'Anvil', 'grindstone': 'Grindstone',
       'alchemy': 'Alchemy Bench', 'cauldron': 'Cauldron', 'bed': 'Bed',
-      'tanningRack': 'Tanning Rack', 'workbench': 'Workbench',
+      'tanningRack': 'Tanning Rack', 'workbench': 'Workbench', 'scrollDesk': 'Writing Table',
       'sleep': 'Sleep', 'sleepTitle': 'Sleep until…', 'slept': 'You slept {n} hours.',
+      'sleepMorning': 'Morning', 'sleepAfternoon': 'Afternoon', 'sleepEvening': 'Evening', 'sleepMidnight': 'Midnight', 'sleepUntilN': 'Sleep until {h}:00',
       'nothing': 'You have nothing to make here.',
       'reforgeArrows': 'Reforge arrows', 'heatSteel': 'Heat the steel', 'forgeBlade': 'Hammer a blade',
       'grindBlade': 'Grind the sword', 'brewHealing': 'Brew a healing potion',

@@ -17,6 +17,7 @@ export default {
       'picking': '자물쇠 따는 중…',
       'take': '갖기',
       'takeAll': '모두 갖기',
+      'store': "넣기", 'storeAll': "모두 넣기", 'yourBag': "소지품", 'transferHint': "클릭: 1 · Shift+클릭: 10 · ⏏/⤓: 전체",
       'empty': '비어 있음',
       'needKey': '잠겨 있다. 맞는 열쇠가 필요하다.',
       'keyUsed': '열쇠로 열었다.',
@@ -62,6 +63,7 @@ export default {
       'hornCutting': '뿔 자르기',
       'tanning': '무두질',
       'hardening': '가죽 경화',
+      'scrollwriting': '주문서 작성',
       'armorCraft': '방어구 제작'
     },
     'dia': {
@@ -204,6 +206,18 @@ export default {
         'e2': '공주가 내 자세를 재고 한 계단 올렸다. 둘째: 산의 어둠에서 와르그 여덟, 내 손으로 — 길드 장부가 증인이다.',
         'e3': '와르그 여덟이 쓰러졌고, 그녀는 이미 장부를 확인했다. 마지막 계단: 얼어붙은 황무지의 얼음 늑대 넷 — 더 빠르고, 더 차갑고, 저쪽도 사냥한다.',
         'done': '시험대의 세 계단을 모두 넘었다. 라벤나가 자신의 승자의 영약을 건네며 — 진짜 대련을 약속했다.'
+      },
+      'firstScrolls': {
+        'name': '나의 첫 마법 두루마리',
+        'e1': '하이놀드가 마법 두루마리 쓰는 법을 가르쳐 주고 첫 과제를 냈다. 첫 제조법의 재료를 모아 필기 책상에서 두루마리를 쓰는 것이다. 그는 제조법 두루마리를 건네주었다 — 어떤 재료가 필요한지 알려면 먼저 그것을 읽어야 한다.',
+        'e2': '제조법을 읽었다. 화염구 두루마리에는 빈 두루마리 하나, 불꽃 약초 둘, 불꽃 뿌리 하나가 필요하다. 약초를 절구에 빻고 책상의 술을 조금 섞어 마법 잉크를 만든 뒤, 룬을 그려 두루마리를 쓴다.',
+        'done': '첫 마법 두루마리를 썼다. 이제 하이놀드의 기술은 내 것이다.'
+      }
+    },
+    'note': {
+      'scrollwriting': {
+        'name': '마법 두루마리 쓰기',
+        'text': '하이놀드가 마법 두루마리 쓰는 기술을 가르쳐 주었다. 단계:\n\n1. 모든 두루마리는 제조법에서 시작한다 — 제조법 두루마리를 읽어 배운다(사거나 찾는다; 하이놀드가 몇 개 판다).\n2. 빈 두루마리와 제조법의 재료를 모은다.\n3. 재료를 절구에 빻고 필기 책상의 술을 조금 섞어 마법 잉크를 만든다.\n4. 필기 책상에서 제조법의 주문 룬을 그려 두루마리를 쓴다.\n\n팁: 쓴 두루마리는 한 번만 쓸 수 있지만, 주문 마나의 일부만 든다 — 어려운 전투를 위해 몇 개 남겨 두자.'
       }
     },
     'trade': {
@@ -232,6 +246,7 @@ export default {
     },
     'books': {
       'close': 'Esc 또는 클릭하여 닫기',
+      'bookWorld': { 'title': '꿈꾸는 땅' },
       'bookFounding': { 'title': '드리미스의 건립' },
       'bookDescents': { 'title': '아홉 하강에 관하여' },
       'noticeBounty': { 'title': '민병대 공고' }
@@ -355,6 +370,40 @@ export default {
       'poor': '금이 부족합니다.',
       'bought': '이제 길드 여관의 영구 손님이 되었습니다.'
     },
+    'housing': {
+      'gold': '소지금: {n} ⛃',
+      'forSaleBlurb': '이 집은 비어 있고 매물로 나와 있다. 사서 네 것으로 만들어라.',
+      'ownedBlurb': '이 집은 네 것이다. 가구를 놓거나 되팔 수 있다.',
+      'buy': '집 사기 — {n} ⛃',
+      'sell': '집 팔기 — {n} ⛃',
+      'bought': '{name}을(를) 샀다.',
+      'sold': '집을 팔았다. {n} ⛃ 환불.',
+      'poor': '골드가 부족하다.',
+      'alreadyOwned': '이미 이 집을 소유하고 있다.',
+      'shopTitle': '가구점',
+      'furnitureBought': '구매: {name}.',
+      'editorHint': '산 가구를 배치하려면 집 안으로 들어가라.',
+      'editorTitle': '꾸미기',
+      'selected': '선택됨',
+      'place': '놓기',
+      'grab': '옮기기',
+      'remove': '제거',
+      'rotate': '회전',
+      'closeHint': '안쪽을 겨냥 · 보는 곳에 놓기.',
+      'placedToast': '{name} 배치됨',
+      'pickFirst': '먼저 가구를 선택하라',
+      'grabbedToast': '집어 듦 — G로 놓기, X로 제거',
+      'removedToast': '제거됨',
+      'recycledToast': '제거됨 — 보관함으로 복귀',
+      'houses': { 'small': '작은 집', 'middle': '중간 집', 'villa': '저택' },
+      'sign': { 'title': '매물 표지판', 'forSale': '판매 중 — {n} ⛃', 'owned': '내 집' },
+      'furniture': {
+        'bed': '침대', 'table': '탁자', 'stool': '의자', 'cupboard': '옷장',
+        'chest': '궤', 'shelf': '선반', 'wallTorch': '벽 횃불',
+        'wallCarpet': '벽 카펫', 'floorCarpet': '카펫',
+        'roundCarpet': '원형 카펫', 'candle': '촛대'
+      }
+    },
     'poi': {
       'placeTitle': '표식 이름 짓기',
       'placeholder': '표식 이름',
@@ -477,7 +526,7 @@ export default {
       'armorLeatherHeavy': '중장 가죽 갑옷',
       'runeFire': '화염 볼트 룬', 'scrollFire': '화염 볼트 두루마리',
       'runeIce': '얼음 볼트 룬', 'scrollFireball': '화염구 두루마리',
- 'runeFireStorm': '화염 세례 룬', 'scrollFireStorm': '화염 세례 두루마리', 'scrollReturn': '귀환 두루마리',
+ 'runeFireStorm': '화염 세례 룬', 'scrollFireStorm': '화염 세례 두루마리', 'scrollBlank': '빈 주문서', 'scrollReturn': '귀환 두루마리',
       'ringStr': '힘의 반지', 'ringDex': '민첩의 반지', 'amuletMana': '마나의 부적',
       'kingsSignet': '왕의 인장 반지', 'royalWrit': '봉인된 왕실 칙서',
       'potionHp': '치유의 정수', 'potionMana': '마나의 정수', 'elixirStr': '힘의 비약',
@@ -501,6 +550,7 @@ export default {
       'recipeRiceBread': '레시피: 쌀빵', 'recipeFruitSalad': '레시피: 과일 샐러드',
       'recipeMeatHangover': '레시피: 해장 고기', 'recipeMushroomStew': '레시피: 버섯 스튜',
       'recipeHeartyRoast': '레시피: 든든한 구이', 'recipeArcaneBroth': '레시피: 비전의 육수',
+      'recipeScrollFireball': '레시피: 화염구 두루마리',
       'healPlant': '치유의 풀',
       'healHerb': '약초',
       'healRoot': '치유의 뿌리',
@@ -514,12 +564,14 @@ export default {
       'elixirMana': '마나의 엘릭서'
     },
     'craft': {
+      'writeScrollFireball': '화염구 주문서 작성',
       'woodwork': '목공 작업대',
       'splitSticks': '막대기 쪼개기', 'fletchBolts': '볼트 제작', 'fletchArrows': '화살 제작', 'carveLockpicks': '자물쇠 따개 깎기',
       'forge': '화로', 'anvil': '모루', 'grindstone': '숫돌',
       'alchemy': '연금술 탁자', 'cauldron': '가마솥', 'bed': '침대',
       'tanningRack': '무두질 틀', 'workbench': '작업대',
       'sleep': '잠자기', 'sleepTitle': '언제까지 잘까…', 'slept': '{n}시간 잤다.',
+      'sleepMorning': '아침', 'sleepAfternoon': '오후', 'sleepEvening': '저녁', 'sleepMidnight': '자정', 'sleepUntilN': '{h}:00까지 자기',
       'nothing': '여기서 만들 것이 없다.',
       'reforgeArrows': '화살 재단조', 'heatSteel': '강철 달구기', 'forgeBlade': '검신 두드리기',
       'grindBlade': '검 갈기', 'brewHealing': '치유 물약 조제',

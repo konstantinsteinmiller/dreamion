@@ -1,11 +1,13 @@
-import type { Placement } from '@/game/systems/levelEditor'
+import type { Placement, EditorPlacementOverride } from '@/game/systems/levelEditor'
+import { applyPlacementOverride, setSceneBase, registerBookStand } from '@/game/systems/levelEditor'
+import worldOverrides from 'virtual:world-placements'
 import { towerGeom } from './towerKit'
 import { MAGE_TOWER } from './dreamisWorld'
 
 /**
  * Town interiors ship pre-furnished with real catalog props, seeded as
  * LEVEL-EDITOR placements so the player can pick them up, move or delete them
- * in editor mode (code word "cmonc"). Everything is `solid: false` so furniture
+ * in editor mode (code word "copoc"). Everything is `solid: false` so furniture
  * never blocks a doorway or shoves the townsfolk off their dining/sleeping/work
  * spots — the same non-colliding treatment the tavern always used.
  *
@@ -41,7 +43,20 @@ const pm = (propId: string, x: number, z: number, rot: number, seedId: string): 
 const faceCenter = (px: number, pz: number, cx: number, cz: number): number =>
   Math.abs(px - cx) >= Math.abs(pz - cz) ? (px > cx ? W : E) : (pz > cz ? N : S)
 
-export const WORLD_FURNISH_VERSION = 12
+// v13: purge stale cached editor placements from existing saves — a stray
+// stone-brick cube and a row of blank grey placeholder boxes lingered in the
+// editing browser's localStorage as ORPHANED seeded defaults (their seedIds are
+// no longer in WORLD_PLACEMENTS). On load, restorePlacements() drops every
+// seedId-carrying placement whose id isn't a current default and re-seeds clean
+// (player-placed objects + deletions are preserved). Neither object exists in the
+// source geometry or in WORLD_PLACEMENTS, so this bump is the whole fix.
+// v14: seed the READABLE test bookstand ('gd-bookstand') in the Guild hall,
+// bound to the 'bookWorld' lore book (see registerBookStand below). The bump is
+// what re-seeds existing saves so the new placement appears.
+// v15: the mage-tower scribe corner now uses the FUNCTIONAL writingTable
+// (scrollDesk station, 'mt-2-scribe') instead of the decorative writingDesk — the
+// old 'mt-2-desk' seedId is dropped as an orphan on re-seed and the table added.
+const WORLD_FURNISH_BASE_VERSION = 15
 
 // ── The Anchor (tavern/inn), building at (12,13), door at x12/z17 ──────────────
 const TAVERN: Placement[] = [
@@ -198,6 +213,11 @@ const GUILD: Placement[] = [
   p('banquetTable', 16, -44, S, 'gd-gt2'),
   p('benchLong', 16, -45.4, S, 'gd-gb2a'), p('benchLong', 16, -42.6, S, 'gd-gb2b'),
   p('roundTable', 8, -49, S, 'gd-gt3'), p('stool', 6.9, -49, S, 'gd-gs3a'), p('stool', 9.1, -49, S, 'gd-gs3b'),
+  // — a READABLE BOOKSTAND in the open hall (bound to the 'bookWorld' lore book
+  //   below via `registerBookStand`). Faces +z (S) so an adventurer walking in
+  //   from the south entrance steps up to the reading side. The ONLY functional
+  //   bookstand in the world — every other lectern (the mage tower's) is decor. —
+  p('lectern', 13, -47, S, 'gd-bookstand'),
   // — lighting for the big hall —
   p('cresset', 6.5, -47, S, 'gd-l1'), p('cresset', 21.5, -47, S, 'gd-l2'), p('cresset', 13, -40.5, S, 'gd-l3'),
   // ══ MEZZANINE dining gallery (second floor, y=3.9) — lots of tables + stools ══
@@ -381,9 +401,14 @@ const MAGE_TOWER_F2: Placement[] = [
   tp('dresser', 64, 2.78, MT_F2, 'mt-2-dresser'),
   tp('candelabra', 88, 2.65, MT_F2, 'mt-2-light'),
   tp('bookshelf', 135, 2.75, MT_F2, 'mt-2-shelf1'),
-  // the writing corner: the desk at the rim, its chair pulled up FACING it
-  tp('writingDesk', 164, 2.75, MT_F2, 'mt-2-desk'),
-  tp('chairSimple', 164, 1.95, MT_F2, 'mt-2-chair', true),
+  // the scribe's corner: the functional SCROLL-WRITING table (scrollDesk station)
+  // at the rim — Haynold's floor, so [E] here writes scrolls — its chair pulled up
+  // FACING it. (Was the decorative `writingDesk`; new seedId so the swap re-seeds.)
+  tp('writingTable', 164, 2.75, MT_F2, 'mt-2-scribe'),
+  // the chair is pulled up OFF the desk's radial approach (152° vs the desk's
+  // 164°) so it doesn't sit on the interact line and steal [E] focus from the
+  // scroll desk — you stand at the table to write.
+  tp('chairSimple', 152, 1.85, MT_F2, 'mt-2-chair', true),
   tp('rug', 200, 1.9, MT_F2, 'mt-2-rug'),
   tp('bookshelf', 240, 2.75, MT_F2, 'mt-2-shelf2')
 ]
@@ -417,9 +442,35 @@ const MAGE_TOWER_F3: Placement[] = [
  *  the rim is not visibly wrong from the doorway, it is floating in the void. */
 export const MAGE_TOWER_PLACEMENTS: Placement[] = [...MAGE_TOWER_GROUND, ...MAGE_TOWER_F2, ...MAGE_TOWER_F3]
 
-/** Everything the town scene seeds — passed to registerSceneDefaults('world'). */
-export const WORLD_PLACEMENTS: Placement[] = [
+/** The PRISTINE, hand-authored town furnishings — the source of truth before any
+ *  in-editor "Save to code" override is merged on top. */
+export const WORLD_PLACEMENTS_BASE: Placement[] = [
   ...TAVERN, ...BARRACKS, ...TRADER, ...MAYOR, ...SMITHY, ...ARMOURY,
   ...ALCHEMIST, ...COURT, ...FINEGOODS, ...ESTATE_W, ...ESTATE_E, ...FARMHOUSE, ...GUILD, ...HUNTER,
   ...MAGE_TOWER_PLACEMENTS, ...STREETLAMPS, ...STREET
 ]
+
+// Register the pristine base so the editor's save-to-code diffs against SOURCE
+// (idempotent) rather than the already-merged defaults. Runs at import time,
+// before WorldScene mounts and calls registerSceneDefaults.
+setSceneBase('world', WORLD_PLACEMENTS_BASE)
+
+// Designate the Guild-hall lectern as a READABLE bookstand bound to the world-lore
+// book. Runs at import time, before restorePlacements() spawns the placement, so
+// the placement wires up as functional. To add another readable bookstand: place
+// a `lectern` with a stable seedId, add a BookDef (books.ts) + its title/page i18n
+// keys, then registerBookStand(seedId, bookId) here.
+registerBookStand('gd-bookstand', 'bookWorld')
+
+/** The town editor's on-disk override (from `data/world-placements.json` via the
+ *  `virtual:world-placements` module). Empty until "Save to code" is used. */
+const WORLD_OVERRIDE =
+  (worldOverrides as Record<string, EditorPlacementOverride | undefined>).world ?? null
+
+/** The town scene's seed version — bumped past the hand-authored base whenever an
+ *  editor override raises it, so existing saves re-seed and pick up the change. */
+export const WORLD_FURNISH_VERSION = Math.max(WORLD_FURNISH_BASE_VERSION, WORLD_OVERRIDE?.version ?? 0)
+
+/** Everything the town scene seeds — base defaults with any committed editor
+ *  override merged in — passed to registerSceneDefaults('world'). */
+export const WORLD_PLACEMENTS: Placement[] = applyPlacementOverride(WORLD_PLACEMENTS_BASE, WORLD_OVERRIDE)

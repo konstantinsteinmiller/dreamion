@@ -17,7 +17,7 @@ import { detailAssetSuffix } from '@/use/useDetailLevel'
 // game systems
 import { registerInteractable, unregisterInteractable, clearInteractables, getInteractable, type Interactable } from '@/game/interactables'
 import { playerStats } from '@/game/stats'
-import { effectiveStat, equipped } from '@/game/systems/equipment'
+import { effectiveStat, equipped, equipItem } from '@/game/systems/equipment'
 import { tickBuffs, speedMultiplier, clearBuffs } from '@/game/systems/buffs'
 import { goldCount, addGold, addItem, countOf } from '@/game/systems/inventory'
 import { defineTree, chopStep, treeState } from '@/game/systems/lumber'
@@ -40,9 +40,23 @@ import { rangedDamage, spellDamage } from '@/game/systems/combat'
 import { spellDef } from '@/game/data/spells'
 import { fightManager, TACTICS } from '@/game/ai/fightManager'
 import { debugMode, showColliders, installCheatListener } from '@/game/systems/debug'
-import { editorMode, installEditorListener, bindEditor, placeSelected, clearEditor, tickEditorPreview, rotatePreview, restorePlacements, registerSceneDefaults, grabFocused, dropHeld, deleteHeld, isHolding, removePlaced, isPlaced } from '@/game/systems/levelEditor'
+import { editorMode, editorSelected, installEditorListener, bindEditor, placeSelected, clearEditor, tickEditorPreview, rotatePreview, restorePlacements, registerSceneDefaults, grabFocused, dropHeld, deleteHeld, isHolding, removePlaced, isPlaced, placedProps, HOUSE_PROP_IDS, setHouseSignResolver, setDoorTexts, setBookStandTexts, setBedText, setChestText, openPlacedDoor, placedLectern, assignBookToPlacement, placedChest, setChestLoot } from '@/game/systems/levelEditor'
+import { setHousingChestText } from '@/game/systems/housing'
+import ChestEditorModal from '@/components/game/ChestEditorModal.vue'
+import { awardFirstRead } from '@/game/systems/booksRead'
+import BookStandPicker from '@/components/game/BookStandPicker.vue'
 import { WORLD_PLACEMENTS, WORLD_FURNISH_VERSION } from '@/dream/worldFurnishings'
 import LevelEditorPanel from '@/components/game/LevelEditorPanel.vue'
+import HousePurchasePanel from '@/components/game/HousePurchasePanel.vue'
+import HousingEditor from '@/components/game/HousingEditor.vue'
+import {
+  bindHousing, syncHouses, houseContaining, nearestHouseTo, isOwned, hasAnyFurniture,
+  houseIdAt, buyHouse, buyFurniture, sellHouse, setFurnitureNamer, FURNITURE, housePrice,
+  activeHouseId, housingEditorActive, placeHousingSelected, grabHousing, dropHousing,
+  deleteHousingHeld, removeHousing, isHoldingHousing, isPlacedHousing, rotateHousing,
+  tickHousingPreview, clearHousing, housingSelected, housingPlacedIds,
+  availableFurniture, ownedFurniture, housePlacements, interiorBoundsOf
+} from '@/game/systems/housing'
 import GuildBoardPanel from '@/components/game/GuildBoardPanel.vue'
 import InnPanel from '@/components/game/InnPanel.vue'
 import { validateWorld, makeColliderOverlay } from '@/dream/validateWorld'
@@ -152,11 +166,82 @@ const openBook = (bookId: string): void => {
   showInventory.value = false
   if (document.pointerLockElement) document.exitPointerLock()
   activeBookId.value = bookId
+  // first time this book is read (from a bookstand OR the inventory) pays a fixed
+  // XP bonus — once only, persisted; every later read pays nothing
+  const award = awardFirstRead(bookId)
+  if (award) lootToast(award.levels > 0 ? t('dream.progress.levelUp') : t('dream.progress.xpGain', { n: award.xp }))
   playDrawThen(bookById(bookId)?.kind === 'scroll' ? 'note' : 'book', () => { showBook.value = true })
 }
 
+// LEVEL-EDITOR bookstand binding: aim at a placed lectern + press R to pick which
+// book it reads (or clear it back to decor). The binding rides on the placement
+// descriptor, so it persists (and reaches every browser via "Save to code").
+const showBookPicker = ref(false)
+const bookPickerTargetId = ref('')
+const bookPickerCurrent = computed(() => placedLectern(bookPickerTargetId.value)?.bookId)
+const openBookStandPicker = (id: string): void => {
+  if (!placedLectern(id)) { toast('Aim at a placed lectern to bind a book'); return }
+  bookPickerTargetId.value = id
+  if (document.pointerLockElement) document.exitPointerLock()
+  showBookPicker.value = true
+}
+const assignBookStand = (bookId: string | null): void => {
+  if (assignBookToPlacement(bookPickerTargetId.value, bookId)) {
+    toast(bookId ? `Bookstand → ${t(`dream.books.${bookById(bookId)?.titleKey}`)}` : 'Bookstand cleared')
+  }
+  showBookPicker.value = false
+  bookPickerTargetId.value = ''
+}
+
+// LevelEditor chest-fill: focus a placed chest + R → pick items & amounts. The
+// working loot writes straight onto the placement descriptor (→ Save to code).
+const showChestEditor = ref(false)
+const chestEditorTargetId = ref('')
+const chestEditorInitial = ref<InvEntry[]>([])
+const openChestEditor = (id: string): void => {
+  const c = placedChest(id)
+  if (!c) { toast('Aim at a placed chest to fill it'); return }
+  chestEditorTargetId.value = id
+  chestEditorInitial.value = c.loot
+  if (document.pointerLockElement) document.exitPointerLock()
+  showChestEditor.value = true
+}
+const onChestLoot = (loot: InvEntry[]): void => { setChestLoot(chestEditorTargetId.value, loot) }
+
 const showSettings = ref(false)
 const torchDrawn = ref(false)
+
+// ─── housing (buy / sell / furnish town houses) ───────────────────────────────
+const showHousePanel = ref(false)
+const housePanelHouseId = ref('')
+const housePanelPropId = ref('')
+// which owned house has had its sign read — the HousingEditor shows on entering it
+const armedHouseId = ref('')
+type PlacedHouse = { propId: string; x: number; z: number; rot: number; y: number }
+const currentHouses = (): PlacedHouse[] => placedProps().filter((p) => HOUSE_PROP_IDS.includes(p.propId))
+const refreshHouses = (): void => {
+  syncHouses(currentHouses())
+  if (armedHouseId.value && !isOwned(armedHouseId.value)) armedHouseId.value = ''
+}
+const onHouseChanged = (msg: string): void => {
+  toast(msg)
+  refreshHouses()
+  if (isOwned(housePanelHouseId.value)) armedHouseId.value = housePanelHouseId.value // reading an owned sign arms the editor
+}
+const closeHousingEditor = (): void => { housingEditorActive.value = false; armedHouseId.value = '' }
+// entering an owned+furnished+armed house shows the editor; leaving it hides it
+const tickHousing = (): void => {
+  if (!engine || editorMode.value) { if (housingEditorActive.value) housingEditorActive.value = false; return }
+  const inside = houseContaining(engine.player.x, engine.player.z)
+  if (housingEditorActive.value) {
+    if (inside !== activeHouseId.value) housingEditorActive.value = false
+    return
+  }
+  if (armedHouseId.value && inside === armedHouseId.value && hasAnyFurniture(armedHouseId.value)) {
+    activeHouseId.value = armedHouseId.value
+    housingEditorActive.value = true
+  }
+}
 
 // focus HUD
 const focusName = ref('')
@@ -198,6 +283,8 @@ const fpArmSrc = computed(() =>
 )
 const charging = computed(() => combatRef.value?.charging ?? false)
 const chargeProgress = computed(() => combatRef.value?.chargeProgress ?? 0)
+// ammunition left for the DRAWN ranged weapon (arrows/bolts) — shown in the HUD
+const ammoLeft = computed(() => combatRef.value?.ammoCount ?? 0)
 const armed = computed(() => combatRef.value?.weaponDrawn ?? false)
 const thirdPersonView = ref(false)
 const vmSwinging = ref(false)
@@ -699,7 +786,7 @@ let axeSwinging = false
 const swingAxe = (): void => {
   if (combatRef.value?.weaponDrawn) combatRef.value.setMode('none') // sheathe the blade
   axeDrawn.value = true
-  engine?.setAvatarWeapon('lumber-axe', true)
+  engine?.setAvatarTool('axe') // hold the LUMBER AXE, not the sword, for the swing
   engine?.setArmed(true)
   engine?.lockControls(420)
   engine?.swingWeapon()
@@ -715,6 +802,7 @@ const stowAxe = (): void => {
   if (axeStowTimer) { clearTimeout(axeStowTimer); axeStowTimer = undefined }
   if (!axeDrawn.value) return
   axeDrawn.value = false
+  engine?.setAvatarTool(null) // put the axe away, revert to the equipped weapon
   const drawn = combatRef.value?.weaponDrawn ?? false
   engine?.setArmed(drawn)
   engine?.setAvatarWeapon(drawn ? (combatRef.value?.weaponIcon ?? null) : null, weaponMode.value === 'melee')
@@ -780,7 +868,7 @@ const populate = (w: DreamisWorld): void => {
     gateState.set(g.id, true)
     openGate(g.id, true, true)
     registerInteractable({
-      id: `gate-${g.id}`, kind: 'mobsi', x: g.x, z: g.z, labelY: 3, radius: 3.2,
+      id: `gate-${g.id}`, kind: 'mobsi', x: g.x, z: g.z, labelY: (g.y ?? 0) + 3, radius: 3.2,
       focusName: () => t('dream.mobsi.door'),
       prompt: () => `[E] ${gateState.get(g.id) ? t('dream.town.gateClose') : t('dream.town.gateOpen')}`,
       onInteract: () => { const open = !gateState.get(g.id); gateState.set(g.id, open); openGate(g.id, open) }
@@ -804,6 +892,7 @@ const populate = (w: DreamisWorld): void => {
           // same entry rule as the dungeon's pickable chests: no picks, no panel
           if (countOf('lockpick') < 1) { toast(t('dream.mobsi.noLockpicks')); return }
           lockpickDoor = dr
+          lockpickPlacedId = null
           lockpickSequence.value = doorLockSequence(dr.id)
           showLockpick.value = true
           if (document.pointerLockElement) document.exitPointerLock()
@@ -990,6 +1079,13 @@ const doorLockedForPlayer = (dr: DreamisWorld['doors'][number]): boolean =>
   !doorRuntime.get(dr.id)!.open && isDoorLocked(clockHour.value, dr.id, dr.label) && !playerInsideBuilding()
 const onDoorPicked = (): void => {
   showLockpick.value = false
+  if (lockpickPlacedId) { // a PLACED house door (levelEditor `door:pick` flow)
+    markDoorPicked(lockpickPlacedId) // same nightly relock rules as town doors
+    openPlacedDoor(lockpickPlacedId)
+    lockpickPlacedId = null
+    toast(t('dream.mobsi.unlockedToast'))
+    return
+  }
   const dr = lockpickDoor
   lockpickDoor = null
   if (!dr) return
@@ -997,6 +1093,16 @@ const onDoorPicked = (): void => {
   setDoor(dr, true, false)
   toast(t('dream.mobsi.unlockedToast'))
 }
+// a night-locked PLACED rich-house door wants the same lockpick minigame the
+// hard-built town doors use (levelEditor's wireDoor emits this)
+let lockpickPlacedId: string | null = null
+const offDoorPick = gameEvents.on('door:pick', ({ id }) => {
+  lockpickPlacedId = id
+  lockpickDoor = null
+  lockpickSequence.value = doorLockSequence(id)
+  showLockpick.value = true
+  if (document.pointerLockElement) document.exitPointerLock()
+})
 const setDoor = (dr: DreamisWorld['doors'][number], open: boolean, auto: boolean): void => {
   const rt = doorRuntime.get(dr.id)
   if (!rt || !world || rt.open === open) return
@@ -1118,7 +1224,8 @@ const projectBarks = (): void => {
 const anyPanelOpen = computed(() =>
   showInventory.value || showSheet.value || showJournal.value || showSettings.value || showMap.value || showBook.value ||
   dialogueActive.value || tradeActive.value || chapterCard.value.visible || !!poiInput.value || showContainer.value ||
-  showCraft.value || showSleep.value || showGuild.value || showInn.value || showTrainer.value || showLockpick.value
+  showCraft.value || showSleep.value || showGuild.value || showInn.value || showTrainer.value || showLockpick.value ||
+  showHousePanel.value || showBookPicker.value || showChestEditor.value
 )
 // using a map item in the inventory opens its overlay
 const offMapOpen = gameEvents.on('map:open', ({ mapId }) => openMapById(mapId))
@@ -1137,6 +1244,14 @@ const offTrainer = gameEvents.on('trainer:open', ({ id }) => {
   activeTrainer.value = trainer
   showTrainer.value = true
 })
+// Haynold's scroll-writing hand-off: the instant the scribe SKILL is bought,
+// close the learning menu and let Haynold run the immersive intro dialogue
+// (DIA_HAYNOLD_SCROLLWRITING_LEARN → first recipe scroll + journal note + quest).
+const offTrainerLearned = gameEvents.on('trainer:learned', ({ id, what }) => {
+  if (id !== 'haynold' || what !== 'scrollwriting') return
+  showTrainer.value = false
+  startDialogue({ npcId: 'haynold', npcName: TRAINERS.haynold?.name ?? 'Haynold' })
+})
 // an editor-placed crafting station opens the CraftPanel scoped to its kind —
 // same panel the hard-built `w.stations` open, just reached via the event bus
 const offCraft = gameEvents.on('craft:open', ({ kind }) => {
@@ -1144,6 +1259,30 @@ const offCraft = gameEvents.on('craft:open', ({ kind }) => {
   craftStation.value = kind
   craftStationName.value = t(`dream.craft.${kind}`)
   showCraft.value = true
+})
+// sleeping in an editor-placed bed (no owner → no trespass grumble; the town
+// beds in `world.beds` open the same overlay via their own interactable above)
+const offBedSleep = gameEvents.on('bed:sleep', () => {
+  if (document.pointerLockElement) document.exitPointerLock()
+  sleepingBed = null
+  showSleep.value = true
+})
+// opening a placed chest (level-editor OR housing) → the deposit/withdraw panel
+const offChestOpen = gameEvents.on('chest:open', ({ id }) => {
+  if (document.pointerLockElement) document.exitPointerLock()
+  containerTarget.value = id
+  showContainer.value = true
+})
+// reading a house's FOR-SALE sign → open the buy/sell + furniture-shop panel for
+// the nearest house (and arm the furniture editor if it is already owned)
+const offHouseSign = gameEvents.on('house:sign', ({ x, z }) => {
+  const near = nearestHouseTo(currentHouses(), x, z)
+  if (!near) return
+  housePanelHouseId.value = near.houseId
+  housePanelPropId.value = near.propId
+  if (isOwned(near.houseId)) armedHouseId.value = near.houseId
+  showHousePanel.value = true
+  if (document.pointerLockElement) document.exitPointerLock()
 })
 
 const onCanvasClick = (): void => {
@@ -1160,6 +1299,9 @@ const onExitGame = (): void => { showSettings.value = false; window.location.rel
  *  onGameKey). Returns true when something was closed. */
 const closeEscTopPanel = (): boolean => {
   if (poiInput.value) { poiInput.value = null; return true }
+  if (showChestEditor.value) { showChestEditor.value = false; return true }
+  if (showHousePanel.value) { showHousePanel.value = false; return true }
+  if (housingEditorActive.value) { closeHousingEditor(); return true }
   if (chapterCard.value.visible) { dismissChapterCard(); return true }
   if (tradeActive.value) { closeTrade(); return true }
   if (dialogueActive.value) return true // DialogueBox's own Escape handler aborts the conversation
@@ -1197,12 +1339,25 @@ const onGameKey = (e: KeyboardEvent): void => {
     // X / Delete — delete a held object, else the aimed placement
     if (e.code === 'KeyX' || e.code === 'Delete') { e.preventDefault(); if (isHolding()) { deleteHeld(); toast('Deleted') } else if (isPlaced(currentFocusId)) { removePlaced(currentFocusId); toast('Deleted') } else if (currentFocusId.startsWith('poi-')) { deleteFocusedPoi() } return }
     if (e.code === 'KeyQ' || e.code === 'KeyE') { e.preventDefault(); rotatePreview(e.code === 'KeyE' ? 90 : -90); return }
+    // R — bind a book to the aimed BOOKSTAND (lectern), or clear it (a picker list)
+    if (e.code === 'KeyR') { e.preventDefault(); if (placedChest(currentFocusId)) openChestEditor(currentFocusId); else openBookStandPicker(currentFocusId); return }
+  }
+  // HOUSING EDITOR: same place/grab/rotate/delete flow as the level editor, but
+  // scoped to the owned house's furniture palette + interior (never both at once —
+  // tickHousing disables it while the dev level editor is on)
+  if (housingEditorActive.value && !editorMode.value) {
+    if (e.code === 'KeyG') { e.preventDefault(); const n = isHoldingHousing() ? dropHousing() : placeHousingSelected(); toast(n ? t('dream.housing.placedToast', { name: n }) : t('dream.housing.pickFirst')); return }
+    if (e.code === 'KeyF') { e.preventDefault(); if (isHoldingHousing()) { dropHousing() } else if (grabHousing(currentFocusId)) { toast(t('dream.housing.grabbedToast')) } return }
+    if (e.code === 'KeyX' || e.code === 'Delete') { e.preventDefault(); if (isHoldingHousing()) { deleteHousingHeld(); toast(t('dream.housing.removedToast')) } else if (isPlacedHousing(currentFocusId)) { removeHousing(currentFocusId); toast(t('dream.housing.recycledToast')) } return }
+    if (e.code === 'KeyQ' || e.code === 'KeyE') { e.preventDefault(); rotateHousing(e.code === 'KeyE' ? 90 : -90); return }
   }
   // delete the focused POI marker with X (not a rebindable action)
   if (e.code === 'KeyX' && currentFocusId.startsWith('poi-')) { e.preventDefault(); deleteFocusedPoi(); return }
   // editor: swallow keys whose normal action (sneak on Ctrl, torch on F, …) would
-  // disrupt placement — Ctrl+Click placement still works (it reads e.ctrlKey directly)
-  if (editorMode.value && (e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyF')) { e.preventDefault(); return }
+  // disrupt placement — Ctrl+Click placement still works (it reads e.ctrlKey directly).
+  // Applies to BOTH the dev level editor AND the housing editor: in either, Ctrl is
+  // the placement modifier, so it must never fall through to the sneak/crouch toggle.
+  if ((editorMode.value || housingEditorActive.value) && (e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyF')) { e.preventDefault(); return }
   const action = actionForEvent(e)
   if (!action) return
   if (action === 'camera' || action === 'sprint' || action === 'lookBack') return // engine handles these
@@ -1260,6 +1415,8 @@ onMounted(() => {
       tickFires(dt)
       tickPortals(dt)
       tickEditorPreview()
+      tickHousing()
+      tickHousingPreview()
       fightManager.tick(dt) // the town militia, once provoked, closes + attacks
       tickTownArms(dt)
       // keep townsfolk from stacking on the same tile (plane-overlap flicker)
@@ -1309,7 +1466,7 @@ onMounted(() => {
   engine.setEquippedMelee(!!equipped.value.melee) // seed the hip sheath for the loaded loadout
   // DEV-only QA handle (like window.__dreamEngine): lets headless smoke scripts
   // grant an item to exercise inventory-gated UI (maps, books). Never in prod.
-  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__dreamQA = { give: (id: string, n = 1) => addItem(id, n), openBook: (id: string) => openBook(id), clock: (h: number, m = 0) => setClock(h, m) }
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__dreamQA = { give: (id: string, n = 1) => addItem(id, n), openBook: (id: string) => openBook(id), clock: (h: number, m = 0) => setClock(h, m), equip: (id: string) => equipItem(id) }
   // the town militia fights the player through the shared fight manager
   fightManager.clear()
   fightManager.init({
@@ -1339,6 +1496,28 @@ onMounted(() => {
   engine.start()
   engine.setCameraKeys(bindToken('camera'), bindToken('lookBack'), [bindToken('sprint')])
   ;(window as unknown as Record<string, unknown>).__dreamEngine = engine
+  // DEV housing QA: place a house/sign programmatically, buy/furnish/sell without
+  // the editor UI dance, so headless smoke scripts can prove the full loop.
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__dreamHousing = {
+    place: (propId: string) => { editorSelected.value = propId; return placeSelected() },
+    houses: () => currentHouses(),
+    id: (propId: string, x: number, z: number) => houseIdAt(propId, x, z),
+    buy: (houseId: string, propId: string) => { const r = buyHouse(houseId, propId); refreshHouses(); armedHouseId.value = houseId; return r },
+    buyFurniture: (houseId: string, propId: string) => buyFurniture(houseId, propId),
+    sell: (houseId: string) => { const r = sellHouse(houseId); refreshHouses(); return r },
+    arm: (houseId: string) => { armedHouseId.value = houseId },
+    inside: () => (engine ? houseContaining(engine.player.x, engine.player.z) : null),
+    select: (propId: string) => { housingSelected.value = propId },
+    placeFurniture: () => placeHousingSelected(),
+    placedIds: () => housingPlacedIds(),
+    remove: (interId: string) => removeHousing(interId),
+    avail: (houseId: string, propId: string) => availableFurniture(houseId, propId),
+    ownedCount: (houseId: string, propId: string) => ownedFurniture(houseId, propId),
+    placements: (houseId: string) => housePlacements(houseId),
+    bounds: (houseId: string) => interiorBoundsOf(houseId),
+    active: () => activeHouseId.value,
+    editorOpen: () => housingEditorActive.value
+  }
   ;(window as unknown as Record<string, unknown>).__town = {
     agents: () => npcAgents.map((a) => ({ id: a.id, x: a.x, z: a.z, yaw: a.yaw, anim: a.anim, state: a.currentStateId, wp: a.routineWp })),
     setHour: (h: number) => setClock(h, 5),
@@ -1347,8 +1526,32 @@ onMounted(() => {
   startGameplay()
   cheatDispose = installCheatListener((on) => toast(on ? 'Cheat mode ON — focus shows object names' : 'Cheat mode OFF'))
   bindEditor(engine, 'world')
+  setDoorTexts(() => ({ // i18n for placement-door prompts (rich houses)
+    open: t('dream.town.doorOpen'), close: t('dream.town.doorClose'),
+    locked: t('dream.mobsi.locked'), pick: t('dream.town.doorPick'),
+    noPicks: t('dream.mobsi.noLockpicks')
+  }))
+  setBookStandTexts((bookId) => { // i18n for readable-bookstand focus label + [E] read prompt
+    const def = bookById(bookId)
+    return { title: def ? t(`dream.books.${def.titleKey}`) : '', prompt: `[E] ${t('dream.actions.read')}` }
+  })
+  setBedText(() => t('dream.craft.sleep')) // i18n "[E] Sleep" for placed beds
+  setChestText(() => t('dream.actions.open')) // i18n "[E] Open" for placed chests
+  setHousingChestText(() => t('dream.actions.open')) // …and housing-placed chests
   registerSceneDefaults('world', WORLD_FURNISH_VERSION, WORLD_PLACEMENTS) // ship interiors pre-furnished (movable)
   restorePlacements() // re-spawn saved + seed the default tavern furniture
+  // ── housing: link signs to houses, name furniture (i18n), spawn owned homes ──
+  bindHousing(engine)
+  setFurnitureNamer((propId) => t(`dream.housing.furniture.${FURNITURE.find((f) => f.propId === propId)?.nameKey ?? propId}`))
+  setHouseSignResolver((x, z) => {
+    const near = nearestHouseTo(currentHouses(), x, z)
+    if (!near) return { name: t('dream.housing.sign.title'), prompt: `[E] ${t('dream.actions.read')}` }
+    const name = isOwned(near.houseId)
+      ? t('dream.housing.sign.owned')
+      : t('dream.housing.sign.forSale', { n: housePrice(near.propId) })
+    return { name, prompt: `[E] ${t('dream.actions.read')}` }
+  })
+  refreshHouses() // spawn furniture for any house already owned
   editorDispose = installEditorListener((on) => { toast(on ? 'Level editor ON — pick an object, aim, press G' : 'Level editor OFF'); if (on && document.pointerLockElement) document.exitPointerLock() })
   document.addEventListener('pointerlockchange', onPointerLockChange)
   window.addEventListener('keydown', onGameKey, { capture: true })
@@ -1382,6 +1585,10 @@ onUnmounted(() => {
   cheatDispose?.()
   editorDispose?.()
   clearEditor()
+  setHouseSignResolver(null)
+  clearHousing()
+  offHouseSign()
+  offDoorPick()
   document.removeEventListener('pointerlockchange', onPointerLockChange)
   window.removeEventListener('keydown', onGameKey, { capture: true })
   if (document.pointerLockElement) document.exitPointerLock()
@@ -1403,7 +1610,13 @@ onUnmounted(() => {
   offMapOpen()
   offBookOpen()
   offTrainer()
+  offTrainerLearned()
   offCraft()
+  offBedSleep()
+  offChestOpen()
+  setBedText(null)
+  setChestText(null)
+  setHousingChestText(null)
   for (let i = projectiles.length - 1; i >= 0; i--) removeProjectile(i)
   engine?.dispose()
   engine = null
@@ -1462,9 +1675,10 @@ onUnmounted(() => {
           img.hotbar-icon(v-if="hotbarItem(s - 1)" :src="prependBaseUrl(`/images/dream/item-${itemDef(hotbarItem(s - 1)).icon}${detailAssetSuffix}.png`)" alt="")
           span.hotbar-count(v-if="hotbarCount(s - 1) > 0") {{ hotbarCount(s - 1) }}
 
-      //- drawn-weapon icon + charge (bottom-left)
-      div.absolute(v-if="weaponIconSrc" style="bottom:calc(4.2rem + env(safe-area-inset-bottom,0px));left:calc(1rem + env(safe-area-inset-left,0px))")
+      //- drawn-weapon icon + charge (bottom-left); ranged shows the ammo left beside it
+      div.absolute.flex.items-center(v-if="weaponIconSrc" style="bottom:calc(4.2rem + env(safe-area-inset-bottom,0px));left:calc(1rem + env(safe-area-inset-left,0px))")
         img.dg-weapon(:src="weaponIconSrc" alt="")
+        span.dg-ammo(v-if="weaponMode === 'ranged'" :class="{ 'dg-ammo-low': ammoLeft <= 5 }") {{ ammoLeft }}
       //- first-person MELEE: the player's arm + sword, slashing on attack
       div.dg-fpweapon(v-show="(axeDrawn || (armed && weaponMode === 'melee')) && !thirdPersonView" :class="{ 'dg-slash': vmSwinging }")
         img.dg-fp-img(:src="fpArmSrc" alt="")
@@ -1499,13 +1713,17 @@ onUnmounted(() => {
     DialogueBox
     SvmSubtitle
     TradePanel
-    ContainerPanel(:open="showContainer" :mobsi-id="containerTarget" :title-key="containerTarget && containerTarget.includes('barrel') ? 'dream.mobsi.barrel' : 'dream.mobsi.crate'" @close="showContainer = false" @taken="toast")
+    ContainerPanel(:open="showContainer" :mobsi-id="containerTarget" :title-key="containerTarget && containerTarget.startsWith('chest') ? 'dream.mobsi.chest' : containerTarget && containerTarget.includes('barrel') ? 'dream.mobsi.barrel' : 'dream.mobsi.crate'" @close="showContainer = false" @taken="toast")
+    ChestEditorModal(:open="showChestEditor" :initial="chestEditorInitial" @update="onChestLoot" @close="showChestEditor = false")
     LockpickPanel(:open="showLockpick" :sequence="lockpickSequence" @close="showLockpick = false" @unlocked="onDoorPicked" @feedback="toast")
     CraftPanel(:open="showCraft" :station="craftStation" :station-name="craftStationName" @close="showCraft = false" @crafted="lootToast")
     GuildBoardPanel(:open="showGuild" @close="showGuild = false" @challenge="onGuildChallenge")
     InnPanel(:open="showInn" @close="showInn = false" @night="onInnRest(false)" @pass="onInnRest(true)")
     SleepOverlay(:open="showSleep" @close="showSleep = false" @sleep="onSleep")
     LevelEditorPanel(v-if="editorMode")
+    BookStandPicker(:open="showBookPicker" :current="bookPickerCurrent" @select="assignBookStand" @close="showBookPicker = false")
+    HousePurchasePanel(:open="showHousePanel" :house-id="housePanelHouseId" :prop-id="housePanelPropId" @close="showHousePanel = false" @changed="onHouseChanged")
+    HousingEditor(v-if="housingEditorActive" @close="closeHousingEditor")
 
     //- POI name input modal
     Transition(name="dream-fade")
@@ -1540,6 +1758,15 @@ onUnmounted(() => {
   height: 2.6rem
   image-rendering: pixelated
   filter: drop-shadow(1px 1px 0 #000)
+.dg-ammo
+  margin-left: 0.3rem
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 1.1rem
+  color: #f3e4c0
+  text-shadow: 1px 1px 0 #000, 0 0 3px #000
+.dg-ammo-low
+  color: #ff6a5a
 .dg-viewmodel
   position: absolute
   right: 8%

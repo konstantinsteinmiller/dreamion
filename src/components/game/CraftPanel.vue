@@ -76,7 +76,9 @@ const doCraft = (recipeId: string): void => {
   Transition(name="cr-fade")
     div.fixed.inset-0.flex.items-center.justify-center.p-4(v-if="open" class="z-[104] bg-black/50")
       div.cr-panel.flex.flex-col.gap-2.px-4.py-3(class="w-full max-w-md")
-        div.cr-title {{ stationName }}
+        div.cr-title(:class="station === 'scrollDesk' ? 'cr-title--scroll' : ''")
+          span.cr-quill(v-if="station === 'scrollDesk'") ✒
+          span {{ stationName }}
         div.cr-text.opacity-60.text-center.py-3(v-if="recipes.length === 0") {{ t('dream.craft.nothing') }}
         button.cr-recipe(
           v-for="r in recipes"
@@ -112,6 +114,26 @@ const doCraft = (recipeId: string): void => {
   color: #e8b23a
   font-size: 0.95rem
   text-shadow: 1px 1px 0 #000
+
+// scroll-writing gets a distinct, tasteful header: a parchment-tinted strip
+// behind the title with a quill glyph. Presentation-only, gated on the station
+// kind — the recipe list below is the shared component, unchanged.
+.cr-title--scroll
+  display: flex
+  align-items: center
+  gap: 0.4rem
+  color: #3a2a14
+  background: linear-gradient(180deg, rgba(226, 207, 158, 0.96), rgba(196, 172, 120, 0.96))
+  border: 1px solid rgba(90, 60, 24, 0.5)
+  border-radius: 0.3rem
+  padding: 0.3rem 0.55rem
+  text-shadow: 0 1px 0 rgba(255, 245, 210, 0.6)
+
+.cr-quill
+  font-size: 1rem
+  line-height: 1
+  color: #5a3a1c
+  text-shadow: none
 
 .cr-text, .cr-name, .cr-count
   font-family: 'Courier New', ui-monospace, monospace

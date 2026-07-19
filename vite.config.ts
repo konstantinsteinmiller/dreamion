@@ -54,6 +54,113 @@ const readBody = (req: import('node:http').IncomingMessage): Promise<string> =>
     req.on('error', rej)
   })
 
+// ─── World-placements on-disk persistence (level editor) ────────────────
+// Mirrors the campaign-overrides plugin above, but for the town/world LEVEL
+// EDITOR. The in-game "Save to code" button POSTs the scene's editor delta
+// here; it is written into `data/world-placements.json` (committable) and
+// merged over the hand-authored WORLD_PLACEMENTS at load, so an edit made in
+// ONE browser reaches EVERY browser (and survives a dev-server restart) —
+// exactly what the old clipboard-only export never did.
+//   Virtual module `virtual:world-placements` → the current JSON (dev + build).
+//   Dev-only middleware:
+//     POST /__editor/save-placements   { scene, override } → write to disk
+//     POST /__editor/clear-placements  { scene }           → remove from disk
+// Production builds don't expose the endpoints — the editor button falls back
+// to the clipboard export when the fetch fails.
+const WORLD_PLACEMENTS_FILE = resolve(
+  fileURLToPath(new URL('./data/world-placements.json', import.meta.url))
+)
+const WORLD_PLACEMENTS_VIRTUAL_ID = 'virtual:world-placements'
+const WORLD_PLACEMENTS_RESOLVED = '\0' + WORLD_PLACEMENTS_VIRTUAL_ID
+
+const ensureJsonFile = (file: string) => {
+  if (!existsSync(file)) {
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, '{}\n', 'utf-8')
+  }
+}
+const readJsonFile = (file: string): Record<string, unknown> => {
+  ensureJsonFile(file)
+  try {
+    const parsed = JSON.parse(readFileSync(file, 'utf-8'))
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? parsed as Record<string, unknown>
+      : {}
+  } catch {
+    return {}
+  }
+}
+const writeJsonFile = (file: string, data: Record<string, unknown>) => {
+  ensureJsonFile(file)
+  writeFileSync(file, JSON.stringify(data, null, 2) + '\n', 'utf-8')
+}
+
+const worldPlacementsPlugin = (): Plugin => ({
+  name: 'dream-world-placements',
+  resolveId(id) {
+    if (id === WORLD_PLACEMENTS_VIRTUAL_ID) return WORLD_PLACEMENTS_RESOLVED
+    return null
+  },
+  load(id) {
+    if (id !== WORLD_PLACEMENTS_RESOLVED) return null
+    return `export default ${JSON.stringify(readJsonFile(WORLD_PLACEMENTS_FILE))}`
+  },
+  configureServer(server) {
+    const reload = () => {
+      const mod = server.moduleGraph.getModuleById(WORLD_PLACEMENTS_RESOLVED)
+      if (mod) server.moduleGraph.invalidateModule(mod)
+      server.ws.send({ type: 'full-reload', path: '*' })
+    }
+    // Hot-reload the virtual module if the JSON file is edited by hand.
+    server.watcher.add(WORLD_PLACEMENTS_FILE)
+    server.watcher.on('change', (path) => {
+      if (resolve(path) === WORLD_PLACEMENTS_FILE) reload()
+    })
+
+    server.middlewares.use('/__editor/save-placements', async (req, res, next) => {
+      if (req.method !== 'POST') { next(); return }
+      try {
+        const body = JSON.parse(await readBody(req)) as { scene?: string; override?: unknown }
+        if (typeof body.scene !== 'string' || !body.override) {
+          res.statusCode = 400
+          res.end(JSON.stringify({ error: 'expected { scene: string, override }' }))
+          return
+        }
+        const data = readJsonFile(WORLD_PLACEMENTS_FILE)
+        data[body.scene] = body.override
+        writeJsonFile(WORLD_PLACEMENTS_FILE, data)
+        reload() // the writing browser (and any other) re-seeds from the new source
+        res.setHeader('Content-Type', 'application/json')
+        res.end(JSON.stringify({ ok: true, scene: body.scene }))
+      } catch (e) {
+        res.statusCode = 400
+        res.end(JSON.stringify({ error: String((e as Error).message) }))
+      }
+    })
+
+    server.middlewares.use('/__editor/clear-placements', async (req, res, next) => {
+      if (req.method !== 'POST') { next(); return }
+      try {
+        const body = JSON.parse(await readBody(req)) as { scene?: string }
+        if (typeof body.scene !== 'string') {
+          res.statusCode = 400
+          res.end(JSON.stringify({ error: 'expected { scene: string }' }))
+          return
+        }
+        const data = readJsonFile(WORLD_PLACEMENTS_FILE)
+        delete data[body.scene]
+        writeJsonFile(WORLD_PLACEMENTS_FILE, data)
+        reload()
+        res.setHeader('Content-Type', 'application/json')
+        res.end(JSON.stringify({ ok: true, scene: body.scene }))
+      } catch (e) {
+        res.statusCode = 400
+        res.end(JSON.stringify({ error: String((e as Error).message) }))
+      }
+    })
+  }
+})
+
 const mawCampaignOverridesPlugin = (): Plugin => ({
   name: 'maw-campaign-overrides',
   resolveId(id) {
@@ -149,6 +256,10 @@ export default defineConfig(({ mode, command }) => {
   // Campaign-overrides plugin — virtual module + dev write endpoints so
   // editor saves persist to `data/campaign-overrides.json` in the repo.
   plugins.push(mawCampaignOverridesPlugin())
+
+  // World level-editor plugin — same mechanism for `data/world-placements.json`,
+  // so "Save to code" in the town editor reaches the repo (and every browser).
+  plugins.push(worldPlacementsPlugin())
 
   // Only push the obfuscator if both conditions are met
   if (isProduction && shouldObfuscate) {

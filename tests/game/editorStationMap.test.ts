@@ -19,7 +19,8 @@ describe('STATION_PROP_KINDS (editor-placed crafting stations)', () => {
     cauldron: 'cauldron',
     workbench: 'workbench',
     woodworkBench: 'woodwork',
-    tanningRack: 'tanningRack'
+    tanningRack: 'tanningRack',
+    writingTable: 'scrollDesk'
   }
 
   it('maps exactly the expected station props to their kinds (no more, no less)', () => {
@@ -42,7 +43,7 @@ describe('STATION_PROP_KINDS (editor-placed crafting stations)', () => {
 
   it('covers every StationKind that has recipes (no functional station is unreachable)', () => {
     const kindsWithRecipes = new Set(
-      (['forge', 'anvil', 'grindstone', 'alchemy', 'cauldron', 'tanningRack', 'workbench', 'woodwork'] as StationKind[])
+      (['forge', 'anvil', 'grindstone', 'alchemy', 'cauldron', 'tanningRack', 'workbench', 'woodwork', 'scrollDesk'] as StationKind[])
         .filter((k) => recipesForStation(k).length > 0)
     )
     const mappedKinds = new Set(Object.values(STATION_PROP_KINDS))

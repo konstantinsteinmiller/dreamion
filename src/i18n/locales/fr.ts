@@ -17,6 +17,7 @@ export default {
       'picking': 'Crochetage…',
       'take': 'Prendre',
       'takeAll': 'Tout prendre',
+      'store': "Ranger", 'storeAll': "Tout ranger", 'yourBag': "Ton sac", 'transferHint': "Clic : 1 · Maj+clic : 10 · ⏏/⤓ : pile entière",
       'empty': 'Vide',
       'needKey': 'Verrouillé. Il faut la bonne clé.',
       'keyUsed': 'Déverrouillé avec la clé.',
@@ -62,6 +63,7 @@ export default {
       'hornCutting': 'Découpe de cornes',
       'tanning': 'Tannage',
       'hardening': 'Durcissement du cuir',
+      'scrollwriting': 'Écriture de parchemins',
       'armorCraft': 'Armurerie'
     },
     'dia': {
@@ -204,6 +206,18 @@ export default {
         'e2': 'La Princesse a jaugé ma garde et m\'a fait monter. Deuxième échelon : huit wargs des ténèbres de la Montagne, de ma propre main — le registre de la guilde en répond.',
         'e3': 'Huit wargs abattus, et elle avait déjà vérifié le registre. Dernier échelon : quatre loups des glaces du Désert Gelé — plus rapides, plus froids, et ils chassent aussi.',
         'done': 'J\'ai franchi les trois échelons du Gantelet. Ravenna m\'a tendu son propre breuvage du vainqueur — et promis un vrai duel d\'entraînement.'
+      },
+      'firstScrolls': {
+        'name': 'Mes premiers parchemins magiques',
+        'e1': 'Haynold m\'a appris à écrire des parchemins magiques et m\'a confié une première tâche : réunir les réactifs de ma première recette et inscrire le parchemin à un pupitre d\'écriture. Il m\'a remis un parchemin de recette — je dois d\'abord le LIRE pour savoir quels ingrédients il faut.',
+        'e2': 'J\'ai lu la recette. Le parchemin de boule de feu demande un parchemin vierge, deux Herbes de feu et une Racine de feu. Broie les herbes au mortier, mélange-les à un peu d\'alcool du pupitre pour faire de l\'encre magique, puis trace la rune pour l\'inscrire.',
+        'done': 'J\'ai écrit mon premier parchemin magique. L\'art de Haynold est désormais le mien.'
+      }
+    },
+    'note': {
+      'scrollwriting': {
+        'name': 'Écriture de parchemins magiques',
+        'text': 'Haynold m\'a enseigné l\'art d\'écrire des parchemins magiques. Les étapes :\n\n1. Tout parchemin part d\'une RECETTE — lis un parchemin de recette pour l\'apprendre (achète-les ou trouve-les ; Haynold en vend quelques-uns).\n2. Procure-toi un parchemin vierge et les réactifs de la recette.\n3. Broie les réactifs au mortier et mélange-les à un peu d\'alcool du pupitre pour faire de l\'encre magique.\n4. Au pupitre, trace la rune du sort d\'après la recette pour inscrire le parchemin.\n\nAstuce : un parchemin écrit est à usage unique, mais ne coûte qu\'une fraction du mana du sort — garde-en quelques-uns pour les combats difficiles.'
       }
     },
     'trade': {
@@ -232,6 +246,7 @@ export default {
     },
     'books': {
       'close': 'Appuie sur Échap ou clique pour fermer',
+      'bookWorld': { 'title': 'La Terre des Rêves' },
       'bookFounding': { 'title': 'La Fondation de Dreamis' },
       'bookDescents': { 'title': 'Sur les Neuf Descentes' },
       'noticeBounty': { 'title': 'Avis de la Milice' }
@@ -355,6 +370,40 @@ export default {
       'poor': 'Pas assez d\'or.',
       'bought': 'Tu es désormais hôte permanent de l\'Auberge de la Guilde.'
     },
+    'housing': {
+      'gold': 'Ta bourse : {n} ⛃',
+      'forSaleBlurb': 'Cette maison est vide et à vendre. Achète-la et fais-en ta demeure.',
+      'ownedBlurb': 'Cette maison est à toi. Meuble-la ou revends-la.',
+      'buy': 'Acheter la maison — {n} ⛃',
+      'sell': 'Vendre la maison — {n} ⛃',
+      'bought': 'Tu as acheté la {name}.',
+      'sold': 'Maison vendue. {n} ⛃ remboursés.',
+      'poor': 'Pas assez d\'or.',
+      'alreadyOwned': 'Tu possèdes déjà cette maison.',
+      'shopTitle': 'Boutique de meubles',
+      'furnitureBought': 'Acheté : {name}.',
+      'editorHint': 'Entre dans ta maison pour disposer les meubles que tu as achetés.',
+      'editorTitle': 'Aménager',
+      'selected': 'Sélectionné',
+      'place': 'placer',
+      'grab': 'déplacer',
+      'remove': 'retirer',
+      'rotate': 'pivoter',
+      'closeHint': 'Vise à l\'intérieur · place où tu regardes.',
+      'placedToast': '{name} placé',
+      'pickFirst': 'Choisis d\'abord un meuble',
+      'grabbedToast': 'Ramassé — G pour poser, X pour retirer',
+      'removedToast': 'Retiré',
+      'recycledToast': 'Retiré — de retour dans ton stock',
+      'houses': { 'small': 'Petite maison', 'middle': 'Maison moyenne', 'villa': 'Villa' },
+      'sign': { 'title': 'Panneau à vendre', 'forSale': 'À vendre — {n} ⛃', 'owned': 'Ta maison' },
+      'furniture': {
+        'bed': 'Lit', 'table': 'Table', 'stool': 'Tabouret', 'cupboard': 'Armoire',
+        'chest': 'Coffre', 'shelf': 'Étagère', 'wallTorch': 'Torche murale',
+        'wallCarpet': 'Tenture murale', 'floorCarpet': 'Tapis',
+        'roundCarpet': 'Tapis rond', 'candle': 'Chandelier'
+      }
+    },
     'poi': {
       'placeTitle': 'Nommer ce repère',
       'placeholder': 'Nom du repère',
@@ -477,7 +526,7 @@ export default {
       'armorLeatherHeavy': 'Armure de cuir lourde',
       'runeFire': 'Rune de trait de feu', 'scrollFire': 'Parchemin de trait de feu',
       'runeIce': 'Rune de trait de glace', 'scrollFireball': 'Parchemin de boule de feu',
- 'runeFireStorm': 'Rune de pluie de feu', 'scrollFireStorm': 'Parchemin de pluie de feu', 'scrollReturn': 'Parchemin de retour',
+ 'runeFireStorm': 'Rune de pluie de feu', 'scrollFireStorm': 'Parchemin de pluie de feu', 'scrollBlank': 'Parchemin vierge', 'scrollReturn': 'Parchemin de retour',
       'ringStr': 'Anneau de force', 'ringDex': 'Anneau de dextérité', 'amuletMana': 'Amulette de pouvoir',
       'kingsSignet': 'Le Sceau du Roi', 'royalWrit': 'Écrit royal scellé',
       'potionHp': 'Essence de soin', 'potionMana': 'Essence de mana', 'elixirStr': 'Élixir de force',
@@ -501,6 +550,7 @@ export default {
       'recipeRiceBread': 'Recette : Pain de riz', 'recipeFruitSalad': 'Recette : Salade de fruits',
       'recipeMeatHangover': 'Recette : Remède de gueule de bois', 'recipeMushroomStew': 'Recette : Ragoût de champignons',
       'recipeHeartyRoast': 'Recette : Rôti nourrissant', 'recipeArcaneBroth': 'Recette : Bouillon arcanique',
+      'recipeScrollFireball': 'Recette : Parchemin de boule de feu',
       'healPlant': 'Plante de soin',
       'healHerb': 'Herbe de soin',
       'healRoot': 'Racine de soin',
@@ -514,12 +564,14 @@ export default {
       'elixirMana': 'Élixir de mana'
     },
     'craft': {
+      'writeScrollFireball': 'Écrire un parchemin de boule de feu',
       'woodwork': 'Établi de menuisier',
       'splitSticks': 'Fendre des bâtons', 'fletchBolts': 'Empenner des carreaux', 'fletchArrows': 'Empenner des flèches', 'carveLockpicks': 'Tailler des crochets',
       'forge': 'Forge', 'anvil': 'Enclume', 'grindstone': 'Meule',
       'alchemy': 'Table d’alchimie', 'cauldron': 'Chaudron', 'bed': 'Lit',
       'tanningRack': 'Chevalet de tannage', 'workbench': 'Établi',
       'sleep': 'Dormir', 'sleepTitle': 'Dormir jusqu’à…', 'slept': 'Tu as dormi {n} heures.',
+      'sleepMorning': 'Matin', 'sleepAfternoon': 'Après-midi', 'sleepEvening': 'Soir', 'sleepMidnight': 'Minuit', 'sleepUntilN': "Dormir jusqu'à {h}:00",
       'nothing': 'Tu n’as rien à fabriquer ici.',
       'reforgeArrows': 'Reforger des flèches', 'heatSteel': 'Chauffer l’acier', 'forgeBlade': 'Forger une lame',
       'grindBlade': 'Affûter l’épée', 'brewHealing': 'Préparer une potion de soin',

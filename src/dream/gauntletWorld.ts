@@ -3,7 +3,6 @@ import { tiledMaterial, cutoutMaterial } from './textures'
 import { buildChest3D } from './chestMesh'
 import { ALL_G2_PROPS } from './g2props'
 import { groundShadow } from './decals'
-import { buildMageTower } from './towerKit'
 import type { G2Prop } from './g2props/kit'
 
 import {
@@ -325,9 +324,6 @@ export const buildGauntletWorld = (): GauntletWorld => {
   //    the walkable-height system: ramp surface + platform surface + height-
   //    aware railings that only block up top) ──
   buildLoft(group, colliders, surfaces, -16, 4)
-
-  // ── a roundish 4-level MAGE TOWER: spiral ramps carry you up floor by floor ──
-  buildMageTower(group, colliders, surfaces, 18, 2)
 
   return {
     group,

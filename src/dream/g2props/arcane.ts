@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { type G2Prop, flat, tex, texD, grp, box, cyl, cone, sphere, plane } from './kit'
+import { type G2Prop, flat, tex, texD, cut, grp, box, cyl, cone, sphere, plane } from './kit'
 import { BOOK_TINTS, bookMat, bookStack } from './household'
 import { buildFire } from '../fireMesh'
 import { lightPool } from '../decals'
@@ -436,6 +436,94 @@ const buildPotionShelf = (): THREE.Group => {
   return g
 }
 
+// ── 9b. Writing Table (scriptorium desk / scroll-writing station) ────────────
+/** A scribe's writing table — the `scrollDesk` crafting station. A carved
+ *  dark-oak body with a side drawer, a slanted writing top holding an unrolled
+ *  half-written manuscript, an inkwell with a standing quill, a lit candle, a
+ *  small book stack and a slotted rack of rolled scrolls. `kind: 'mob'` marks
+ *  it interactive. Origin on the floor, front (drawer + slope facing you) = +z.
+ *  All wood is the new quarter-sawn `writing-oak`; `flat(...)` is used ONLY for
+ *  the candle flame + its glow. */
+const buildWritingTable = (): THREE.Group => {
+  const g = grp()
+  const oak = tex('writing-oak', 1, 1)
+  const oakSide = tex('writing-oak', 2, 1)
+  const dark = tex('wood-dark')
+  const brass = flat(BRASS)
+  const W = 1.34, D = 0.72, H = 0.78
+  // ── body: a plank top on a panelled apron, four chamfered legs ──
+  box(g, 0, H, 0, W, 0.06, D, oak) // desktop slab
+  box(g, 0, H - 0.02, 0, W + 0.05, 0.03, D + 0.05, dark) // moulded lip under the slab edge
+  box(g, 0, H - 0.2, -0.02, W - 0.1, 0.22, D - 0.14, oakSide) // apron carcass (set back so legs read proud)
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const lx = sx * (W / 2 - 0.09), lz = sz * (D / 2 - 0.09)
+    box(g, lx, 0.34, lz, 0.1, 0.68, 0.1, dark) // square leg
+    box(g, lx, 0.66, lz, 0.13, 0.06, 0.13, oak) // carved capital band
+    box(g, lx, 0.05, lz, 0.12, 0.1, 0.12, dark) // block foot
+  }
+  box(g, 0, 0.16, 0, W - 0.24, 0.06, 0.06, dark) // long front stretcher rail
+  // ── side drawer (right end, +x face) with brass pull + keyhole escutcheon ──
+  const dfx = W / 2 - 0.03
+  box(g, dfx + 0.02, H - 0.2, 0.12, 0.05, 0.17, 0.34, dark) // drawer front (proud of the apron)
+  box(g, dfx + 0.05, H - 0.2, 0.12, 0.015, 0.11, 0.26, oak) // inset panel
+  sphere(g, dfx + 0.09, H - 0.2, 0.12, 0.028, brass) // ring pull
+  box(g, dfx + 0.06, H - 0.2, 0.02, 0.01, 0.05, 0.03, brass) // keyhole escutcheon
+  // ── a green baize writing BLOTTER inset on the front working ledge, in a thin
+  //    oak frame — the tell-tale scribe's surface where the hand rests to write
+  //    (green felt, not the bugged `leather` id which renders black). ──
+  box(g, 0.02, H + 0.012, 0.19, 0.66, 0.02, 0.34, oak) // frame tray
+  box(g, 0.02, H + 0.023, 0.19, 0.58, 0.02, 0.28, flat(0x2c4a33)) // green baize pad
+  // ── the HERO: a proper slanted lectern writing surface across the BACK half
+  //    of the desk, low edge (+z) toward the writer, high edge at the back. A
+  //    raised pen-ledge along the low edge; a big unrolled manuscript on it. It
+  //    is raised a hair above the desktop so no face is coplanar with the slab. ──
+  const slope = grp(); slope.position.set(0, H + 0.05, -0.14); slope.rotation.x = 0.46; g.add(slope)
+  box(slope, 0, 0, 0, 0.98, 0.04, 0.5, oak) // the slope board
+  box(slope, 0, 0.05, 0.24, 0.98, 0.05, 0.03, oak) // pen ledge (oak, low — never a black bar)
+  box(slope, 0, -0.03, -0.26, 0.98, 0.06, 0.04, dark) // back cleat holding the slope proud
+  // the unrolled half-written manuscript filling the slope, ink-side to the writer
+  const page = plane(slope, 0, 0.03, -0.02, 0.82, 0.44, cut('writing-parchment'))
+  page.rotation.x = -Math.PI / 2
+  // a stub prop bracket under the high edge so the slope reads as furniture
+  box(g, 0, H + 0.06, -0.32, 0.9, 0.13, 0.05, oak)
+  // ── inkwell + standing quill at the front-right of the flat working ledge ──
+  const ix = 0.46, iz = 0.16
+  cyl(g, ix, H + 0.05, iz, 0.05, 0.06, 0.08, 12, dark) // horn inkwell body
+  cyl(g, ix, H + 0.09, iz, 0.045, 0.05, 0.015, 12, flat(0x120c14)) // ink surface
+  const quill = plane(g, ix + 0.02, H + 0.2, iz, 0.28, 0.28, cut('writing-quill'))
+  quill.rotation.set(0, 0.2, 0.3) // dipped into the well, leaning back over the desk
+  // ── a lit candle in a brass stick (front-left); flame + glow are the ONLY flat() bodies ──
+  const cx = -0.5, cz = 0.14
+  cyl(g, cx, H + 0.02, cz, 0.075, 0.09, 0.04, 12, brass) // drip dish
+  cyl(g, cx, H + 0.06, cz, 0.025, 0.03, 0.05, 10, brass) // socket
+  cyl(g, cx, H + 0.17, cz, 0.026, 0.03, 0.18, 10, tex('candle-wax')) // the candle
+  cyl(g, cx, H + 0.27, cz, 0.004, 0.006, 0.02, 6, dark) // wick
+  cone(g, cx, H + 0.305, cz, 0.018, 0.06, 6, flat(0xffcf6a)) // flame
+  sphere(g, cx, H + 0.315, cz, 0.05, glow(0xffb347, 0.35), 8, 6) // candle glow halo
+  lightPool(g, cx, 0, 0.9, 0xffc878, 0.16) // warm pool of light on the floor
+  // ── an OPEN reference tome at the front-left: a tinted book-spine cover with
+  //    two fanned parchment leaves + a ribbon marker. Uses only existing
+  //    textures (no `leather` tile — that id has no texture and renders black). ──
+  const bkCover = bookMat(BOOK_TINTS[4]!, 0.3)
+  const bk = grp(); bk.position.set(-0.3, H + 0.03, 0.17); bk.rotation.y = 0.34; g.add(bk)
+  box(bk, 0, 0.02, 0, 0.34, 0.04, 0.28, bkCover) // cover / spine block
+  box(bk, 0, 0.045, 0, 0.02, 0.05, 0.28, tex('wood-dark')) // centre gutter
+  for (const px of [-0.09, 0.09]) {
+    const leaf = box(bk, px, 0.055, 0, 0.15, 0.012, 0.25, tex('parchment', 1, 1))
+    leaf.rotation.z = px < 0 ? 0.07 : -0.07 // the two leaves fan open
+  }
+  cyl(bk, 0.02, 0.06, 0.09, 0.006, 0.006, 0.22, 6, flat(0x9a2f2c)) // red ribbon marker
+  // ── a slotted rack of rolled scrolls standing on the RIGHT-back of the desktop ──
+  const rack = grp(); rack.position.set(0.5, H + 0.05, -0.2); g.add(rack)
+  box(rack, 0, 0.06, 0, 0.3, 0.12, 0.16, oak) // the little slotted box
+  box(rack, 0, 0.13, -0.06, 0.3, 0.04, 0.03, dark) // back rail
+  for (let i = 0; i < 3; i++) {
+    const s = scroll(rack, -0.09 + i * 0.09, 0.15 + i * 0.006, 0.02, 0.2, 0.026)
+    s.rotation.z = (i - 1) * 0.12 // fan them a touch so they don't picket-fence
+  }
+  return g
+}
+
 // ── 10. Mage Banner ──────────────────────────────────────────────────────────
 /** The mage guild's colours on a standing pole — the `guildBanner` pattern in
  *  indigo `cloth-mage` with an arcane sigil in place of the plain gold plane. */
@@ -481,6 +569,7 @@ export const ARCANE_PROPS: G2Prop[] = [
   { id: 'mortarPestle', name: 'Mortar & Pestle', usage: 'A granite mortar on a grinding block, herbs waiting.', kind: 'mob', category: 'crafting', footprint: 0.35, build: buildMortarPestle },
   { id: 'potionShelf', name: 'Potion Shelf', usage: 'A rack of stoppered phials and labelled tinctures.', kind: 'decor', category: 'shelving', footprint: 0.5, build: buildPotionShelf },
   { id: 'scrollRack', name: 'Scroll Rack', usage: 'Pigeonholes stuffed with rolled parchment scrolls.', kind: 'decor', category: 'shelving', footprint: 0.5, build: buildScrollRack },
+  { id: 'writingTable', name: 'Writing Table', usage: 'Inscribe spells onto blank scrolls — a scribe\'s slanted desk.', kind: 'mob', category: 'crafting', footprint: 0.9, build: buildWritingTable },
   { id: 'crystalBall', name: 'Crystal Ball', usage: 'A scrying orb glowing in a brass claw cradle.', kind: 'mob', category: 'decor', footprint: 0.4, build: buildCrystalBall },
   { id: 'orrery', name: 'Orrery', usage: 'A brass armillary of sun and planets on a tripod.', kind: 'decor', category: 'decor', footprint: 0.6, build: buildOrrery },
   { id: 'runeCircle', name: 'Rune Circle', usage: 'Granite flags carved with burning runes of warding.', kind: 'mob', category: 'decor', footprint: 1.2, build: buildRuneCircle },

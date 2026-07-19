@@ -40,6 +40,16 @@ export const BOOKS: readonly BookDef[] = [
     kind: 'scroll',
     titleKey: 'noticeBounty.title',
     pageKeys: ['noticeBounty.p1']
+  },
+  {
+    // TEST world-lore book bound to the readable bookstand in the Adventurers'
+    // Guild hall (see worldFurnishings.ts `registerBookStand`). Only the TITLE is
+    // translated per-locale; the page body lives in en.ts and falls back, exactly
+    // like the other books.
+    id: 'bookWorld',
+    kind: 'book',
+    titleKey: 'bookWorld.title',
+    pageKeys: ['bookWorld.p1']
   }
 ]
 

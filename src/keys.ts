@@ -57,6 +57,11 @@ export const G2_MINING_KEY = 'g2_mining'
 // Choppable-tree states: id → { hits, remaining } (systems/lumber.ts). Mining's
 // twin — a tree the player felled stays a stump across reloads.
 export const G2_LUMBER_KEY = 'g2_lumber'
+// Books the player has finished reading at least once: string[] of bookIds
+// (systems/booksRead.ts). Drives the ONE-TIME first-read XP bonus — a book only
+// ever pays out the first time it is opened, whether from a bookstand or the
+// inventory, and stays "read" across reloads.
+export const G2_BOOKS_READ_KEY = 'g2_books_read'
 // Learned cooking recipes: string[] of recipe ids (systems/cookbook.ts). Taught
 // by `learnRecipe` scrolls; gates every `RecipeDef.learned` recipe.
 export const G2_COOKBOOK_KEY = 'g2_cookbook'

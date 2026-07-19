@@ -18,6 +18,7 @@ import { ALCHEMY_RECIPES } from './recipes/alchemy'
 import { COOKING_RECIPES } from './recipes/cooking'
 import { LEATHER_RECIPES } from './recipes/leather'
 import { WOODWORK_RECIPES } from './recipes/woodwork'
+import { SCROLLCRAFT_RECIPES } from './recipes/scrollcraft'
 
 // Re-export the alchemy trainer helper so A4's trainer table can list the
 // learnable alchemy recipes without hard-coding them.
@@ -28,7 +29,8 @@ export const RECIPES: RecipeDef[] = [
   ...ALCHEMY_RECIPES,
   ...COOKING_RECIPES,
   ...LEATHER_RECIPES,
-  ...WOODWORK_RECIPES
+  ...WOODWORK_RECIPES,
+  ...SCROLLCRAFT_RECIPES
 ]
 
 export const recipeDef = (id: string): RecipeDef | undefined => RECIPES.find((r) => r.id === id)
