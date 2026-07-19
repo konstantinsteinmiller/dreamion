@@ -290,23 +290,37 @@ const buildShell = (
   box(g, -gap, doorH / 2, hd - t / 2, 0.08, doorH, t + 0.02, trimTex)
   box(g, gap, doorH / 2, hd - t / 2, 0.08, doorH, t + 0.02, trimTex)
   box(g, 0, doorH, hd - t / 2, doorW + 0.16, 0.1, t + 0.02, trimTex)
-  // real windows: a recessed dark pane in a light frame with a cross mullion,
-  // on both side walls and the front piers (decor only — no collider change).
-  // Each sits proud of its OUTER wall face so the glass/frame actually read.
-  const winY = h * 0.52, wr = Math.min(0.8, h * 0.28) // half-size
+  // real windows — LEADED-GLASS panes in a dark timber frame with a stone sill,
+  // in the rich district's `mkWindow` language (see g2props/rich.ts). On both
+  // side walls and the front piers (decor only — no collider change). Each
+  // window group faces +z locally with its BACK at z=0; `windowOn` sets that
+  // back on the outer wall face plus a small proud epsilon, so no frame piece
+  // ever shares a plane with the masonry (the sill alone sinks INTO the wall).
+  const winY = h * 0.52, wr = Math.min(0.8, h * 0.28) // half-size (as before)
   const windowOn = (px: number, pz: number, axis: 'x' | 'z', out: number): void => {
-    const dx = axis === 'x' ? out : 0
-    const dz = axis === 'x' ? 0 : out
-    const cxp = px + dx, czp = pz + dz
-    const fx = axis === 'x' ? 0.06 : wr * 2 + 0.12
-    const fz = axis === 'x' ? wr * 2 + 0.12 : 0.06
-    box(g, cxp, winY, czp, fx, wr * 2 + 0.12, fz, trimTex) // frame
-    const gx = axis === 'x' ? 0.03 : wr * 2
-    const gz = axis === 'x' ? wr * 2 : 0.03
-    box(g, cxp, winY, czp, gx, wr * 2, gz, flat(0x1c2a34)) // dark glass
-    // cross mullion (vertical + horizontal light bars)
-    box(g, cxp, winY, czp, axis === 'x' ? 0.045 : 0.05, wr * 2, axis === 'x' ? 0.05 : 0.045, trimTex)
-    box(g, cxp, winY, czp, axis === 'x' ? 0.045 : wr * 2, 0.05, axis === 'x' ? wr * 2 : 0.045, trimTex)
+    const ww = wr * 1.8, wh = wr * 2 // slightly portrait, same overall footprint
+    const win = grp()
+    const frame = tex('wood-dark', 1, 1)
+    const glass = texD('glass-leaded', Math.max(1, Math.round(ww / 0.45)), Math.max(1, Math.round(wh / 0.45)))
+    plane(win, 0, 0, 0.015, ww, wh, glass) // double-sided pane, proud of the wall
+    const ft = 0.09
+    box(win, 0, wh / 2 + ft / 2 - 0.01, 0.03, ww + 2 * ft, ft, 0.06, frame) // header
+    box(win, 0, -wh / 2 - ft / 2 + 0.01, 0.03, ww + 2 * ft, ft, 0.06, frame) // footer
+    for (const sx of [-1, 1]) box(win, sx * (ww / 2 + ft / 2 - 0.01), 0, 0.035, ft, wh + 0.02, 0.055, frame) // jambs
+    box(win, 0, 0, 0.028, 0.05, wh + 0.02, 0.05, frame) // centre mullion
+    box(win, 0, 0, 0.029, ww + 0.02, 0.05, 0.034, frame) // transom bar (cross)
+    box(win, 0, -wh / 2 - ft - 0.02, 0.06, ww + 0.3, 0.07, 0.18, tex('stone-ashlar', 1, 1)) // sill, back sunk into the wall
+    // place the group's back on the outer wall face + epsilon, facing outward
+    const sign = out >= 0 ? 1 : -1
+    const eps = 0.012 * sign
+    if (axis === 'x') {
+      win.position.set(px + out + eps, winY, pz)
+      win.rotation.y = sign > 0 ? Math.PI / 2 : -Math.PI / 2
+    } else {
+      win.position.set(px, winY, pz + out + eps)
+      win.rotation.y = sign > 0 ? 0 : Math.PI
+    }
+    g.add(win)
   }
   for (const z of [-hd * 0.45, hd * 0.45]) {
     windowOn(-hw + t / 2, z, 'x', -t / 2) // proud of the west outer face

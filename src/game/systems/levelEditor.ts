@@ -14,7 +14,7 @@ import { isDoorLocked } from '@/game/systems/doorLocks'
 import { countOf, type InvEntry } from '@/game/systems/inventory'
 import { chestMobsiId, defineMobsi, setChestContents } from '@/game/systems/mobsi'
 import { getState, setState } from '@/use/useEpicState'
-import { DREAM_EDITOR_KEY, DREAM_EDITOR_SEED_KEY } from '@/keys'
+import { DREAM_EDITOR_KEY, DREAM_EDITOR_SEED_KEY, DREAM_EDITOR_CONTAINERS_KEY } from '@/keys'
 
 /**
  * In-game LEVEL EDITOR — toggled by TYPING the code word "copoc". While on, a
@@ -23,7 +23,17 @@ import { DREAM_EDITOR_KEY, DREAM_EDITOR_SEED_KEY } from '@/keys'
  * removes it. Everything in the g2props registry is placeable.
  */
 
-export const editorMode = ref(false)
+// Editor mode is PERSISTED in localStorage (not the cloud save blob — like the
+// `cheat` flag, an owner-only dev toggle must never sync to players), so a
+// window reload keeps the editor open instead of dropping you back into play.
+const EDITOR_MODE_KEY = 'dream_editor_mode'
+const readEditorMode = (): boolean => {
+  try { return typeof localStorage !== 'undefined' && localStorage.getItem(EDITOR_MODE_KEY) === 'true' } catch { return false }
+}
+export const editorMode = ref(readEditorMode())
+const persistEditorMode = (): void => {
+  try { localStorage.setItem(EDITOR_MODE_KEY, editorMode.value ? 'true' : 'false') } catch { /* private mode / no storage */ }
+}
 export const editorSelected = ref<string>('')
 /** Placement yaw (radians) shown by the ghost preview + applied on place. */
 export const editorRotation = ref(0)
@@ -45,7 +55,7 @@ const onKey = (e: KeyboardEvent): void => {
   const tgt = e.target as HTMLElement | null
   if (tgt && (tgt.tagName === 'INPUT' || tgt.tagName === 'TEXTAREA' || tgt.isContentEditable)) return
   buffer = (buffer + e.key.toLowerCase()).slice(-CODE.length)
-  if (buffer === CODE) { editorMode.value = !editorMode.value; buffer = ''; onToggle?.(editorMode.value) }
+  if (buffer === CODE) { editorMode.value = !editorMode.value; persistEditorMode(); buffer = ''; onToggle?.(editorMode.value) }
 }
 export const installEditorListener = (cb?: (on: boolean) => void): (() => void) => {
   onToggle = cb ?? null
@@ -122,9 +132,11 @@ export const PROP_COLLIDERS: Record<string, { hw: number; hd: number; h: number;
   // enterable buildings whose walls/floors/doors come from their `parts()`
   // layout, so they have NO footprint box here. The castle keeps its blocker;
   // the fountain's rim is jumpable.
-  castle: { hw: 13.4, hd: 11.4, h: 16.5 },
+  castle: { hw: 22.3, hd: 19.3, h: 20 },
   fountainNoble: { hw: 2.45, hd: 2.45, h: 0.9, walk: true },
-  lanternNoble: { hw: 0.24, hd: 0.24, h: 3.0 }
+  lanternNoble: { hw: 0.24, hd: 0.24, h: 3.0 },
+  nobleTorch: { hw: 0.24, hd: 0.24, h: 1.95 },
+  woodenRowHouse: { hw: 2.7, hd: 1.9, h: 4.3 }
 }
 
 /** Editor-placed crafting-station props → the `StationKind` whose CraftPanel
@@ -203,7 +215,7 @@ const wireDoor = (placedId: string, node: THREE.Object3D, spec: PropDoorSpec, de
     isDoorLocked(clockHour.value, doorId, spec.label) && !playerInsidePlacement(desc, spec)
   const iid = `${placedId}-door`
   registerInteractable({
-    id: iid, kind: 'prop', x: spec.x, z: spec.z, y: desc.y ?? 0, labelY: 2.3, radius: 2.5,
+    id: iid, kind: 'prop', x: spec.x, z: spec.z, y: desc.y ?? 0, labelY: 2.3, radius: 3.2,
     focusName: () => spec.label,
     prompt: () => {
       if (locked()) return countOf('lockpick') > 0 ? `[E] ${dTexts().pick}` : dTexts().locked
@@ -269,6 +281,51 @@ export const setChestLoot = (id: string, loot: InvEntry[] | null): boolean => {
   savePlacements()
   setChestContents(chestMobsiId(p.desc.propId, p.desc.x, p.desc.z), clean)
   return true
+}
+
+// ── HARD-BUILT world container loot ─────────────────────────────────────────
+// Crates/barrels/chests baked into the scene (`world.containers`) are NOT
+// placements, so their editor-set contents can't ride the placement descriptor.
+// They live in a parallel per-scene map: a shipped BASE (from the committed
+// override JSON, registered by the scene) plus the LIVE session edits (persisted
+// in `dream_editor_containers`). `buildSceneOverride` emits base∪live so "Save to
+// code" ships filled world containers to everyone, idempotently.
+const containerLootBase = new Map<string, Record<string, InvEntry[]>>()
+/** The scene registers the committed (shipped) container-loot map for its key. */
+export const registerContainerLootBase = (scene: string, map: Record<string, InvEntry[]>): void => {
+  containerLootBase.set(scene, map ?? {})
+}
+const liveContainerLoot = (): Record<string, Record<string, InvEntry[]>> =>
+  getState<Record<string, Record<string, InvEntry[]>>>(DREAM_EDITOR_CONTAINERS_KEY, {}) ?? {}
+
+/** Effective editor contents for a hard-built container id in the CURRENT scene:
+ *  the live session edit wins over the shipped base. `undefined` = no override,
+ *  so the scene keeps the container's own `rollLoot`. */
+export const containerLootFor = (id: string): InvEntry[] | undefined => {
+  if (!sceneKey) return undefined
+  const live = liveContainerLoot()[sceneKey]
+  if (live && id in live) return live[id]
+  return containerLootBase.get(sceneKey)?.[id]
+}
+
+/** Set a hard-built container's contents (LevelEditor R-fill). Persists the live
+ *  session edit AND resets the container's runtime mobsi so the change shows at
+ *  once. The container id IS its mobsi id. */
+export const setContainerLoot = (id: string, loot: InvEntry[] | null): boolean => {
+  if (!sceneKey) return false
+  const clean = (loot ?? []).filter((e) => e.count > 0).map((e) => ({ id: e.id, count: e.count }))
+  const all = liveContainerLoot()
+  const scene = { ...(all[sceneKey] ?? {}) }
+  scene[id] = clean // an empty array is a real override → an emptied container
+  setState(DREAM_EDITOR_CONTAINERS_KEY, { ...all, [sceneKey]: scene })
+  setChestContents(id, clean)
+  return true
+}
+
+/** The merged (base ∪ live) container-loot map for the current scene, for export. */
+const sceneContainerLoot = (): Record<string, InvEntry[]> => {
+  if (!sceneKey) return {}
+  return { ...(containerLootBase.get(sceneKey) ?? {}), ...(liveContainerLoot()[sceneKey] ?? {}) }
 }
 
 /** The scene may inject an i18n-aware label/prompt for a placed `houseSign` (it
@@ -907,6 +964,11 @@ export interface EditorPlacementOverride {
   moved: Placement[]
   /** seedIds of base defaults the player deleted. */
   removed: string[]
+  /** Contents the editor set for HARD-BUILT world containers (crates/barrels/
+   *  chests baked into the scene, keyed by their container id). Editor placements
+   *  carry their own loot on the descriptor; this is only for the code-defined
+   *  ones. Omitted when none were edited. */
+  containerLoot?: Record<string, InvEntry[]>
 }
 
 /** Merge an editor override over a scene's PRISTINE base defaults. Pure, so the
@@ -1058,10 +1120,17 @@ export const buildSceneOverride = (): { scene: string; override: EditorPlacement
   if (minted) savePlacements()
   const removed = readSeedMeta()[sceneKey]?.removed ?? []
   const { added, moved, deleted } = diffPlacements(live, base, removed)
+  const containerLoot = sceneContainerLoot()
   return {
     scene: sceneKey,
     // bump past the currently-registered version so every browser re-seeds
-    override: { version: (def?.version ?? 0) + 1, added, moved, removed: deleted.map((d) => d.seedId!).filter(Boolean) }
+    override: {
+      version: (def?.version ?? 0) + 1,
+      added,
+      moved,
+      removed: deleted.map((d) => d.seedId!).filter(Boolean),
+      ...(Object.keys(containerLoot).length ? { containerLoot } : {})
+    }
   }
 }
 

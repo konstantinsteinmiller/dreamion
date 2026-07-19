@@ -1,4 +1,5 @@
 import type { Placement, EditorPlacementOverride } from '@/game/systems/levelEditor'
+import type { InvEntry } from '@/game/systems/inventory'
 import { applyPlacementOverride, setSceneBase, registerBookStand } from '@/game/systems/levelEditor'
 import worldOverrides from 'virtual:world-placements'
 import { towerGeom } from './towerKit'
@@ -12,10 +13,11 @@ import { MAGE_TOWER } from './dreamisWorld'
  * spots — the same non-colliding treatment the tavern always used.
  *
  * FUNCTIONAL fixtures stay built in the world (they carry game logic the editor
- * can't yet re-wire): openable beds, lootable chests/wardrobes, craft stations
- * (forge/anvil/grindstone/alchemy bench) and cooking stoves. Only the DECOR
- * furniture around them (tables, seating, shelves, racks, barrels, crates,
- * banners) is seeded here as movable placements.
+ * can't yet re-wire): openable beds, craft stations (forge/anvil/grindstone/
+ * alchemy bench) and cooking stoves. Everything else is a seeded placement —
+ * DECOR (tables, seating, shelves, racks, banners) AND the lootable CONTAINERS
+ * (chests, barrels, wardrobes; see CONTAINERS below) which carry baked loot and
+ * open / deposit-withdraw / R-refill like any placed container.
  *
  * Bump WORLD_FURNISH_VERSION whenever these lists change: on load every seeded
  * default is RE-APPLIED at its current transform, so a layout fix reaches
@@ -56,7 +58,10 @@ const faceCenter = (px: number, pz: number, cx: number, cz: number): number =>
 // v15: the mage-tower scribe corner now uses the FUNCTIONAL writingTable
 // (scrollDesk station, 'mt-2-scribe') instead of the decorative writingDesk — the
 // old 'mt-2-desk' seedId is dropped as an orphan on re-seed and the table added.
-const WORLD_FURNISH_BASE_VERSION = 15
+// v16: the hard-built `world.containers` (crates/barrels/wardrobes with random
+// rollLoot) are gone; they ship as the CONTAINERS placements below (baked loot),
+// so existing saves must re-seed to receive them.
+const WORLD_FURNISH_BASE_VERSION = 16
 
 // ── The Anchor (tavern/inn), building at (12,13), door at x12/z17 ──────────────
 const TAVERN: Placement[] = [
@@ -444,10 +449,36 @@ export const MAGE_TOWER_PLACEMENTS: Placement[] = [...MAGE_TOWER_GROUND, ...MAGE
 
 /** The PRISTINE, hand-authored town furnishings — the source of truth before any
  *  in-editor "Save to code" override is merged on top. */
+// Lootable CONTAINERS — formerly hard-built `world.containers` (crates rendered
+// as iron-banded chests, storage barrels, estate wardrobes) with random
+// per-id `rollLoot`. Converted to editor placements carrying that exact baked
+// loot, so they open + deposit/withdraw + can be R-refilled like any placed
+// container, and ship via "Save to code". Kinds mapped: crate→chest (they were
+// drawn as chests), barrel→barrel, wardrobe→wardrobe.
+const CONTAINERS: Placement[] = [
+  { propId: 'wardrobe', x: -26.3, z: -33.5, rot: HALF, seedId: 'ct-wardrobe-0', loot: [{ id: 'torch', count: 1 }, { id: 'bread', count: 2 }] },
+  { propId: 'wardrobe', x: 18.2, z: -34.5, rot: HALF, seedId: 'ct-wardrobe-1', loot: [{ id: 'arrow', count: 10 }, { id: 'bolt', count: 2 }] },
+  { propId: 'chest', x: 20, z: 17, rot: S, seedId: 'ct-chest-2', loot: [{ id: 'apple', count: 1 }, { id: 'arrow', count: 8 }] },
+  { propId: 'chest', x: 28, z: 17, rot: S, seedId: 'ct-chest-3', loot: [{ id: 'herb', count: 2 }, { id: 'potionHp', count: 1 }, { id: 'meat', count: 1 }] },
+  { propId: 'chest', x: -22.9, z: 13.5, rot: S, seedId: 'ct-chest-4', loot: [{ id: 'apple', count: 1 }] },
+  { propId: 'chest', x: -12.8, z: -41.6, rot: S, seedId: 'ct-chest-5', loot: [{ id: 'torch', count: 1 }, { id: 'potionHp', count: 1 }, { id: 'herb', count: 1 }] },
+  { propId: 'chest', x: -30.6, z: -33, rot: S, seedId: 'ct-chest-6', loot: [{ id: 'apple', count: 2 }, { id: 'potionHp', count: 1 }] },
+  { propId: 'chest', x: 22.6, z: -35, rot: S, seedId: 'ct-chest-7', loot: [{ id: 'torch', count: 1 }, { id: 'bread', count: 1 }] },
+  { propId: 'chest', x: 69, z: -4.7, rot: S, seedId: 'ct-chest-8', loot: [{ id: 'arrow', count: 3 }, { id: 'herb', count: 1 }, { id: 'apple', count: 2 }] },
+  { propId: 'barrel', x: 24, z: 17, rot: S, seedId: 'ct-barrel-9', loot: [{ id: 'torch', count: 1 }, { id: 'gold', count: 33 }, { id: 'apple', count: 1 }] },
+  { propId: 'barrel', x: -18.5, z: -9, rot: S, seedId: 'ct-barrel-10', loot: [{ id: 'stew', count: 1 }] },
+  { propId: 'barrel', x: -18.5, z: 1.5, rot: S, seedId: 'ct-barrel-11', loot: [{ id: 'apple', count: 1 }] },
+  { propId: 'barrel', x: 21.5, z: 2.5, rot: S, seedId: 'ct-barrel-12', loot: [{ id: 'herb', count: 2 }] },
+  // by the bar's west end (9.6/10.2 sat 0.46 m inside the tv-bar1 counter box)
+  { propId: 'barrel', x: 9.0, z: 10.9, rot: S, seedId: 'ct-barrel-13', loot: [{ id: 'potionMana', count: 1 }, { id: 'arrow', count: 7 }, { id: 'torch', count: 1 }] },
+  { propId: 'barrel', x: -28, z: -25, rot: S, seedId: 'ct-barrel-14' },
+  { propId: 'barrel', x: 21.5, z: -24.5, rot: S, seedId: 'ct-barrel-15', loot: [{ id: 'herb', count: 1 }] }
+]
+
 export const WORLD_PLACEMENTS_BASE: Placement[] = [
   ...TAVERN, ...BARRACKS, ...TRADER, ...MAYOR, ...SMITHY, ...ARMOURY,
   ...ALCHEMIST, ...COURT, ...FINEGOODS, ...ESTATE_W, ...ESTATE_E, ...FARMHOUSE, ...GUILD, ...HUNTER,
-  ...MAGE_TOWER_PLACEMENTS, ...STREETLAMPS, ...STREET
+  ...MAGE_TOWER_PLACEMENTS, ...STREETLAMPS, ...STREET, ...CONTAINERS
 ]
 
 // Register the pristine base so the editor's save-to-code diffs against SOURCE
@@ -474,3 +505,8 @@ export const WORLD_FURNISH_VERSION = Math.max(WORLD_FURNISH_BASE_VERSION, WORLD_
 /** Everything the town scene seeds — base defaults with any committed editor
  *  override merged in — passed to registerSceneDefaults('world'). */
 export const WORLD_PLACEMENTS: Placement[] = applyPlacementOverride(WORLD_PLACEMENTS_BASE, WORLD_OVERRIDE)
+
+/** Committed LevelEditor contents for HARD-BUILT town containers (crates/barrels/
+ *  chests in `world.containers`), keyed by container id. Applied by WorldScene
+ *  over each container's random `rollLoot`. Empty until "Save to code" is used. */
+export const WORLD_CONTAINER_LOOT: Record<string, InvEntry[]> = WORLD_OVERRIDE?.containerLoot ?? {}

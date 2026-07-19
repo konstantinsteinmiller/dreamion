@@ -91,6 +91,10 @@ export const DREAM_EDITOR_KEY = 'dream_editor'
 // (which seed version has been applied + which seeded ids the player deleted, so
 // bumping the defaults version tops up new items without resurrecting removed ones).
 export const DREAM_EDITOR_SEED_KEY = 'dream_editor_seed'
+// Per-scene LevelEditor overrides for HARD-BUILT world containers (crates,
+// barrels, chests baked into the scene, not editor placements): containerId →
+// contents. Rides "Save to code" so filled world containers ship to everyone.
+export const DREAM_EDITOR_CONTAINERS_KEY = 'dream_editor_containers'
 // Per-NPC appearance variant index (assigned once on first sighting).
 export const DREAM_NPC_LOOKS_KEY = 'dream_npc_looks'
 // Deepest dungeon floor reached (the Scroll of Return teleports there).

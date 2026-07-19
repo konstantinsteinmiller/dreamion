@@ -45,36 +45,36 @@ describe('rich houses are structural placements with a full layout', () => {
     const parts = houseA.parts!(0, 0, 0)
     const C = parts.colliders
     // through the door line (x=0) the wall colliders leave a gap …
-    expect(blockedAt(C, 0, 2.9)).toBe(false)
+    expect(blockedAt(C, 0, 3.6)).toBe(false)
     // … while the piers both sides and the back/side walls block
-    expect(blockedAt(C, 2, 2.9)).toBe(true)
-    expect(blockedAt(C, -2, 2.9)).toBe(true)
-    expect(blockedAt(C, 0, -2.9)).toBe(true)
-    expect(blockedAt(C, 3.4, 0)).toBe(true)
+    expect(blockedAt(C, 2, 3.6)).toBe(true)
+    expect(blockedAt(C, -2, 3.6)).toBe(true)
+    expect(blockedAt(C, 0, -3.6)).toBe(true)
+    expect(blockedAt(C, 4.2, 0)).toBe(true)
     // ground floor inside ≈ 0.05
     expect(surfaceHeightAt(parts.surfaces, 0, 0, 0.1)).toBeCloseTo(0.05, 2)
     // climbing the stair: mid-run height between floors, top = second floor
-    const mid = surfaceHeightAt(parts.surfaces, 2.6, 0.1, 1.8)
+    const mid = surfaceHeightAt(parts.surfaces, 3.3, 0.4, 1.8)
     expect(mid).toBeGreaterThan(1.2)
     expect(mid).toBeLessThan(2.2)
-    expect(surfaceHeightAt(parts.surfaces, 2.6, -2.2, 3.2)).toBeCloseTo(3.3, 2) // landing
+    expect(surfaceHeightAt(parts.surfaces, 3.3, -2.6, 3.2)).toBeCloseTo(3.3, 2) // landing
     expect(surfaceHeightAt(parts.surfaces, -1.5, 0, 3.2)).toBeCloseTo(3.3, 2) // gallery floor
     // the second floor is a ceiling over the parlour (head-clip guard works)
     expect(ceilingHeightAt(parts.surfaces, -1.5, 0, 0.05)).toBeCloseTo(3.3, 2)
     // the stairwell balustrade seals the well but the gallery stays reachable
-    expect(blockedAt(C, 1.97, 0)).toBe(true) // ground floor, at the rail line
-    expect(blockedAt(C, 1.97, -2.2, 3.3)).toBe(false) // landing→gallery passage
+    expect(blockedAt(C, 2.56, 0)).toBe(true) // ground floor, at the rail line
+    expect(blockedAt(C, 2.56, -2.6, 3.3)).toBe(false) // landing→gallery passage
   })
 
   it('house B: door gap open, tower nook and wing block, west stair climbs', () => {
     const parts = houseB.parts!(0, 0, 0)
     const C = parts.colliders
-    expect(blockedAt(C, -1.7, 2.6)).toBe(false) // the doorway
-    expect(blockedAt(C, 0.5, 2.6)).toBe(true) // front pier east of it
-    expect(blockedAt(C, 2.35, 1.6)).toBe(true) // corner tower
-    expect(blockedAt(C, -4.1, 0.4)).toBe(true) // side wing
+    expect(blockedAt(C, -1.7, 3.3)).toBe(false) // the doorway
+    expect(blockedAt(C, 0.5, 3.3)).toBe(true) // front pier east of it
+    expect(blockedAt(C, 3.05, 2.3)).toBe(true) // corner tower
+    expect(blockedAt(C, -4.8, 0.4)).toBe(true) // side wing
     expect(surfaceHeightAt(parts.surfaces, -0.8, 0, 0.1)).toBeCloseTo(0.05, 2)
-    const mid = surfaceHeightAt(parts.surfaces, -2.5, 0.05, 1.8)
+    const mid = surfaceHeightAt(parts.surfaces, -3.1, 0.05, 1.8)
     expect(mid).toBeGreaterThan(1.2)
     expect(mid).toBeLessThan(2.3)
     expect(surfaceHeightAt(parts.surfaces, 0.5, 0, 3.2)).toBeCloseTo(3.3, 2) // second floor
@@ -83,12 +83,12 @@ describe('rich houses are structural placements with a full layout', () => {
   it('rotating a placement carries the door and the floors with it', () => {
     const rot = Math.PI / 2
     const parts = houseA.parts!(10, -20, rot)
-    // local door (0, 2.95) → rot +90°: x' = ox + lz·sin, z' = oz + lz·cos = oz
-    expect(parts.door!.x).toBeCloseTo(12.95, 2)
+    // local door (0, 3.65) → rot +90°: x' = ox + lz·sin, z' = oz + lz·cos = oz
+    expect(parts.door!.x).toBeCloseTo(13.65, 2)
     expect(parts.door!.z).toBeCloseTo(-20, 2)
     // the doorway gap survives rotation (walk line now along x)
-    expect(blockedAt(parts.colliders, 12.9, -20)).toBe(false)
-    expect(blockedAt(parts.colliders, 12.9, -18)).toBe(true) // pier
+    expect(blockedAt(parts.colliders, 13.6, -20)).toBe(false)
+    expect(blockedAt(parts.colliders, 13.6, -18)).toBe(true) // pier
     // upstairs still upstairs
     expect(surfaceHeightAt(parts.surfaces, 10, -18.5, 3.2)).toBeCloseTo(3.3, 2)
   })
@@ -109,7 +109,7 @@ describe('elevated placements (desc.y > 0, e.g. the rich plateau) lift parts() w
   // absolute) hung exactly at body height in the OPEN doorway while the closed-
   // door blocker (y 0..2.4) sank below the plateau and never blocked at all.
   it('liftPartsY raises y-ranged colliders, surfaces and the door blocker; walls stay full-height', () => {
-    for (const [h, doorLX, doorLZ] of [[houseA, 0, 2.9], [houseB, -1.7, 2.6]] as const) {
+    for (const [h, doorLX, doorLZ] of [[houseA, 0, 3.6], [houseB, -1.7, 3.3]] as const) {
       const parts = liftPartsY(h.parts!(0, 0, 0), 6)
       // interior floor rides up to the plateau
       expect(surfaceHeightAt(parts.surfaces, doorLX === 0 ? 0 : -0.8, 0, 6.1)).toBeCloseTo(6.05, 2)

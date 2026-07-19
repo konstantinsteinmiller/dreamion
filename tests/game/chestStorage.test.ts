@@ -4,7 +4,13 @@ import {
   chestMobsiId, defineMobsi, mobsiState, depositLoot, withdrawLoot, setChestContents, __resetMobsi
 } from '@/game/systems/mobsi'
 import { addItem, countOf, clearInventory } from '@/game/systems/inventory'
-import { placementLine, type Placement } from '@/game/systems/levelEditor'
+import {
+  placementLine, type Placement,
+  bindEditor, registerContainerLootBase, containerLootFor, setContainerLoot, buildSceneOverride
+} from '@/game/systems/levelEditor'
+import { setState } from '@/use/useEpicState'
+import { DREAM_EDITOR_CONTAINERS_KEY } from '@/keys'
+import type { DreamEngine } from '@/dream/engine'
 
 /**
  * Placed-chest STORAGE + FILL. The chest's stored items must survive reloads
@@ -69,5 +75,32 @@ describe('chest storage', () => {
   it('an empty chest uses the short p() form (no loot noise)', () => {
     const pl: Placement = { propId: 'chest', x: 0, z: 0, rot: 0, seedId: 'ed-chest-2' }
     expect(placementLine(pl).startsWith('p(')).toBe(true)
+  })
+})
+
+describe('hard-built world container loot (LevelEditor override)', () => {
+  beforeEach(() => {
+    __resetMobsi()
+    setState(DREAM_EDITOR_CONTAINERS_KEY, {}) // isolate the persisted override store
+    bindEditor({} as unknown as DreamEngine, 'world')
+    registerContainerLootBase('world', { 'loot-crate-0': [{ id: 'gold', count: 5 }] })
+  })
+
+  it('containerLootFor returns the shipped base, then the live edit wins', () => {
+    expect(containerLootFor('loot-crate-0')).toEqual([{ id: 'gold', count: 5 }])
+    expect(containerLootFor('loot-crate-9')).toBeUndefined() // no override → rollLoot
+
+    setContainerLoot('loot-crate-0', [{ id: 'apple', count: 2 }])
+    expect(containerLootFor('loot-crate-0')).toEqual([{ id: 'apple', count: 2 }])
+  })
+
+  it('buildSceneOverride carries containerLoot (base ∪ live) for Save to code', () => {
+    setContainerLoot('loot-barrel-1', [{ id: 'potionHp', count: 1 }])
+    const payload = buildSceneOverride()
+    expect(payload?.scene).toBe('world')
+    expect(payload?.override.containerLoot).toMatchObject({
+      'loot-crate-0': [{ id: 'gold', count: 5 }],       // shipped base
+      'loot-barrel-1': [{ id: 'potionHp', count: 1 }]   // live edit
+    })
   })
 })

@@ -40,12 +40,12 @@ import { rangedDamage, spellDamage } from '@/game/systems/combat'
 import { spellDef } from '@/game/data/spells'
 import { fightManager, TACTICS } from '@/game/ai/fightManager'
 import { debugMode, showColliders, installCheatListener } from '@/game/systems/debug'
-import { editorMode, editorSelected, installEditorListener, bindEditor, placeSelected, clearEditor, tickEditorPreview, rotatePreview, restorePlacements, registerSceneDefaults, grabFocused, dropHeld, deleteHeld, isHolding, removePlaced, isPlaced, placedProps, HOUSE_PROP_IDS, setHouseSignResolver, setDoorTexts, setBookStandTexts, setBedText, setChestText, openPlacedDoor, placedLectern, assignBookToPlacement, placedChest, setChestLoot } from '@/game/systems/levelEditor'
+import { editorMode, editorSelected, installEditorListener, bindEditor, placeSelected, clearEditor, tickEditorPreview, rotatePreview, restorePlacements, registerSceneDefaults, grabFocused, dropHeld, deleteHeld, isHolding, removePlaced, isPlaced, placedProps, HOUSE_PROP_IDS, setHouseSignResolver, setDoorTexts, setBookStandTexts, setBedText, setChestText, openPlacedDoor, placedLectern, assignBookToPlacement, placedChest, setChestLoot, setContainerLoot, containerLootFor, registerContainerLootBase } from '@/game/systems/levelEditor'
 import { setHousingChestText } from '@/game/systems/housing'
 import ChestEditorModal from '@/components/game/ChestEditorModal.vue'
 import { awardFirstRead } from '@/game/systems/booksRead'
 import BookStandPicker from '@/components/game/BookStandPicker.vue'
-import { WORLD_PLACEMENTS, WORLD_FURNISH_VERSION } from '@/dream/worldFurnishings'
+import { WORLD_PLACEMENTS, WORLD_FURNISH_VERSION, WORLD_CONTAINER_LOOT } from '@/dream/worldFurnishings'
 import LevelEditorPanel from '@/components/game/LevelEditorPanel.vue'
 import HousePurchasePanel from '@/components/game/HousePurchasePanel.vue'
 import HousingEditor from '@/components/game/HousingEditor.vue'
@@ -81,7 +81,7 @@ import { setSvmListener } from '@/game/systems/speech'
 import { HERALD_SVM_IDS } from '@/game/data/svmLines'
 import { useHotbarSlot, hotbarItem, hotbarCount } from '@/game/systems/hotbar'
 import { npcLookVariant, npcLookTextures, MILITIA_TEXTURES } from '@/game/systems/npcLooks'
-import { defineMobsi, tryOpenMobsi, mobsiState } from '@/game/systems/mobsi'
+import { mobsiState } from '@/game/systems/mobsi'
 import type { InvEntry } from '@/game/systems/inventory'
 import ContainerPanel from '@/components/game/ContainerPanel.vue'
 import LockpickPanel from '@/components/game/LockpickPanel.vue'
@@ -153,7 +153,11 @@ const openMapById = (mapId: string): void => {
   const def = mapById(mapId)
   if (!def) return
   if (countOf(def.itemId) < 1) { toast(t('dream.map.none')); return }
-  showInventory.value = false // if opened from the inventory, hand off to the map
+  // the map is a full-screen overlay — the browsable HUD panels hand off to it
+  // (close so only one overlay shows). Runs AFTER the ownership check, so a
+  // mapless M never closes them for nothing.
+  showInventory.value = false
+  showJournal.value = false
   if (document.pointerLockElement) document.exitPointerLock()
   mapPose.value = { x: engine?.player.x ?? 0, z: engine?.player.z ?? 0, yaw: engine?.player.yaw ?? 0 }
   activeMapId.value = mapId
@@ -193,20 +197,36 @@ const assignBookStand = (bookId: string | null): void => {
   bookPickerTargetId.value = ''
 }
 
-// LevelEditor chest-fill: focus a placed chest + R → pick items & amounts. The
-// working loot writes straight onto the placement descriptor (→ Save to code).
+// LevelEditor chest-fill: focus a chest/crate/barrel + R → pick items & amounts.
+// Works on BOTH an editor-placed prop (loot rides the placement descriptor) and
+// a hard-built world container (loot rides the container-loot override). Either
+// way it persists + "Save to code" ships it to everyone.
 const showChestEditor = ref(false)
 const chestEditorTargetId = ref('')
+const chestEditorKind = ref<'placement' | 'container'>('placement')
 const chestEditorInitial = ref<InvEntry[]>([])
+/** True when the focused interactable is a hard-built world container. */
+const isWorldContainer = (id: string): boolean => !!world?.containers.some((c) => c.id === id)
+/** Editable via R? A placed storage prop OR a hard-built world container. */
+const chestFillable = (id: string): boolean => !!placedChest(id) || isWorldContainer(id)
 const openChestEditor = (id: string): void => {
-  const c = placedChest(id)
-  if (!c) { toast('Aim at a placed chest to fill it'); return }
+  if (placedChest(id)) {
+    chestEditorKind.value = 'placement'
+    chestEditorInitial.value = placedChest(id)!.loot
+  } else if (isWorldContainer(id)) {
+    chestEditorKind.value = 'container'
+    chestEditorInitial.value = (mobsiState(id)?.loot ?? []).map((e) => ({ ...e }))
+  } else {
+    toast('Aim at a chest, crate or barrel to fill it'); return
+  }
   chestEditorTargetId.value = id
-  chestEditorInitial.value = c.loot
   if (document.pointerLockElement) document.exitPointerLock()
   showChestEditor.value = true
 }
-const onChestLoot = (loot: InvEntry[]): void => { setChestLoot(chestEditorTargetId.value, loot) }
+const onChestLoot = (loot: InvEntry[]): void => {
+  if (chestEditorKind.value === 'placement') setChestLoot(chestEditorTargetId.value, loot)
+  else setContainerLoot(chestEditorTargetId.value, loot)
+}
 
 const showSettings = ref(false)
 const torchDrawn = ref(false)
@@ -592,47 +612,6 @@ let talkingAgent: NpcAgent | null = null
 const showContainer = ref(false)
 const containerTarget = ref<string | null>(null)
 
-// deterministic per-container loot: small non-quest misc — food, small
-// potions, a little gold, some arrows/bolts (some crates come up empty)
-const rng32 = (seed: number): (() => number) => () => {
-  seed = (seed + 0x6d2b79f5) | 0
-  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-}
-const hashId = (s: string): number => {
-  let h = 2166136261
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) }
-  return h >>> 0
-}
-const rollLoot = (id: string): InvEntry[] => {
-  const rng = rng32(hashId(id))
-  if (rng() < 0.15) return [] // some are empty
-  const pool: Array<() => InvEntry> = [
-    () => ({ id: 'gold', count: 5 + Math.floor(rng() * 36) }),
-    () => ({ id: 'apple', count: 1 + Math.floor(rng() * 2) }),
-    () => ({ id: 'bread', count: 1 + Math.floor(rng() * 2) }),
-    () => ({ id: 'meat', count: 1 }),
-    () => ({ id: 'stew', count: 1 }),
-    () => ({ id: 'herb', count: 1 + Math.floor(rng() * 2) }),
-    () => ({ id: 'potionHp', count: 1 }),
-    () => ({ id: 'potionMana', count: 1 }),
-    () => ({ id: 'arrow', count: 3 + Math.floor(rng() * 8) }),
-    () => ({ id: 'bolt', count: 2 + Math.floor(rng() * 7) }),
-    () => ({ id: 'torch', count: 1 })
-  ]
-  const n = 1 + Math.floor(rng() * 3)
-  const used = new Set<number>()
-  const out: InvEntry[] = []
-  for (let i = 0; i < n; i++) {
-    let k = Math.floor(rng() * pool.length)
-    while (used.has(k)) k = (k + 1) % pool.length
-    used.add(k)
-    out.push(pool[k]!())
-  }
-  return out
-}
-
 // spawn ONE town NPC (agent + sprite + interactable + fightable target). Used
 // by the initial `populate` loop and by scripted world-startup spawns.
 const spawnTownNpc = (spot: NpcSpot): string => {
@@ -919,21 +898,9 @@ const populate = (w: DreamisWorld): void => {
     onInteract: () => { showGuild.value = true; if (document.pointerLockElement) document.exitPointerLock() }
   })
 
-  // lootable crate/barrel containers (mobsi loot persists once looted)
-  for (const c of w.containers) {
-    defineMobsi({ id: c.id, kind: 'chest', loot: rollLoot(c.id) })
-    registerInteractable({
-      id: c.id, kind: 'mobsi', x: c.x, z: c.z, labelY: 1, radius: 2.2,
-      focusName: () => t(`dream.mobsi.${c.kind}`),
-      prompt: () => `[E] ${t('dream.mobsi.search')}`,
-      onInteract: () => {
-        tryOpenMobsi(c.id)
-        containerTarget.value = c.id
-        showContainer.value = true
-        if (document.pointerLockElement) document.exitPointerLock()
-      }
-    })
-  }
+  // (lootable crates/barrels/wardrobes are editor placements now — spawned with
+  //  baked loot by restorePlacements(), openable + fillable via the placement
+  //  path; no hard-built `w.containers` remain.)
 
   // craft stations (forge/anvil/grindstone/alchemy/cauldron) — open the craft
   // panel scoped to that station's kind
@@ -1340,7 +1307,7 @@ const onGameKey = (e: KeyboardEvent): void => {
     if (e.code === 'KeyX' || e.code === 'Delete') { e.preventDefault(); if (isHolding()) { deleteHeld(); toast('Deleted') } else if (isPlaced(currentFocusId)) { removePlaced(currentFocusId); toast('Deleted') } else if (currentFocusId.startsWith('poi-')) { deleteFocusedPoi() } return }
     if (e.code === 'KeyQ' || e.code === 'KeyE') { e.preventDefault(); rotatePreview(e.code === 'KeyE' ? 90 : -90); return }
     // R — bind a book to the aimed BOOKSTAND (lectern), or clear it (a picker list)
-    if (e.code === 'KeyR') { e.preventDefault(); if (placedChest(currentFocusId)) openChestEditor(currentFocusId); else openBookStandPicker(currentFocusId); return }
+    if (e.code === 'KeyR') { e.preventDefault(); if (chestFillable(currentFocusId)) openChestEditor(currentFocusId); else openBookStandPicker(currentFocusId); return }
   }
   // HOUSING EDITOR: same place/grab/rotate/delete flow as the level editor, but
   // scoped to the owned house's furniture palette + interior (never both at once —
@@ -1368,7 +1335,21 @@ const onGameKey = (e: KeyboardEvent): void => {
     case 'inventory': showInventory.value = !showInventory.value; exitLock(showInventory.value); break
     case 'character': showSheet.value = !showSheet.value; exitLock(showSheet.value); break
     case 'journal': showJournal.value = !showJournal.value; exitLock(showJournal.value); break
-    case 'map': openTownMap(); break
+    case 'map': {
+      // The map is a full-screen overlay: never open it ON TOP of another
+      // menu, or the two stack on the HUD. Journal + inventory are browsable
+      // HUD panels the map HANDS OFF from — M closes them and opens the map so
+      // exactly one overlay shows. Any other open menu (teach/dialogue/
+      // character sheet, trade, craft, guild, …) blocks M entirely.
+      const mapBlocked = dialogueActive.value || showTrainer.value || showSheet.value ||
+        tradeActive.value || showCraft.value || showGuild.value || showInn.value ||
+        showSleep.value || showLockpick.value || showContainer.value || showChestEditor.value ||
+        showBookPicker.value || showHousePanel.value || showSettings.value ||
+        chapterCard.value.visible || !!poiInput.value
+      if (mapBlocked) break
+      openTownMap() // openMapById hands off (closes) the inventory/journal on success
+      break
+    }
     // ESC closes the top-most open panel first; only with nothing open does it
     // toggle the settings menu (which a second ESC then closes)
     case 'settings': if (!closeEscTopPanel()) { showSettings.value = !showSettings.value; exitLock(showSettings.value) } break
@@ -1477,6 +1458,11 @@ onMounted(() => {
     playSound: (n, r, p) => playSound(n, r, p),
     worldColliders: () => world?.colliders ?? [] // no hitting through walls
   })
+  // bind the editor + register the shipped container-loot BEFORE populate: the
+  // `w.containers` loop reads `containerLootFor(id)` (which needs the scene key)
+  // to override each container's random roll with any editor-set contents.
+  bindEditor(engine, 'world')
+  registerContainerLootBase('world', WORLD_CONTAINER_LOOT)
   populate(world)
   worldMonstersSleep() // seed the night state for whatever hour we loaded into
   for (const poi of poisForWorld(WORLD_ID)) addPoiMarker(poi) // restore saved markers
@@ -1525,7 +1511,6 @@ onMounted(() => {
   }
   startGameplay()
   cheatDispose = installCheatListener((on) => toast(on ? 'Cheat mode ON — focus shows object names' : 'Cheat mode OFF'))
-  bindEditor(engine, 'world')
   setDoorTexts(() => ({ // i18n for placement-door prompts (rich houses)
     open: t('dream.town.doorOpen'), close: t('dream.town.doorClose'),
     locked: t('dream.mobsi.locked'), pick: t('dream.town.doorPick'),

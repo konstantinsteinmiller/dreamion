@@ -126,7 +126,10 @@ const openMapById = (mapId: string): void => {
   const def = mapById(mapId)
   if (!def) return
   if (countOf(def.itemId) < 1) { toast(t('dream.map.none')); return }
+  // hand off the browsable HUD panels to the full-screen map (only after the
+  // ownership check, so a mapless M never closes them for nothing)
   showInventory.value = false
+  showJournal.value = false
   if (document.pointerLockElement) document.exitPointerLock()
   mapPose.value = { x: engine?.player.x ?? 0, z: engine?.player.z ?? 0, yaw: engine?.player.yaw ?? 0 }
   activeMapId.value = mapId
@@ -1162,7 +1165,14 @@ const onGameKey = (e: KeyboardEvent): void => {
     case 'inventory': showInventory.value = !showInventory.value; exitLock(showInventory.value); break
     case 'character': showSheet.value = !showSheet.value; exitLock(showSheet.value); break
     case 'journal': showJournal.value = !showJournal.value; exitLock(showJournal.value); break
-    case 'map': openFloorMap(); break
+    case 'map': {
+      // never stack the full-screen map on another menu: the character sheet,
+      // settings, a chest, the lockpick minigame or the death screen block M;
+      // the browsable inventory/journal hand off (close, then open the map).
+      if (showSheet.value || showSettings.value || showContainer.value || showLockpick.value || dead.value) break
+      openFloorMap() // openMapById hands off (closes) the inventory/journal on success
+      break
+    }
     // ESC closes the top-most open panel first; only with nothing open does it
     // toggle the settings menu (which a second ESC then closes)
     case 'settings': if (!closeEscTopPanel()) { showSettings.value = !showSettings.value; exitLock(showSettings.value) } break

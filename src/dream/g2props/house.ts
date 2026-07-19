@@ -374,7 +374,7 @@ const buildChest = (): THREE.Group => {
 // ═══════════════════════════════════════════════════════════════════════════
 // 11. CHANDELIER
 // ═══════════════════════════════════════════════════════════════════════════
-const buildChandelier = (): THREE.Group => {
+export const buildChandelier = (): THREE.Group => {
   const g = grp()
   const ringY = 2.4
   const R = 0.4

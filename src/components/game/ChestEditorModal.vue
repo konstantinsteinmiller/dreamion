@@ -71,6 +71,59 @@ const bump = (id: string, delta: number): void => {
 const clearAll = (): void => { counts.value = {}; emitLoot() }
 const totalStacks = computed(() => Object.values(counts.value).filter((n) => n > 0).length)
 
+// ── random-loot presets ─────────────────────────────────────────────────────
+// Each entry is [itemId, min, max, chance]: with `chance` probability, add a
+// random min..max of it. Presets ADD to the current contents (so you can stack
+// Ingredients + Weapons, then hand-tune). Non-deterministic on purpose — click
+// again for a fresh roll. Unknown ids are skipped so a table can't 404.
+type Roll = [string, number, number, number]
+const PRESETS: Record<string, { label: string; rolls: Roll[] }> = {
+  ingredients: {
+    label: '🎲 Ingredients',
+    rolls: [
+      ['gold', 20, 30, 1], ['arrow', 12, 18, 0.7], ['bolt', 12, 18, 0.6],
+      ['potionHp', 1, 1, 0.6], ['healPlant', 1, 2, 0.6], ['herb', 1, 2, 0.45],
+      ['mushroom', 1, 3, 0.7], ['berry', 2, 4, 0.4], ['ironOre', 1, 2, 0.5]
+    ]
+  },
+  weapons: {
+    label: '🎲 Weapons',
+    rolls: [
+      ['dagger', 1, 1, 0.5], ['swordShort', 1, 1, 0.5], ['swordWar', 1, 1, 0.3],
+      ['axeBattle', 1, 1, 0.3], ['bowShort', 1, 1, 0.35], ['crossbowLight', 1, 1, 0.3],
+      ['arrow', 10, 20, 0.6], ['bolt', 10, 20, 0.5], ['gold', 15, 40, 0.6]
+    ]
+  },
+  scrolls: {
+    label: '🎲 Scrolls & Potions',
+    rolls: [
+      ['scrollFire', 1, 2, 0.6], ['scrollFireball', 1, 1, 0.4], ['scrollFireStorm', 1, 1, 0.25],
+      ['scrollBlank', 1, 3, 0.5], ['potionHp', 1, 3, 0.7], ['potionMana', 1, 3, 0.6], ['flask', 1, 2, 0.4]
+    ]
+  }
+}
+const rndInt = (a: number, b: number): number => a + Math.floor(Math.random() * (b - a + 1))
+const applyPreset = (key: string): void => {
+  const preset = PRESETS[key]
+  if (!preset) return
+  const next = { ...counts.value }
+  let added = 0
+  for (const [id, min, max, chance] of preset.rolls) {
+    if (!(id in ITEMS)) continue
+    if (Math.random() > chance) continue
+    next[id] = (next[id] ?? 0) + rndInt(min, max)
+    added++
+  }
+  // guarantee a non-empty roll: if nothing passed its chance, force the first
+  // known entry so a click always does something visible
+  if (added === 0) {
+    const first = preset.rolls.find((r) => r[0] in ITEMS)
+    if (first) next[first[0]] = (next[first[0]] ?? 0) + rndInt(first[1], first[2])
+  }
+  counts.value = next
+  emitLoot()
+}
+
 // own Escape handler: the search input swallows the scene's key listener, so
 // close here (capture phase) whether or not the field is focused
 const onKey = (e: KeyboardEvent): void => {
@@ -93,6 +146,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
       div.ce-controls
         input.ce-search(ref="searchEl" v-model="search" type="text" placeholder="search id or name…")
         button.ce-btn(@click="clearAll") Clear
+      div.ce-presets
+        span.ce-presets-label Presets (add):
+        button.ce-btn.ce-preset(v-for="(pre, key) in PRESETS" :key="key" @click="applyPreset(key)") {{ pre.label }}
       div.ce-list
         template(v-for="g in groups" :key="g.cat")
           div.ce-cat {{ g.label }}
@@ -136,7 +192,11 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
 .ce-count { flex: 1; text-align: right; font-size: 0.75rem; opacity: 0.7; padding-right: 0.3rem; }
 .ce-x { background: none; border: 1px solid #4a3420; border-radius: 4px; color: #e8d8b4; padding: 0.05rem 0.45rem; cursor: pointer; }
 .ce-x:hover { background: #3a2a18; }
-.ce-controls { display: flex; gap: 0.6rem; padding: 0.55rem 0.8rem; border-bottom: 1px solid #4a3420; }
+.ce-controls { display: flex; gap: 0.6rem; padding: 0.55rem 0.8rem 0.35rem; }
+.ce-presets { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; padding: 0 0.8rem 0.55rem; border-bottom: 1px solid #4a3420; }
+.ce-presets-label { font-size: 0.66rem; opacity: 0.6; margin-right: 0.1rem; }
+.ce-preset { background: rgba(40, 58, 32, 0.85); border-color: rgba(120, 200, 90, 0.4); }
+.ce-preset:hover { background: rgba(60, 84, 44, 0.9); }
 .ce-search { flex: 1; background: #120d09; border: 1px solid #4a3420; border-radius: 4px; color: #e8d8b4; padding: 0.3rem 0.5rem; user-select: text; -webkit-user-select: text; }
 .ce-list { flex: 1; overflow-y: auto; padding: 0.35rem; }
 .ce-cat { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.08em; color: #b89a5a; padding: 0.5rem 0.4rem 0.2rem; }

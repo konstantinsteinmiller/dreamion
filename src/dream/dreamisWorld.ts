@@ -5,7 +5,6 @@ import { buildFire } from './fireMesh'
 import { buildPortal } from './portalMesh'
 import { buildMageTower } from './towerKit'
 import { groundShadow, lightPool } from './decals'
-import { buildChest3D } from './chestMesh'
 import { ALL_G2_PROPS } from './g2props'
 import { castleColliders, castleGates, castleWalkSurfaces } from './g2props/rich'
 import { Waynet } from '@/game/ai/waynet'
@@ -459,7 +458,7 @@ const FARM_GZ = -7
 //    z −36 and a grand balustraded staircase. It replaces the old ground-level
 //    walled annex (which crowded its z −48 gate against the guild's wings). ──
 const PLAT_X0 = 52
-const PLAT_X1 = 90
+const PLAT_X1 = 106 // pushed east so the enlarged castle (keep 24×21) + bailey housing strips fit
 const PLAT_Z0 = -72 // north edge
 const PLAT_Z1 = -16 // south edge
 const PLAT_Y = 6 // terrace deck height
@@ -576,7 +575,9 @@ export const buildDreamisWorld = (): DreamisWorld => {
       box(group, null, tx, 7, gz, 3.8, 0.6, 3.8, merlon)
       for (let a = 0; a < 4; a++) box(group, null, tx + (a % 2 ? 1.4 : -1.4), 7.6, gz + (a < 2 ? 1.4 : -1.4), 0.8, 0.9, 0.8, merlon)
     }
-    box(group, null, 0, 6.2, gz, GATE_W + 1.2, 1.4, 1.6, wallMat) // lintel
+    // lintel: 1.7 deep, NOT 1.6 — at 1.6 its wall-plane faces landed exactly on
+    // the flanking wallRun merlons' 1.6-deep faces and the overlap z-fought
+    box(group, null, 0, 6.2, gz, GATE_W + 1.2, 1.4, 1.7, wallMat) // lintel
     const gateMat = flat(0x5a3e20)
     const bandMat = flat(0x2c2824)
     const halfW = GATE_W / 2
@@ -626,7 +627,8 @@ export const buildDreamisWorld = (): DreamisWorld => {
       box(group, null, gx, 7, tz, 3.8, 0.6, 3.8, merlon)
       for (let a = 0; a < 4; a++) box(group, null, gx + (a % 2 ? 1.4 : -1.4), 7.6, tz + (a < 2 ? 1.4 : -1.4), 0.8, 0.9, 0.8, merlon)
     }
-    box(group, null, gx, 6.2, gz, 1.6, 1.4, GATE_W + 1.2, wallMat) // lintel
+    // lintel 1.7 deep (not the merlons' 1.6) — see buildGate's lintel note
+    box(group, null, gx, 6.2, gz, 1.7, 1.4, GATE_W + 1.2, wallMat) // lintel
     const gateMat = flat(0x5a3e20)
     const bandMat = flat(0x2c2824)
     const halfW = GATE_W / 2
@@ -1189,33 +1191,9 @@ export const buildDreamisWorld = (): DreamisWorld => {
     const fx = Math.sin(rotY) * 0.9, fz = Math.cos(rotY) * 0.9
     stations.push({ id, kind: 'scrollDesk', x: x + fx, z: z + fz, nameKey: 'dream.craft.scrollDesk' })
   }
-  // A proper wardrobe/cupboard: textured carcass, cornice + plinth, feet, two
-  // recessed panel doors with iron handles (no more flat brown box).
-  const addWardrobe = (id: string, x: number, z: number, axis: 'x' | 'z'): void => {
-    const alongZ = axis === 'z'
-    const W = alongZ ? 0.62 : 1.5, D = alongZ ? 1.5 : 0.62
-    containers.push({ id, x, z, kind: 'wardrobe' }) // openable — clothes/valuables inside
-    box(group, colliders, x, 1.2, z, W, 1.9, D, furnMid) // carcass
-    box(group, null, x, 2.2, z, W + 0.16, 0.14, D + 0.16, furnDark) // cornice
-    box(group, null, x, 0.16, z, W + 0.06, 0.24, D + 0.06, furnDark) // plinth
-    // door detail on BOTH room-facing long sides so whichever faces in looks right.
-    // `L` is the DOOR-WIDTH axis — always the carcass's long side — so each of the
-    // two leaves gets a quarter-width offset. Without that offset both leaves land
-    // on the same spot and their (identical) recessed panels z-fight.
-    const L = alongZ ? D : W
-    const pw = L / 2 - 0.14 // recessed panel inset inside its leaf
-    const faces: [number, number][] = alongZ ? [[1, 0], [-1, 0]] : [[0, 1], [0, -1]]
-    for (const [fx, fz] of faces) {
-      const px = x + fx * (W / 2 + 0.015), pz = z + fz * (D / 2 + 0.015)
-      for (const s of [-1, 1]) { // two door leaves, one either side of the central stile
-        const ox = alongZ ? 0 : s * (L / 4), oz = alongZ ? s * (L / 4) : 0
-        box(group, null, px + ox + fx * 0.02, 1.2, pz + oz + fz * 0.02, alongZ ? 0.03 : pw, 1.5, alongZ ? pw : 0.03, furnDark) // recessed panel
-        // handles meet at the centre stile
-        box(group, null, px + (alongZ ? 0 : -s * 0.05) + fx * 0.05, 1.2, pz + (alongZ ? -s * 0.05 : 0) + fz * 0.05, 0.05, 0.16, 0.05, goldTrim)
-      }
-      box(group, null, px, 1.2, pz, alongZ ? 0.04 : 0.06, 1.7, alongZ ? 0.06 : 0.04, furnDark) // central stile
-    }
-  }
+  // (wardrobes, crates and barrels are no longer hard-built containers — they
+  //  are editor placements now, with their baked loot, in worldFurnishings.ts
+  //  CONTAINERS; they open + refill like any placed container.)
   // (market stalls, hand-carts + hanging shop signs are now movable editor
   //  placements — see worldFurnishings.ts STREET; their builders live in the
   //  g2props catalog as `marketStall`, `handCart` and `shopSign-*`.)
@@ -1261,8 +1239,8 @@ export const buildDreamisWorld = (): DreamisWorld => {
   // nook, the dining tables, the trainer row (z−47) and the receptionist bar.
   addWritingTable('st-guild-scribe', 4.1, -53.3, Math.PI / 2)
   // the two Estates — the noble bed + wardrobe (openable) stay built
-  addBed('bed-estate-w', 'noble-1', -32, -33, 'z', 1); addWardrobe('wardrobe-estate-w', -26.3, -33.5, 'z')
-  addBed('bed-estate-e', 'noble-1', 24.4, -35, 'x', -1); addWardrobe('wardrobe-estate-e', 18.2, -34.5, 'z')
+  addBed('bed-estate-w', 'noble-1', -32, -33, 'z', 1)
+  addBed('bed-estate-e', 'noble-1', 24.4, -35, 'x', -1)
 
   // market stalls + hand-carts + carved hanging shop signs are now MOVABLE
   // editor placements (see worldFurnishings.ts → STREET) so the player can
@@ -1780,56 +1758,10 @@ export const buildDreamisWorld = (): DreamisWorld => {
   // skip every spot inside a building (the old inline x=+3.4 loop buried lanterns in
   // the Guild's west wall). See WORLD_PLACEMENTS.
 
-  // ── lootable containers, stashed INSIDE the houses — chests beside the beds
-  //    (folk keep valuables near where they sleep), barrels in storage corners ──
-  const barrelBand = flat(0x3a2a1a)
-  const addContainer = (kind: 'crate' | 'barrel', x: number, z: number): void => {
-    const id = `loot-${kind}-${containers.length}`
-    if (kind === 'crate') {
-      // lootable crates are real iron-banded, locked CHESTS — visibly different
-      // from the plain decorative crates so the player knows they open
-      const { root, half } = buildChest3D(containers.length % 3 === 0)
-      root.position.set(x, 0, z)
-      root.rotation.y = containers.length % 2 ? Math.PI : 0
-      group.add(root)
-      colliders.push({ x0: x - half.x - 0.05, z0: z - half.z - 0.05, x1: x + half.x + 0.05, z1: z + half.z + 0.05 })
-    } else {
-      // lootable barrels get a domed lid + brass hoops so they read as openable
-      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.44, 1.0, 12), tiledMaterial('wood-plank', 2, 1))
-      barrel.position.set(x, 0.5, z)
-      group.add(barrel)
-      for (const by of [0.22, 0.78]) {
-        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.09, 12), barrelBand)
-        band.position.set(x, by, z)
-        group.add(band)
-      }
-      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.4, 0.12, 12), flat(0x7a5230))
-      lid.position.set(x, 1.04, z)
-      group.add(lid)
-      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), flat(0xcaa23a))
-      knob.position.set(x, 1.12, z)
-      group.add(knob)
-      colliders.push({ x0: x - 0.44, z0: z - 0.44, x1: x + 0.44, z1: z + 0.44 })
-    }
-    containers.push({ id, x, z, kind })
-  }
-  for (const [kind, x, z] of [
-    // chests beside the beds
-    ['crate', 20, 17.0], ['crate', 28, 17.0], // barracks bunks
-    ['crate', -22.9, 13.5], // trader's bedroom (beside the bed, off the back wall)
-    ['crate', -12.8, -41.6], // mayor's bedroom
-    ['crate', -30.6, -33], // west estate
-    ['crate', 22.6, -35], // east estate
-    ['crate', X1 + 31, -4.7], // farmhouse
-    // barrels tucked in storage corners of the workshops/halls
-    ['barrel', 24, 17.0], // barracks
-    ['barrel', -18.5, -9], // alchemist
-    ['barrel', -18.5, 1.5], // smithy
-    ['barrel', 21.5, 2.5], // armoury (clear of the stock crate)
-    ['barrel', 9.6, 10.2], // tavern cellar
-    ['barrel', -28, -25], // courthouse
-    ['barrel', 21.5, -24.5] // fine goods (clear of the stock crate)
-  ] as const) addContainer(kind, x, z)
+  // Lootable containers (crates→chests, barrels, wardrobes) are no longer
+  // hard-built here — they ship as editor placements with baked loot (see
+  // worldFurnishings.ts CONTAINERS) so they open, deposit/withdraw and R-refill
+  // like any placed container, and edits ride "Save to code".
 
   // ══ THE RICH PLATEAU — the town's "second floor": an elevated stone terrace
   //    EAST of the wall (x 52..90 · z −72..−16, deck at y 6), reached through a
@@ -1910,7 +1842,13 @@ export const buildDreamisWorld = (): DreamisWorld => {
     for (const sz of [S_ZL - 0.175, S_ZR + 0.175]) {
       for (let x = S_X0; x < S_X1; x += 1) { // stepped stringer blocks
         const h = rampY(Math.min(x + 0.5, S_X1)) + 0.55
-        box(group, null, x + 0.5, h / 2, sz, 1.06, h, 0.35, cheekMat)
+        // adjacent blocks interpenetrate 0.06 in x, but at one shared depth all
+        // their side faces landed on the SAME two z-planes — every metre joint
+        // z-fought as a full-height shimmering strip (the "ribbed" flicker on
+        // the wall by the stairs). Alternate the depth: odd blocks sit 3 cm
+        // recessed per side, so the joints stay overlapped with no shared plane.
+        const d = (x - S_X0) % 2 ? 0.29 : 0.35
+        box(group, null, x + 0.5, h / 2, sz, 1.06, h, d, cheekMat)
       }
       for (let x = S_X0 + 1.5; x <= S_X1 - 0.5; x += 1.5) { // balusters + ball finials
         const base = rampY(x) + 0.55
@@ -1941,14 +1879,22 @@ export const buildDreamisWorld = (): DreamisWorld => {
     const face = (cx: number, cz: number, sx: number, sz: number): void => {
       const horiz = sx > sz
       box(group, null, cx, PLAT_Y / 2, cz, sx, PLAT_Y, sz, tiledMaterial('wall-stone', Math.max(2, Math.round(Math.max(sx, sz) / 2)), 3))
-      box(group, null, cx, 0.35, cz, sx + (horiz ? 0.12 : 0.24), 0.7, sz + (horiz ? 0.24 : 0.12), tinted('wall-stone', 6, 1, 0xa6a29a)) // plinth
-      for (const sy of [2.3, 4.3]) box(group, null, cx, sy, cz, sx + (horiz ? 0.1 : 0.2), 0.26, sz + (horiz ? 0.2 : 0.1), tinted('wall-stone', 6, 1, 0xb0aca2)) // string courses
+      // the plinth and string courses of PERPENDICULAR faces cross at each
+      // plateau corner, and at one shared height every band's top AND underside
+      // landed on the other family's exact y-planes (the flickering band
+      // undersides). The x-run and z-run families get slightly different band
+      // heights (same centres — a 2 cm relief the eye can't read), so crossing
+      // bands overlap volumetrically with no shared face.
+      box(group, null, cx, 0.35, cz, sx + (horiz ? 0.12 : 0.24), horiz ? 0.7 : 0.74, sz + (horiz ? 0.24 : 0.12), tinted('wall-stone', 6, 1, 0xa6a29a)) // plinth
+      for (const sy of [2.3, 4.3]) box(group, null, cx, sy, cz, sx + (horiz ? 0.1 : 0.2), horiz ? 0.26 : 0.3, sz + (horiz ? 0.2 : 0.1), tinted('wall-stone', 6, 1, 0xb0aca2)) // string courses
     }
     // the west segments stop INSIDE the stair-cheek stringers (z −39.15/−32.85,
     // sunk past the stringers' −39.0/−33.0 inner planes) so their end faces
-    // never share the stringers' planes
-    face(52.15, -55.575, 0.8, 32.85) // west, north of the stair head
-    face(52.15, -24.425, 0.8, 16.85) // west, south of the stair head
+    // never share the stringers' planes; their OUTER ends stop at −71.9/−16.1,
+    // sunk inside the north/south face bodies — at −72.0/−16.0 they landed
+    // exactly on the deck parapets' outer z-planes and the two fought
+    face(52.15, -55.525, 0.8, 32.75) // west, north of the stair head
+    face(52.15, -24.475, 0.8, 16.75) // west, south of the stair head
     face(89.85, -44, 0.8, 56.8) // east
     face(71, -71.85, 38.8, 0.8) // north
     face(71, -16.15, 38.8, 0.8) // south
@@ -1956,7 +1902,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
     // ── the DECK: lawn over the whole top + a cobbled promenade, all walkable
     //    at y 6 via one WalkSurface (agents + player skip the core collider up
     //    here — see Agent.resolveCollision's height rule) ──
-    const lawn = new THREE.Mesh(new THREE.PlaneGeometry(PLAT_X1 - PLAT_X0, PLAT_Z1 - PLAT_Z0), tiledMaterial('floor-grass', 19, 28))
+    const lawn = new THREE.Mesh(new THREE.PlaneGeometry(PLAT_X1 - PLAT_X0, PLAT_Z1 - PLAT_Z0), tiledMaterial('floor-grass', 27, 28))
     lawn.rotation.x = -Math.PI / 2
     lawn.position.set((PLAT_X0 + PLAT_X1) / 2, PLAT_Y + 0.008, (PLAT_Z0 + PLAT_Z1) / 2)
     group.add(lawn)
@@ -1980,12 +1926,17 @@ export const buildDreamisWorld = (): DreamisWorld => {
       const horiz = sx > sz
       const pMat = tiledMaterial('wall-stone', Math.max(2, Math.round(Math.max(sx, sz) / 1.5)), 1)
       box(group, null, cx, PLAT_Y + 0.45, cz, sx, 1.3, sz, pMat) // body y 5.8..7.1
-      box(group, null, cx, PLAT_Y + 1.14, cz, sx + (horiz ? 0.08 : 0.16), 0.16, sz + (horiz ? 0.16 : 0.08), stoneLight) // coping
+      // copings of perpendicular runs cross at the corners: the z-run family is
+      // 4 cm taller (same centre) so the crossings never share a y-plane
+      box(group, null, cx, PLAT_Y + 1.14, cz, sx + (horiz ? 0.08 : 0.16), horiz ? 0.16 : 0.2, sz + (horiz ? 0.16 : 0.08), stoneLight) // coping
       colliders.push({ x0: cx - sx / 2, z0: cz - sz / 2, x1: cx + sx / 2, z1: cz + sz / 2, y0: PLAT_Y - 0.2, y1: PLAT_Y + 1.2, wall: true })
     }
-    parapet(52.2, -55.375, 0.4, 32.65) // west, north of the stair head (ends at −39.05, tucked inside the stair cheek)
-    parapet(52.2, -24.625, 0.4, 16.65) // west, south of the stair head (starts at −32.95, ditto)
-    parapet(89.8, -44, 0.4, 55.4) // east
+    // the west/east runs sit 5 cm INSIDE the north/south runs' end planes
+    // (x 52.05/105.95 vs 52.0/106.0) — flush at 52.2/105.8 their outer faces
+    // landed exactly on the north/south runs' end faces and the corners fought
+    parapet(52.25, -55.375, 0.4, 32.65) // west, north of the stair head (ends at −39.05, tucked inside the stair cheek)
+    parapet(52.25, -24.625, 0.4, 16.65) // west, south of the stair head (starts at −32.95, ditto)
+    parapet(105.75, -44, 0.4, 55.4) // east
     parapet((PLAT_X0 + PLAT_X1) / 2, -71.8, PLAT_X1 - PLAT_X0, 0.4) // north
     parapet((PLAT_X0 + PLAT_X1) / 2, -16.2, PLAT_X1 - PLAT_X0, 0.4) // south
 
@@ -1994,10 +1945,16 @@ export const buildDreamisWorld = (): DreamisWorld => {
     //    builder's work-in-progress — instantiate it from the shared catalog IF
     //    it has landed; otherwise skip the mesh + gate wiring. The collider
     //    set, label and waynet anchor stand either way. ──
-    const CASTLE_X = 74, CASTLE_Z = -48, CASTLE_ROT = -Math.PI / 2
+    const CASTLE_X = 81, CASTLE_Z = -48, CASTLE_ROT = -Math.PI / 2 // gate front stays at x ≈ 64.5
     const castleProp = ALL_G2_PROPS.find((p) => p.id === 'castle')
+    // build() itself is defensive too: while the castle prop is mid-edit it can
+    // throw (e.g. a helper referenced before it lands) — a broken castle must
+    // not take the whole town down, so treat a throwing build like a missing one
+    let castle: THREE.Group | null = null
     if (castleProp) {
-      const castle = castleProp.build()
+      try { castle = castleProp.build() } catch { castle = null }
+    }
+    if (castle) {
       castle.position.set(CASTLE_X, PLAT_Y, CASTLE_Z)
       castle.rotation.y = CASTLE_ROT // catalog fronts face +z → turn to −x (west)
       group.add(castle)
@@ -2019,7 +1976,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
     colliders.push(...castleColliders(CASTLE_X, PLAT_Y, CASTLE_Z, CASTLE_ROT))
     // the throne dais is climbable: deck 6 → step 6.22 → platform 6.44 (≤ stepUp)
     surfaces.push(...castleWalkSurfaces(CASTLE_X, PLAT_Y, CASTLE_Z, CASTLE_ROT))
-    buildingRects.push({ x: 74.5, z: -48, w: 24, d: 28 }) // full footprint incl. corner towers
+    buildingRects.push({ x: 81.5, z: -48, w: 40, d: 45 }) // full footprint incl. corner towers
     labels.push({ x: 67.5, z: -48, text: 'Castle' })
   }
 
@@ -2197,7 +2154,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
     waterTexture: waterTexture ?? null,
     // roam the whole map (town + forest + roads + farm + mine + mountains),
     // not just the walled town — the gates lead somewhere now
-    bounds: { x0: -92, z0: -104, x1: 92, z1: 72 },
+    bounds: { x0: -92, z0: -104, x1: 110, z1: 72 },
     props,
     npcSpots,
     gates,

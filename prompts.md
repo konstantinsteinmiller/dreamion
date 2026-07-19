@@ -203,5 +203,44 @@ At night(22-08 o'clock) when people are sleeping, all houses doors(Except for Ad
   private houses. Also remove that weird block from the world and there grey boxes that serve no purpose.
   Fan out subagents~~
 
+- [ ] 2 more patrizier house design.
+I need you to create 2 more distinct patrizier house design, learn from the mistakes of the first two patrizier house designs and make 
+them more distinct and fancy. Add them to the LevelEditorPanel, so I can place them myself in the world.
+They should feature the same possibilities and be of the same quality, don't do shortcuts, keep the design consistent.
+Before finishing use the chrome mcp to place the new houses in a new section of the /gauntlet test world and enter the house
+interior to inspect the house for inconsistencies from the inside and outside, the houses should be easily walkable as a player character, 
+also reaching floor 2 of the house. Avoid hard-wire objects into the house design that could be reusable objects like chimneys or beds. 
+
+- [ ] Gothic 2-like dialogue texts and speech model.
+So I would like to have you analyze all the dialogs in the Gothic 2 modding data here C:\Users\konst\Desktop\G2Modding\_work\data\Scripts\Content.
+I want to have a very accurate Gothic 2-like speech model which basically uses Gothic 2-like 
+dialogue generation because the Gothic 2 dialogues are written in a very specific way. 
+They use sarcasm and a lot of rude words to convey a feeling that you, as a player, are not wanted there 
+as long as you have not achieved anything. As soon as you start to be useful for the community, you then rank up in the guild and therefore also are treated better but 
+at the beginning you are basically like a worm that has no value to the community or to the guild.
+To be especially important for dialogues that are early in the player's game journey.
+With the rising of a rank in the Mage Guild, the player will be treated better in their specific guild.
+Generally ambient NPCs, like traders and other NPCs that are sitting around town and so on, also are quite reserved. They don't welcome people in general 
+although there are specific NPCs that are also friendly from the beginning but it's not the norm.
+It is really important that this Gothic 2 feeling comes over in the dialogues. Therefore I would like you to study the German language that is used in the modding scripts and create the 
+model out of it so that you have a very similar type of speech in every dialogue that you create.
+After you have created this model, I would like you to go over each and every dialogue that we have in the game and apply the speech model to the existing dialogues. You should not change the objectives, specifics 
+of the dialogues, or the general sentence but just the wording and how people are treating and valuing the player.
+As I said this has mostly impact on quests as they have quite a time-based position in the player's journey. Let's say the very first quest that the player gets is quite unlikely
+to be given to the player in the later stages of the game because they are prerequisites, for example.
+Include the dialogues with the guild master as I have already created voice-overs for all of his dialogues. For all the other dialogues where there are already voiceovers, please redo them and delete 
+the voiceover file that already exists for this dialogue. As I said, exclude the guild master.
+And also exclude the priest that is giving a preacher in front of the fountain because I think that this one turned out quite well.
+If you need to document something for this model in order to be able to reuse it,
+please create a project-wide skill or memory that
+reuses this Gothic 2-like speech model for future text and dialogue line generation.
+There will also be books and scrolls that contain text further on in the game development process. 
+I don't want you to apply this Gothic 2 speech mean model to these books and text because those are not directly targeting a specific player
+but the user of the scroll. They should be quite neutral but still in a Gothic 2 like text model way.
+When writing a traders dialog, the dialog label should end with (Trade) which signals to the player that it is a trade window opening dialog.
+When writing a teach dialog(like e.g. the Haynold "What can you teach me"), the dialog label should end with (Learn) which signals to the player that it is a learning menu opening dialog.
+Adjust existing dialog labels in that regard(trade and learn dialogs).
+Fan out subagents.
+
 - [ ] minigames for puzzles for dungeon loot, like Zanzarah lockpick game, 2048 like, candy crusher etc.
  
