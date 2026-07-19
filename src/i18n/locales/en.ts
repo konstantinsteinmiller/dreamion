@@ -77,93 +77,94 @@ export default {
     'dia': {
       'you': 'You',
       'advance': 'Click to continue',
-      'exit': 'End conversation',
+      'exit': 'That\'s all. (END)',
       'town': {
-        'merchant1': 'Fresh wares from over the sea!',
-        'smith1': 'The forge is hot — what do you need?',
-        'citizen1': 'Dreamis keeps me busy from dawn to dusk.',
-        'citizen2': 'Good day to you.',
-        'guard1': 'Move along, keep the peace.',
-        'guard2': 'I will keep watch.',
-        'noble1': 'You are not of the high families, are you?',
-        'noble2': 'I mean no offence.',
-        'mayor1': 'I govern Dreamis. State your business briefly.',
-        'mayor2': 'I will be brief.',
-        'tradeLine': 'Take a look at my goods.'
+        'merchant1': 'You buying something, or just blocking my stall?',
+        'smith1': 'Make it quick — the iron won\'t wait. What do you need?',
+        'citizen1': 'I don\'t know you. And I\'ve got work enough without strangers.',
+        'citizen2': 'Suit yourself.',
+        'guard1': 'Keep moving. We\'ve got enough riff-raff in town already.',
+        'guard2': 'Easy. I\'m going.',
+        'noble1': '(looks you up and down) You\'re not of the high families. Mind you don\'t touch anything.',
+        'noble2': 'Wouldn\'t dream of it.',
+        'mayor1': 'I govern Dreamis, and my time is not YOURS. State your business — briefly.',
+        'mayor2': 'I\'ll keep it short.',
+        'tradeLine': 'Have a look. Prices are what they are.'
       },
       'dungeon': {
-        'intro1': 'This portal leads into the caves below. Cut down what lurks there and find the portal to the next depth.',
-        'intro2': 'To slip back in without the long walk, use a Scroll of Return. Here — take this one.',
-        'intro3': 'If your scrolls run out, the entrance portal carries you home to Dreamis — never to a floor you left behind.',
-        'jumpIntro': 'Say the word — which depth shall I open?',
-        'gotScroll': 'Received: Scroll of Return'
+        'intro1': 'Another one for the caves, eh? That portal leads down. Cut down what lurks there and find the portal to the next depth.',
+        'intro2': 'Take this — a Scroll of Return. Saves you the long march back down. Lose it, and that\'s YOUR problem.',
+        'intro3': 'If your scrolls run out, the entrance portal dumps you back in Dreamis — never on a floor you left behind. So don\'t waste them.',
+        'jumpIntro': 'Well? Which depth? I haven\'t got all day.',
+        'gotScroll': 'I\'ll hold on to it.'
       },
       'guild': {
-        'hello1': 'Welcome to the Adventurers\' Guild, delver. I am Guildmistress Aria.',
-        'hello2': 'Take a bounty from the board, clear the dungeon, and climb the ranks — F all the way to SS.',
-        'boardLine': 'Here is what the guild has posted. Take your pick, and mind the deadlines.',
-        'rankInfo': 'You are Rank {rank} with {pts} guild points. Reach {next} to earn your next trial.',
-        'rankReady': 'You have proven yourself — you may attempt the rank-up trial whenever you are ready.',
-        'trialBrief': 'A special trial awaits: a labyrinth to solve or a camp to break. Only the worthy return.',
-        'trialGo': 'The trial portal is open. Go — and come back a higher rank.'
+        'hello1': '(doesn\'t look up) Adventurers\' Guild. Guildmistress Aria — I keep the ledger. YOU I\'ve never heard of.',
+        'hello2': 'Take a bounty from the board, come back alive, and you climb — F up to SS. You start at the bottom, like everyone.',
+        'boardLine': 'That\'s what\'s posted. Mind the deadlines — the guild doesn\'t pay for excuses.',
+        'rankInfo': 'Rank {rank}, {pts} guild points. Next trial at {next}. That\'s what the ledger says — no more, no less.',
+        'rankMax': 'Rank SS. The ledger goes no higher. Don\'t expect a parade.',
+        'rankReady': 'Your points are in order — the rank-up trial stands open. Whether you survive it is your affair.',
+        'trialBrief': 'The trial: a labyrinth to solve, or a camp to break. Plenty walk in. Fewer walk out.',
+        'trialGo': 'The portal\'s open. Go on, then — and if you come back, come back a rank higher.'
       },
       'gwen': {
-        'helloChoice': 'Greetings.',
-        'hello1': 'A new face in the dream. You look lost, wanderer.',
-        'hello2': 'I am only passing through.',
-        'questChoice': 'You seem troubled — can I help?',
-        'quest1': 'I lost a silver ring somewhere near the old pond.',
-        'quest2': 'Bring it back and I will reward you well.',
-        'acceptChoice': 'I will find your ring.',
+        'helloChoice': 'What are you staring at?',
+        'hello1': '(looks you over) Another drifter. The dream washes up all sorts these days.',
+        'hello2': 'Just passing through.',
+        'questChoice': 'You look like you\'ve got a problem.',
+        'quest1': 'I lost a silver ring by the old pond. My knees are too old to crawl in the mud after it.',
+        'quest2': 'Fetch it, and there\'s a few coins in it for you. You\'re not doing anything useful anyway.',
+        'acceptChoice': 'I\'ll find your ring.',
         'accept': 'Consider it done.',
-        'acceptReply': 'The dream will guide your steps. Thank you.',
+        'acceptReply': 'Well then. Off with you — the pond\'s not getting any closer.',
         'declineChoice': 'Find it yourself.',
-        'decline': 'That is not my concern.',
-        'declineReply': 'Hmph. As you wish, stranger.',
+        'decline': 'Not my problem.',
+        'declineReply': '(snorts) Useless. Like all the rest of them.',
         'turninChoice': 'I found your ring.',
-        'turnin': 'Here — your silver ring.',
-        'turninReply': 'You have my thanks! Take this gold, you earned it.',
-        'thanksChoice': 'How are you faring?',
-        'thanks': 'Much better, thanks to you. The dream feels kinder now.'
+        'turnin': 'Here. Your ring.',
+        'turninReply': 'So you CAN make yourself useful. Here — that\'s what it\'s worth to me. Not a coin more.',
+        'thanksChoice': 'Still got your ring?',
+        'thanks': 'The ring\'s back where it belongs. Don\'t expect me to sing about it.'
       },
       'rook': {
         'talkChoice': 'What is this place?',
-        'talk1': 'A gathering of echoes, friend. Nothing here is quite real.',
-        'talk2': 'Then I will tread carefully.'
+        'talk1': '(shrugs) Echoes, stranger. Nothing here is quite real — best not to poke at it.',
+        'talk2': 'Noted.'
       },
       'edgar': {
         'helloChoice': 'Show me your wares.',
-        'hello1': 'Ah, a customer! Coin is coin, even in a dream.',
-        'tradeChoice': 'Let us trade.',
-        'trade1': 'Take a look — everything has its price.'
+        'hello1': 'You got coin? Then we can talk. Coin\'s coin, even in a dream.',
+        'tradeChoice': 'Let\'s see your goods. (Trade)',
+        'trade1': 'Look, don\'t grab. Everything has its price.'
       },
       'warden': {
         'helloChoice': 'Warden.',
-        'hello1': 'Keep the peace and we will have no trouble, wanderer.',
-        'payChoice': 'I would settle my fines.',
-        'noCrime': 'You owe nothing. Keep it that way.',
-        'paid': 'Paid in full — {n} gold. The guards will stand down.',
-        'noGold': 'You are {n} gold short. Come back when you can pay.'
+        'hello1': '(eyes you) I know your sort. Keep your blade sheathed in town, or you\'ll answer to ME.',
+        'payChoice': 'About my fine.',
+        'noCrime': 'Nothing on the books for you. See it stays that way.',
+        'paid': '{n} gold — counted and settled. The guards will let it rest. Next time it costs you more.',
+        'noGold': 'You\'re {n} gold short. No gold, no peace — out of my sight.'
       },
       'mara': {
-        'helloChoice': 'Greetings, Mara.',
-        'hello1': 'You have a kind face. Perhaps you can help me.',
-        'questChoice': 'What troubles you?',
-        'quest1': 'I lost my ring near here. Would you find it?',
-        'accept': 'I will look for it.',
+        'helloChoice': 'You Mara?',
+        'hello1': '(sizes you up) You don\'t look busy. Good — I\'ve got a job nobody else will take.',
+        'questChoice': 'What kind of job?',
+        'quest1': 'My ring\'s gone — lost somewhere near here. Find it, and I\'ll part with some gold. And don\'t get ideas about keeping it.',
+        'accept': 'I\'ll keep my eyes open.',
         'turninChoice': 'I found your ring.',
         'turnin': 'Here it is.',
-        'turninReply': 'Bless you! Take this gold for your trouble.'
+        'turninReply': '(counts the coins twice) There. Paid — and don\'t come asking for more.'
       },
       'bran': {
-        'helloChoice': 'Well met, Bran.',
-        'hello1': 'Wolves have been circling the outskirts. It is not safe.',
-        'questChoice': 'Can I help with the wolves?',
-        'quest1': 'Kill the pack and I will pay you well.',
+        'helloChoice': 'Bran.',
+        'hello1': 'Wolves at the outskirts again. And the guards? Sitting behind their walls, as always.',
+        'questChoice': 'I could handle a few wolves.',
+        'quest1': 'YOU? (snorts) Fine. Kill the pack and I\'ll pay — if you come back at all.',
         'accept': 'The wolves are as good as dead.',
         'turninChoice': 'The wolves are dead.',
-        'turnin': 'Your wolf trouble is over.',
-        'turninReply': 'Fine work! Here is your reward, hunter.'
+        'turnin': 'The pack\'s dead. Pay up.',
+        'turninReply': 'Hm. Good for something after all. Here — your gold, as agreed.'
       }
     },
     'crime': {
@@ -390,8 +391,8 @@ export default {
       'chBanditCamp': 'Bandit Camp',
       'chWarlord': 'Warlord\'s Stronghold',
       'seeBoard': 'Show me the notice board.',
-      'askRank': 'Tell me about the guild ranks.',
-      'askTrial': 'I am ready for the rank-up trial.'
+      'askRank': 'Where do I stand?',
+      'askTrial': 'I\'m ready for the trial.'
     },
     'inn': {
       'title': 'Guild Inn',
@@ -451,7 +452,7 @@ export default {
     },
     'town': {
       'talkChoice': 'Talk',
-      'tradeChoice': 'Trade',
+      'tradeChoice': 'Show me your wares. (Trade)',
       'payFine': 'Pay fine',
       'sheatheFirst': 'Sheathe your weapon first.',
       'wantedNoTalk': 'Settle your fine before we talk.',
@@ -459,6 +460,8 @@ export default {
       'finePaid': 'Fine paid: {n} gold.',
       'fineNoGold': 'You need {n} gold to pay the fine.',
       'guardFine': 'You owe {n} gold — report to the barracks officer.',
+      'knockedOut': 'Beaten senseless. You come to some time later.',
+      'murderedRobbed': 'They cut you down and stripped you clean — {n} gold gone.',
       'stove': 'Cooking Stove',
       'cook': 'Cook',
       'gateOpen': 'Open the gate',
@@ -527,6 +530,7 @@ export default {
       'trespass': 'You are not welcome here — leave!',
       'theft': 'Thief! Hands off what is not yours!',
       'murder': 'Murderer! Guards, to me!',
+      'murderCall': 'A murderer! Cut him down — he doesn\'t leave here alive!',
       'greet': 'Move along, wanderer.'
     },
     'inv': {

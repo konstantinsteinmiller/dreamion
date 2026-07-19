@@ -42,8 +42,6 @@ Use ultra high fidelity textures and models for the herbs as they need to be ext
 Place some common herbs along all floors, even future ones. rare herbs are mostly found in high-reward chests or in very special cases on a few dungeon floors.
 Document the alchemy system under alchemy-job.md.~~
 
-
-
 ~~XX I need Different tiers of NPCs and their gear, currently NPCs are pretty much indistinguishable, even Female and male are hat
 to differentiate. Every NPC should have at least a dagger as a weapon equipped, stronger NPCs should equip swords or rapiers. I need you to give it another try with ultra high fidelity textures for females and males
 Add 10 different hair styles and different hair color for females and 10 different for males haircuts.
@@ -55,22 +53,16 @@ his right hand(1H) or with both hands(2H weapon). The NPCs also need to make a s
 game feel, dont do this badly, verify in chrome the sword swing looks like one of a real swordsman. The thirdperson Player charater also needs to do such sword swing animation.
 Fan out subagents. Do your absolute best and amaze me with the results. Dont do shortcuts.~~
 
-
-
-
-
 ~~XX Currently when I go into LevelEditor mode and change something in the world like move an object and add some bookshelfs, this changes
 do get persisted in LocalStorage, which is nice, but not across all players. In this early stage, especially if I am editing the game world
 on a localhost address I want this changes to be persisted in code also, so all instances of the game get updated and have the new world.
 I want to use the LevelEditor as the main way to build the world out with objects to use and decorate.
-
 Add the following wood workers bench recipes, replace the old ones.
 1 wood stem -> 20 wood sticks,
 20 wood sticks + 1 iron ore -> 20 bolts ,
 20 wood sticks + 1 iron ore -> 20 arrows,
 10 wood sticks + 3 iron ore -> 10 lockpicks,
 Add another wood workers bench to the LevelEditorPanel so I can place it myself in the world.
-
 And the town walls to the West where the Mage Tower is located. I need you to add some simple houses there which contain a
 lot of beds and cupboards for changing and sleeping so that traders and people with a profession can go there to sleep.
 sleeping houses. Create an ultra high fidelity sleep animation (NPC is animated from standing to leaning against the bed,
@@ -82,15 +74,12 @@ Adjust the day night cycle to 24 minutes per day cycle.
 Monsters also go to sleep on the ground from 22:00 in the open world(not in dungeon).
 Fan out subagents.~~
 
-
-
 ~~XX fix overlapping textures flicker. Currently there are several models that have overlapping textures,
 which leads to a flickering when the player looks at it but also if he moves at it since the textures or
 the planes are constantly fighting against visibility to the camera. I need you to fix that by options in
 the rendering or by separating the planes
 just far enough so that they don't overlap exactly anymore and fight for rendering.
 Take a look at every house and every texture in the world and the dungeons for that.~~
-
 
 ~~XX I need a full map system like it works in the Gothic 2 game, check the moddata. basicly it allows to open a scroll that contains an image of the current world
 where the player is and the a small contrasty arrow is pointing in to the direction the player is looking and the position is the position on the z-plane, the horizontal plane.
@@ -102,7 +91,6 @@ then the player draws the item and a book appears in front of the player, showin
 and Message scrolls as they are used to store important information about quests and the world as an emmersive interaction.
 Make it feel ultra smooth and good looking. Take screens from the internet how it works in Gothic 2 visually.~~
 
-
 ~~XX Fix monster and enemies movement, currently the jump very slowly instead of walking/running towards the player.
 Some monsters seem not to get close enough to attack. Its also barely visible that they attack. Add a ultra high fidelity teeth clenching animation vfx that
 imitates an animal bite and therefore an attack, the vfx is rendered at their head and should be contrasting to the monsters body.
@@ -110,7 +98,6 @@ I would like the dungeon to show a minimalistic minimap. The minimap should have
 The player can buy(general goods trader Bartok) and find a map of a series of dungeon floors(e.g. floor 1-10 and floor 11-20) that show the map of the floor and helps with labyrinths, but the
 the player still have to explore the area to remove the fog of war on the dungeon map.
 Fan out subagents~~
-
 
 ~~XX I want you to remix the Gothic 2 music so that it would not infer Copyright claims, but have a very similar feel and instrument use.
 Please first check out these 4 files, decode them to .mp3 files and then remix them as small 16-bit 22k herz .ogg files.
@@ -124,7 +111,6 @@ should very smoothly and with a good bridge transition to the _Taverne.sty remix
 This transition need to be so unnoticble that it is not interrupting the players immersion.
 If this process of conversion works out, after implementing the above write a memory todo to convert the rest of the music in
 C:\Users\konst\Desktop\G2Modding\_work\data\Music\NewWorld and C:\Users\konst\Desktop\G2Modding\_work\data\Music\AddonWorld.~~
-
 
 ~~The castle and the rich people district is not at all what I described it to be. Take another pass at creating the rich peoples district with the
 following instructions.
@@ -211,36 +197,59 @@ Before finishing use the chrome mcp to place the new houses in a new section of 
 interior to inspect the house for inconsistencies from the inside and outside, the houses should be easily walkable as a player character, 
 also reaching floor 2 of the house. Avoid hard-wire objects into the house design that could be reusable objects like chimneys or beds. 
 
-- [ ] Gothic 2-like dialogue texts and speech model.
-So I would like to have you analyze all the dialogs in the Gothic 2 modding data here C:\Users\konst\Desktop\G2Modding\_work\data\Scripts\Content.
-I want to have a very accurate Gothic 2-like speech model which basically uses Gothic 2-like 
-dialogue generation because the Gothic 2 dialogues are written in a very specific way. 
-They use sarcasm and a lot of rude words to convey a feeling that you, as a player, are not wanted there 
-as long as you have not achieved anything. As soon as you start to be useful for the community, you then rank up in the guild and therefore also are treated better but 
-at the beginning you are basically like a worm that has no value to the community or to the guild.
-To be especially important for dialogues that are early in the player's game journey.
-With the rising of a rank in the Mage Guild, the player will be treated better in their specific guild.
-Generally ambient NPCs, like traders and other NPCs that are sitting around town and so on, also are quite reserved. They don't welcome people in general 
-although there are specific NPCs that are also friendly from the beginning but it's not the norm.
+- [x] Gothic 2-like dialogue texts and speech model.
+~~So I would like to have you analyze all the dialogs in the Gothic 2 modding data here C:\Users\konst\Desktop\G2Modding\_work\data\Scripts\Content. I want to have a very accurate Gothic 2-like speech model which basically uses Gothic 2-like 
+dialogue generation because the Gothic 2 dialogues are written in a very specific way. They use sarcasm and a lot of rude words to convey a feeling that you, as a player, are not wanted there 
+as long as you have not achieved anything. As soon as you start to be useful for the community, you then rank up in the guild and therefore also are treated better but at the beginning you are basically like a worm that has no value to the community or to the guild.
+To be especially important for dialogues that are early in the player's game journey. With the rising of a rank in the Mage Guild, the player will be treated better in their specific guild.
+Generally ambient NPCs, like traders and other NPCs that are sitting around town and so on, also are quite reserved. They don't welcome people in general although there are specific NPCs that are also friendly from the beginning but it's not the norm.
 It is really important that this Gothic 2 feeling comes over in the dialogues. Therefore I would like you to study the German language that is used in the modding scripts and create the 
-model out of it so that you have a very similar type of speech in every dialogue that you create.
-After you have created this model, I would like you to go over each and every dialogue that we have in the game and apply the speech model to the existing dialogues. You should not change the objectives, specifics 
-of the dialogues, or the general sentence but just the wording and how people are treating and valuing the player.
-As I said this has mostly impact on quests as they have quite a time-based position in the player's journey. Let's say the very first quest that the player gets is quite unlikely
-to be given to the player in the later stages of the game because they are prerequisites, for example.
-Include the dialogues with the guild master as I have already created voice-overs for all of his dialogues. For all the other dialogues where there are already voiceovers, please redo them and delete 
-the voiceover file that already exists for this dialogue. As I said, exclude the guild master.
-And also exclude the priest that is giving a preacher in front of the fountain because I think that this one turned out quite well.
-If you need to document something for this model in order to be able to reuse it,
-please create a project-wide skill or memory that
-reuses this Gothic 2-like speech model for future text and dialogue line generation.
-There will also be books and scrolls that contain text further on in the game development process. 
+model out of it so that you have a very similar type of speech in every dialogue that you create. After you have created this model, I would like you to go over each and every dialogue that we have in the game and apply the speech model to the existing dialogues. You should not change the objectives, specifics 
+of the dialogues, or the general sentence but just the wording and how people are treating and valuing the player. As I said this has mostly impact on quests as they have quite a time-based position in the player's journey. Let's say the very first quest that the player gets is quite unlikely
+to be given to the player in the later stages of the game because they are prerequisites, for example. Include the dialogues with the guild master as I have already created voice-overs for all of his dialogues. For all the other dialogues where there are already voiceovers, please redo them and delete 
+the voiceover file that already exists for this dialogue. As I said, exclude the guild master. And also exclude the priest that is giving a preacher in front of the fountain because I think that this one turned out quite well.
+If you need to document something for this model in order to be able to reuse it, please create a project-wide skill or memory that
+reuses this Gothic 2-like speech model for future text and dialogue line generation. There will also be books and scrolls that contain text further on in the game development process. 
 I don't want you to apply this Gothic 2 speech mean model to these books and text because those are not directly targeting a specific player
-but the user of the scroll. They should be quite neutral but still in a Gothic 2 like text model way.
-When writing a traders dialog, the dialog label should end with (Trade) which signals to the player that it is a trade window opening dialog.
+but the user of the scroll. They should be quite neutral but still in a Gothic 2 like text model way. When writing a traders dialog, the dialog label should end with (Trade) which signals to the player that it is a trade window opening dialog.
 When writing a teach dialog(like e.g. the Haynold "What can you teach me"), the dialog label should end with (Learn) which signals to the player that it is a learning menu opening dialog.
-Adjust existing dialog labels in that regard(trade and learn dialogs).
-Fan out subagents.
+Adjust existing dialog labels in that regard(trade and learn dialogs). Fan out subagents.~~
 
 - [ ] minigames for puzzles for dungeon loot, like Zanzarah lockpick game, 2048 like, candy crusher etc.
- 
+- [ ] Gothic 2 like spells
+  I want you to go through the Moddata of Gothic 2 and implement all common runes from the fire, ice, lightning and summoning tree. Leave out the weird Beliars spells.
+  All these spells should also be available as magic scrolls recipes(for now add them all to Haynold trade inventory for testing.).
+  Be precise and dont leave out spells. Each spell need to be distinctive in its appearance, I mean that they should not reuse the exact same vfx
+  for e.g. fireball and fire bolt, since our graphic style is very detail-less already.
+  Add all spells on the /gauntlet station for testing and add a bag container item(add a general empty 
+  one, then the special one with the spell runes and scrolls) that contains 1x of each spell rune and
+  10x of each spell scroll. 
+  Add a cheat to insert the bag into the players inventory for testing purposes.
+  Add 4 additional hotkeys for the Hotbar F5-F8, reassign the default 
+  Quick Save to F9 and Quick Load to F12.
+
+- [ ] TES Oblivion like spell creation
+  I would like to experiment with a TES Oblivion like spell creation system, where the player can create
+  his own spells by combining different runes and effects. The player can combine a maximum of 3 runes 
+  to create a spell. Each rune has a specific effect, like fire damage, ice damage, lightning damage, healing,
+  mana restoration, etc. The player can also choose the range and duration of the spell. Generally the spell properties of the 
+  created spell should also be linked to the players mana pool(max mana available) during the creation process,  
+  if the player has <= 30 mana, the spell has weaker properties(mana cost, duration, damage etc.),.
+  if the player has 31 - 60 mana the spell has normal spell properties.
+  if the player has 61 - 100 mana the spell has stronger spell properties.
+  if the player has 101 - 150 mana the spell has exceptional spell properties.
+  if the player has > 151 mana the spell has godlike spell properties.
+  The created spell can then be saved as a scroll or added as a manually names rune. The player 
+  needs to learn the basic spell creation from a mage teacher (in the mage tower, "Rykar")
+  before being able to create his own spells. The spell creation itself is done in a spell creation menu 
+  after interacting with the crystal ball interactable(Mob), such one is placed in the magic tower, if not yet
+  done, add this model to the LevelEditorPanel and reimport the crystal ball model with ultra high fidelity
+  textures. The spell creation menu is a modal that shows the 3 rune slots, 
+  the range and duration sliders, and a preview of the spell effect.
+  The player can also name the spell and save it as a scroll or rune(once created, 
+  the recipe for this custom rune appears in the writing desk menu to recreate the magic spell scroll).
+  The spell creation menu should be intuitive and easy to use, with tooltips for each rune and effect. 
+  The player can also test the created spell in a test area in the magic tower before saving it.
+  Don't add any quests around it yet, as it's a testing feature. Flag the feature with an OBLIVION_SPELL_CREATION feature
+  flag in .env for easy disabling if not wanted. Fan out subagents. Document the new spell creation system under spell-creation.md.
+  

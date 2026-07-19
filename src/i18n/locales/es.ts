@@ -69,93 +69,94 @@ export default {
     'dia': {
       'you': 'Tú',
       'advance': 'Haz clic para continuar',
-      'exit': 'Terminar conversación',
+      'exit': 'Eso es todo. (END)',
       'town': {
-        'merchant1': '¡Género fresco de allende el mar!',
-        'smith1': 'La fragua está caliente, ¿qué necesitas?',
-        'citizen1': 'Dreamis me tiene ocupado de sol a sol.',
-        'citizen2': 'Buenos días.',
-        'guard1': 'Circula, mantén la paz.',
-        'guard2': 'Montaré guardia.',
-        'noble1': 'No eres de las grandes familias, ¿verdad?',
-        'noble2': 'Sin ofender.',
-        'mayor1': 'Gobierno Dreamis. Sé breve.',
+        'merchant1': '¿Compras algo o solo estorbas en mi puesto?',
+        'smith1': 'Rápido — el hierro no espera. ¿Qué necesitas?',
+        'citizen1': 'No te conozco. Y ya tengo bastante trabajo sin forasteros.',
+        'citizen2': 'Como quieras.',
+        'guard1': 'Circula. Ya hay bastante gentuza en la ciudad.',
+        'guard2': 'Tranquilo. Ya me voy.',
+        'noble1': '(te mira de arriba abajo) No eres de las grandes familias. Cuidado con tocar algo.',
+        'noble2': 'Ni se me ocurriría.',
+        'mayor1': 'Yo gobierno Dreamis, y mi tiempo no es TUYO. Di lo que quieres — y breve.',
         'mayor2': 'Seré breve.',
-        'tradeLine': 'Mira mi mercancía.'
+        'tradeLine': 'Echa un vistazo. Los precios son los que son.'
       },
       'dungeon': {
-        'intro1': 'Este portal lleva a las cuevas de abajo. Abate lo que acecha allí y halla el portal a la siguiente profundidad.',
-        'intro2': 'Para volver sin la larga caminata, usa un Pergamino de regreso. Toma — este es tuyo.',
-        'intro3': 'Si se te acaban los pergaminos, el portal de entrada te lleva a Dreamis, nunca a un piso que dejaste atrás.',
-        'jumpIntro': 'Dilo: ¿qué profundidad debo abrir?',
-        'gotScroll': 'Recibido: Pergamino de regreso'
+        'intro1': '¿Otro para las cuevas, eh? Ese portal lleva abajo. Acaba con lo que acecha allí y encuentra el portal a la siguiente profundidad.',
+        'intro2': 'Toma — un Pergamino de Retorno. Te ahorra la larga caminata. Si lo pierdes, es TU problema.',
+        'intro3': 'Si se te acaban los pergaminos, el portal de entrada te devuelve a Dreamis — nunca a un piso que dejaste atrás. Así que no los malgastes.',
+        'jumpIntro': '¿Y bien? ¿Qué profundidad? No tengo todo el día.',
+        'gotScroll': 'Me lo quedo.'
       },
       'guild': {
-        'hello1': 'Bienvenido al Gremio de Aventureros. Soy la maestra del gremio, Aria.',
-        'hello2': 'Toma un encargo del tablón, limpia la mazmorra y sube de rango: de F hasta SS.',
-        'boardLine': 'Esto es lo que hay publicado. Elige tu encargo.',
-        'rankInfo': 'Eres Rango {rank} con {pts} puntos de gremio. Alcanza {next} para tu próxima prueba.',
-        'rankReady': 'Te has ganado el derecho: puedes intentar la prueba de ascenso cuando quieras.',
-        'trialBrief': 'Te espera una prueba especial: un laberinto que resolver o un campamento que arrasar. Solo vuelven los dignos.',
-        'trialGo': 'El portal de la prueba está abierto. Ve y vuelve con un rango mayor.',
+        'hello1': '(sin levantar la vista) Gremio de Aventureros. Maestra del gremio Aria — yo llevo el registro. De TI no he oído hablar.',
+        'hello2': 'Coge un encargo del tablón, vuelve vivo y subes — de F hasta SS. Empiezas desde abajo, como todos.',
+        'boardLine': 'Eso es lo que hay publicado. Cumple los plazos — el gremio no paga excusas.',
+        'rankInfo': 'Rango {rank}, {pts} puntos de gremio. Próxima prueba a {next}. Eso dice el registro — ni más, ni menos.',
+        'rankMax': 'Rango SS. El registro no llega más alto. No esperes un desfile.',
+        'rankReady': 'Tus puntos bastan — la prueba de ascenso está abierta. Sobrevivirla es asunto tuyo.',
+        'trialBrief': 'La prueba: un laberinto que resolver o un campamento que arrasar. Muchos entran. Menos salen.',
+        'trialGo': 'El portal está abierto. Anda, ve — y si vuelves, vuelve con un rango más.'
       },
       'gwen': {
-        'helloChoice': 'Saludos.',
-        'hello1': 'Una cara nueva en el sueño. Pareces perdido, viajero.',
+        'helloChoice': '¿Qué miras?',
+        'hello1': '(te examina) Otro vagabundo. El sueño arrastra de todo últimamente.',
         'hello2': 'Solo estoy de paso.',
-        'questChoice': 'Pareces preocupada, ¿puedo ayudarte?',
-        'quest1': 'Perdí un anillo de plata cerca del viejo estanque.',
-        'quest2': 'Tráemelo y te recompensaré bien.',
+        'questChoice': 'Parece que tienes un problema.',
+        'quest1': 'Perdí un anillo de plata junto al estanque viejo. Mis rodillas están muy viejas para arrastrarse por el barro.',
+        'quest2': 'Tráelo y habrá unas monedas para ti. Total, no haces nada útil.',
         'acceptChoice': 'Encontraré tu anillo.',
         'accept': 'Dalo por hecho.',
-        'acceptReply': 'Que el sueño guíe tus pasos. Gracias.',
+        'acceptReply': 'Pues venga. Largo — el estanque no va a acercarse.',
         'declineChoice': 'Búscalo tú misma.',
-        'decline': 'No es asunto mío.',
-        'declineReply': 'Bah. Como quieras, forastero.',
+        'decline': 'No es mi problema.',
+        'declineReply': '(resopla) Inútil. Como todos los demás.',
         'turninChoice': 'Encontré tu anillo.',
-        'turnin': 'Toma, tu anillo de plata.',
-        'turninReply': '¡Te lo agradezco! Toma este oro, te lo has ganado.',
-        'thanksChoice': '¿Cómo te encuentras?',
-        'thanks': 'Mucho mejor, gracias a ti. El sueño se siente más amable.'
+        'turnin': 'Toma. Tu anillo.',
+        'turninReply': 'Así que SÍ sabes ser útil. Toma — eso es lo que vale para mí. Ni una moneda más.',
+        'thanksChoice': '¿Sigues teniendo tu anillo?',
+        'thanks': 'El anillo está donde debe. No esperes que vaya cantando tus alabanzas.'
       },
       'rook': {
         'talkChoice': '¿Qué es este lugar?',
-        'talk1': 'Un cúmulo de ecos, amigo. Nada aquí es del todo real.',
-        'talk2': 'Entonces andaré con cuidado.'
+        'talk1': '(se encoge de hombros) Ecos, forastero. Nada aquí es del todo real — mejor no hurgar.',
+        'talk2': 'Entendido.'
       },
       'edgar': {
         'helloChoice': 'Muéstrame tus mercancías.',
-        'hello1': '¡Ah, un cliente! El oro es oro, incluso en un sueño.',
-        'tradeChoice': 'Hagamos negocio.',
-        'trade1': 'Echa un vistazo: todo tiene su precio.'
+        'hello1': '¿Tienes oro? Entonces podemos hablar. El oro es oro, hasta en un sueño.',
+        'tradeChoice': 'Veamos tus mercancías. (Trade)',
+        'trade1': 'Mira, pero no toques. Todo tiene su precio.'
       },
       'warden': {
-        'helloChoice': 'Guardián.',
-        'hello1': 'Mantén la paz y no tendremos problemas, viajero.',
-        'payChoice': 'Quiero saldar mis multas.',
-        'noCrime': 'No debes nada. Que siga así.',
-        'paid': 'Pagado por completo: {n} de oro. Los guardias se retirarán.',
-        'noGold': 'Te faltan {n} de oro. Vuelve cuando puedas pagar.'
+        'helloChoice': 'Alcaide.',
+        'hello1': '(te observa) Conozco a los de tu calaña. La espada envainada en la ciudad, o te las verás CONMIGO.',
+        'payChoice': 'Sobre mi multa.',
+        'noCrime': 'No hay nada en el registro contra ti. Que siga así.',
+        'paid': '{n} de oro — contado y saldado. Los guardias lo dejarán estar. La próxima vez costará más.',
+        'noGold': 'Te faltan {n} de oro. Sin oro no hay paz — fuera de mi vista.'
       },
       'mara': {
-        'helloChoice': 'Saludos, Mara.',
-        'hello1': 'Tienes un rostro amable. Quizá puedas ayudarme.',
-        'questChoice': '¿Qué te preocupa?',
-        'quest1': 'Perdí mi anillo cerca de aquí. ¿Lo buscarías?',
-        'accept': 'Lo buscaré.',
+        'helloChoice': '¿Tú eres Mara?',
+        'hello1': '(te evalúa) No pareces ocupado. Bien — tengo un trabajo que nadie más quiere.',
+        'questChoice': '¿Qué clase de trabajo?',
+        'quest1': 'Mi anillo desapareció — perdido por aquí cerca. Encuéntralo y soltaré algo de oro. Y ni se te ocurra quedártelo.',
+        'accept': 'Mantendré los ojos abiertos.',
         'turninChoice': 'Encontré tu anillo.',
         'turnin': 'Aquí está.',
-        'turninReply': '¡Bendito seas! Toma este oro por tu esfuerzo.'
+        'turninReply': '(cuenta las monedas dos veces) Ahí tienes. Pagado — y no vuelvas pidiendo más.'
       },
       'bran': {
-        'helloChoice': 'Bien hallado, Bran.',
-        'hello1': 'Los lobos rondan las afueras. No es seguro.',
-        'questChoice': '¿Puedo ayudar con los lobos?',
-        'quest1': 'Mata a la manada y te pagaré bien.',
-        'accept': 'Los lobos ya están muertos.',
+        'helloChoice': 'Bran.',
+        'hello1': 'Otra vez lobos en las afueras. ¿Y los guardias? Escondidos tras sus muros, como siempre.',
+        'questChoice': 'Puedo encargarme de unos lobos.',
+        'quest1': '¿TÚ? (resopla) Está bien. Mata a la manada y pagaré — si es que vuelves.',
+        'accept': 'Esos lobos ya están muertos.',
         'turninChoice': 'Los lobos están muertos.',
-        'turnin': 'Tu problema con los lobos terminó.',
-        'turninReply': '¡Buen trabajo! Aquí tienes tu recompensa, cazador.'
+        'turnin': 'La manada está muerta. Paga.',
+        'turninReply': 'Hm. Al final sirves para algo. Toma — tu oro, como acordamos.'
       }
     },
     'crime': {
@@ -354,8 +355,8 @@ export default {
       'chBanditCamp': 'Campamento Bandido',
       'chWarlord': 'Fortaleza del Señor de la Guerra',
       'seeBoard': 'Muéstrame el tablón.',
-      'askRank': 'Háblame de los rangos del gremio.',
-      'askTrial': 'Estoy listo para la prueba de ascenso.',
+      'askRank': '¿Cuál es mi rango?',
+      'askTrial': 'Estoy listo para la prueba.',
     },
     'inn': {
       'title': 'Posada del Gremio',
@@ -415,7 +416,7 @@ export default {
     },
     'town': {
       'talkChoice': 'Hablar',
-      'tradeChoice': 'Comerciar',
+      'tradeChoice': 'Muéstrame tus mercancías. (Trade)',
       'gateOpen': 'Abrir la puerta',
       'guardFine': 'Debes {n} de oro; preséntate ante el oficial del cuartel.',
       'stove': 'Fogón',

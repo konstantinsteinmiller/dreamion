@@ -22,11 +22,18 @@ export const KILL_FINE = 200
 interface TownArms {
   fine: number
   kills: number
+  /** Ids of NPCs who WITNESSED the player commit murder. This outlives the
+   *  fine on purpose: paying settles the debt and calls off the active mob, but
+   *  a witness never forgets the murderer's face — they stay hostile ON SIGHT
+   *  (leashed, they won't chase far) until the save is wiped. */
+  murderWitnesses: string[]
 }
 
 const load = (): TownArms => {
-  const raw = getState<TownArms>(G2_TOWN_ARMS_KEY, { fine: 0, kills: 0 })
-  return raw && typeof raw === 'object' ? { fine: raw.fine || 0, kills: raw.kills || 0 } : { fine: 0, kills: 0 }
+  const raw = getState<TownArms>(G2_TOWN_ARMS_KEY, { fine: 0, kills: 0, murderWitnesses: [] })
+  return raw && typeof raw === 'object'
+    ? { fine: raw.fine || 0, kills: raw.kills || 0, murderWitnesses: Array.isArray(raw.murderWitnesses) ? raw.murderWitnesses : [] }
+    : { fine: 0, kills: 0, murderWitnesses: [] }
 }
 
 export const townArms = ref<TownArms>(load())
@@ -46,7 +53,32 @@ export const chargeRaisedArms = (): void => {
 
 /** A townsperson slain while wanted: 200 gold surcharge, must clear before talk. */
 export const chargeTownKill = (): void => {
-  townArms.value = { fine: townArms.value.fine + KILL_FINE, kills: townArms.value.kills + 1 }
+  townArms.value = { ...townArms.value, fine: townArms.value.fine + KILL_FINE, kills: townArms.value.kills + 1 }
+  persist()
+}
+
+/** Record that `id` saw the player murder someone. Idempotent. The witness set
+ *  survives `payTownFine` (they attack the murderer on sight forever after). */
+export const witnessMurder = (id: string): void => {
+  if (townArms.value.murderWitnesses.includes(id)) return
+  townArms.value = { ...townArms.value, murderWitnesses: [...townArms.value.murderWitnesses, id] }
+  persist()
+}
+
+/** True if `id` witnessed a murder (drives the leashed on-sight hostility). */
+export const isMurderWitness = (id: string): boolean => townArms.value.murderWitnesses.includes(id)
+
+/** Any murder witnesses at all — the town holds a grudge past the paid fine. */
+export const hasMurderWitnesses = computed(() => townArms.value.murderWitnesses.length > 0)
+
+/** True while a murder is still UNPAID — the witnesses hunt to kill, not merely
+ *  attack on sight. `kills` clears the instant `payTownFine` settles up. */
+export const murderUnpaid = computed(() => townArms.value.kills > 0)
+
+/** Drop a witness (its NPC died — a corpse can't testify). */
+export const forgetMurderWitness = (id: string): void => {
+  if (!townArms.value.murderWitnesses.includes(id)) return
+  townArms.value = { ...townArms.value, murderWitnesses: townArms.value.murderWitnesses.filter((w) => w !== id) }
   persist()
 }
 
@@ -65,7 +97,9 @@ export const payTownFine = (): PayArmsResult => {
   if (fine <= 0) return { ok: false, reason: 'noFine' }
   if (goldCount.value < fine) return { ok: false, reason: 'noGold' }
   addGold(-fine)
-  townArms.value = { fine: 0, kills: 0 }
+  // clear the debt + the active-mob cause, but KEEP the witness set: paying
+  // calls off the hunt, it does not buy back a face the town saw kill.
+  townArms.value = { ...townArms.value, fine: 0, kills: 0 }
   persist()
   return { ok: true, paid: fine }
 }
@@ -74,6 +108,6 @@ export const reloadTownArms = (): void => { townArms.value = load() }
 
 /** Test/debug helper. */
 export const __resetTownArms = (): void => {
-  townArms.value = { fine: 0, kills: 0 }
+  townArms.value = { fine: 0, kills: 0, murderWitnesses: [] }
   persist()
 }

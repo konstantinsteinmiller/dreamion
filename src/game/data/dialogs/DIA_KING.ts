@@ -46,9 +46,9 @@ export const DIA_KING: DialogueDef[] = [
     important: true,
     text: 'Your Majesty.',
     run: (d) => {
-      d.npc('DIA_KING_HELLO_01', 'Stop there. You stand before Osmund, King above Dreamis — and you smell of the dungeon.')
-      d.hero('DIA_KING_HELLO_02', 'Your Majesty. I did not expect a crown at the top of those stairs.')
-      d.npc('DIA_KING_HELLO_03', 'No one does. That is rather the point of stairs. Speak plainly and briefly; the plateau wind does the flattery for everyone.')
+      d.npc('DIA_KING_HELLO_01', 'Stop there. You stand before Osmund, King over Dreamis — and you reek of the dungeon.')
+      d.hero('DIA_KING_HELLO_02', 'So I see. No one told me there was a crown up here.')
+      d.npc('DIA_KING_HELLO_03', 'No one asked you to climb, either. Say what you want — briefly.')
     }
   },
 
@@ -60,9 +60,9 @@ export const DIA_KING: DialogueDef[] = [
     permanent: true,
     text: 'Why does the crown sit in Dreamis?',
     run: (d) => {
-      d.hero('DIA_KING_ABOUT_01', 'Why does the crown sit in Dreamis, of all places?')
-      d.npc('DIA_KING_ABOUT_02', 'Because of what sits UNDER Dreamis. Nine depths, each hungrier than the one above it. A kingdom does not build above a wound and then look away.')
-      d.npc('DIA_KING_ABOUT_03', 'So I watch. The guild counts its coins, the mayor counts his votes — someone must count the things that climb.')
+      d.hero('DIA_KING_ABOUT_01', 'Why does the crown sit in Dreamis?')
+      d.npc('DIA_KING_ABOUT_02', 'Because of what sits UNDER it. Nine depths, every one of them hungry.')
+      d.npc('DIA_KING_ABOUT_03', 'The guild counts coin, the mayor counts votes. Someone must count what climbs out.')
     }
   },
 
@@ -72,22 +72,22 @@ export const DIA_KING: DialogueDef[] = [
     npcId,
     nr: 3,
     permanent: true,
-    text: 'Give me a task worthy of a king.',
+    text: 'Give me a task.',
     condition: (d) => d.getFlag<number>('kp_stage', 0) === 0,
     run: (d) => {
-      d.hero('DIA_KING_PROVING_01', 'Give me a task worthy of a king.')
-      d.npc('DIA_KING_PROVING_02', 'Bold. I have buried bold men. What I need is a PROVEN one — the crown keeps no sword it has not weighed.')
-      d.npc('DIA_KING_PROVING_03', 'Hear the terms of the Proving. First: the Ninth Depth, the Rotting Mire. Walk it, and cut me a horn from the beasts of the deep as proof your boots have stood where you claim.')
-      d.npc('DIA_KING_PROVING_04', 'Pass that, and there will be harder. There is always harder.')
-      d.choice('DIA_KING_PROVING_YES // I accept the Proving.', (a) => {
-        a.hero('DIA_KING_PROVING_ACCEPT', 'I accept the Proving. Weigh me.')
-        a.npc('DIA_KING_PROVING_ACCEPT_REPLY', 'Then descend. The Mire does not care whose colours you wear — which is precisely why I trust its verdict.')
+      d.hero('DIA_KING_PROVING_01', 'Give me a task.')
+      d.npc('DIA_KING_PROVING_02', '(contemptuous) You? The crown does not hand its work to every drifter who finds the stairs.')
+      d.npc('DIA_KING_PROVING_03', 'Still — prove me wrong. Descend to the Ninth Depth, the Rotting Mire, and cut me a horn from the beasts there.')
+      d.npc('DIA_KING_PROVING_04', 'Do that, and I may spend more words on you. Not before.')
+      d.choice('DIA_KING_PROVING_YES // I\'ll do it.', (a) => {
+        a.hero('DIA_KING_PROVING_ACCEPT', 'I\'ll do it.')
+        a.npc('DIA_KING_PROVING_ACCEPT_REPLY', 'Then go. The Mire does not care whose colours you wear — nor do I, yet.')
         a.setFlag('kp_stage', 1)
         startQuest('q_kingsProving', 'quest.kingsProving.name', 'quest.kingsProving.e1')
       })
-      d.choice('DIA_KING_PROVING_NO // Another day, perhaps.', (a) => {
-        a.hero('DIA_KING_PROVING_DECLINE', 'Another day, perhaps.')
-        a.npc('DIA_KING_PROVING_DECLINE_REPLY', 'Days are the one coin I do not lend. Come back when yours are worth spending.')
+      d.choice('DIA_KING_PROVING_NO // Not now.', (a) => {
+        a.hero('DIA_KING_PROVING_DECLINE', 'Not now.')
+        a.npc('DIA_KING_PROVING_DECLINE_REPLY', 'As you like … Do not climb these stairs again without a reason.')
       })
     }
   },
@@ -97,14 +97,14 @@ export const DIA_KING: DialogueDef[] = [
     id: 'DIA_KING_PROVING_1',
     npcId,
     nr: 3,
-    text: 'I have walked the Rotting Mire.',
+    text: 'I have your horn.',
     condition: (d) => d.getFlag<number>('kp_stage', 0) === 1 && deepestFloor.value >= 9 && d.hasItem('monsterHorn'),
     run: (d) => {
-      d.hero('DIA_KING_PROVING_1_01', 'I have walked the Rotting Mire. Here — a horn, cut from the deep.')
-      d.npc('DIA_KING_PROVING_1_02', 'Still wet from the bog. Good. Paper lies, courtiers lie — a horn does not.')
-      d.npc('DIA_KING_PROVING_1_03', 'Second weighing, then. The Mire keeps harpies; their screaming carries up the cliffs at night and my sentries miss their sleep. Silence six of them.')
-      d.hero('DIA_KING_PROVING_1_04', 'Six harpies. The Mire will be quieter than your court.')
-      d.npc('DIA_KING_PROVING_1_05', 'My court is never quiet. Aim lower and you may succeed.')
+      d.hero('DIA_KING_PROVING_1_01', 'The Rotting Mire. Here — a horn, cut from the deep.')
+      d.npc('DIA_KING_PROVING_1_02', 'Still wet from the bog. So you can walk and cut. More than I expected.')
+      d.npc('DIA_KING_PROVING_1_03', 'Next: the Mire keeps harpies, and their screaming robs my sentries of sleep. Silence six of them.')
+      d.hero('DIA_KING_PROVING_1_04', 'Six harpies. Anything else?')
+      d.npc('DIA_KING_PROVING_1_05', 'When they are dead. Not before.')
     },
     onFinished: (d) => {
       d.takeItem('monsterHorn', 1)
@@ -126,7 +126,7 @@ export const DIA_KING: DialogueDef[] = [
     condition: (d) => d.getFlag<number>('kp_stage', 0) === 2 && harpiesFelled(d.getFlag<number>('kp_cull_base', 0)) < CULL_NEED,
     run: (d) => {
       d.hero('DIA_KING_CULL_WAIT_01', 'About the harpies…')
-      d.npc('DIA_KING_CULL_WAIT_02', 'I still hear them, so you are not finished. Six, adventurer. I count screams the way other men count sheep.')
+      d.npc('DIA_KING_CULL_WAIT_02', 'I still hear them at night. Six, I said. Go and count.')
     }
   },
 
@@ -135,15 +135,15 @@ export const DIA_KING: DialogueDef[] = [
     id: 'DIA_KING_PROVING_2',
     npcId,
     nr: 3,
-    text: 'The Mire has gone quiet.',
+    text: 'The harpies are dead.',
     condition: (d) => d.getFlag<number>('kp_stage', 0) === 2 && harpiesFelled(d.getFlag<number>('kp_cull_base', 0)) >= CULL_NEED,
     run: (d) => {
-      d.hero('DIA_KING_PROVING_2_01', 'The Mire has gone quiet. Six harpies will scream no more.')
-      d.npc('DIA_KING_PROVING_2_02', 'So my sentries report. They slept. I did not — I was weighing you, and you weigh heavier than you did.')
-      d.npc('DIA_KING_PROVING_2_03', 'The third weighing is not of your arm. Take this writ. Its seal is mine; its words are for Mayor Aldric ALONE, and for no eye that keeps daylight hours.')
-      d.npc('DIA_KING_PROVING_2_04', 'You will put it in his hands by NIGHT, when the town has barred its doors. If a locked door stops a royal courier, the crown has misjudged — take these picks, and do not make me regret the lesson.')
-      d.hero('DIA_KING_PROVING_2_05', 'A king who hands out lockpicks. Dreamis is stranger than it looks.')
-      d.npc('DIA_KING_PROVING_2_06', 'A king who is CURIOUS which of his walls hold. Go. And if you break the seal, do not bother climbing back up these stairs.')
+      d.hero('DIA_KING_PROVING_2_01', 'Six harpies. The Mire is quiet.')
+      d.npc('DIA_KING_PROVING_2_02', 'So my sentries report. Then you are not entirely useless.')
+      d.npc('DIA_KING_PROVING_2_03', 'The third task wants discretion, not steel. This writ bears my seal — it goes to Mayor Aldric, into his hands ALONE.')
+      d.npc('DIA_KING_PROVING_2_04', 'Deliver it by NIGHT, when the town has barred its doors. Take these picks — a locked door is no excuse for a royal courier.')
+      d.hero('DIA_KING_PROVING_2_05', 'A king handing out lockpicks.')
+      d.npc('DIA_KING_PROVING_2_06', 'A king learning which of his walls hold. Break the seal, and you need not climb back up.')
     },
     onFinished: (d) => {
       d.giveItem('gold', 250)
@@ -163,12 +163,12 @@ export const DIA_KING: DialogueDef[] = [
     text: 'The writ is delivered.',
     condition: (d) => d.getFlag<number>('kp_stage', 0) === 3 && d.getFlag('kp_writ_delivered', false),
     run: (d) => {
-      d.hero('DIA_KING_PROVING_3_01', 'The writ is in Aldric\'s hands. Delivered by night, seal unbroken.')
-      d.npc('DIA_KING_PROVING_3_02', 'I know. The mayor\'s complaint arrived before you did — you woke him. Excellent. A man reads more honestly in his nightshirt.')
-      d.npc('DIA_KING_PROVING_3_03', 'Kneel. Depth, steel, and discretion: three weighings, and the scale did not tip against you once.')
-      d.npc('DIA_KING_PROVING_3_04', 'Rise, Sword of the Court. Take my signet — strength and cunning in one band. Doors will open for it. The ones it cannot open, you have picks for.')
-      d.hero('DIA_KING_PROVING_3_05', 'Your Majesty. I will try to be worth the metal.')
-      d.npc('DIA_KING_PROVING_3_06', 'You already cost me a horn, six harpies and a mayor\'s good temper. Be worth THAT.')
+      d.hero('DIA_KING_PROVING_3_01', 'The writ is in Aldric\'s hands. By night, seal unbroken.')
+      d.npc('DIA_KING_PROVING_3_02', 'I know. His complaint arrived before you did — you woke him. Good.')
+      d.npc('DIA_KING_PROVING_3_03', 'Kneel. Depth, steel, discretion — three times weighed, and the scale held.')
+      d.npc('DIA_KING_PROVING_3_04', 'Rise, Sword of the Court. Take my signet; doors will open for it. For the rest, you have picks.')
+      d.hero('DIA_KING_PROVING_3_05', 'I\'ll try to be worth it.')
+      d.npc('DIA_KING_PROVING_3_06', 'You cost me a horn, six harpies and a mayor\'s temper. See that you are.')
     },
     onFinished: (d) => {
       d.giveItem('kingsSignet', 1)
@@ -188,8 +188,8 @@ export const DIA_KING: DialogueDef[] = [
     text: 'Any orders for the Sword of the Court?',
     condition: (d) => d.getFlag<number>('kp_stage', 0) >= 4,
     run: (d) => {
-      d.hero('DIA_KING_SWORD_01', 'Any orders for the Sword of the Court?')
-      d.npc('DIA_KING_SWORD_02', 'Stand where I can see you and stay alive. Proven blades are expensive to replace — I have checked.')
+      d.hero('DIA_KING_SWORD_01', 'Any orders?')
+      d.npc('DIA_KING_SWORD_02', 'Stay alive and stay within call. Proven blades are dear to replace.')
     }
   },
 
@@ -217,13 +217,13 @@ export const DIA_KING: DialogueDef[] = [
     condition: (d) => d.getFlag<number>('kp_stage', 0) === 3 && !d.getFlag('kp_writ_delivered', false) && d.hasItem('royalWrit'),
     run: (d) => {
       if (!inLockWindow(clockHour.value)) {
-        d.hero('DIA_MAYOR_WRIT_DAY_01', 'I carry a writ under the King\'s seal… but not for daylight hours. Forget I spoke.')
-        d.npc('DIA_MAYOR_WRIT_DAY_02', 'Forget you spoke? You announce a royal seal in my parlour and — oh, very well. I heard nothing. Osmund and his theatre…')
+        d.hero('DIA_MAYOR_WRIT_DAY_01', 'I carry a writ under the King\'s seal … but not by daylight. Forget I spoke.')
+        d.npc('DIA_MAYOR_WRIT_DAY_02', '(indignant) Forget? You name a royal seal before the town\'s FIRST office and — oh, very well. I heard nothing.')
       } else {
-        d.hero('DIA_MAYOR_WRIT_NIGHT_01', 'Mayor Aldric. A writ under the King\'s seal — into your hands alone, by night, as ordered.')
-        d.npc('DIA_MAYOR_WRIT_NIGHT_02', 'By every saint — it is past midnight bells, my door was LOCKED, and… yes, yes, that is his seal. Give it here.')
-        d.npc('DIA_MAYOR_WRIT_NIGHT_03', 'Mm. Mm-hm. He could have sent this at noon with a boy and a biscuit. Instead I get a shadow in my bedchamber. Tell His Majesty his point is made — and his courier is TERRIFYING.')
-        d.hero('DIA_MAYOR_WRIT_NIGHT_04', 'He will be delighted to hear both. Sleep well, Mayor.')
+        d.hero('DIA_MAYOR_WRIT_NIGHT_01', 'Mayor Aldric. A writ under the King\'s seal — into your hands alone, by night. As ordered.')
+        d.npc('DIA_MAYOR_WRIT_NIGHT_02', 'By all the saints — my door was LOCKED. … Yes, that is his seal. Give it here.')
+        d.npc('DIA_MAYOR_WRIT_NIGHT_03', 'Hm. A boy at noon would have served. Instead the mayor of Dreamis finds a shadow in his bedchamber — tell His Majesty his point is made.')
+        d.hero('DIA_MAYOR_WRIT_NIGHT_04', 'Sleep well, Mayor.')
         d.takeItem('royalWrit', 1)
         d.setFlag('kp_writ_delivered', true)
         addQuestEntry('q_kingsProving', 'quest.kingsProving.e4')

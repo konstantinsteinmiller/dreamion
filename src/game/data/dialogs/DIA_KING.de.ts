@@ -4,79 +4,82 @@ import { registerDialogueTranslations } from '../../systems/dialogueLang'
  * DIA_KING — German translation (parallel script). English source:
  * `DIA_KING.ts`. German voice-over: `public/speech/de/king/<LINE_ID>.ogg`
  * (the mayor's writ lines live under `public/speech/de/town-mayor/`).
+ *
+ * Register note: the King addresses an unproven commoner with a condescending
+ * "du" (G2 Hofton — high status speaks down); the hero answers with "Ihr".
  */
 
 registerDialogueTranslations('de', {
   // ── menu topics ──
   DIA_KING_HELLO: 'Eure Majestät.',
   DIA_KING_ABOUT: 'Warum sitzt die Krone in Dreamis?',
-  DIA_KING_PROVING: 'Gebt mir eine Aufgabe, die eines Königs würdig ist.',
-  DIA_KING_PROVING_1: 'Ich habe den Faulsumpf durchschritten.',
+  DIA_KING_PROVING: 'Gebt mir eine Aufgabe.',
+  DIA_KING_PROVING_1: 'Ich habe Euer Horn.',
   DIA_KING_CULL_WAIT: 'Wegen der Harpyien …',
-  DIA_KING_PROVING_2: 'Der Sumpf ist verstummt.',
+  DIA_KING_PROVING_2: 'Die Harpyien sind tot.',
   DIA_KING_PROVING_3: 'Das Schreiben ist überbracht.',
   DIA_KING_SWORD: 'Befehle für das Schwert des Hofes?',
   DIA_KING_EXIT: 'Mit Eurer Erlaubnis. (ENDE)',
   DIA_MAYOR_ROYAL_WRIT: 'Ich trage ein Schreiben unter dem Siegel des Königs.',
 
   // ── greeting ──
-  DIA_KING_HELLO_01: 'Halt. Ihr steht vor Osmund, König über Dreamis — und Ihr riecht nach dem Verlies.',
-  DIA_KING_HELLO_02: 'Eure Majestät. Mit einer Krone am Ende dieser Treppe habe ich nicht gerechnet.',
-  DIA_KING_HELLO_03: 'Niemand tut das. Genau dafür sind Treppen da. Sprecht klar und kurz; das Schmeicheln erledigt hier oben der Wind.',
+  DIA_KING_HELLO_01: 'Halt. Du stehst vor Osmund, König über Dreamis — und du stinkst nach dem Verlies.',
+  DIA_KING_HELLO_02: 'Das sehe ich. Von einer Krone hier oben hat mir niemand erzählt.',
+  DIA_KING_HELLO_03: 'Dich hat auch niemand gebeten heraufzusteigen. Sag, was du willst — kurz.',
 
   // ── about the crown ──
-  DIA_KING_ABOUT_01: 'Warum sitzt die Krone ausgerechnet in Dreamis?',
-  DIA_KING_ABOUT_02: 'Wegen dem, was UNTER Dreamis sitzt. Neun Tiefen, jede hungriger als die darüber. Ein Königreich baut nicht über einer Wunde und sieht dann weg.',
-  DIA_KING_ABOUT_03: 'Also wache ich. Die Gilde zählt ihre Münzen, der Bürgermeister seine Stimmen — jemand muss zählen, was heraufklettert.',
+  DIA_KING_ABOUT_01: 'Warum sitzt die Krone in Dreamis?',
+  DIA_KING_ABOUT_02: 'Wegen dem, was DARUNTER sitzt. Neun Tiefen, und jede davon hungrig.',
+  DIA_KING_ABOUT_03: 'Die Gilde zählt Münzen, der Bürgermeister Stimmen. Einer muss zählen, was heraufklettert.',
 
   // ── the offer ──
-  DIA_KING_PROVING_01: 'Gebt mir eine Aufgabe, die eines Königs würdig ist.',
-  DIA_KING_PROVING_02: 'Kühn. Ich habe kühne Männer begraben. Was ich brauche, ist ein BEWÄHRTER — die Krone führt kein Schwert, das sie nicht gewogen hat.',
-  DIA_KING_PROVING_03: 'Hört die Bedingungen der Bewährung. Erstens: die Neunte Tiefe, der Faulsumpf. Durchschreitet ihn und schneidet mir ein Horn von den Bestien der Tiefe — als Beweis, dass Eure Stiefel standen, wo Ihr es behauptet.',
-  DIA_KING_PROVING_04: 'Besteht das, und es kommt Schwereres. Es kommt immer Schwereres.',
-  DIA_KING_PROVING_YES: 'Ich nehme die Bewährung an.',
-  DIA_KING_PROVING_NO: 'Ein andermal, vielleicht.',
-  DIA_KING_PROVING_ACCEPT: 'Ich nehme die Bewährung an. Wiegt mich.',
-  DIA_KING_PROVING_ACCEPT_REPLY: 'Dann steigt hinab. Dem Sumpf ist gleich, wessen Farben Ihr tragt — genau darum traue ich seinem Urteil.',
-  DIA_KING_PROVING_DECLINE: 'Ein andermal, vielleicht.',
-  DIA_KING_PROVING_DECLINE_REPLY: 'Tage sind die eine Münze, die ich nicht verleihe. Kommt wieder, wenn Eure es wert sind, ausgegeben zu werden.',
+  DIA_KING_PROVING_01: 'Gebt mir eine Aufgabe.',
+  DIA_KING_PROVING_02: '(verächtlich) Du? Die Krone gibt ihre Arbeit nicht jedem Herumtreiber, der die Treppe findet.',
+  DIA_KING_PROVING_03: 'Trotzdem — belehre mich eines Besseren. Steig hinab in die Neunte Tiefe, den Faulsumpf, und schneide mir ein Horn von den Bestien dort.',
+  DIA_KING_PROVING_04: 'Tu das, und ich verschwende vielleicht mehr Worte an dich. Vorher nicht.',
+  DIA_KING_PROVING_YES: 'Ich mach\'s.',
+  DIA_KING_PROVING_NO: 'Jetzt nicht.',
+  DIA_KING_PROVING_ACCEPT: 'Ich mach\'s.',
+  DIA_KING_PROVING_ACCEPT_REPLY: 'Dann geh. Dem Sumpf ist gleich, wessen Farben du trägst — mir auch. Noch.',
+  DIA_KING_PROVING_DECLINE: 'Jetzt nicht.',
+  DIA_KING_PROVING_DECLINE_REPLY: 'Wie du willst … Steig diese Treppe nicht wieder ohne Grund herauf.',
 
   // ── stage 1 turn-in ──
-  DIA_KING_PROVING_1_01: 'Ich habe den Faulsumpf durchschritten. Hier — ein Horn, geschnitten in der Tiefe.',
-  DIA_KING_PROVING_1_02: 'Noch feucht vom Moor. Gut. Papier lügt, Höflinge lügen — ein Horn lügt nicht.',
-  DIA_KING_PROVING_1_03: 'Die zweite Wägung also. Im Sumpf hausen Harpyien; ihr Kreischen steigt nachts die Klippen herauf, und meine Wachen verlieren den Schlaf. Bringt sechs von ihnen zum Schweigen.',
-  DIA_KING_PROVING_1_04: 'Sechs Harpyien. Der Sumpf wird stiller sein als Euer Hof.',
-  DIA_KING_PROVING_1_05: 'Mein Hof ist niemals still. Zielt niedriger, dann mag es Euch gelingen.',
+  DIA_KING_PROVING_1_01: 'Der Faulsumpf. Hier — ein Horn, geschnitten in der Tiefe.',
+  DIA_KING_PROVING_1_02: 'Noch feucht vom Moor. Du kannst also laufen und schneiden. Mehr, als ich erwartet habe.',
+  DIA_KING_PROVING_1_03: 'Weiter: Im Sumpf hausen Harpyien, und ihr Kreischen raubt meinen Wachen den Schlaf. Bring sechs von ihnen zum Schweigen.',
+  DIA_KING_PROVING_1_04: 'Sechs Harpyien. Sonst noch was?',
+  DIA_KING_PROVING_1_05: 'Wenn sie tot sind. Vorher nicht.',
 
   // ── stage 2 waiting ──
   DIA_KING_CULL_WAIT_01: 'Wegen der Harpyien …',
-  DIA_KING_CULL_WAIT_02: 'Ich höre sie noch, also seid Ihr nicht fertig. Sechs, Abenteurer. Ich zähle Schreie, wie andere Männer Schafe zählen.',
+  DIA_KING_CULL_WAIT_02: 'Ich höre sie nachts noch. Sechs, sagte ich. Geh und zähl.',
 
   // ── stage 2 turn-in ──
-  DIA_KING_PROVING_2_01: 'Der Sumpf ist verstummt. Sechs Harpyien schreien nie wieder.',
-  DIA_KING_PROVING_2_02: 'So melden es meine Wachen. Sie schliefen. Ich nicht — ich habe Euch gewogen, und Ihr wiegt schwerer als zuvor.',
-  DIA_KING_PROVING_2_03: 'Die dritte Wägung gilt nicht Eurem Arm. Nehmt dieses Schreiben. Das Siegel ist meines; die Worte sind für Bürgermeister Aldric ALLEIN — und für kein Auge, das Tagstunden hält.',
-  DIA_KING_PROVING_2_04: 'Ihr legt es ihm bei NACHT in die Hände, wenn die Stadt ihre Türen verriegelt hat. Wenn eine verschlossene Tür einen königlichen Boten aufhält, hat sich die Krone verschätzt — nehmt diese Dietriche, und lasst mich die Lektion nicht bereuen.',
-  DIA_KING_PROVING_2_05: 'Ein König, der Dietriche verteilt. Dreamis ist seltsamer, als es aussieht.',
-  DIA_KING_PROVING_2_06: 'Ein König, der WISSEN will, welche seiner Mauern halten. Geht. Und brecht Ihr das Siegel, spart Euch den Aufstieg über diese Treppe.',
+  DIA_KING_PROVING_2_01: 'Sechs Harpyien. Der Sumpf ist still.',
+  DIA_KING_PROVING_2_02: 'So melden es meine Wachen. Dann bist du nicht völlig unnütz.',
+  DIA_KING_PROVING_2_03: 'Die dritte Aufgabe verlangt Verschwiegenheit, nicht Stahl. Dieses Schreiben trägt mein Siegel — es geht an Bürgermeister Aldric, in seine Hände ALLEIN.',
+  DIA_KING_PROVING_2_04: 'Überbring es bei NACHT, wenn die Stadt ihre Türen verriegelt hat. Nimm diese Dietriche — eine verschlossene Tür ist keine Ausrede für einen königlichen Boten.',
+  DIA_KING_PROVING_2_05: 'Ein König, der Dietriche verteilt.',
+  DIA_KING_PROVING_2_06: 'Ein König, der erfährt, welche seiner Mauern halten. Brichst du das Siegel, kannst du dir den Aufstieg sparen.',
 
   // ── stage 3 → the audience ──
-  DIA_KING_PROVING_3_01: 'Das Schreiben liegt in Aldrics Händen. Bei Nacht überbracht, das Siegel unversehrt.',
-  DIA_KING_PROVING_3_02: 'Ich weiß. Die Beschwerde des Bürgermeisters kam vor Euch an — Ihr habt ihn geweckt. Ausgezeichnet. Im Nachthemd liest ein Mann ehrlicher.',
-  DIA_KING_PROVING_3_03: 'Kniet nieder. Tiefe, Stahl und Verschwiegenheit: drei Wägungen, und die Waage schlug kein einziges Mal gegen Euch aus.',
-  DIA_KING_PROVING_3_04: 'Erhebt Euch, Schwert des Hofes. Nehmt meinen Siegelring — Stärke und List in einem Band. Türen werden sich ihm öffnen. Für die anderen habt Ihr ja Dietriche.',
-  DIA_KING_PROVING_3_05: 'Eure Majestät. Ich will versuchen, das Metall wert zu sein.',
-  DIA_KING_PROVING_3_06: 'Ihr habt mich bereits ein Horn gekostet, sechs Harpyien und die gute Laune eines Bürgermeisters. Seid DAS wert.',
+  DIA_KING_PROVING_3_01: 'Das Schreiben liegt in Aldrics Händen. Bei Nacht, Siegel unversehrt.',
+  DIA_KING_PROVING_3_02: 'Ich weiß. Seine Beschwerde kam vor dir an — du hast ihn geweckt. Gut.',
+  DIA_KING_PROVING_3_03: 'Knie nieder. Tiefe, Stahl, Verschwiegenheit — dreimal gewogen, und die Waage hielt.',
+  DIA_KING_PROVING_3_04: 'Erhebe dich, Schwert des Hofes. Nimm meinen Siegelring; Türen werden sich ihm öffnen. Für den Rest hast du Dietriche.',
+  DIA_KING_PROVING_3_05: 'Ich versuch, es wert zu sein.',
+  DIA_KING_PROVING_3_06: 'Du hast mich ein Horn gekostet, sechs Harpyien und die Laune eines Bürgermeisters. Sieh zu, dass du es bist.',
 
   // ── epilogue ──
-  DIA_KING_SWORD_01: 'Befehle für das Schwert des Hofes?',
-  DIA_KING_SWORD_02: 'Steht, wo ich Euch sehen kann, und bleibt am Leben. Bewährte Klingen sind teuer zu ersetzen — ich habe nachgerechnet.',
+  DIA_KING_SWORD_01: 'Befehle?',
+  DIA_KING_SWORD_02: 'Bleib am Leben und in Rufweite. Bewährte Klingen sind teuer zu ersetzen.',
 
   // ── the night writ (hosted on the mayor) ──
-  DIA_MAYOR_WRIT_DAY_01: 'Ich trage ein Schreiben unter dem Siegel des Königs … doch nicht für Tagstunden. Vergesst, dass ich sprach.',
-  DIA_MAYOR_WRIT_DAY_02: 'Vergessen, dass Ihr spracht? Ihr verkündet ein Königssiegel in meiner Stube und — ach, meinetwegen. Ich habe nichts gehört. Osmund und sein Theater …',
-  DIA_MAYOR_WRIT_NIGHT_01: 'Bürgermeister Aldric. Ein Schreiben unter dem Siegel des Königs — in Eure Hände allein, bei Nacht, wie befohlen.',
-  DIA_MAYOR_WRIT_NIGHT_02: 'Bei allen Heiligen — es ist nach Mitternacht, meine Tür war VERRIEGELT, und … ja, ja, das ist sein Siegel. Gebt her.',
-  DIA_MAYOR_WRIT_NIGHT_03: 'Hm. Mhm. Er hätte das mittags mit einem Botenjungen und einem Keks schicken können. Stattdessen bekomme ich einen Schatten in meiner Schlafkammer. Sagt Seiner Majestät: Sein Punkt ist gemacht — und sein Bote ist FURCHTEINFLÖSSEND.',
-  DIA_MAYOR_WRIT_NIGHT_04: 'Er wird über beides entzückt sein. Schlaft wohl, Bürgermeister.'
+  DIA_MAYOR_WRIT_DAY_01: 'Ich trage ein Schreiben unter dem Siegel des Königs … aber nicht bei Tageslicht. Vergesst, dass ich sprach.',
+  DIA_MAYOR_WRIT_DAY_02: '(entrüstet) Vergessen? Ihr nennt ein Königssiegel vor dem ERSTEN Amt der Stadt und — ach, meinetwegen. Ich habe nichts gehört.',
+  DIA_MAYOR_WRIT_NIGHT_01: 'Bürgermeister Aldric. Ein Schreiben unter dem Siegel des Königs — in Eure Hände allein, bei Nacht. Wie befohlen.',
+  DIA_MAYOR_WRIT_NIGHT_02: 'Bei allen Heiligen — meine Tür war VERRIEGELT. … Ja, das ist sein Siegel. Gebt her.',
+  DIA_MAYOR_WRIT_NIGHT_03: 'Hm. Ein Botenjunge am Mittag hätte genügt. Stattdessen findet der Bürgermeister von Dreamis einen Schatten in seiner Schlafkammer — sagt Seiner Majestät, sein Punkt ist gemacht.',
+  DIA_MAYOR_WRIT_NIGHT_04: 'Schlaft wohl, Bürgermeister.'
 })

@@ -19,7 +19,7 @@ import { registerInteractable, unregisterInteractable, clearInteractables, getIn
 import { playerStats } from '@/game/stats'
 import { effectiveStat, equipped, equipItem } from '@/game/systems/equipment'
 import { tickBuffs, speedMultiplier, clearBuffs } from '@/game/systems/buffs'
-import { goldCount, addGold, addItem, countOf } from '@/game/systems/inventory'
+import { goldCount, addGold, addItem, countOf, inventory, removeItem } from '@/game/systems/inventory'
 import { defineTree, chopStep, treeState } from '@/game/systems/lumber'
 import { townMap, mapById } from '@/game/data/maps'
 import { tickLookHint, lookHintDone } from '@/game/systems/lookHint'
@@ -62,7 +62,8 @@ import InnPanel from '@/components/game/InnPanel.vue'
 import { validateWorld, makeColliderOverlay } from '@/dream/validateWorld'
 import { separateBodies } from '@/game/ai/separation'
 import { witnesses } from '@/game/systems/crime'
-import { townWanted, townFine, chargeRaisedArms, chargeTownKill, payTownFine } from '@/game/systems/townArms'
+import { townWanted, townFine, chargeRaisedArms, chargeTownKill, payTownFine, witnessMurder, isMurderWitness, murderUnpaid, forgetMurderWitness } from '@/game/systems/townArms'
+import { npcLoadout, type NpcLoadout } from '@/game/ai/npcCombat'
 import { registerDialogue, clearDialogues, startDialogue, dialogueActive } from '@/game/systems/dialogue'
 import { GAUNTLET_DIALOGUES } from '@/game/data/dialogues'
 import { TOWN_DIALOGUES } from '@/game/data/townDialogues'
@@ -331,7 +332,13 @@ watch(() => combatRef.value?.swingTick ?? 0, (v, o) => {
   if (vmSwingTimer) clearTimeout(vmSwingTimer)
   vmSwingTimer = window.setTimeout(() => { vmSwinging.value = false }, 260)
 })
-const reactTarget = (id: string, outcome: HitOutcome): void => { agentSprites?.react(id, outcome === 'parried' ? 'block' : 'hit') }
+const reactTarget = (id: string, outcome: HitOutcome): void => {
+  agentSprites?.react(id, outcome === 'parried' ? 'block' : 'hit')
+  // a landed blow on a peaceful townsperson is an ASSAULT — the street mobs the
+  // aggressor to knock him out. A fatal blow ('dead') escalates to a murder hunt
+  // instead, handled by the victim's death hook (handleNpcDeath).
+  if (outcome === 'hit' || outcome === 'ko') registerAssault(id)
+}
 
 // ─── projectiles (arrows + spell bolts) ──────────────────────────────────────
 interface Proj { mesh: THREE.Object3D; vx: number; vy: number; vz: number; gravity: number; life: number; trackId?: string; payload: ProjectileSpawn['payload'] }
@@ -416,10 +423,14 @@ const findSpellTarget = (): string | null => {
   return best
 }
 
-// ─── town-arms escalation (draw a weapon → warned → the militia attacks) ───────
+// ─── town justice (draw → warned → beaten down · attack → mobbed · murder → hunted) ──
 const PLAYER_GUILD = 'none' // the player joins no guild → every townsperson is foreign
 const npcGuild = new Map<string, string>()
 const npcName = new Map<string, string>()
+// per-NPC combat gear (weapon damage + tactic) and the spawn point each one
+// leashes back to when it breaks off a chase
+const npcLoadouts = new Map<string, NpcLoadout>()
+const npcHome = new Map<string, { x: number; z: number }>()
 const guildForKind = (kind: NpcSpot['kind']): string | undefined =>
   kind === 'guard' || kind === 'recruit' ? 'militia' : kind === 'prisoner' ? undefined : 'town'
 
@@ -427,8 +438,29 @@ let armsTimer = 0 // seconds the player has stayed armed among witnesses
 let calmTimer = 0 // seconds since the confrontation last had cause
 let armsStage = 0 // 0 calm · 1 warned · 2 drawn+closing · 3 attacking
 const angryNpcs = new Set<string>()
+// true while the current mob means to KILL (and rob) the player, not merely beat
+// him unconscious — set by a witnessed murder, cleared when the mob stands down
+let mobLethal = false
 const WARN2_AT = 3 // draw + close in + last warning
 const ATTACK_AT = 5 // blades out for real
+// how far a hunter chases before it gives up and heads home (like a dungeon
+// monster's leash). Relentless while the blood-price is UNPAID; short once the
+// fine is settled — a paid-off murderer is attacked on sight but not pursued.
+const LEASH_UNPAID = 40
+const LEASH_PAID = 14
+
+/** Foreign, living townsfolk who can perceive the player right now. */
+const foreignSeers = (px: number, pz: number, loud = true): NpcAgent[] => {
+  const out: NpcAgent[] = []
+  for (const a of npcAgents) {
+    const g = npcGuild.get(a.id)
+    if (!g || g === PLAYER_GUILD) continue
+    const tg = getTarget(a.id)
+    if (!tg || tg.state === 'dead') continue
+    if (witnesses(a.x, a.z, a.yaw, px, pz, { loud })) out.push(a)
+  }
+  return out
+}
 
 const nearestAngry = (px: number, pz: number): NpcAgent | null => {
   let best: NpcAgent | null = null, bd = Infinity
@@ -439,18 +471,63 @@ const nearestAngry = (px: number, pz: number): NpcAgent | null => {
   }
   return best
 }
+
+/** Draw a townsperson into the mob against the player. `hold` menaces without
+ *  landing blows (the militia's warning stage); `lethal` marks the whole mob as
+ *  out for blood. Idempotent — re-calling only updates the hold flag. */
+const engageFighter = (id: string, hold: boolean, lethal: boolean): void => {
+  const a = agentManager.get(id)
+  const tg = getTarget(id)
+  if (!a || !tg || tg.state === 'dead') return
+  if (lethal) mobLethal = true
+  if (!angryNpcs.has(id)) { a.clearQueue(); a.setState(getAiState('ZS_Talk')!) }
+  angryNpcs.add(id)
+  const lo = npcLoadouts.get(id)
+  const existing = fightManager.get(id)
+  if (existing) { existing.hold = hold; return }
+  fightManager.add({
+    agent: a,
+    targetId: id,
+    tactic: TACTICS[lo?.tacticId ?? 'fighter'] ?? TACTICS.fighter!,
+    damage: lo?.damage ?? 12,
+    enemy: 'player',
+    side: 'b',
+    hold
+  })
+  agentSprites?.setWeaponDrawn(id, true) // draw the blade as they close in
+}
+
+/** Break one NPC off the mob (calmed / leashed home / died). */
+const disengage = (id: string, resume = true): void => {
+  fightManager.remove(id)
+  agentSprites?.setWeaponDrawn(id, false) // sheathe again
+  angryNpcs.delete(id)
+  if (resume) agentManager.get(id)?.applyRoutine(getAiState, clockHour.value, true)
+}
+
 const resetTownAnger = (): void => {
-  if (armsStage === 0 && angryNpcs.size === 0) return
-  for (const id of angryNpcs) {
-    fightManager.remove(id)
-    agentSprites?.setWeaponDrawn(id, false) // sheathe again
-    agentManager.get(id)?.applyRoutine(getAiState, clockHour.value, true)
-  }
+  if (armsStage === 0 && angryNpcs.size === 0 && !mobLethal) return
+  for (const id of [...angryNpcs]) disengage(id)
   angryNpcs.clear()
   armsStage = 0
   armsTimer = 0
+  mobLethal = false
 }
-const tickTownArms = (dt: number): void => {
+
+/** A landed blow on a peaceful townsperson: the whole street turns on the
+ *  aggressor AT ONCE to beat him down — no warning countdown (he already swung). */
+const registerAssault = (victimId: string): void => {
+  if (!engine || !npcGuild.get(victimId)) return // unguilded (prisoner/dummy) = no crime
+  chargeRaisedArms()
+  armsStage = 3 // violence answered with violence — straight to blows
+  calmTimer = 0
+  const p = engine.player
+  const victim = getTarget(victimId)
+  if (victim && victim.state === 'alive') engageFighter(victimId, false, false)
+  for (const a of foreignSeers(p.x, p.z)) engageFighter(a.id, false, false)
+}
+
+const tickJustice = (dt: number): void => {
   if (!engine || !combat) return
   const p = engine.player
   // a wanted player is reminded by any nearby guard to settle up at the barracks
@@ -460,23 +537,27 @@ const tickTownArms = (dt: number): void => {
       if (Math.hypot(a.x - p.x, a.z - p.z) < 7 && witnesses(a.x, a.z, a.yaw, p.x, p.z, {})) { emitBark(a.id, 'payFineFirst', a.x, 1.9, a.z); break }
     }
   }
-  const reactors: NpcAgent[] = []
-  if (armed.value) {
-    for (const a of npcAgents) {
-      const g = npcGuild.get(a.id)
-      if (!g || g === PLAYER_GUILD) continue
-      const tg = getTarget(a.id)
-      if (!tg || tg.state === 'dead') continue
-      if (witnesses(a.x, a.z, a.yaw, p.x, p.z, {})) reactors.push(a)
-    }
+
+  const seers = foreignSeers(p.x, p.z)
+
+  // ── lethal manhunt: while a witnessed murder is UNPAID every foreign seer
+  //    hunts the murderer to kill (and rob) him ──
+  if (murderUnpaid.value) {
+    calmTimer = 0
+    for (const a of seers) engageFighter(a.id, false, true)
+  } else {
+    // fine paid (or no murder): only sworn witnesses still come, on SIGHT — and
+    // they give up quickly (short leash) once he is out of view
+    for (const a of seers) if (isMurderWitness(a.id)) engageFighter(a.id, false, true)
   }
 
-  if (armed.value && reactors.length > 0) {
+  // ── raised-arms escalation (armed among foreigners, no violence yet) ──
+  // skipped once the mob is already out for blood — a murderer gets no warning
+  if (armed.value && seers.length > 0 && !mobLethal) {
     calmTimer = 0
     armsTimer += dt
-    for (const a of reactors) {
+    for (const a of seers) {
       if (!angryNpcs.has(a.id)) { angryNpcs.add(a.id); a.clearQueue(); a.setState(getAiState('ZS_Talk')!) }
-      a.yaw = Math.atan2(-(p.x - a.x), -(p.z - a.z))
     }
     if (armsStage < 1) { // first warning
       armsStage = 1
@@ -486,28 +567,79 @@ const tickTownArms = (dt: number): void => {
     if (armsStage < 2 && armsTimer >= WARN2_AT) { // last warning, draw + close in
       armsStage = 2
       chargeRaisedArms()
-      for (const id of angryNpcs) {
-        const tg = getTarget(id); if (!tg || tg.state === 'dead') continue
-        fightManager.add({ agent: agentManager.get(id)!, targetId: id, tactic: TACTICS.fighter!, damage: 12, enemy: 'player', side: 'b', hold: true })
-        agentSprites?.setWeaponDrawn(id, true) // draw the blade as they close in
-        emitBark(id, 'weaponWarn2', tg.x, 1.9, tg.z)
-      }
+      for (const a of seers) { engageFighter(a.id, true, false); emitBark(a.id, 'weaponWarn2', a.x, 1.9, a.z) }
     }
-    if (armsStage < 3 && armsTimer >= ATTACK_AT) { // blades out
+    if (armsStage < 3 && armsTimer >= ATTACK_AT) { // blades out (subdue)
       armsStage = 3
       for (const id of angryNpcs) fightManager.setHold(id, false)
     }
-  } else {
-    // player sheathed or fled — brief grace, then the town stands down (the
-    // fine still stands and must be paid at the barracks)
+  }
+
+  // ── upkeep: face the player, and leash chasers back home once they lose him ──
+  const leash = murderUnpaid.value ? LEASH_UNPAID : LEASH_PAID
+  const seeing = new Set(seers.map((s) => s.id))
+  for (const id of [...angryNpcs]) {
+    const a = agentManager.get(id)
+    const tg = getTarget(id)
+    if (!a || !tg || tg.state === 'dead') { disengage(id, false); continue }
+    a.yaw = Math.atan2(-(p.x - a.x), -(p.z - a.z))
+    const home = npcHome.get(id)
+    if (home && !seeing.has(id) && Math.hypot(a.x - home.x, a.z - home.z) > leash) disengage(id)
+  }
+
+  // ── stand down when nothing gives cause (the fine still stands) ──
+  const cause = murderUnpaid.value || (armed.value && seers.length > 0) || (mobLethal && seers.length > 0)
+  if (cause) { calmTimer = 0 } else {
     calmTimer += dt
     if (calmTimer > 1.2) resetTownAnger()
   }
 }
+
 const handleNpcDeath = (id: string): void => {
-  fightManager.remove(id)
-  angryNpcs.delete(id)
-  chargeTownKill() // +200 gold per slain townsperson, owed at the barracks
+  disengage(id, false) // it's a corpse now — no routine to resume
+  forgetMurderWitness(id)
+  if (!engine || !npcGuild.get(id)) return // unguilded kill = no town crime
+  const p = engine.player
+  const seers = foreignSeers(p.x, p.z) // the dead one is excluded (state 'dead')
+  if (seers.length === 0) return // an unwitnessed kill is not a crime (G2 rule)
+  chargeTownKill() // +200 gold, owed at the barracks
+  mobLethal = true
+  let cried = false
+  for (const a of seers) {
+    witnessMurder(a.id)
+    engageFighter(a.id, false, true)
+    if (!cried) cried = emitBark(a.id, 'murderCall', a.x, 1.9, a.z) // one witness rallies the rest
+  }
+}
+
+/** The mob strips a downed murderer of everything he CARRIES (gold + loose
+ *  loot) but leaves what he WEARS/WIELDS — thugs take the purse, not the shirt
+ *  off his back (and a hero robbed to the skin every death would rage-quit).
+ *  Returns the gold taken (for the toast). */
+const robPlayer = (): number => {
+  const worn = new Set(Object.values(equipped.value).filter((v): v is string => !!v))
+  const goldTaken = goldCount.value
+  for (const entry of [...inventory.value]) {
+    if (worn.has(entry.id)) continue
+    removeItem(entry.id, entry.count)
+  }
+  return goldTaken
+}
+
+/** Player HP hit 0. A subdue mob just knocks him out; a murder mob kills AND
+ *  robs him. Either way he comes to at the town spawn and the live mob stands
+ *  down (any unpaid fine — and the witnesses' grudge — still stand). */
+const handlePlayerDefeat = (): void => {
+  const lethal = mobLethal
+  if (lethal) {
+    const goldTaken = robPlayer()
+    toast(t('dream.town.murderedRobbed', { n: goldTaken }))
+  } else {
+    toast(t('dream.town.knockedOut'))
+  }
+  playerStats.value.hp = effectiveStat('hpMax')
+  if (engine && world) { engine.player.x = world.spawn.x; engine.player.z = world.spawn.z }
+  resetTownAnger()
 }
 /** Fallback for a barracks officer with no dialogue authored — normally the fine
  *  is settled inside DIA_BARRACKS_OFFICER (see the interact handler). */
@@ -626,12 +758,19 @@ const spawnTownNpc = (spot: NpcSpot): string => {
     agentManager.add(agent)
     npcAgents.push(agent)
     // guards wear the militia gambeson; everyone else a random villager look.
-    // the militia also carry a sword (drawn only once they close for a fight)
     const [idle, walkTex, backTex] = spot.kind === 'guard' ? MILITIA_TEXTURES : npcLookTextures(npcLookVariant(spot.id))
-    const npcWeapon = spot.kind === 'guard' || spot.kind === 'recruit' ? 'weapon-sword' : undefined
+    // EVERY townsperson is armed to their station (npcCombat) — struck, they
+    // draw and fight with a real blade instead of the creature "bite" fallback.
+    // Only the militia wear a visible scabbard; civilians produce the weapon
+    // when they draw (a sword permanently on a merchant's hip reads wrong).
+    const isMilitia = spot.kind === 'guard' || spot.kind === 'recruit'
+    const loadout: NpcLoadout | null = spot.kind === 'prisoner' ? null : npcLoadout(spot.kind, spot.id)
+    if (loadout) npcLoadouts.set(spot.id, loadout)
+    npcHome.set(spot.id, { x: spot.x, z: spot.z })
+    const npcWeapon = loadout ? 'weapon-sword' : undefined
     // the Guildmistress is a touch taller with rich gilt robes so she stands out
     const isReceptionist = spot.id === 'guild-receptionist'
-    agentSprites?.add(agent, idle, walkTex, isReceptionist ? 1.05 : 0.95, isReceptionist ? 1.75 : 1.55, backTex, npcWeapon)
+    agentSprites?.add(agent, idle, walkTex, isReceptionist ? 1.05 : 0.95, isReceptionist ? 1.75 : 1.55, backTex, npcWeapon, !isMilitia)
     if (isReceptionist) agentSprites?.setTint(spot.id, 0xe8b24a) // warm gold — unmistakable from afar
     if (spot.id === 'herald') agentSprites?.setTint(spot.id, 0x9a6ad8) // the mage-priest's violet robes
 
@@ -697,10 +836,10 @@ const spawnTownNpc = (spot: NpcSpot): string => {
           }
         : {})
     })
-    // every townsperson is fightable (militia are tougher); prisoners aren't
-    if (spot.kind !== 'prisoner') {
-      const tough = spot.kind === 'guard'
-      registerTarget({ id: spot.id, x: spot.x, z: spot.z, hpMax: tough ? 80 : 40, hp: tough ? 80 : 40, armor: tough ? 12 : 4, isHuman: true, state: 'alive', onStateChange: (s) => { applyAgentVisual(spot.id, s); if (s === 'dead') handleNpcDeath(spot.id) } })
+    // every townsperson is fightable (HP/armor scale with their station via the
+    // combat loadout); prisoners aren't
+    if (loadout) {
+      registerTarget({ id: spot.id, x: spot.x, z: spot.z, hpMax: loadout.hp, hp: loadout.hp, armor: loadout.armor, isHuman: true, state: 'alive', onStateChange: (s) => { applyAgentVisual(spot.id, s); if (s === 'dead') handleNpcDeath(spot.id) } })
     }
   }
   return spot.id
@@ -1399,7 +1538,7 @@ onMounted(() => {
       tickHousing()
       tickHousingPreview()
       fightManager.tick(dt) // the town militia, once provoked, closes + attacks
-      tickTownArms(dt)
+      tickJustice(dt)
       // keep townsfolk from stacking on the same tile (plane-overlap flicker)
       separateBodies(npcAgents.map((a) => ({ body: a, r: 0.42 })))
       // NPCs roam their routines — keep their talk/fight anchors on the agent
@@ -1441,7 +1580,7 @@ onMounted(() => {
     onTargetReact: reactTarget,
     onFeedback: (key) => toast(t(`dream.combat.${key}`)),
     onOutcome: (outcome, damage, crit) => { if (outcome === 'hit' || outcome === 'ko' || outcome === 'dead') toast(`${crit ? '✦ ' : ''}-${damage}${outcome === 'dead' ? ' ✝' : outcome === 'ko' ? ' · KO' : ''}`) },
-    onPlayerDeath: () => { playerStats.value.hp = effectiveStat('hpMax'); engine && (engine.player.x = world!.spawn.x, engine.player.z = world!.spawn.z); resetTownAnger(); toast(t('dream.dungeon.defeated')) }
+    onPlayerDeath: handlePlayerDefeat
   })
   combatRef.value = combat
   engine.setEquippedMelee(!!equipped.value.melee) // seed the hip sheath for the loaded loadout
@@ -1507,7 +1646,12 @@ onMounted(() => {
   ;(window as unknown as Record<string, unknown>).__town = {
     agents: () => npcAgents.map((a) => ({ id: a.id, x: a.x, z: a.z, yaw: a.yaw, anim: a.anim, state: a.currentStateId, wp: a.routineWp })),
     setHour: (h: number) => setClock(h, 5),
-    freeze: () => { clockSpeed.value = 0 }
+    freeze: () => { clockSpeed.value = 0 },
+    // combat/crime QA (read-only): loadout gear per NPC + live justice state, so
+    // headless smoke scripts can prove NPCs spawn armed and the mob/fine react
+    loadout: (id: string) => npcLoadouts.get(id) ?? null,
+    target: (id: string) => { const tg = getTarget(id); return tg ? { hp: tg.hp, hpMax: tg.hpMax, armor: tg.armor, state: tg.state } : null },
+    crime: () => ({ wanted: townWanted.value, fine: townFine.value, lethal: mobLethal, angry: [...angryNpcs] })
   }
   startGameplay()
   cheatDispose = installCheatListener((on) => toast(on ? 'Cheat mode ON — focus shows object names' : 'Cheat mode OFF'))

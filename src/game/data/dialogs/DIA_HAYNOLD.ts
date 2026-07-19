@@ -38,10 +38,10 @@ export const DIA_HAYNOLD: DialogueDef[] = [
     condition: (d) =>
       playerStats.value.skills.scrollwriting >= 1 && !d.knowsDia('DIA_HAYNOLD_SCROLLWRITING_LEARN'),
     run: (d) => {
-      d.npc('DIA_HAYNOLD_SCROLLWRITING_LEARN_01', 'I see you are interested in learning the art of magic scroll writing, it is a fine art. Every new magic scroll starts with a recipe, that you can find or buy from traders — I myself am selling a few of them.')
-      d.npc('DIA_HAYNOLD_SCROLLWRITING_LEARN_02', 'Read the recipe scroll carefully and memorize the ingredients, as they are crucial for the success of the scroll writing process. Before you begin, you need a blank scroll and the ingredients for the recipe. Use the mortar to pulverize the ingredients and mix them with a bit of alcohol from the writing desk to create a magic ink.')
-      d.npc('DIA_HAYNOLD_SCROLLWRITING_LEARN_03', 'Once you have the magic ink, you can start to write the magic scroll by drawing the magical rune from the recipe letter.')
-      d.npc('DIA_HAYNOLD_SCROLLWRITING_LEARN_04', 'This is basically all you need to know to start writing your first magic scroll. I will give you a small quest to gather the ingredients for your first scroll recipe. Here — take this recipe with you.')
+      d.npc('DIA_HAYNOLD_SCROLLWRITING_LEARN_01', 'So you mean to WRITE. Then listen, I say this once: every scroll begins with a recipe — find one, or buy one. I sell a few myself.')
+      d.npc('DIA_HAYNOLD_SCROLLWRITING_LEARN_02', 'Read the recipe and memorize its ingredients — get them wrong and the work is wasted. You need a blank scroll and the reagents: pound them in the mortar, stir them into a little alcohol from the writing desk. That is your magic ink.')
+      d.npc('DIA_HAYNOLD_SCROLLWRITING_LEARN_03', 'With the ink made, you draw the rune from the recipe letter onto the sheet. That is the whole art — the rest is a steady hand.')
+      d.npc('DIA_HAYNOLD_SCROLLWRITING_LEARN_04', 'That is all a beginner needs to know. Gather the ingredients for your first recipe — call it an exercise. Here, take it.')
       d.end()
     },
     onFinished: (d) => {
@@ -62,9 +62,9 @@ export const DIA_HAYNOLD: DialogueDef[] = [
     important: true,
     text: 'Good day.',
     run: (d) => {
-      d.npc('DIA_HAYNOLD_HELLO_01', 'Mm — one moment, do not tread on the loose folios. There. You are not one of the mages; I would remember the robe. What brings you up my stair?')
-      d.hero('DIA_HAYNOLD_HELLO_02', 'They said a scribe keeps this floor.')
-      d.npc('DIA_HAYNOLD_HELLO_03', 'A scribe, yes — Haynold, if a name helps. I copy the tower\'s books and, when the ink and the will align, I write scrolls. Which is likely why you climbed all this way.')
+      d.npc('DIA_HAYNOLD_HELLO_01', '(without looking up) Mind the folios — they are in order. MY order. You are no mage; the robe would be missing. Well?')
+      d.hero('DIA_HAYNOLD_HELLO_02', 'They say a scribe keeps this floor.')
+      d.npc('DIA_HAYNOLD_HELLO_03', 'They say rightly. Haynold — I copy the tower\'s books and I write scrolls, which is more than you will ever manage. Speak quickly, the ink is drying.')
     }
   },
 
@@ -74,12 +74,12 @@ export const DIA_HAYNOLD: DialogueDef[] = [
     npcId,
     nr: 2,
     permanent: true,
-    text: 'Can you teach me something?',
+    text: 'Can you teach me something? (Learn)',
     run: (d) => {
       d.hero('DIA_HAYNOLD_TEACH_01', 'Can you teach me something?')
-      d.npc('DIA_HAYNOLD_TEACH_02', 'I can teach you to WRITE — scroll-writing, the craft of binding a spell to vellum so an ordinary hand can loose it once. Not the casting; the making.')
-      d.npc('DIA_HAYNOLD_TEACH_03', 'It is a patient art. A blank sheet, the right reagents for the spell\'s element, a steady desk, and no draught to smear the ink. Learn it from me and the scroll desk is yours to use.')
-      d.npc('DIA_HAYNOLD_TEACH_04', 'The knowing costs you Learning Points, as all real knowing does. So — shall I teach you to write?')
+      d.npc('DIA_HAYNOLD_TEACH_02', 'You? Hm. Scroll-writing, perhaps — binding a spell to vellum so even an ordinary hand can loose it once. The making, not the casting.')
+      d.npc('DIA_HAYNOLD_TEACH_03', 'It is a patient art, and patience is rare in your sort. A blank sheet, the right reagents, a steady desk. Master it and the scroll desk is yours.')
+      d.npc('DIA_HAYNOLD_TEACH_04', 'Knowledge is never free, boy — it costs Learning Points, as all real knowing does. So. Shall I bother?')
       d.end()
     },
     onFinished: () => { gameEvents.emit('trainer:open', { id: 'haynold' }) }
@@ -91,10 +91,10 @@ export const DIA_HAYNOLD: DialogueDef[] = [
     npcId,
     nr: 3,
     permanent: true,
-    text: 'Show me what you have written (Trade)',
+    text: 'Show me what you have written. (Trade)',
     run: (d) => {
       d.hero('DIA_HAYNOLD_TRADE_01', 'Show me what you have written.')
-      d.npc('DIA_HAYNOLD_TRADE_02', 'Here you go.')
+      d.npc('DIA_HAYNOLD_TRADE_02', 'Look, then. But you PAY before you touch anything.')
       d.trade()
     }
   },
@@ -108,8 +108,8 @@ export const DIA_HAYNOLD: DialogueDef[] = [
     text: 'How is a scroll different from a rune?',
     run: (d) => {
       d.hero('DIA_HAYNOLD_SCROLLS_01', 'How is a scroll different from a rune?')
-      d.npc('DIA_HAYNOLD_SCROLLS_02', 'A rune is a vessel — it holds the spell and gives it back each time you pay the mana in full. A scroll is a letter. You read it once, the words spend themselves, and the sheet is ash.')
-      d.npc('DIA_HAYNOLD_SCROLLS_03', 'But a letter asks far less of the reader. A scroll draws only a fraction of the mana a rune demands — that is the gift for its being spent. A cornered swordsman with no circle at all can loose a fireball from one, once. That once has saved lives.')
+      d.npc('DIA_HAYNOLD_SCROLLS_02', 'A rune is a vessel — it gives the spell back each time, if you pay the mana in full. A scroll is a letter. Read once, spent, ash.')
+      d.npc('DIA_HAYNOLD_SCROLLS_03', 'But a scroll asks only a fraction of the mana. Even a swordsman with no circle at all can loose a fireball from one — ONCE. Even you, probably.')
     }
   },
 
@@ -122,8 +122,8 @@ export const DIA_HAYNOLD: DialogueDef[] = [
     text: 'What do you write a fire scroll with?',
     run: (d) => {
       d.say('DIA_HAYNOLD_REAGENTS_01 // > What do you write a fire scroll with?')
-      d.say('DIA_HAYNOLD_REAGENTS_02 // Fire-herb and fire-root, bruised into the ink — the plant remembers the element, and the vellum learns it. Bind the wrong herb and you get a very expensive shopping list, not a fireball.')
-      d.say('DIA_HAYNOLD_REAGENTS_03 // Bring the sheet and the herbs to the desk and the words nearly write themselves. Nearly. The steady hand is still yours to provide.')
+      d.say('DIA_HAYNOLD_REAGENTS_02 // Fire-herb and fire-root, bruised into the ink. Bind the wrong herb and you have an expensive shopping list, not a fireball.')
+      d.say('DIA_HAYNOLD_REAGENTS_03 // Bring sheet and herbs to the desk and the words nearly write themselves. Nearly. The steady hand must be yours — which worries me.')
     }
   },
 
@@ -133,7 +133,7 @@ export const DIA_HAYNOLD: DialogueDef[] = [
     npcId,
     nr: 999,
     permanent: true,
-    text: 'I will leave you to your reading. (END)',
+    text: 'I\'ll leave you to your books. (END)',
     run: (d) => d.end()
   }
 ]

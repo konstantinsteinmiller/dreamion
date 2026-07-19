@@ -136,7 +136,7 @@ export class AgentSpriteSet {
     if (typeof window !== 'undefined') (window as unknown as { __agentSprites?: AgentSpriteSet }).__agentSprites = this
   }
 
-  add(agent: NpcAgent, idleTex: string, walkTex: string, w: number, h: number, backTex?: string, weaponTex?: string): void {
+  add(agent: NpcAgent, idleTex: string, walkTex: string, w: number, h: number, backTex?: string, weaponTex?: string, hideSheath = false): void {
     const group = new THREE.Group()
     const plane = (tex: string, z: number, opts: { tint?: number; back?: boolean; core?: boolean; mirror?: boolean } = {}): THREE.Mesh => {
       const geo = new THREE.PlaneGeometry(w, h)
@@ -261,15 +261,20 @@ export class AgentSpriteSet {
       // the LEFT hip (local −X, opposite the sword arm — a right-hander draws
       // across the body). Same depth-overlay treatment as the arm rig so it
       // composites over the torso from every angle.
-      const shLen = h * 0.4
-      const shGeo = new THREE.PlaneGeometry(shLen * 0.27, shLen)
-      shGeo.translate(0, -shLen / 2, 0) // pivot at the belt (top), scabbard hangs below
-      const sh = new THREE.Mesh(shGeo, overlay(cutoutMaterial('sword-sheath', { doubleSide: true })))
-      sh.renderOrder = RIG_ORDER
-      sh.position.set(-w * 0.17, h * 0.47, FRONT_Z)
-      sh.rotation.z = -0.32 // hilt high at the belt, tip trailing down-and-out
-      group.add(sh)
-      sheath = sh
+      // civilians (hideSheath) carry no visible scabbard — a baker with a sword
+      // on his hip reads wrong; they simply produce the blade when they draw. The
+      // militia wear the sheath so their profession is legible from afar.
+      if (!hideSheath) {
+        const shLen = h * 0.4
+        const shGeo = new THREE.PlaneGeometry(shLen * 0.27, shLen)
+        shGeo.translate(0, -shLen / 2, 0) // pivot at the belt (top), scabbard hangs below
+        const sh = new THREE.Mesh(shGeo, overlay(cutoutMaterial('sword-sheath', { doubleSide: true })))
+        sh.renderOrder = RIG_ORDER
+        sh.position.set(-w * 0.17, h * 0.47, FRONT_Z)
+        sh.rotation.z = -0.32 // hilt high at the belt, tip trailing down-and-out
+        group.add(sh)
+        sheath = sh
+      }
     }
     // ── the CREATURE BITE VFX (weapon-less monsters only) ────────────────────
     // A cutout maw of clenching fangs pinned in FRONT of the monster's face — the

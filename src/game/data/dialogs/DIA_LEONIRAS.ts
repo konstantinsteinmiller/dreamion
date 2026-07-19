@@ -22,9 +22,9 @@ export const DIA_LEONIRAS: DialogueDef[] = [
     important: true,
     text: 'Leoniras.',
     run: (d) => {
-      d.npc('DIA_LEONIRAS_HELLO_01', 'Stand there. No — half a pace left. Thank you. Now you are out of my line.')
-      d.hero('DIA_LEONIRAS_HELLO_02', 'You loose arrows indoors?')
-      d.npc('DIA_LEONIRAS_HELLO_03', 'I loose arrows wherever there is a target and no fool standing in front of it. I am Leoniras.')
+      d.npc('DIA_LEONIRAS_HELLO_01', 'Stop. Half a pace left. NOW you\'re out of my line.')
+      d.hero('DIA_LEONIRAS_HELLO_02', 'You shoot indoors?')
+      d.npc('DIA_LEONIRAS_HELLO_03', 'I shoot wherever no fool stands in front of the target. Today you were the fool. Leoniras.')
     }
   },
 
@@ -34,11 +34,11 @@ export const DIA_LEONIRAS: DialogueDef[] = [
     npcId,
     nr: 2,
     permanent: true,
-    text: 'Can you teach me something?',
+    text: 'Teach me to shoot. (Learn)',
     run: (d) => {
-      d.hero('DIA_LEONIRAS_TEACH_01', 'Can you teach me something?')
-      d.npc('DIA_LEONIRAS_TEACH_02', 'I teach three things, and in this order: the hand, the bow, the crossbow. Quick fingers first — everything else is built on them.')
-      d.npc('DIA_LEONIRAS_TEACH_03', 'The bow rewards patience. The crossbow forgives none but rewards the impatient. Which shall it be?')
+      d.hero('DIA_LEONIRAS_TEACH_01', 'Teach me to shoot.')
+      d.npc('DIA_LEONIRAS_TEACH_02', 'With THOSE hands? Fingers first, then bow, then crossbow. In that order, or not at all.')
+      d.npc('DIA_LEONIRAS_TEACH_03', 'The bow wants patience. The crossbow wants gold. You\'ll pay either way. Well?')
       d.end()
     },
     onFinished: () => { gameEvents.emit('trainer:open', { id: 'leoniras' }) }
@@ -53,8 +53,8 @@ export const DIA_LEONIRAS: DialogueDef[] = [
     text: 'What makes a good shot?',
     run: (d) => {
       d.hero('DIA_LEONIRAS_AIM_01', 'What makes a good shot?')
-      d.npc('DIA_LEONIRAS_AIM_02', 'Breath. Everyone thinks it is the eye. The eye only reports. The breath decides.')
-      d.npc('DIA_LEONIRAS_AIM_03', 'Draw. Half a breath out. Hold. Loose between two heartbeats. Do that ten thousand times and you will not need to think about it — which is the entire point.')
+      d.npc('DIA_LEONIRAS_AIM_02', 'Breath. Everyone thinks it\'s the eye. The eye only watches. The BREATH decides.')
+      d.npc('DIA_LEONIRAS_AIM_03', 'Draw, breathe out, loose between two heartbeats. Ten thousand times. Then come back and ask again.')
     }
   },
 
@@ -64,11 +64,11 @@ export const DIA_LEONIRAS: DialogueDef[] = [
     npcId,
     nr: 4,
     permanent: true,
-    text: 'Does a bow serve down in the dungeon?',
+    text: 'Is a bow any use down in the dungeon?',
     run: (d) => {
-      d.say('DIA_LEONIRAS_DARK_01 // > Does a bow serve down in the dungeon?')
-      d.say('DIA_LEONIRAS_DARK_02 // It serves for exactly one shot per corridor. Make it count, then have something sharp for what is left.')
-      d.say('DIA_LEONIRAS_DARK_03 // And carry more arrows than you think you need. I have watched a man count his last three. He counted quite slowly.')
+      d.say('DIA_LEONIRAS_DARK_01 // > Is a bow any use down in the dungeon?')
+      d.say('DIA_LEONIRAS_DARK_02 // One shot per corridor. Make it count, then have something sharp ready for the rest.')
+      d.say('DIA_LEONIRAS_DARK_03 // And take more arrows than you think you need. I watched a man count his last three. He counted very slowly ...')
     }
   },
 
@@ -78,7 +78,7 @@ export const DIA_LEONIRAS: DialogueDef[] = [
     npcId,
     nr: 999,
     permanent: true,
-    text: 'I will let you shoot. (END)',
+    text: 'I\'ll leave you to it. (END)',
     run: (d) => d.end()
   }
 ]

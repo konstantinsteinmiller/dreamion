@@ -25,9 +25,9 @@ export const DIA_THEODOR: DialogueDef[] = [
     important: true,
     text: 'Theodor.',
     run: (d) => {
-      d.npc('DIA_THEODOR_HELLO_01', 'Hm. Another one who thinks a sword is heavy.')
-      d.hero('DIA_THEODOR_HELLO_02', 'And who are you?')
-      d.npc('DIA_THEODOR_HELLO_03', 'Theodor. I hit things, and I teach others to hit things properly. That is the whole of it.')
+      d.npc('DIA_THEODOR_HELLO_01', '(looks you up and down) What do you want? You hold a sword like a broom.')
+      d.hero('DIA_THEODOR_HELLO_02', 'And you are?')
+      d.npc('DIA_THEODOR_HELLO_03', 'Theodor. I make fighters out of men. Out of YOU — we\'ll see.')
     }
   },
 
@@ -37,11 +37,11 @@ export const DIA_THEODOR: DialogueDef[] = [
     npcId,
     nr: 2,
     permanent: true,
-    text: 'Can you teach me something?',
+    text: 'Teach me to fight. (Learn)',
     run: (d) => {
-      d.hero('DIA_THEODOR_TEACH_01', 'Can you teach me something?')
-      d.npc('DIA_THEODOR_TEACH_02', 'I can. Strength first — a blade you cannot swing is a stick you cannot swing either.')
-      d.npc('DIA_THEODOR_TEACH_03', 'After that, one-handed or two-handed. Pick one and stop wasting my time. What will it be?')
+      d.hero('DIA_THEODOR_TEACH_01', 'Teach me to fight.')
+      d.npc('DIA_THEODOR_TEACH_02', 'Why should I waste my time on you? Because you PAY for it, that\'s why. Strength first — you can\'t swing what you can\'t lift.')
+      d.npc('DIA_THEODOR_TEACH_03', 'Then one hand or two. Pick one. I don\'t stand here for my health.')
       d.end()
     },
     onFinished: () => { gameEvents.emit('trainer:open', { id: 'theodor' }) }
@@ -53,11 +53,11 @@ export const DIA_THEODOR: DialogueDef[] = [
     npcId,
     nr: 3,
     permanent: true,
-    text: 'One blade or two hands — which is better?',
+    text: 'One-hander or two-hander — which is better?',
     run: (d) => {
-      d.hero('DIA_THEODOR_STYLE_01', 'One blade or two hands — which is better?')
-      d.npc('DIA_THEODOR_STYLE_02', 'Better. Ha. A one-hander leaves you a shield and your wits. A two-hander leaves you neither, but the thing in front of you stops moving.')
-      d.npc('DIA_THEODOR_STYLE_03', 'I have buried good men who swore by both. Learn the one that suits your arms, not the one that suits your mouth.')
+      d.hero('DIA_THEODOR_STYLE_01', 'One-hander or two-hander — which is better?')
+      d.npc('DIA_THEODOR_STYLE_02', '(snorts) Better. One hand leaves you a shield. Two hands leave you a corpse in front of you.')
+      d.npc('DIA_THEODOR_STYLE_03', 'I\'ve buried men who swore by both. Take the one that fits your arms, not your big mouth.')
     }
   },
 
@@ -70,8 +70,8 @@ export const DIA_THEODOR: DialogueDef[] = [
     text: 'Where did you learn to fight?',
     run: (d) => {
       d.say('DIA_THEODOR_SCARS_01 // > Where did you learn to fight?')
-      d.say('DIA_THEODOR_SCARS_02 // Down there. Same as you will, if you last.')
-      d.say('DIA_THEODOR_SCARS_03 // I went into the dark with eleven men and came back with a limp and a lesson. The lesson was cheaper than the men.')
+      d.say('DIA_THEODOR_SCARS_02 // Down there. Where else? You\'ll learn the same way — if you last a week.')
+      d.say('DIA_THEODOR_SCARS_03 // Went into the dark with eleven men. Came back with a limp. The limp was the cheap part.')
     }
   },
 
@@ -81,7 +81,7 @@ export const DIA_THEODOR: DialogueDef[] = [
     npcId,
     nr: 999,
     permanent: true,
-    text: 'Enough talk. (END)',
+    text: 'I\'m off. (END)',
     run: (d) => d.end()
   }
 ]

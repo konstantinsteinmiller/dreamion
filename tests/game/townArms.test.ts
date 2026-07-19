@@ -103,7 +103,7 @@ describe('DIA_BARRACKS_OFFICER', () => {
     chargeTownKill() // 50 + 200
     addGold(1000)
     talkToOfficer()
-    expect(currentChoices.value[topicIndex('pay the fine')]?.text).toBe('I am here to pay the fine (250 gold).')
+    expect(currentChoices.value[topicIndex('pay the fine')]?.text).toBe("I'm here to pay the fine (250 gold).")
   })
 
   it('takes the gold and clears the fine when the player can pay', () => {

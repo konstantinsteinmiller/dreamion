@@ -31,9 +31,9 @@ export const DIA_ALCHEMIST: DialogueDef[] = [
     important: true,
     text: 'Good day.',
     run: (d) => {
-      d.npc('DIA_ALCHEMIST_HELLO_01', 'Careful — mind the bench, some of that is still working. What do you need?')
+      d.npc('DIA_ALCHEMIST_HELLO_01', 'Hands off the bench — some of that is still working. What do you want?')
       d.hero('DIA_ALCHEMIST_HELLO_02', 'You are the alchemist?')
-      d.npc('DIA_ALCHEMIST_HELLO_03', 'Vera. I distil what the herb women only dream about. Flasks, potions, and elixirs that change a person for good — if they can pay and can listen.')
+      d.npc('DIA_ALCHEMIST_HELLO_03', 'Vera. I distil what the herb women only dream of. Flasks, potions, elixirs that change a man for good — IF you can pay. Can you?')
     }
   },
 
@@ -43,12 +43,12 @@ export const DIA_ALCHEMIST: DialogueDef[] = [
     npcId,
     nr: 2,
     permanent: true,
-    text: 'What can you teach me?',
+    text: 'What can you teach me? (Learn)',
     run: (d) => {
       d.hero('DIA_ALCHEMIST_TEACH_01', 'What can you teach me?')
-      d.npc('DIA_ALCHEMIST_TEACH_02', 'Yes, of course — I am a teacher of alchemy. Anyone can bruise a herb into a healing draught; the real craft is everything after that.')
-      d.npc('DIA_ALCHEMIST_TEACH_03', 'I will show you how to draw mana into a flask, how to brew a strong healing potion, and — when you are ready — how to distil the permanent elixirs of strength, dexterity, life and mana.')
-      d.npc('DIA_ALCHEMIST_TEACH_04', 'Each recipe I teach for Learning Points, and you brew it yourself at the alchemy bench. So — what would you like to learn?')
+      d.npc('DIA_ALCHEMIST_TEACH_02', 'Teach YOU? Any farmhand can bruise a herb into a healing draught. Everything after that is craft — mine.')
+      d.npc('DIA_ALCHEMIST_TEACH_03', 'Mana in a flask, a strong healing brew, and — if you last that long — the permanent elixirs. Strength, dexterity, life, mana.')
+      d.npc('DIA_ALCHEMIST_TEACH_04', 'Every recipe costs Learning Points, and you brew it yourself at the alchemy bench. I do not repeat myself. So — what will it be?')
       d.end()
     },
     onFinished: () => { gameEvents.emit('trainer:open', { id: 'alchemist' }) }
@@ -60,10 +60,10 @@ export const DIA_ALCHEMIST: DialogueDef[] = [
     npcId,
     nr: 3,
     permanent: true,
-    text: 'Show me your wares.',
+    text: 'Show me your wares. (Trade)',
     run: (d) => {
       d.hero('DIA_ALCHEMIST_TRADE_01', 'Show me your wares.')
-      d.npc('DIA_ALCHEMIST_TRADE_02', 'Empty flasks, a few finished potions, and what plants I have not yet reduced. Do not haggle over the flasks — I am the only one in town who blows them true.')
+      d.npc('DIA_ALCHEMIST_TRADE_02', 'Flasks, a few finished potions, what plants I have not yet reduced. The flask price STANDS — nobody else in this town blows them true.')
       d.trade()
     }
   },
@@ -77,8 +77,8 @@ export const DIA_ALCHEMIST: DialogueDef[] = [
     text: 'What is a permanent elixir?',
     run: (d) => {
       d.hero('DIA_ALCHEMIST_ELIXIRS_01', 'What is a permanent elixir?')
-      d.npc('DIA_ALCHEMIST_ELIXIRS_02', 'A potion you only ever need to drink once. It does not wear off — it remakes you. Stronger arms, a quicker hand, more life in the chest, deeper wells of mana.')
-      d.npc('DIA_ALCHEMIST_ELIXIRS_03', 'The catch is the King\'s Sorrel. Worthless to eat, and it only grows in the deep dark. One plant, one elixir. That is why they are dear, and why I do not waste them.')
+      d.npc('DIA_ALCHEMIST_ELIXIRS_02', 'A potion you drink ONCE. It does not wear off — it remakes you. Stronger arms, quicker hands, more life, deeper mana.')
+      d.npc('DIA_ALCHEMIST_ELIXIRS_03', 'The catch is the King\'s Sorrel. Worthless to eat, grows only in the deep dark — one plant, one elixir. That is why they are dear, and why I do not waste them on just anyone.')
     }
   },
 
@@ -91,8 +91,8 @@ export const DIA_ALCHEMIST: DialogueDef[] = [
     text: 'Why do you sell the flasks?',
     run: (d) => {
       d.say('DIA_ALCHEMIST_FLASKS_01 // > Why sell the flasks at all? You could brew everything yourself.')
-      d.say('DIA_ALCHEMIST_FLASKS_02 // Because a brew is only as good as what holds it, and a cracked flask spoils a day\'s work. I would rather sell you a good one than smell your failures.')
-      d.say('DIA_ALCHEMIST_FLASKS_03 // Bring me the plants, I will sell you the glass, and we both keep our fingers. Fair trade.')
+      d.say('DIA_ALCHEMIST_FLASKS_02 // (dry) Because a brew is only as good as the glass that holds it, and a cracked flask spoils a day\'s work. I would rather sell you a good one than smell your failures.')
+      d.say('DIA_ALCHEMIST_FLASKS_03 // You bring the plants, you pay for the glass, we both keep our fingers. That is the whole arrangement.')
     }
   },
 
@@ -102,7 +102,7 @@ export const DIA_ALCHEMIST: DialogueDef[] = [
     npcId,
     nr: 999,
     permanent: true,
-    text: 'I will let you work. (END)',
+    text: 'I\'ll let you work. (END)',
     run: (d) => d.end()
   }
 ]

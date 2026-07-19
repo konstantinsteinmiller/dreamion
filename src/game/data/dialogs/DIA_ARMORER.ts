@@ -29,9 +29,9 @@ export const DIA_ARMORER: DialogueDef[] = [
     important: true,
     text: 'Good day.',
     run: (d) => {
-      d.npc('DIA_ARMORER_HELLO_01', 'Mind the rack — that hide is still wet. Step round it, there is room.')
+      d.npc('DIA_ARMORER_HELLO_01', '(gruff) Oi — mind the rack, that hide is still wet. Step round it or step out.')
       d.hero('DIA_ARMORER_HELLO_02', 'You are the armourer?')
-      d.npc('DIA_ARMORER_HELLO_03', 'I am. Gorlan next door does the iron and takes all the credit. I do the leather, and the leather is what keeps you breathing.')
+      d.npc('DIA_ARMORER_HELLO_03', 'I am. Gorlan next door beats iron and takes all the credit. I work the leather — and leather is what keeps the likes of YOU breathing.')
     }
   },
 
@@ -41,12 +41,12 @@ export const DIA_ARMORER: DialogueDef[] = [
     npcId,
     nr: 2,
     permanent: true,
-    text: 'Can you teach me something?',
+    text: 'Can you teach me something? (Learn)',
     run: (d) => {
       d.hero('DIA_ARMORER_TEACH_01', 'Can you teach me something?')
-      d.npc('DIA_ARMORER_TEACH_02', 'Of course. I am a teacher of leather work and of assembling armour — the whole road, from the beast to the buckle.')
-      d.npc('DIA_ARMORER_TEACH_03', 'I will show you how to take a skin off a carcass without ruining it, how to cut a horn free clean, how to tan a hide into leather and how to harden it.')
-      d.npc('DIA_ARMORER_TEACH_04', 'And when your hands are ready, how to build armour out of it — light, then medium, then heavy. So. What would you like to learn?')
+      d.npc('DIA_ARMORER_TEACH_02', 'Hm. Soft hands. I teach leather work and armour-making — the whole road, beast to buckle. Whether YOU walk it is another matter.')
+      d.npc('DIA_ARMORER_TEACH_03', 'Taking a skin off a carcass without ruining it. Cutting a horn free clean. Tanning a hide into leather, and hardening it.')
+      d.npc('DIA_ARMORER_TEACH_04', 'And if your hands stop shaking, building armour out of it — light, then medium, then heavy. So. What\'ll it be?')
       d.end()
     },
     onFinished: () => { gameEvents.emit('trainer:open', { id: 'armorer' }) }
@@ -61,9 +61,9 @@ export const DIA_ARMORER: DialogueDef[] = [
     text: 'How does a skin become armour?',
     run: (d) => {
       d.hero('DIA_ARMORER_LEATHER_01', 'How does a skin become armour?')
-      d.npc('DIA_ARMORER_LEATHER_02', 'Slowly, and it stinks. You take the raw skin, you tan it on the rack — that makes leather. Three good skins to a piece, and no, you cannot rush it.')
-      d.npc('DIA_ARMORER_LEATHER_03', 'Leather alone stops a claw. For a tooth you want it hardened — boiled and set until it goes stiff as a plank. That is the stuff I sew into the heavy pieces.')
-      d.npc('DIA_ARMORER_LEATHER_04', 'Then it is the workbench, a great deal of thread, and a man who knows where a blade actually lands. That last part is me.')
+      d.npc('DIA_ARMORER_LEATHER_02', 'Slowly, and it stinks. Raw skin goes on the rack and gets tanned — that makes leather. Three good skins to a piece, and no, you cannot rush it.')
+      d.npc('DIA_ARMORER_LEATHER_03', 'Leather stops a claw. For a tooth you want it hardened — boiled and set until it is stiff as a plank. That goes into the heavy pieces.')
+      d.npc('DIA_ARMORER_LEATHER_04', 'Then the workbench, a great deal of thread, and a man who knows where a blade actually lands. That man is me — not you.')
     }
   },
 
@@ -76,8 +76,8 @@ export const DIA_ARMORER: DialogueDef[] = [
     text: 'Which beasts are worth skinning?',
     run: (d) => {
       d.hero('DIA_ARMORER_HIDES_01', 'Which beasts are worth skinning?')
-      d.npc('DIA_ARMORER_HIDES_02', 'Anything with hide or fur on it. Bears above all — one bear is three skins and a pelt I will pay properly for. Wolves and the like, two. Vermin, one, and hardly worth the knife.')
-      d.npc('DIA_ARMORER_HIDES_03', 'What you do not skin is a golem. I have watched a lad try. He blunted a good blade and looked very foolish doing it.')
+      d.npc('DIA_ARMORER_HIDES_02', 'Anything with hide or fur on it. Bears above all — three skins and a pelt I pay proper coin for. Wolves and the like, two. Vermin, one — hardly worth the knife.')
+      d.npc('DIA_ARMORER_HIDES_03', 'What you do NOT skin is a golem. Watched a lad try once. Ruined a good blade and looked a fool doing it.')
     }
   },
 
@@ -101,7 +101,7 @@ export const DIA_ARMORER: DialogueDef[] = [
     npcId,
     nr: 999,
     permanent: true,
-    text: 'I will let you work. (END)',
+    text: 'I\'ll let you work. (END)',
     run: (d) => d.end()
   }
 ]

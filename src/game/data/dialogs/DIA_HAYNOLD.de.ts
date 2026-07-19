@@ -17,40 +17,40 @@ import { registerDialogueTranslations } from '../../systems/dialogueLang'
 registerDialogueTranslations('de', {
   // ── menu topics (the choice labels) ──
   DIA_HAYNOLD_HELLO: 'Guten Tag.',
-  DIA_HAYNOLD_TEACH: 'Könnt Ihr mir etwas beibringen?',
-  DIA_HAYNOLD_TRADE: 'Zeigt mir, was Ihr geschrieben habt.',
-  DIA_HAYNOLD_SCROLLS: 'Worin unterscheidet sich eine Schriftrolle von einer Rune?',
+  DIA_HAYNOLD_TEACH: 'Kannst du mir was beibringen? (Learn)',
+  DIA_HAYNOLD_TRADE: 'Zeig mir, was du geschrieben hast. (Trade)',
+  DIA_HAYNOLD_SCROLLS: 'Was unterscheidet eine Schriftrolle von einer Rune?',
   DIA_HAYNOLD_REAGENTS: 'Womit schreibt man eine Feuer-Schriftrolle?',
-  DIA_HAYNOLD_EXIT: 'Ich lasse Euch mit Euren Büchern allein. (ENDE)',
+  DIA_HAYNOLD_EXIT: 'Ich lass dich lesen. (ENDE)',
 
   // ── scroll-writing learn hand-off ──
-  DIA_HAYNOLD_SCROLLWRITING_LEARN_01: 'Ich sehe, Ihr habt Interesse daran, die Kunst des Schriftrollenschreibens zu erlernen — eine feine Kunst. Jede neue Zauberschriftrolle beginnt mit einem Rezept, das Ihr finden oder von Händlern kaufen könnt; ich selbst verkaufe einige davon.',
-  DIA_HAYNOLD_SCROLLWRITING_LEARN_02: 'Lest die Rezeptrolle sorgfältig und prägt Euch die Zutaten ein, denn sie sind entscheidend für das Gelingen des Schreibvorgangs. Bevor Ihr beginnt, braucht Ihr eine leere Schriftrolle und die Zutaten des Rezepts. Zerstoßt die Zutaten mit dem Mörser und vermengt sie mit etwas Alkohol vom Schreibtisch, um eine magische Tinte zu bereiten.',
-  DIA_HAYNOLD_SCROLLWRITING_LEARN_03: 'Habt Ihr die magische Tinte, so könnt Ihr beginnen, die Zauberschriftrolle zu schreiben, indem Ihr die magische Rune aus dem Rezeptbrief nachzeichnet.',
-  DIA_HAYNOLD_SCROLLWRITING_LEARN_04: 'Das ist im Grunde alles, was Ihr wissen müsst, um Eure erste Zauberschriftrolle zu schreiben. Ich gebe Euch eine kleine Aufgabe, die Zutaten für Euer erstes Schriftrollenrezept zu sammeln. Hier — nehmt dieses Rezept mit.',
+  DIA_HAYNOLD_SCROLLWRITING_LEARN_01: 'Du willst also SCHREIBEN. Dann hör zu, ich sag das nur einmal: Jede Schriftrolle beginnt mit einem Rezept — such dir eins oder kauf eins. Ein paar verkauf ich selbst.',
+  DIA_HAYNOLD_SCROLLWRITING_LEARN_02: 'Lies das Rezept und präg dir die Zutaten ein — nimmst du die falschen, ist die Arbeit hin. Du brauchst \'ne leere Rolle und die Reagenzien: Zerstoß sie im Mörser und rühr sie in etwas Alkohol vom Schreibtisch. Das ist deine magische Tinte.',
+  DIA_HAYNOLD_SCROLLWRITING_LEARN_03: 'Hast du die Tinte, zeichnest du die Rune aus dem Rezeptbrief aufs Blatt. Das ist die ganze Kunst — der Rest ist eine ruhige Hand.',
+  DIA_HAYNOLD_SCROLLWRITING_LEARN_04: 'Mehr muss ein Anfänger nicht wissen. Sammel die Zutaten für dein erstes Rezept — nenn es eine Übung. Hier, nimm.',
 
   // ── greeting ──
-  DIA_HAYNOLD_HELLO_01: 'Mm — einen Moment, tretet nicht auf die losen Blätter. So. Ihr seid keiner der Magier; an die Robe würde ich mich erinnern. Was führt Euch meine Treppe herauf?',
-  DIA_HAYNOLD_HELLO_02: 'Man sagte mir, ein Schreiber halte dieses Stockwerk.',
-  DIA_HAYNOLD_HELLO_03: 'Ein Schreiber, ja — Haynold, wenn ein Name hilft. Ich kopiere die Bücher des Turms und schreibe, wenn Tinte und Wille sich vertragen, auch Schriftrollen. Was wohl der Grund ist, weshalb Ihr so weit heraufgestiegen seid.',
+  DIA_HAYNOLD_HELLO_01: '(ohne aufzusehen) Tritt nicht auf die Blätter — die liegen in Ordnung. In MEINER Ordnung. Ein Magier bist du nicht; die Robe würde fehlen. Also?',
+  DIA_HAYNOLD_HELLO_02: 'Man sagt, hier oben sitzt ein Schreiber.',
+  DIA_HAYNOLD_HELLO_03: 'Da sagt man richtig. Haynold — ich kopiere die Bücher des Turms und schreibe Schriftrollen, und das ist mehr, als du je zustande bringst. Mach\'s kurz, die Tinte trocknet.',
 
   // ── teaching topic ──
-  DIA_HAYNOLD_TEACH_01: 'Könnt Ihr mir etwas beibringen?',
-  DIA_HAYNOLD_TEACH_02: 'Ich kann Euch das SCHREIBEN lehren — die Kunst der Schriftrolle, einen Zauber so an Pergament zu binden, dass eine gewöhnliche Hand ihn einmal entfesseln kann. Nicht das Zaubern; das Anfertigen.',
-  DIA_HAYNOLD_TEACH_03: 'Es ist eine geduldige Kunst. Ein leeres Blatt, die rechten Reagenzien für das Element des Zaubers, ein ruhiger Tisch und kein Luftzug, der die Tinte verschmiert. Lernt es von mir, und der Schreibtisch gehört Euch.',
-  DIA_HAYNOLD_TEACH_04: 'Das Wissen kostet Euch Lernpunkte, wie alles wahre Wissen. Also — soll ich Euch das Schreiben lehren?',
+  DIA_HAYNOLD_TEACH_01: 'Kannst du mir was beibringen?',
+  DIA_HAYNOLD_TEACH_02: 'Dir? Hm. Schriftrollen schreiben, vielleicht — einen Zauber so ans Pergament binden, dass ihn selbst eine gewöhnliche Hand einmal lösen kann. Das Anfertigen, nicht das Zaubern.',
+  DIA_HAYNOLD_TEACH_03: 'Eine geduldige Kunst — und Geduld ist selten bei deinesgleichen. Ein leeres Blatt, die rechten Reagenzien, ein ruhiger Tisch. Lern es, und der Schreibtisch gehört dir.',
+  DIA_HAYNOLD_TEACH_04: 'Wissen gibt\'s nicht umsonst, mein Junge — es kostet dich Lernpunkte, wie alles echte Wissen. Also. Soll ich mir die Mühe machen?',
 
   // ── trade ──
-  DIA_HAYNOLD_TRADE_01: 'Zeigt mir, was Ihr geschrieben habt.',
-  DIA_HAYNOLD_TRADE_02: 'Ein paar fertige Schriftrollen, leeres Pergament nach Lagen und die Feuerkräuter, die das Schreiben verlangt. Kauft die Blätter und die Kräuter, und Ihr müsst für den Rest nie wieder zu mir kommen — was ja gerade der Sinn des Lehrens ist.',
+  DIA_HAYNOLD_TRADE_01: 'Zeig mir, was du geschrieben hast.',
+  DIA_HAYNOLD_TRADE_02: 'Sieh dich um. Aber du BEZAHLST, bevor du was anfasst.',
 
   // ── flavour: scroll vs rune ──
-  DIA_HAYNOLD_SCROLLS_01: 'Worin unterscheidet sich eine Schriftrolle von einer Rune?',
-  DIA_HAYNOLD_SCROLLS_02: 'Eine Rune ist ein Gefäß — sie hält den Zauber und gibt ihn jedes Mal zurück, sofern Ihr das Mana voll bezahlt. Eine Schriftrolle ist ein Brief. Ihr lest ihn einmal, die Worte verbrauchen sich, und das Blatt wird zu Asche.',
-  DIA_HAYNOLD_SCROLLS_03: 'Doch ein Brief verlangt weit weniger vom Leser. Eine Schriftrolle zieht nur einen Bruchteil des Manas, das eine Rune fordert — das ist das Geschenk dafür, dass sie sich verbraucht. Ein in die Enge getriebener Schwertkämpfer ganz ohne Zirkel kann einmal einen Feuerball daraus lösen. Dieses eine Mal hat schon Leben gerettet.',
+  DIA_HAYNOLD_SCROLLS_01: 'Was unterscheidet eine Schriftrolle von einer Rune?',
+  DIA_HAYNOLD_SCROLLS_02: 'Eine Rune ist ein Gefäß — sie gibt den Zauber jedes Mal zurück, wenn du das Mana voll bezahlst. Eine Schriftrolle ist ein Brief. Einmal gelesen, verbraucht, Asche.',
+  DIA_HAYNOLD_SCROLLS_03: 'Aber eine Rolle verlangt nur einen Bruchteil des Manas. Selbst ein Schwertkämpfer ganz ohne Kreis kann daraus einen Feuerball lösen — EINMAL. Selbst du, vermutlich.',
 
   // ── flavour: reagents ──
   DIA_HAYNOLD_REAGENTS_01: 'Womit schreibt man eine Feuer-Schriftrolle?',
-  DIA_HAYNOLD_REAGENTS_02: 'Feuerkraut und Feuerwurzel, in die Tinte gequetscht — die Pflanze erinnert sich an das Element, und das Pergament lernt es. Bindet das falsche Kraut, und Ihr erhaltet eine sehr teure Einkaufsliste, keinen Feuerball.',
-  DIA_HAYNOLD_REAGENTS_03: 'Bringt das Blatt und die Kräuter zum Tisch, und die Worte schreiben sich beinahe von selbst. Beinahe. Die ruhige Hand müsst noch immer Ihr beisteuern.'
+  DIA_HAYNOLD_REAGENTS_02: 'Feuerkraut und Feuerwurzel, in die Tinte gequetscht. Bindest du das falsche Kraut, hast du \'ne teure Einkaufsliste und keinen Feuerball.',
+  DIA_HAYNOLD_REAGENTS_03: 'Bring Blatt und Kräuter zum Tisch, dann schreiben sich die Worte fast von selbst. Fast. Die ruhige Hand musst du liefern — und das macht mir Sorgen.'
 })

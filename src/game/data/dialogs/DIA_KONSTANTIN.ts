@@ -22,9 +22,9 @@ export const DIA_KONSTANTIN: DialogueDef[] = [
     important: true,
     text: 'Konstantin.',
     run: (d) => {
-      d.npc('DIA_KONSTANTIN_HELLO_01', 'Ah. You have that look — the one that wants to set something on fire from across a room.')
-      d.hero('DIA_KONSTANTIN_HELLO_02', 'You can tell that by looking?')
-      d.npc('DIA_KONSTANTIN_HELLO_03', 'I can tell it by listening. You are very loud, and you have not said anything yet. I am Konstantin.')
+      d.npc('DIA_KONSTANTIN_HELLO_01', 'You have that look. The look that wants to burn something from across a room.')
+      d.hero('DIA_KONSTANTIN_HELLO_02', 'You can tell by looking?')
+      d.npc('DIA_KONSTANTIN_HELLO_03', 'By listening. You are very loud, and you have said nothing yet. I am Konstantin. Speak, or go.')
     }
   },
 
@@ -34,11 +34,11 @@ export const DIA_KONSTANTIN: DialogueDef[] = [
     npcId,
     nr: 2,
     permanent: true,
-    text: 'Can you teach me something?',
+    text: 'Teach me the art. (Learn)',
     run: (d) => {
-      d.hero('DIA_KONSTANTIN_TEACH_01', 'Can you teach me something?')
-      d.npc('DIA_KONSTANTIN_TEACH_02', 'I teach the two halves of the art. The vessel — how much mana you may hold before it spills — and the circles, which decide what you are permitted to pour out of it.')
-      d.npc('DIA_KONSTANTIN_TEACH_03', 'Widen the vessel or climb a circle. Both, in time, if you live that long. What would you learn?')
+      d.hero('DIA_KONSTANTIN_TEACH_01', 'Teach me the art.')
+      d.npc('DIA_KONSTANTIN_TEACH_02', '(faintly amused) Teach YOU. Very well — the vessel, which holds your mana, and the circles, which decide what you may pour from it.')
+      d.npc('DIA_KONSTANTIN_TEACH_03', 'Widen the vessel or climb a circle. Knowledge has its price — I trust you brought it.')
       d.end()
     },
     onFinished: () => { gameEvents.emit('trainer:open', { id: 'konstantin' }) }
@@ -52,9 +52,9 @@ export const DIA_KONSTANTIN: DialogueDef[] = [
     permanent: true,
     text: 'What is a circle of magic?',
     run: (d) => {
-      d.hero('DIA_KONSTANTIN_CIRCLES_01', 'What is a circle of magic, exactly?')
-      d.npc('DIA_KONSTANTIN_CIRCLES_02', 'A permission. Not a skill — a permission. The runes do not care how clever you are; they care whether you have been made ready to hold them.')
-      d.npc('DIA_KONSTANTIN_CIRCLES_03', 'Six circles. Each one asks more of you than the last, and gives more than you asked. Most stop at three and call it wisdom. It is not wisdom. It is fatigue.')
+      d.hero('DIA_KONSTANTIN_CIRCLES_01', 'What is a circle of magic?')
+      d.npc('DIA_KONSTANTIN_CIRCLES_02', 'A permission. Not a skill — a PERMISSION. The runes do not care how clever you think you are.')
+      d.npc('DIA_KONSTANTIN_CIRCLES_03', 'Six circles. Each demands more than the last. Most men stop at three and call it wisdom. It is fatigue.')
     }
   },
 
@@ -67,8 +67,8 @@ export const DIA_KONSTANTIN: DialogueDef[] = [
     text: 'Where does mana come from?',
     run: (d) => {
       d.say('DIA_KONSTANTIN_MANA_01 // > Where does mana come from?')
-      d.say('DIA_KONSTANTIN_MANA_02 // From beneath. The same place your monsters come from. That troubles the pious rather more than it troubles me.')
-      d.say('DIA_KONSTANTIN_MANA_03 // Go deep enough and the air itself grows heavy with it. The mages who went deepest came back very powerful, and not entirely themselves.')
+      d.say('DIA_KONSTANTIN_MANA_02 // From beneath. The same place your monsters crawl out of. That troubles the pious. It does not trouble me.')
+      d.say('DIA_KONSTANTIN_MANA_03 // Go deep enough and the air grows heavy with it. The mages who went deepest came back powerful ... and not entirely themselves.')
     }
   },
 
@@ -78,7 +78,7 @@ export const DIA_KONSTANTIN: DialogueDef[] = [
     npcId,
     nr: 999,
     permanent: true,
-    text: 'I will leave you to your studies. (END)',
+    text: 'I\'ve heard enough. (END)',
     run: (d) => d.end()
   }
 ]

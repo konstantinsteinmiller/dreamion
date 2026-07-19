@@ -19,6 +19,7 @@ export type BarkId =
   | 'trespass' // "Get out of here!" (private zone)
   | 'theft' // "Thief!" (owned item taken)
   | 'murder' // "Murderer!" (killed a non-hostile)
+  | 'murderCall' // witness rallying the others to cut the murderer down
   | 'greet' // ambient hello
 
 export interface ActiveBark {

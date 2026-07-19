@@ -34,7 +34,7 @@ const npcId = 'barracks-officer'
 
 /** The user-facing topic, with the live amount owed: the same label whether or
  *  not the purse can cover it (see the header). */
-const payTopic = (): string => `I am here to pay the fine (${townFine.value} gold).`
+const payTopic = (): string => `I'm here to pay the fine (${townFine.value} gold).`
 
 export const DIA_BARRACKS_OFFICER: DialogueDef[] = [
   // ── IMPORTANT greeting — first meeting only ──
@@ -45,9 +45,9 @@ export const DIA_BARRACKS_OFFICER: DialogueDef[] = [
     important: true,
     text: 'Officer.',
     run: (d) => {
-      d.npc('DIA_BARRACKS_OFFICER_HELLO_01', 'Barracks. State it plainly, I have a roster to fill.')
+      d.npc('DIA_BARRACKS_OFFICER_HELLO_01', 'What do you want here? This is the barracks, not a poorhouse.')
       d.hero('DIA_BARRACKS_OFFICER_HELLO_02', 'And you are?')
-      d.npc('DIA_BARRACKS_OFFICER_HELLO_03', 'Officer of the watch. I sign the rosters, I hold the keys, and I keep the book. Your name is either in it or it is not.')
+      d.npc('DIA_BARRACKS_OFFICER_HELLO_03', 'Officer of the watch. I keep the book. Your name goes in it the moment you cause trouble — remember that.')
     }
   },
 
@@ -61,7 +61,7 @@ export const DIA_BARRACKS_OFFICER: DialogueDef[] = [
     condition: () => townWanted.value,
     text: 'Officer.',
     run: (d) => {
-      d.npc('DIA_BARRACKS_OFFICER_WANTED_01', 'You. Your name is in the book, and the ink is not dry. Settle it or stand outside.')
+      d.npc('DIA_BARRACKS_OFFICER_WANTED_01', 'YOU. Your name is in the book, and the ink is still wet. Pay up, or get out of my barracks.')
     }
   },
 
@@ -74,10 +74,10 @@ export const DIA_BARRACKS_OFFICER: DialogueDef[] = [
     condition: () => townWanted.value && canPayTownFine(),
     get text() { return payTopic() },
     run: (d) => {
-      d.hero('DIA_BARRACKS_OFFICER_PAYFINE_01', 'I am here to pay the fine.')
-      d.npc('DIA_BARRACKS_OFFICER_PAYFINE_02', 'Count it out on the desk. I will count it again — nothing personal, I count everything twice.')
-      d.npc('DIA_BARRACKS_OFFICER_PAYFINE_03', 'It is good you pay for your deeds. I will spread the word of your retribution.')
-      d.npc('DIA_BARRACKS_OFFICER_PAYFINE_04', 'Your name comes off the book. Keep it off.')
+      d.hero('DIA_BARRACKS_OFFICER_PAYFINE_01', 'I\'m here to pay the fine.')
+      d.npc('DIA_BARRACKS_OFFICER_PAYFINE_02', 'On the desk. I\'ll count it twice — I count everything twice with your sort.')
+      d.npc('DIA_BARRACKS_OFFICER_PAYFINE_03', 'So you pay for your deeds. Good. The watch will hear the matter is settled.')
+      d.npc('DIA_BARRACKS_OFFICER_PAYFINE_04', 'Your name comes off the book. See that it stays off ...')
     },
     // AFTER the last line: the gold moves once he has spoken, never before.
     // `payTownFine` is the authority — it clears the fine and the town's anger
@@ -94,9 +94,9 @@ export const DIA_BARRACKS_OFFICER: DialogueDef[] = [
     condition: () => townWanted.value && !canPayTownFine(),
     get text() { return payTopic() },
     run: (d) => {
-      d.hero('DIA_BARRACKS_OFFICER_NOGOLD_01', 'I am here to pay the fine.')
-      d.npc('DIA_BARRACKS_OFFICER_NOGOLD_02', 'Are you. I count coins for a living, and there are not enough of them on you.')
-      d.npc('DIA_BARRACKS_OFFICER_NOGOLD_03', 'Come back when you have enough gold. The sum does not shrink, and it does not wait.')
+      d.hero('DIA_BARRACKS_OFFICER_NOGOLD_01', 'I\'m here to pay the fine.')
+      d.npc('DIA_BARRACKS_OFFICER_NOGOLD_02', '(contemptuous) With WHAT? I count coins for a living, and you don\'t have enough on you.')
+      d.npc('DIA_BARRACKS_OFFICER_NOGOLD_03', 'Come back with the gold. The sum doesn\'t shrink, and neither does my patience.')
     }
   },
 
@@ -110,9 +110,9 @@ export const DIA_BARRACKS_OFFICER: DialogueDef[] = [
     get text() { return `Why do I owe ${townFine.value} gold?` },
     run: (d) => {
       d.hero('DIA_BARRACKS_OFFICER_WHYFINE_01', 'Why do I owe anything at all?')
-      d.npc('DIA_BARRACKS_OFFICER_WHYFINE_02', `Because the book says so. ${ARMS_FINE} gold for baring steel among honest people — that is the standing rate, and it is cheap.`)
-      d.npc('DIA_BARRACKS_OFFICER_WHYFINE_03', `${KILL_FINE} more for every one of them you left cold. That part is not a fine so much as a mercy, and it is the only one you will get from me.`)
-      d.npc('DIA_BARRACKS_OFFICER_WHYFINE_04', 'Pay it and it is done. Walk out owing and every militiaman in this town knows your face by supper.')
+      d.npc('DIA_BARRACKS_OFFICER_WHYFINE_02', `Because the book says so. ${ARMS_FINE} gold for baring steel among honest folk. That\'s the rate, and it\'s cheap.`)
+      d.npc('DIA_BARRACKS_OFFICER_WHYFINE_03', `${KILL_FINE} more for every man you left cold. Call it mercy — it\'s the only kind you\'ll get from me.`)
+      d.npc('DIA_BARRACKS_OFFICER_WHYFINE_04', 'Pay and it\'s done. Walk out owing, and every militiaman in town knows your face by supper.')
     }
   },
 
@@ -125,8 +125,8 @@ export const DIA_BARRACKS_OFFICER: DialogueDef[] = [
     text: 'What goes on here?',
     run: (d) => {
       d.say('DIA_BARRACKS_OFFICER_BARRACKS_01 // > What goes on here?')
-      d.say('DIA_BARRACKS_OFFICER_BARRACKS_02 // Rosters. Recruits. The cells out back, when a man earns one. Nothing worth your curiosity.')
-      d.say('DIA_BARRACKS_OFFICER_BARRACKS_03 // The recruits drill in the yard. Watch them if you like — mind you stand where they can see you, they swing before they think.')
+      d.say('DIA_BARRACKS_OFFICER_BARRACKS_02 // Rosters. Recruits. Cells out back for those who earn one. None of it your business.')
+      d.say('DIA_BARRACKS_OFFICER_BARRACKS_03 // The recruits drill in the yard. Stand where they can see you — they swing before they think.')
     }
   },
 
@@ -139,8 +139,8 @@ export const DIA_BARRACKS_OFFICER: DialogueDef[] = [
     text: 'What counts as a crime in this town?',
     run: (d) => {
       d.say('DIA_BARRACKS_OFFICER_LAW_01 // > What counts as a crime in this town?')
-      d.say('DIA_BARRACKS_OFFICER_LAW_02 // Steel out where people are trying to live. Hands in what is not yours. Blood on the stones. In that order of paperwork.')
-      d.say('DIA_BARRACKS_OFFICER_LAW_03 // Sheathe your blade in the streets and we will never have a conversation like this again. That is the whole law, the rest is detail.')
+      d.say('DIA_BARRACKS_OFFICER_LAW_02 // Steel out in the streets. Hands in what isn\'t yours. Blood on the stones. In that order of paperwork.')
+      d.say('DIA_BARRACKS_OFFICER_LAW_03 // Keep your blade sheathed and we\'ll never speak again. Draw it, and you\'ll wish we hadn\'t ...')
     }
   },
 
@@ -150,7 +150,7 @@ export const DIA_BARRACKS_OFFICER: DialogueDef[] = [
     npcId,
     nr: 999,
     permanent: true,
-    text: 'That is all. (END)',
+    text: 'That\'s all. (END)',
     run: (d) => d.end()
   }
 ]
