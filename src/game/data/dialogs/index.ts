@@ -5,6 +5,9 @@ import { DIA_LEONIRAS } from './DIA_LEONIRAS'
 import { DIA_KONSTANTIN } from './DIA_KONSTANTIN'
 import { DIA_ARMORER } from './DIA_ARMORER'
 import { DIA_ALCHEMIST } from './DIA_ALCHEMIST'
+import { DIA_SMITH } from './DIA_SMITH'
+import { DIA_TRADER } from './DIA_TRADER'
+import { DIA_ISOLDE } from './DIA_ISOLDE'
 import { DIA_HAYNOLD } from './DIA_HAYNOLD'
 import { DIA_BARRACKS_OFFICER } from './DIA_BARRACKS_OFFICER'
 import { DIA_VYLAN } from './DIA_VYLAN'
@@ -46,6 +49,15 @@ export const NPC_DIALOGS: DialogueDef[] = [
   ...DIA_ARMORER,
   // Alchemist Vera — merchant AND trainer: teaches the alchemy brews for LP
   ...DIA_ALCHEMIST,
+  // Smith Gorlan — merchant AND the smithing apprenticeship master (proving
+  // fetch, weapon-proficiency perk, forged-weapon buyback)
+  ...DIA_SMITH,
+  // Bartok — the general-goods trader AND the trading apprenticeship master
+  // (proving: earn-and-show 250 gold; 50% self-sourced sell rate once served)
+  ...DIA_TRADER,
+  // Isolde — the goldsmith: merchant, jealous trainer of two masterwork jewelry
+  // recipes, AND the jeweller apprenticeship master (proving: three gold ore)
+  ...DIA_ISOLDE,
   // Haynold — the mage-tower scribe: merchant AND trainer, teaches scroll-writing
   ...DIA_HAYNOLD,
   // the five rune-magic teachers — each teaches his element's runecraft recipes AND the magic circles

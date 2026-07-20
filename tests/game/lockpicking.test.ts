@@ -55,19 +55,19 @@ describe('lockpicking (G2 LR sequence)', () => {
 
 describe('mobsi (chests & doors)', () => {
   it('unlocked chests toggle open and hand out loot until empty', () => {
-    defineMobsi({ id: 'c1', kind: 'chest', loot: [{ id: 'gold', count: 50 }, { id: 'apple', count: 2 }] })
+    defineMobsi({ id: 'c1', kind: 'chest', loot: [{ id: 'itmi_gold', count: 50 }, { id: 'itfo_apple', count: 2 }] })
     expect(tryOpenMobsi('c1')).toEqual({ kind: 'opened' })
-    expect(takeLoot('c1', 'gold')).toBe(true)
-    expect(countOf('gold')).toBe(50)
+    expect(takeLoot('c1', 'itmi_gold')).toBe(true)
+    expect(countOf('itmi_gold')).toBe(50)
     expect(takeAllLoot('c1')).toBe(1) // remaining apple stack
-    expect(countOf('apple')).toBe(2)
+    expect(countOf('itfo_apple')).toBe(2)
     expect(mobsiState('c1')?.loot).toHaveLength(0)
   })
 
   it('key locks: refuse without the key, unlock with it', () => {
-    defineMobsi({ id: 'd1', kind: 'door', lock: { keyId: 'keyRusty' } })
+    defineMobsi({ id: 'd1', kind: 'door', lock: { keyId: 'itmi_keyRusty' } })
     expect(tryOpenMobsi('d1')).toEqual({ kind: 'lockedNeedsKey' })
-    addItem('keyRusty')
+    addItem('itmi_keyRusty')
     expect(tryOpenMobsi('d1')).toEqual({ kind: 'unlockedWithKey' })
     expect(mobsiState('d1')?.open).toBe(true)
     // stays unlocked afterwards — plain toggle
@@ -75,18 +75,18 @@ describe('mobsi (chests & doors)', () => {
   })
 
   it('pickable locks report pickable; unlockMobsi opens them', () => {
-    defineMobsi({ id: 'c2', kind: 'chest', lock: { sequence: 'LRRL' }, loot: [{ id: 'swordShort', count: 1 }] })
+    defineMobsi({ id: 'c2', kind: 'chest', lock: { sequence: 'LRRL' }, loot: [{ id: 'itmw_swordShort', count: 1 }] })
     expect(tryOpenMobsi('c2')).toEqual({ kind: 'lockedPickable' })
     unlockMobsi('c2')
     expect(mobsiState('c2')?.open).toBe(true)
   })
 
   it('looted state persists through the store (reload semantics)', () => {
-    defineMobsi({ id: 'c3', kind: 'chest', loot: [{ id: 'gold', count: 10 }] })
+    defineMobsi({ id: 'c3', kind: 'chest', loot: [{ id: 'itmi_gold', count: 10 }] })
     tryOpenMobsi('c3')
     takeAllLoot('c3')
     // re-registering the same def must NOT refill the chest
-    defineMobsi({ id: 'c3', kind: 'chest', loot: [{ id: 'gold', count: 10 }] })
+    defineMobsi({ id: 'c3', kind: 'chest', loot: [{ id: 'itmi_gold', count: 10 }] })
     expect(mobsiState('c3')?.loot).toHaveLength(0)
   })
 })

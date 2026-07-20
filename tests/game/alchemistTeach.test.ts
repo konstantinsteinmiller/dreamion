@@ -54,10 +54,14 @@ describe('learnRecipeForLp', () => {
 describe("Vera's trainer table", () => {
   const alchemist = TRAINERS.alchemist
 
-  it('exists and offers exactly the learnable alchemy recipes, in teach order', () => {
+  it('offers the learnable alchemy recipes in teach order, then the two apprentice-only master elixirs', () => {
     expect(alchemist).toBeTruthy()
-    const offered = alchemist.offers.map((o) => o.recipeId)
-    expect(offered).toEqual(alchemyRecipeIds())
+    // the ordinary, always-available brews Vera teaches anyone
+    const publicOffers = alchemist.offers.filter((o) => !o.apprenticeOnly).map((o) => o.recipeId)
+    expect(publicOffers).toEqual(alchemyRecipeIds())
+    // her two master recipes, taught only to her committed apprentice
+    const apprentice = alchemist.offers.filter((o) => o.apprenticeOnly).map((o) => o.recipeId)
+    expect(apprentice).toEqual(['brewElixirArcaneWell', 'brewElixirWarMastery'])
   })
 
   it('every offer is a recipe offer with a positive LP cost', () => {

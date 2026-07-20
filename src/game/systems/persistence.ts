@@ -12,6 +12,7 @@ import { reloadDialogueStore } from './dialogue'
 import { reloadMerchants } from './trade'
 import { reloadCrime } from './crime'
 import { reloadQuests } from './quests'
+import { reloadApprentice } from './apprentice'
 import { reloadChapter } from './chapter'
 import { reloadClock } from '../clock'
 
@@ -41,6 +42,7 @@ export const reloadAllGameSystems = (): void => {
   reloadMerchants()
   reloadCrime()
   reloadQuests()
+  reloadApprentice()
   reloadChapter()
   reloadClock()
 }

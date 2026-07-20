@@ -88,6 +88,11 @@ export interface DungeonVein { id: string; x: number; z: number; kind: VeinKind;
 /** Name of the glint sub-group inside a vein mesh (see `DungeonVein.mesh`). */
 export const VEIN_GLINTS_NAME = 'vein-glints'
 
+/** A CHOPPABLE dungeon tree — the woodland floors' answer to `DreamisTree`.
+ *  `id` is stable per floor (build order); `mesh` is the tree's own group so the
+ *  scene can lift it out whole and drop a stump when it is felled. */
+export interface DungeonTree { id: string; x: number; z: number; kind: 'oak' | 'pine'; stems: number; mesh: THREE.Group }
+
 export interface DungeonWorld extends DreamWorld {
   floor: number
   theme: 'cave' | 'mountain' | 'forest' | 'crypt' | 'depths' | 'fungal' | 'volcano' | 'glacier' | 'swamp' | 'highlands' | 'bloomhollow'
@@ -102,6 +107,9 @@ export interface DungeonWorld extends DreamWorld {
   /** Mineable ore seams (the scene registers a pickaxe interactable per vein).
    *  Iron runs through the shallow floors, gold only deep; stone throughout. */
   veins: DungeonVein[]
+  /** Choppable trees on the woodland floors — the scene registers a lumber-axe
+   *  interactable per tree, exactly like the town's forest ring. */
+  trees: DungeonTree[]
   /** Damage zones (lava seas) — standing in one deals high repeating burn damage. */
   hazards: Aabb[]
   /** Slow zones (swamp water) — moving through one drags the player to a crawl. */
@@ -126,6 +134,7 @@ interface Ctx {
   chests: DungeonChest[]
   forage: DungeonWorld['forage']
   veins: DungeonVein[]
+  trees: DungeonTree[]
   hazards: Aabb[]
   slowZones: Aabb[]
   traps: DungeonTrap[]
@@ -315,9 +324,10 @@ const makeCtx = (seed: number, veinPrefix = 'd'): Ctx => {
   const billboards: THREE.Mesh[] = []
   const torches: THREE.Mesh[] = []
   const veins: DungeonVein[] = []
+  const trees: DungeonTree[] = []
   const rnd = makeRng(seed)
   const c: Ctx = {
-    group, colliders, billboards, torches, pois: [], monsters: [], chests: [], forage: [], veins, hazards: [],
+    group, colliders, billboards, torches, pois: [], monsters: [], chests: [], forage: [], veins, trees, hazards: [],
     slowZones: [], traps: [], keyDrops: [], props: new Map(),
     bounds: { x0: -40, z0: -70, x1: 40, z1: 8 }, rnd,
     vein: (x, z, kind, yields = VEIN_YIELDS[kind]) => {
@@ -370,9 +380,17 @@ const makeCtx = (seed: number, veinPrefix = 'd'): Ctx => {
       buildPortal(group, colliders, cx, cz, color)
     },
     tree: (x, z, oak = false, scale = 1) => {
-      crossSprite(group, oak ? 'tree-oak' : 'pine', x, z, (oak ? 3 : 2.4) * scale, (oak ? 4 : 3.6) * scale, rnd() * Math.PI)
+      // each tree lives in its OWN group so the scene can lift it out whole and
+      // drop a stump when it is felled (choppable with the lumber axe, like the
+      // town's forest ring). The collider stays in the shared list — a felled
+      // tree leaves a stump that still blocks.
+      const tg = new THREE.Group()
+      crossSprite(tg, oak ? 'tree-oak' : 'pine', x, z, (oak ? 3 : 2.4) * scale, (oak ? 4 : 3.6) * scale, rnd() * Math.PI)
+      groundShadow(tg, x, z, (oak ? 1.3 : 1.0) * scale, 0.5) // ground the tree
+      group.add(tg)
       colliders.push({ x0: x - 0.35, z0: z - 0.35, x1: x + 0.35, z1: z + 0.35 })
-      groundShadow(group, x, z, (oak ? 1.3 : 1.0) * scale, 0.5) // ground the tree
+      // an oak's thicker trunk holds one more stem than a pine (mirrors the town)
+      trees.push({ id: `${veinPrefix}-tree-${trees.length}`, x, z, kind: oak ? 'oak' : 'pine', stems: oak ? 4 : 3, mesh: tg })
     },
     peak: (x, z, r, h) => {
       // a craggy textured peak: a main cone + a smaller offset spur for a
@@ -663,7 +681,7 @@ const buildFloor1Cave = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPortal
   // the east chamber's chest holds a SHORTBOW + arrows — floor 1 hands the player
   // a ranged on-ramp (the ranged style otherwise had none: no bow drops early and
   // it gates on 100 gold), just as the valuable chest hands melee its short sword.
-  c.chests.push({ id: 'dchest-1c', x: -27 * F, z: -23 * F, valuable: false, fixedLoot: [{ id: 'pickaxe', count: 1 }] }, { id: 'dchest-1d', x: 28 * F, z: -25 * F, valuable: false, fixedLoot: [{ id: 'shortbow', count: 1 }, { id: 'arrow', count: 24 }] }, { id: 'dchest-1e', x: -5 * F, z: -52 * F, valuable: true })
+  c.chests.push({ id: 'dchest-1c', x: -27 * F, z: -23 * F, valuable: false, fixedLoot: [{ id: 'itmi_pickaxe', count: 1 }] }, { id: 'dchest-1d', x: 28 * F, z: -25 * F, valuable: false, fixedLoot: [{ id: 'shortbow', count: 1 }, { id: 'itmu_arrow', count: 24 }] }, { id: 'dchest-1e', x: -5 * F, z: -52 * F, valuable: true })
   // foraged mushrooms growing in the damp chambers (near the walls, off the path)
   for (const [fx, fz, fk] of [[-3.2, -19, 'mushroomCave'], [3.2, -25, 'mushroomBrown'], [-24, -19, 'mushroomCave'], [24, -25, 'mushroomBrown'], [-4.5, -45, 'mushroomBrown'], [4.5, -46, 'mushroomCave'], [-2.2, -33, 'mushroomBrown'], [2.2, -8, 'mushroomCave']] as const) c.forage.push({ kind: fk, x: fx * F, z: fz * F })
   // ALCHEMY PLANTS. The tier ladder tracks depth: floors 1-3 grow tier 1 (the
@@ -821,7 +839,7 @@ const addBanditCamp = (c: Ctx): void => {
   )
   // the ringleader's plunder yields the CAGE KEY (same mechanism as the floor
   // vault keys) — no key, no rescue
-  c.keyDrops.push({ monsterId: BANDIT_CAMP_F3.keyMonsterId, itemId: 'cageKey' })
+  c.keyDrops.push({ monsterId: BANDIT_CAMP_F3.keyMonsterId, itemId: 'itmi_cageKey' })
 }
 
 // ══ FLOOR 3 — the great forest (POI landmarks, smart bandits) ══
@@ -1545,7 +1563,7 @@ export const buildChallenge = (type: ChallengeType, tier: number): DungeonWorld 
     npcPos: new THREE.Vector3(0, 0, 0), waterTexture: null, bounds: c.bounds,
     floor: 0, theme: d.theme, entrance: ends.entrance, exit: ends.exit,
     monsters: c.monsters, chests: c.chests, torches: c.torches, pois: c.pois, forage: c.forage,
-    veins: c.veins, hazards: c.hazards, slowZones: c.slowZones, traps: c.traps, keyDrops: c.keyDrops,
+    veins: c.veins, trees: c.trees, hazards: c.hazards, slowZones: c.slowZones, traps: c.traps, keyDrops: c.keyDrops,
     props: c.props
   }
 }
@@ -2086,10 +2104,10 @@ const applyFloorLocks = (c: Ctx, floor: number): void => {
     for (const ch of c.chests) if (ch.valuable && !ch.lock) ch.lock = { sequence: seq(3 + (n++ % 3)) }
   } else if (floor === 5) {
     const vault = c.chests.find((ch) => ch.id.endsWith('-h0')) ?? c.chests.find((ch) => ch.valuable)
-    if (vault) { vault.lock = { keyId: 'keyAbyssVault' }; c.keyDrops.push({ monsterId: 'boss', itemId: 'keyAbyssVault' }) }
+    if (vault) { vault.lock = { keyId: 'itmi_keyAbyssVault' }; c.keyDrops.push({ monsterId: 'boss', itemId: 'itmi_keyAbyssVault' }) }
   } else if (floor === 8) {
     const vault = c.chests.find((ch) => ch.id.includes('-boss'))
-    if (vault) { vault.lock = { keyId: 'keyGlacierVault' }; c.keyDrops.push({ monsterId: 'boss', itemId: 'keyGlacierVault' }) }
+    if (vault) { vault.lock = { keyId: 'itmi_keyGlacierVault' }; c.keyDrops.push({ monsterId: 'boss', itemId: 'itmi_keyGlacierVault' }) }
   }
 }
 
@@ -2128,6 +2146,7 @@ export const buildDungeonWorld = (floor = 1): DungeonWorld => {
     pois: c.pois,
     forage: c.forage,
     veins: c.veins,
+    trees: c.trees,
     hazards: c.hazards,
     slowZones: c.slowZones,
     traps: c.traps,

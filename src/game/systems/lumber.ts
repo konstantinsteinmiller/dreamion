@@ -64,11 +64,11 @@ export const SOUND_WOOD_CHANCE = 0.12
 
 /** Every tree kind gives the same stem item — a stem is a stem. The kind drives
  *  the label and the trunk depth, not the drop. */
-export const STEM_ITEM = 'woodStem'
+export const STEM_ITEM = 'itmi_woodStem'
 
 /** The tool the player must carry to chop at all (a TOOL, not a weapon — it is
  *  never equipped, only owned; same shape as `pickaxe` / `lockpick` / `torch`). */
-export const LUMBER_AXE_ITEM = 'lumberAxe'
+export const LUMBER_AXE_ITEM = 'itmi_lumberAxe'
 
 interface TreeState {
   /** Strikes landed since the last stem came free (0 .. HITS_PER_STEM-1). */

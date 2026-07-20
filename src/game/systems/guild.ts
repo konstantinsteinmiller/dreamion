@@ -64,7 +64,7 @@ const KILL_TARGETS: Record<string, { floor: number; nameKey: string }> = {
 // beasts and was a fair early bounty; it is now the tanned product of 3x `skin`
 // (see armorer-job.md), so asking for it would quietly demand two talents and a
 // tanning rack. `skin` is the drop that replaced it.
-const GATHER_TARGETS = ['herb', 'mushroom', 'meat', 'skin', 'fell', 'monsterHorn']
+const GATHER_TARGETS = ['itfo_herb', 'itfo_mushroom', 'itfo_meat', 'itmi_skin', 'ittr_fur', 'ittr_horn']
 
 export interface Bounty {
   id: string

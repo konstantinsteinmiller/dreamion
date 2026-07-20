@@ -37,6 +37,11 @@ export interface TrainerOffer {
    *  only hand out a spell's craft once the pupil can actually cast it. A
    *  locked offer renders greyed with "Circle N required" (TrainerPanel). */
   minCircle?: number
+  /** Master's-secret offer — only shown once the player has COMMITTED to this
+   *  trainer's apprenticeship (`isApprenticeOf(trainer.id)`). Used for the unique
+   *  recipes a master teaches no one but their own apprentice. Absent = always
+   *  available (the ordinary case). See `TrainerPanel.vue`. */
+  apprenticeOnly?: boolean
 }
 
 export interface TrainerInfo {
@@ -110,11 +115,18 @@ export const TRAINERS: Record<string, TrainerInfo> = {
   alchemist: {
     id: 'alchemist',
     name: 'Alchemist Vera',
-    offers: alchemyRecipeIds().map((recipeId) => ({
-      kind: 'recipe' as const,
-      recipeId,
-      cost: ALCHEMY_RECIPE_COST[recipeId] ?? 5
-    }))
+    offers: [
+      ...alchemyRecipeIds().map((recipeId) => ({
+        kind: 'recipe' as const,
+        recipeId,
+        cost: ALCHEMY_RECIPE_COST[recipeId] ?? 5
+      })),
+      // ── the two MASTER elixirs Vera teaches only her committed apprentice
+      //    (gated by `apprenticeOnly` → `isApprenticeOf('alchemist')`). Powerful
+      //    lifelong perks, so they are dear in LP. See recipes/alchemy.ts.
+      { kind: 'recipe' as const, recipeId: 'brewElixirArcaneWell', cost: 15, apprenticeOnly: true },
+      { kind: 'recipe' as const, recipeId: 'brewElixirWarMastery', cost: 18, apprenticeOnly: true }
+    ]
   },
   // Haynold — the mage-tower scribe. He teaches the base `scrollwriting` SKILL
   // (the "you are a scribe now" gate) for 3 LP. Learning it fires the immersive
@@ -193,6 +205,20 @@ export const TRAINERS: Record<string, TrainerInfo> = {
     offers: [
       { kind: 'talent', what: 'spellcraft', cost: 5, maxTier: 1 },
       { kind: 'attribute', what: 'manaMax', cap: 120 }
+    ]
+  },
+  // Jeweler Isolde — the goldsmith. Keyed by the MasterId `jeweler` (NOT her
+  // world-spot npcId `fine-trader`) so the panel's `isApprenticeOf(trainer.id)`
+  // gate resolves; DIA_ISOLDE emits `trainer:open { id: 'jeweler' }` to match.
+  // She teaches NOTHING to a passer-by — both her offers are `apprenticeOnly`,
+  // the two masterwork recipes she reveals to no one but her committed
+  // apprentice. Endgame recipes, priced dear in LP. See recipes/jewelry.ts.
+  jeweler: {
+    id: 'jeweler',
+    name: 'Isolde',
+    offers: [
+      { kind: 'recipe', recipeId: 'craftRingSovereign', cost: 20, apprenticeOnly: true },
+      { kind: 'recipe', recipeId: 'craftAmuletAbyssal', cost: 25, apprenticeOnly: true }
     ]
   }
 }

@@ -46,18 +46,18 @@ describe('lumber — the strike cadence', () => {
   })
 
   it('bites in for HITS_PER_STEM-1 strikes, then frees a stem', () => {
-    addItem('lumberAxe')
+    addItem('itmi_lumberAxe')
     defineTree({ id: 't1', kind: 'pine', stems: 2 })
     for (let h = 1; h < HITS_PER_STEM; h++) {
       expect(chopStep('t1', rngPlain)).toEqual({ kind: 'progress', hits: h, needed: HITS_PER_STEM })
     }
-    expect(chopStep('t1', rngPlain)).toEqual({ kind: 'yield', itemId: 'woodStem', remaining: 1, felled: false })
+    expect(chopStep('t1', rngPlain)).toEqual({ kind: 'yield', itemId: 'itmi_woodStem', remaining: 1, felled: false })
     // the hit counter resets for the next stem
     expect(treeState('t1')).toEqual({ hits: 0, remaining: 1 })
   })
 
   it('every tree kind gives the same stem item — a stem is a stem', () => {
-    addItem('lumberAxe')
+    addItem('itmi_lumberAxe')
     const kinds: TreeKind[] = ['pine', 'oak']
     for (const kind of kinds) {
       defineTree({ id: `t-${kind}`, kind, stems: 1 })
@@ -66,21 +66,21 @@ describe('lumber — the strike cadence', () => {
   })
 
   it('hands the stem to the CALLER — the logic layer never touches the inventory', () => {
-    addItem('lumberAxe')
+    addItem('itmi_lumberAxe')
     defineTree({ id: 't1', kind: 'oak', stems: 2 })
-    expect(chop('t1', chopsFor(1))).toMatchObject({ kind: 'yield', itemId: 'woodStem' })
-    expect(countOf('woodStem')).toBe(0) // the scene does the addItem, not chopStep
+    expect(chop('t1', chopsFor(1))).toMatchObject({ kind: 'yield', itemId: 'itmi_woodStem' })
+    expect(countOf('itmi_woodStem')).toBe(0) // the scene does the addItem, not chopStep
   })
 })
 
 describe('lumber — felling', () => {
   it('comes down after exactly `stems` pieces and reports felled thereafter', () => {
-    addItem('lumberAxe')
+    addItem('itmi_lumberAxe')
     defineTree({ id: 't1', kind: 'oak', stems: 2 })
-    expect(chop('t1', chopsFor(1))).toEqual({ kind: 'yield', itemId: 'woodStem', remaining: 1, felled: false })
+    expect(chop('t1', chopsFor(1))).toEqual({ kind: 'yield', itemId: 'itmi_woodStem', remaining: 1, felled: false })
     // the LAST stem is the strike that fells the tree — the scene keys the
     // sprite→stump swap off exactly this flag
-    expect(chop('t1', chopsFor(1))).toEqual({ kind: 'yield', itemId: 'woodStem', remaining: 0, felled: true })
+    expect(chop('t1', chopsFor(1))).toEqual({ kind: 'yield', itemId: 'itmi_woodStem', remaining: 0, felled: true })
     expect(treeState('t1')?.remaining).toBe(0)
     // every further strike bounces off
     expect(chopStep('t1', rngPlain)).toEqual({ kind: 'felled' })
@@ -88,12 +88,12 @@ describe('lumber — felling', () => {
   })
 
   it('an unregistered tree id reports felled rather than throwing', () => {
-    addItem('lumberAxe')
+    addItem('itmi_lumberAxe')
     expect(chopStep('nope', rngPlain)).toEqual({ kind: 'felled' })
   })
 
   it('a felled tree refuses even with an axe in hand', () => {
-    addItem('lumberAxe')
+    addItem('itmi_lumberAxe')
     defineTree({ id: 't1', kind: 'pine', stems: 1 })
     chop('t1', chopsFor(1))
     expect(chopStep('t1', rngPlain)).toEqual({ kind: 'felled' })
@@ -102,22 +102,22 @@ describe('lumber — felling', () => {
 
 describe('lumber — the sound-wood roll (injected rng)', () => {
   it('a SOUND-WOOD strike frees a stem without spending one of the trunk’s', () => {
-    addItem('lumberAxe')
+    addItem('itmi_lumberAxe')
     defineTree({ id: 't1', kind: 'oak', stems: 1 })
-    expect(chop('t1', chopsFor(1), rngSound)).toEqual({ kind: 'yield', itemId: 'woodStem', remaining: 1, felled: false })
+    expect(chop('t1', chopsFor(1), rngSound)).toEqual({ kind: 'yield', itemId: 'itmi_woodStem', remaining: 1, felled: false })
     expect(treeState('t1')?.remaining).toBe(1) // still standing
   })
 
   it('a PLAIN strike spends a stem — the rng is the only difference', () => {
-    addItem('lumberAxe')
+    addItem('itmi_lumberAxe')
     defineTree({ id: 't1', kind: 'oak', stems: 1 })
-    expect(chop('t1', chopsFor(1), rngPlain)).toEqual({ kind: 'yield', itemId: 'woodStem', remaining: 0, felled: true })
+    expect(chop('t1', chopsFor(1), rngPlain)).toEqual({ kind: 'yield', itemId: 'itmi_woodStem', remaining: 0, felled: true })
   })
 })
 
 describe('lumber — persistence', () => {
   it('half-cut progress survives a reload', () => {
-    addItem('lumberAxe')
+    addItem('itmi_lumberAxe')
     defineTree({ id: 't1', kind: 'pine', stems: 3 })
     chopStep('t1', rngPlain) // one strike in
     flushPersist()
@@ -127,7 +127,7 @@ describe('lumber — persistence', () => {
   })
 
   it('a felled tree stays felled across a reload', () => {
-    addItem('lumberAxe')
+    addItem('itmi_lumberAxe')
     defineTree({ id: 't1', kind: 'oak', stems: 1 })
     chop('t1', chopsFor(1))
     flushPersist()
@@ -145,7 +145,7 @@ describe('lumber — persistence', () => {
    * this test fails; nothing else in the suite would notice.
    */
   it('quick-load rolls the forest back to the snapshot (reloadAllGameSystems registration)', () => {
-    addItem('lumberAxe')
+    addItem('itmi_lumberAxe')
     defineTree({ id: 't1', kind: 'oak', stems: 1 })
     quickSave() // snapshot: the tree is whole
     chop('t1', chopsFor(1))
@@ -159,7 +159,7 @@ describe('lumber — persistence', () => {
   })
 
   it('quick-load restores a forest that was saved WITH a felled tree', () => {
-    addItem('lumberAxe')
+    addItem('itmi_lumberAxe')
     defineTree({ id: 't1', kind: 'oak', stems: 1 })
     chop('t1', chopsFor(1))
     quickSave() // snapshot: already felled
@@ -173,7 +173,7 @@ describe('lumber — persistence', () => {
 
 describe('lumber — re-registration on scene mount', () => {
   it('re-defining a worked tree does NOT regrow it (persisted state wins)', () => {
-    addItem('lumberAxe')
+    addItem('itmi_lumberAxe')
     defineTree({ id: 't1', kind: 'oak', stems: 2 })
     chop('t1', chopsFor(2))
     expect(treeState('t1')?.remaining).toBe(0)
@@ -183,7 +183,7 @@ describe('lumber — re-registration on scene mount', () => {
   })
 
   it('a partially-cut tree keeps its hit counter when re-registered', () => {
-    addItem('lumberAxe')
+    addItem('itmi_lumberAxe')
     defineTree({ id: 't1', kind: 'pine', stems: 5 })
     chopStep('t1', rngPlain)
     defineTree({ id: 't1', kind: 'pine', stems: 5 })
@@ -191,7 +191,7 @@ describe('lumber — re-registration on scene mount', () => {
   })
 
   it('`fresh` re-registration resets an EPHEMERAL tree to a whole one', () => {
-    addItem('lumberAxe')
+    addItem('itmi_lumberAxe')
     defineTree({ id: 't1', kind: 'pine', stems: 2 })
     chop('t1', chopsFor(2))
     expect(treeState('t1')?.remaining).toBe(0)
@@ -202,7 +202,7 @@ describe('lumber — re-registration on scene mount', () => {
 
 describe('lumber — the axe is buyable, the stems are usable', () => {
   it('the lumber axe is a TOOL: owned, never equipped', () => {
-    const def = ITEMS['lumberAxe']
+    const def = ITEMS['itmi_lumberAxe']
     expect(def).toBeDefined()
     // an equipKind would make it the player's melee weapon instead of a tool —
     // the same contract `pickaxe` holds
@@ -213,7 +213,7 @@ describe('lumber — the axe is buyable, the stems are usable', () => {
 
   it('both the smith AND the general-goods trader stock it', () => {
     for (const m of ['smith', 'trader']) {
-      expect(MERCHANTS[m]!.stock.some((e) => e.id === 'lumberAxe')).toBe(true)
+      expect(MERCHANTS[m]!.stock.some((e) => e.id === 'itmi_lumberAxe')).toBe(true)
     }
   })
 
@@ -224,7 +224,7 @@ describe('lumber — the axe is buyable, the stems are usable', () => {
     // sticks, the rest consume those sticks. So every woodwork recipe must consume
     // a lumber-derived material (the stem itself or the sticks it yields), and at
     // least one must take the raw stem.
-    for (const r of wood) expect(r.inputs.some((i) => i.id === STEM_ITEM || i.id === 'woodStick')).toBe(true)
+    for (const r of wood) expect(r.inputs.some((i) => i.id === STEM_ITEM || i.id === 'itmi_woodStick')).toBe(true)
     expect(wood.some((r) => r.inputs.some((i) => i.id === STEM_ITEM))).toBe(true)
   })
 })

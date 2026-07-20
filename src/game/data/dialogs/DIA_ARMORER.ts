@@ -1,5 +1,12 @@
 import type { DialogueDef } from '../../defs/DialogueDef'
 import { gameEvents } from '../../events'
+import { apprenticeAskInfos } from './apprenticeShared'
+import { hasApproval, grantApproval, isApprenticeOf } from '../../systems/apprentice'
+import { startQuest, setQuestState, hasQuest, questState } from '../../systems/quests'
+import { jobSellRate, isSelfSourcedItem } from '../../systems/trade'
+import { inventory, countOf } from '../../systems/inventory'
+import { itemDef } from '../items'
+import { gt } from '@/i18n'
 
 /**
  * DIA_ARMORER — the Armoury's craftsman, next door to Smith Gorlan.
@@ -19,6 +26,19 @@ import { gameEvents } from '../../events'
  */
 
 const npcId = 'armorer'
+
+/** Dorn's proving quest — bring raw skins off your own kills (skinning already
+ *  works, and the trade is literally hide-work, so this fits his craft). */
+const QUEST_ID = 'q_apprentice_armorer'
+const SKINS_NEEDED = 8
+
+/** Held armour the player made themselves — the only goods Dorn pays full
+ *  worth for. Merchant-stocked armour (e.g. `armorLeather`) is excluded by
+ *  `isSelfSourcedItem`, so only the workbench-crafted tiers ever qualify. */
+const heldSelfMadeArmor = (): string[] =>
+  inventory.value
+    .filter((e) => itemDef(e.id)?.category === 'armor' && isSelfSourcedItem(e.id) && countOf(e.id) > 0)
+    .map((e) => e.id)
 
 export const DIA_ARMORER: DialogueDef[] = [
   // ── IMPORTANT greeting ──
@@ -94,6 +114,117 @@ export const DIA_ARMORER: DialogueDef[] = [
       d.say('DIA_ARMORER_SMITH_03 // But he will tell you plate is the only armour worth wearing. Ask him how it swims. Go on, ask him.')
     }
   },
+
+  // ═════ THE PROVING — q_apprentice_armorer. Dorn takes a man on his work,
+  //       not his word: bring him raw skins cut off beasts you hunted and
+  //       skinned yourself. Turn-in calls grantApproval('armorer'). ═════
+
+  // ── the offer (not yet vouched, quest not yet running) ──
+  {
+    id: 'DIA_ARMORER_PROVE',
+    npcId,
+    nr: 6,
+    permanent: true,
+    text: 'Set me a task. I want to learn your trade.',
+    condition: () => !hasApproval('armorer') && !hasQuest(QUEST_ID),
+    run: (d) => {
+      d.hero('DIA_ARMORER_PROVE_01', 'Set me a task. I want to learn your trade.')
+      d.npc('DIA_ARMORER_PROVE_02', '(sets down his knife) My trade starts long before the workbench, boy. It starts with a dead beast and a steady hand.')
+      d.npc('DIA_ARMORER_PROVE_03', 'So bring me hide. EIGHT skins — off beasts YOU hunted and skinned, not bought off some trapper. A ruined skin I\'ll know at a glance, so take them clean.')
+      d.npc('DIA_ARMORER_PROVE_04', 'Do that and I\'ll know your hands can feed my bench. Fail, and you\'ve only lost a little blood. Well?')
+      d.choice('DIA_ARMORER_PROVE_YES // Eight skins. You\'ll have them.', (a) => {
+        a.hero('DIA_ARMORER_PROVE_ACCEPT', 'Eight skins. You\'ll have them.')
+        a.npc('DIA_ARMORER_PROVE_ACCEPT_REPLY', 'Then stop talking and go bloody your knife. Come back when your pack stinks of it.')
+        startQuest(QUEST_ID, 'quest.apprenticeArmorer.name', 'quest.apprenticeArmorer.e1')
+      })
+      d.choice('DIA_ARMORER_PROVE_NO // Not yet.', (a) => {
+        a.hero('DIA_ARMORER_PROVE_DECLINE', 'Not yet.')
+        a.npc('DIA_ARMORER_PROVE_DECLINE_REPLY', '(shrugs) The beasts aren\'t going anywhere. Neither am I.')
+      })
+    }
+  },
+
+  // ── in progress, not enough skins yet ──
+  {
+    id: 'DIA_ARMORER_PROVE_WAIT',
+    npcId,
+    nr: 6,
+    permanent: true,
+    text: 'About those skins…',
+    condition: () =>
+      hasQuest(QUEST_ID) && questState(QUEST_ID) === 'running' && !hasApproval('armorer') && countOf('itmi_skin') < SKINS_NEEDED,
+    run: (d) => {
+      d.hero('DIA_ARMORER_PROVE_WAIT_01', 'About those skins…')
+      d.npc(
+        'DIA_ARMORER_PROVE_WAIT_02',
+        '(glances at your pack) Eight I said, and I count ' + countOf('itmi_skin') + '. Come back when your knife\'s earned the rest.'
+      )
+    }
+  },
+
+  // ── the turn-in (enough skins in hand) ──
+  {
+    id: 'DIA_ARMORER_PROVE_DONE',
+    npcId,
+    nr: 6,
+    text: 'Here — eight skins, off my own kills.',
+    condition: () =>
+      hasQuest(QUEST_ID) && questState(QUEST_ID) === 'running' && !hasApproval('armorer') && countOf('itmi_skin') >= SKINS_NEEDED,
+    run: (d) => {
+      d.hero('DIA_ARMORER_PROVE_DONE_01', 'Here — eight skins, off my own kills.')
+      d.npc('DIA_ARMORER_PROVE_DONE_02', '(turns each one over slowly) … Cut clean. No knife-scores, no rot. You didn\'t rush them.')
+      d.npc('DIA_ARMORER_PROVE_DONE_03', 'Hm. Better hands than half the men I\'ve trained, and they had a year on you. That\'s worth something.')
+      d.npc('DIA_ARMORER_PROVE_DONE_04', 'You want to learn my trade? Then you\'ve got my word — I\'ll vouch for you. Now take your coin and let me work.')
+    },
+    onFinished: (d) => {
+      d.takeItem('itmi_skin', SKINS_NEEDED)
+      d.giveItem('itmi_gold', 120)
+      d.grantXp(200)
+      grantApproval('armorer')
+      setQuestState(QUEST_ID, 'success', 'quest.apprenticeArmorer.done')
+    }
+  },
+
+  // ── PAYOUT: the committed apprentice sells Dorn his own hide-work at full
+  //    worth (jobSellRate('armorer', …) === 1.0 for self-sourced armour). ──
+  {
+    id: 'DIA_ARMORER_PAY',
+    npcId,
+    nr: 22,
+    permanent: true,
+    text: 'I have crafted an armour. I need my pay.',
+    condition: () => isApprenticeOf('armorer'),
+    run: (d) => {
+      d.hero('DIA_ARMORER_PAY_01', 'I have crafted an armour. I need my pay.')
+      const held = heldSelfMadeArmor()
+      if (held.length === 0) {
+        d.npc('DIA_ARMORER_PAY_NONE', '(snorts) Pay for WHAT? Your pack\'s empty of my work. Stitch something at the bench first, then come see me about coin.')
+        return
+      }
+      d.npc('DIA_ARMORER_PAY_02', '(nods at your pack) Lay it out, then. You\'re my apprentice — I pay you the FULL worth, not the fifth a fence would rob you for. Which piece?')
+      for (const id of held) {
+        const def = itemDef(id)!
+        const rate = jobSellRate('armorer', id) ?? 0
+        const pay = Math.round((def.value ?? 0) * rate)
+        const name = gt('dream.items.' + def.nameKey)
+        d.choice('DIA_ARMORER_PAY_PICK_' + id + ' // ' + name + ' — ' + pay + ' gold', (a) => {
+          if (!a.takeItem(id, 1)) {
+            a.npc('DIA_ARMORER_PAY_GONE', '(frowns) It\'s not in your pack. Don\'t waste my time.')
+            return
+          }
+          a.giveItem('itmi_gold', pay)
+          a.npc('DIA_ARMORER_PAY_OK', '(counts out ' + pay + ' and slaps it down) Honest work, honest coin. Bring me more and there\'s always more where that came from.')
+        })
+      }
+      d.choice('DIA_ARMORER_PAY_KEEP // On second thought, I\'ll keep them.', (a) => {
+        a.hero('DIA_ARMORER_PAY_KEEP_01', 'On second thought, I\'ll keep them.')
+        a.npc('DIA_ARMORER_PAY_KEEP_02', 'Suit yourself. A man should wear good armour before he sells it.')
+      })
+    }
+  },
+
+  // ── shared apprenticeship topic (ask / tally / commit + ongoing flavour) ──
+  ...apprenticeAskInfos('armorer', 'armorer', 'Armourer Dorn'),
 
   // ── EXIT ──
   {

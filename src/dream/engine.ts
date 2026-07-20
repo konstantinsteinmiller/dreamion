@@ -3,6 +3,7 @@ import { buildWorld, type DreamWorld } from './world'
 import { PlayerController, EYE_HEIGHT, type MoveInput } from './player'
 import { cutoutMaterial, disposeTextureCache, setMaxAnisotropy, getTextureDetailLevel, type DetailLevel } from './textures'
 import { findFocus, triggerInteract, type Interactable } from '@/game/interactables'
+import { debugMode } from '@/game/systems/debug'
 import { swingPose, SWING_MS, GUARD_SHOULDER, IDLE_WRIST } from './swingAnim'
 import { bowPose, BOW_MS, BOW_READY, BOW_FRAMES, bowFrame } from './bowAnim'
 
@@ -102,6 +103,10 @@ export class DreamEngine {
   private cameraKey = 'KeyG'
   private lookBackKey = 'KeyF'
   private sprintKeys: string[] = ['ShiftLeft', 'ShiftRight']
+  // hidden sprint cheat: hold a sprint key + Mouse4 (the thumb "back" button) to
+  // triple run speed. Only unlocked on localhost or in cheat mode ("cmarc").
+  private mouse4Down = false
+  private readonly cheatHost = /^(localhost|127\.0\.0\.1|\[?::1\]?)$/.test(location.hostname)
   private avatarFront: THREE.Mesh | null = null
   private avatarBack: THREE.Mesh | null = null
   // the sword arm is a rig, not a floating card: a shoulder pivot carries the
@@ -163,6 +168,8 @@ export class DreamEngine {
     window.addEventListener('keydown', this.onKeyDown)
     window.addEventListener('keyup', this.onKeyUp)
     document.addEventListener('mousemove', this.onMouseMove)
+    document.addEventListener('mousedown', this.onMouseBtnDown)
+    document.addEventListener('mouseup', this.onMouseBtnUp)
     window.addEventListener('blur', this.onBlur)
   }
 
@@ -261,6 +268,16 @@ export class DreamEngine {
 
   private onBlur = (): void => {
     this.keys.clear()
+    this.mouse4Down = false // released state while the window is unfocused
+  }
+
+  // Mouse4 = the thumb "back" button (MouseEvent.button === 3). Track it for the
+  // hidden sprint cheat; preventDefault stops the browser navigating back.
+  private onMouseBtnDown = (e: MouseEvent): void => {
+    if (e.button === 3) { this.mouse4Down = true; e.preventDefault() }
+  }
+  private onMouseBtnUp = (e: MouseEvent): void => {
+    if (e.button === 3) { this.mouse4Down = false; e.preventDefault() }
   }
 
   private onMouseMove = (e: MouseEvent): void => {
@@ -528,7 +545,11 @@ export class DreamEngine {
     }
     const jump = this.jumpQueued || k.has('Space')
     this.jumpQueued = false
-    return { forward, strafe, run: run && !this.sneaking, jump, sneak: this.sneaking }
+    // hidden cheat: a sprint key + Mouse4 held together triples run speed — only
+    // when unlocked (localhost, or cheat mode toggled on with "cmarc")
+    const shiftHeld = this.sprintKeys.some((c) => k.has(c))
+    const sprintMult = this.mouse4Down && shiftHeld && (this.cheatHost || debugMode.value) ? 3 : 1
+    return { forward, strafe, run: run && !this.sneaking, jump, sneak: this.sneaking, sprintMult }
   }
 
   /** Sneak (duck + half speed). Scenes toggle this on the sneak keybind. */
@@ -905,6 +926,8 @@ export class DreamEngine {
     window.removeEventListener('keydown', this.onKeyDown)
     window.removeEventListener('keyup', this.onKeyUp)
     document.removeEventListener('mousemove', this.onMouseMove)
+    document.removeEventListener('mousedown', this.onMouseBtnDown)
+    document.removeEventListener('mouseup', this.onMouseBtnUp)
     window.removeEventListener('blur', this.onBlur)
     this.scene.traverse((obj) => {
       if (obj instanceof THREE.Mesh) {

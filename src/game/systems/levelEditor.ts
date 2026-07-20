@@ -226,12 +226,12 @@ const wireDoor = (placedId: string, node: THREE.Object3D, spec: PropDoorSpec, de
     id: iid, kind: 'prop', x: spec.x, z: spec.z, y: desc.y ?? 0, labelY: 2.3, radius: 3.2,
     focusName: () => spec.label,
     prompt: () => {
-      if (locked()) return countOf('lockpick') > 0 ? `[E] ${dTexts().pick}` : dTexts().locked
+      if (locked()) return countOf('itmi_lockpick') > 0 ? `[E] ${dTexts().pick}` : dTexts().locked
       return `[E] ${open ? dTexts().close : dTexts().open}`
     },
     onInteract: () => {
       if (locked()) {
-        if (countOf('lockpick') < 1) { gameEvents.emit('toast', { text: dTexts().noPicks }); return }
+        if (countOf('itmi_lockpick') < 1) { gameEvents.emit('toast', { text: dTexts().noPicks }); return }
         gameEvents.emit('door:pick', { id: doorId })
         return
       }

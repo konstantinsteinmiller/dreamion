@@ -137,8 +137,8 @@ export interface StoredCustomSpell extends CustomSpell {
 
 export const MAX_RUNES = 3
 
-export const runeItemIdFor = (spellId: string): string => `rune_${spellId}`
-export const scrollItemIdFor = (spellId: string): string => `scroll_${spellId}`
+export const runeItemIdFor = (spellId: string): string => `itru_rune_${spellId}`
+export const scrollItemIdFor = (spellId: string): string => `itsc_scroll_${spellId}`
 export const writeRecipeIdFor = (spellId: string): string => `writeScroll_${spellId}`
 /** Per-damage-effect projectile pseudo-spell id (scene impact resolution). */
 export const effectSpellIdFor = (spellId: string, index: number): string => `${spellId}__fx${index}`
@@ -241,9 +241,9 @@ export const composeSpell = (opts: ComposeOpts): CustomSpell => {
 const REAGENT_BY_ELEMENT: Record<SpellElement, string> = {
   // no dedicated frost/storm herbs exist — the arcane plant line stands in,
   // graded by potency (fire herb / mana nettle / mana root all ship today)
-  fire: 'manaHerb',
-  ice: 'manaNettle',
-  magic: 'manaRoot'
+  fire: 'itfo_manaHerb',
+  ice: 'itfo_manaNettle',
+  magic: 'itfo_manaRoot'
 }
 
 const dominantElement = (spell: CustomSpell): SpellElement | null => {
@@ -338,7 +338,7 @@ const registerStored = (s: StoredCustomSpell): void => {
       id: recipeId,
       nameKey: s.id,
       station: 'scrollDesk',
-      inputs: [{ id: 'scrollBlank', count: 1 }, { id: reagent, count: 2 }],
+      inputs: [{ id: 'itmi_scrollBlank', count: 1 }, { id: reagent, count: 2 }],
       output: { id: scrollItemIdFor(s.id), count: 1 },
       talent: { id: 'spellcraft', min: 1 },
       learned: true

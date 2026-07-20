@@ -19,7 +19,7 @@ beforeEach(() => {
 
 describe('crafting recipes', () => {
   it('rejects at the wrong station', () => {
-    addItem('rawSteel')
+    addItem('itmi_rawSteel')
     expect(craft('heatSteel', 'anvil')).toEqual({ ok: false, reason: 'wrongStation' })
   })
 
@@ -28,36 +28,36 @@ describe('crafting recipes', () => {
   })
 
   it('smithing chain must run in order: raw → heated → blade → sword', () => {
-    addItem('rawSteel')
+    addItem('itmi_rawSteel')
     // can't grind a blade we don't have yet
     expect(craft('grindBlade', 'grindstone').ok).toBe(false)
     // step 1: forge heats the steel
-    expect(craft('heatSteel', 'forge')).toMatchObject({ ok: true, output: 'heatedSteel' })
-    expect(countOf('rawSteel')).toBe(0)
-    expect(countOf('heatedSteel')).toBe(1)
+    expect(craft('heatSteel', 'forge')).toMatchObject({ ok: true, output: 'itmi_heatedSteel' })
+    expect(countOf('itmi_rawSteel')).toBe(0)
+    expect(countOf('itmi_heatedSteel')).toBe(1)
     // step 2: anvil hammers a rough blade
-    expect(craft('forgeBlade', 'anvil')).toMatchObject({ ok: true, output: 'roughBlade' })
+    expect(craft('forgeBlade', 'anvil')).toMatchObject({ ok: true, output: 'itmi_roughBlade' })
     // step 3: grindstone finishes the short sword
-    expect(craft('grindBlade', 'grindstone')).toMatchObject({ ok: true, output: 'swordShort' })
-    expect(countOf('swordShort')).toBe(1)
-    expect(countOf('roughBlade')).toBe(0)
+    expect(craft('grindBlade', 'grindstone')).toMatchObject({ ok: true, output: 'itmw_swordShort' })
+    expect(countOf('itmw_swordShort')).toBe(1)
+    expect(countOf('itmi_roughBlade')).toBe(0)
   })
 
   it('alchemy consumes the exact ingredients', () => {
-    addItem('herb', 2)
-    addItem('flask', 1)
-    expect(craft('brewHealing', 'alchemy')).toMatchObject({ ok: true, output: 'potionHp' })
-    expect(countOf('herb')).toBe(0)
-    expect(countOf('flask')).toBe(0)
-    expect(countOf('potionHp')).toBe(1)
+    addItem('itfo_herb', 2)
+    addItem('itmi_flask', 1)
+    expect(craft('brewHealing', 'alchemy')).toMatchObject({ ok: true, output: 'itpo_potionHp' })
+    expect(countOf('itfo_herb')).toBe(0)
+    expect(countOf('itmi_flask')).toBe(0)
+    expect(countOf('itpo_potionHp')).toBe(1)
     // not enough herbs → fails
-    addItem('herb', 1)
-    addItem('flask', 1)
+    addItem('itfo_herb', 1)
+    addItem('itmi_flask', 1)
     expect(craft('brewHealing', 'alchemy').ok).toBe(false)
   })
 
   it('availableRecipes lists only craftable ones for the station', () => {
-    addItem('meat', 2)
+    addItem('itfo_meat', 2)
     const cauldron = availableRecipes('cauldron').map((r) => r.id)
     expect(cauldron).toContain('cookStew')
     expect(availableRecipes('alchemy')).toHaveLength(0) // no herbs/flask
@@ -68,7 +68,7 @@ describe('crafting recipes', () => {
     const r = recipeDef('grindBlade')!
     const orig = r.talent
     r.talent = { id: 'acrobatics', min: 1 }
-    addItem('roughBlade')
+    addItem('itmi_roughBlade')
     expect(craft('grindBlade', 'grindstone')).toEqual({ ok: false, reason: 'talent' })
     setAttribute('lp', 0)
     playerStats.value = { ...playerStats.value, skills: { ...playerStats.value.skills, acrobatics: 1 } }

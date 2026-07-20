@@ -70,6 +70,21 @@ export type UseEffect =
   | { kind: 'permDexterity'; amount: number }
   | { kind: 'permHpMax'; amount: number }
   | { kind: 'permManaMax'; amount: number }
+  /**
+   * PERCENTAGE permanent max-mana raise — unlike the flat `permManaMax`, this
+   * lifts the base `manaMax` by a fraction of the player's CURRENT effective
+   * pool (`amount` = 0.10 → +10%), rounded. Alchemist Vera's apprentice-only
+   * "Elixir of the Arcane Well": the more mana you already command, the more it
+   * grants, so it stays worthwhile deep into a caster build. Applied when DRUNK.
+   */
+  | { kind: 'permManaMaxPct'; amount: number }
+  /**
+   * PERCENTAGE permanent weapon-skill raise — adds `amount` of the full 0–100
+   * skill scale (`amount` = 0.05 → +5 points) to EVERY weapon skill
+   * (oneHand / twoHand / bow / crossbow), each capped at 100. Vera's
+   * apprentice-only "Elixir of Mastery". Applied when DRUNK.
+   */
+  | { kind: 'permWeaponSkillsPct'; amount: number }
   | { kind: 'read' }
   /** Opens a parchment map overlay (the town or a dungeon floor). Never consumed. */
   | { kind: 'openMap'; mapId: string }
@@ -113,8 +128,21 @@ export interface ItemDef {
   equipKind?: 'melee' | 'ranged' | 'armor' | 'ring' | 'amulet'
   /** Attribute requirement (G2 cond_atr/cond_value). */
   cond?: { attr: 'strength' | 'dexterity'; value: number }
+  /** A SECOND attribute requirement (G2 items may gate on two). Used by the
+   *  DEXTERITY weapons — a rapier/sabre needs mostly DEX but also SOME strength,
+   *  so `cond` carries the dexterity gate and `cond2` the smaller strength one. */
+  cond2?: { attr: 'strength' | 'dexterity'; value: number }
   /** Effective-stat modifiers while equipped (G2 change_atr / on_equip). */
   equipBonus?: Partial<Record<BonusAttr, number>>
+  /** FLAT extra critical-hit chance (percentage points) this weapon grants,
+   *  added to the 1H/2H mastery crit roll. The DEX weapons carry +10 — a
+   *  finesse blade finds the gaps a heavy weapon can't. */
+  critBonus?: number
+  /** Bonus to the wielder's ONE-HAND handling (mastery %) while this weapon is
+   *  wielded — the DEX weapons' "equip bonus of 5–10% to 1H handling": since the
+   *  1H mastery IS the crit chance in this ruleset, better handling reads as more
+   *  criticals and cleaner attacks. Applied on top of `critBonus`. */
+  handlingBonus?: number
 
   // ── consuming / reading ──
   use?: UseEffect

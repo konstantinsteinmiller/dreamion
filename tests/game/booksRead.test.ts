@@ -40,7 +40,7 @@ describe('books-read — the one-time first-read bonus', () => {
 
   it('different books each pay their own first-read bonus', () => {
     const a = awardFirstRead('bookWorld')
-    const b = awardFirstRead('bookFounding')
+    const b = awardFirstRead('itwr_bookFounding')
     expect(a).not.toBeNull()
     expect(b).not.toBeNull()
     expect(playerStats.value.xp).toBe(FIRST_READ_XP * 2)

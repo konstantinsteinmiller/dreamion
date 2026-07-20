@@ -66,7 +66,7 @@ describe('Haynold trainer + merchant tables', () => {
     const m = MERCHANTS.haynold
     expect(m).toBeTruthy()
     const ids = m.stock.map((s) => s.id)
-    for (const id of ['scrollFire', 'scrollFireball', 'scrollFireStorm', 'scrollBlank', 'recipeScrollFireball', 'manaHerb', 'manaRoot']) {
+    for (const id of ['itsc_scrollFire', 'itsc_scrollFireball', 'itsc_scrollFireStorm', 'itmi_scrollBlank', 'itwr_recipeScrollFireball', 'itfo_manaHerb', 'itfo_manaRoot']) {
       expect(ids, id).toContain(id)
       expect(itemDef(id), id).toBeTruthy()
     }

@@ -47,7 +47,7 @@ const dungeonGuide: DialogueDef[] = [
     condition: () => !hasQuest('q_dungeonScroll'),
     run: (api) => {
       api.say('npc', 'dungeon.intro2')
-      api.giveItem('scrollReturn', 1)
+      api.giveItem('itmi_scrollReturn', 1)
       api.say('hero', 'dungeon.gotScroll')
       startQuest('q_dungeonScroll', 'dungeon.enter', 'dungeon.intro1')
     }

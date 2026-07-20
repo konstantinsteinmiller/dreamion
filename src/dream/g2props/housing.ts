@@ -638,16 +638,20 @@ const buildBalustrade = (
  *  be a single solid slab tilted to the stair's angle: from below it read as
  *  an oversized ramp jutting into the sky, not a rail you could see through.
  *  Built in LOCAL unrotated space along +z (length `slope`, centred on the
- *  origin) then the whole group is rotated by `-ang` about its own midpoint —
- *  the same rotation the treads' own slope math already uses, so the rail
- *  always lines up with the steps exactly. */
+ *  origin) then the whole group is pivoted at the run's MIDPOINT — world
+ *  (cheekX, pivotY, midZ) — and rotated by `+ang` about x. `pivotY` is the
+ *  step-top height at the middle of the flight (rise/2), so the rake line rides
+ *  the treads: the +z (bottom) end drops to the ground and the −z (top) end
+ *  climbs to the landing, exactly following the steps. (Previously it used −ang
+ *  with pivotY 0 — the rake was inverted AND sunk to grade, so the rail floated
+ *  off at the wrong angle: the broken-staircase bug.) */
 const buildRakedStairRail = (
-  g: THREE.Object3D, cheekX: number, midZ: number, slope: number, ang: number,
+  g: THREE.Object3D, cheekX: number, pivotY: number, midZ: number, slope: number, ang: number,
   railTex: THREE.Material, capTex: THREE.Material
 ): void => {
   const rail = grp()
-  rail.position.set(cheekX, 0, midZ)
-  rail.rotation.x = -ang
+  rail.position.set(cheekX, pivotY, midZ)
+  rail.rotation.x = ang
   g.add(rail)
   const postH = 1.0, half = slope / 2
   box(rail, 0, 0.09, 0, 0.1, 0.1, slope, railTex) // moulded bottom rail, following the rake
@@ -837,23 +841,25 @@ const buildGrandStair = (
   const run = stairBottomZ - perronFront, rise = lift, halfW = flightOuter
   const slope = Math.hypot(run, rise), ang = Math.atan2(rise, run)
   const midZ = (perronFront + stairBottomZ) / 2
-  // SOLID stacked step blocks: each step is a full box from grade (y=0) to its top,
-  // running from its exposed nose back into the perron. Successive steps sit ON the
-  // back of the one below (never coplanar), so the flight reads unambiguously as
-  // stairs and there are NO thin overlapping treads to z-fight. A proud bull-nose
-  // rod picks out each nose. Plain cut-stone tread texture — the busy marble read
-  // as a flat checkerboard, not steps.
+  // STACKED step boxes, one per riser: each box is ONE step tall (its own y-band
+  // i·stepH … (i+1)·stepH) and runs from its exposed nose back INTO the plinth
+  // (biting `BITE` past `perronFront`). Because each box owns a distinct y-band,
+  // no two step boxes share a side (x=±halfW) or back (z=perronFront) face — and
+  // biting into the plinth buries each back face inside the foundation instead of
+  // laying it flush on the plinth's front face. That kills the coplanar z-fight
+  // the old full-height "nested" blocks produced (every block reached back to
+  // perronFront, so all their sides AND backs coincided → the dithered wall).
   const N = Math.max(8, Math.round(rise / 0.17))
   const going = run / N, stepH = rise / N
+  const BITE = 0.4 // how far each tread's back sinks into the plinth (interpenetrate)
   for (let i = 0; i < N; i++) {
-    const topY = (i + 1) * stepH
     const frontZ = stairBottomZ - i * going // this step's exposed nose
-    const cz = (perronFront + frontZ) / 2, dz = frontZ - perronFront
-    // each block gets its OWN world-sized material: with one shared 4×1 tile
-    // the stacked blocks showed sheared brick strata that read as floating
-    // slats over dark joints, not steps. Density-matched stone reads solid.
-    box(g, 0, topY / 2, cz, halfW * 2, topY, dz, texFor('villa-ashlar', halfW * 2, Math.max(0.34, topY), 1.9))
-    const bn = cyl(g, 0, topY - 0.03, frontZ - 0.03, 0.05, 0.05, halfW * 2 - 0.04, 10, capTex) // proud nosing
+    const backZ = perronFront - BITE // buried inside the plinth
+    const cz = (frontZ + backZ) / 2, dz = frontZ - backZ
+    const cy = (i + 0.5) * stepH
+    // each block gets its OWN world-sized material so the ashlar scale stays even
+    box(g, 0, cy, cz, halfW * 2, stepH, dz, texFor('villa-ashlar', halfW * 2, stepH, 1.9))
+    const bn = cyl(g, 0, (i + 1) * stepH - 0.03, frontZ - 0.03, 0.05, 0.05, halfW * 2 - 0.04, 10, capTex) // proud nosing
     bn.rotation.z = Math.PI / 2
   }
   // OPEN raked stair balustrade each side, following the incline — see
@@ -864,7 +870,8 @@ const buildGrandStair = (
   // from every angle and lets you see the steps (and the town) through it.
   for (const sx of [-1, 1]) {
     const cheekX = sx * (flightOuter - 0.11)
-    buildRakedStairRail(g, cheekX, midZ, slope + 0.2, ang, sideTex(0.12, 1.0), capTex)
+    // pivot at the step-top height mid-flight (rise/2) so the rake rides the treads
+    buildRakedStairRail(g, cheekX, rise / 2, midZ, slope + 0.2, ang, sideTex(0.12, 1.0), capTex)
   }
   // balustraded landing edges flanking the door approach (on the perron top)
   for (const sx of [-1, 1]) {

@@ -17,6 +17,8 @@ export interface MoveInput {
   run: boolean
   jump: boolean
   sneak?: boolean // ducked, half-speed
+  /** Multiplier on the RUN speed only (hidden Shift+Mouse4 cheat → 3×). 1 = off. */
+  sprintMult?: number
 }
 
 const WALK_SPEED = 4
@@ -45,6 +47,10 @@ export class PlayerController {
   /** External movement-speed multiplier (1 = normal). Scenes drop it below 1 to
    *  bog the player down (e.g. wading a swamp lake). */
   moveScale = 1
+  /** While `performance.now() < shootSlowUntil` the player is loosing a bow shot
+   *  and crawls at 20% speed (the −80% draw slow), so an archer can't fire while
+   *  sprinting freely. Composes MULTIPLICATIVELY with `moveScale`. */
+  shootSlowUntil = 0
 
   /** Ground speed, used by the scene for footstep/bob cues. */
   get speed(): number {
@@ -75,8 +81,11 @@ export class PlayerController {
       wishX /= wishLen
       wishZ /= wishLen
     }
-    // sneaking → half walk speed (watching your step); overrides run
-    const baseSpeed = (input.sneak ? WALK_SPEED * 0.5 : input.run ? RUN_SPEED : WALK_SPEED) * this.moveScale
+    // sneaking → half walk speed (watching your step); overrides run. The run
+    // speed carries the hidden Shift+Mouse4 sprint cheat (`sprintMult`, else 1×).
+    const runSpeed = RUN_SPEED * (input.sprintMult ?? 1)
+    const shootSlow = performance.now() < this.shootSlowUntil ? 0.2 : 1 // −80% while loosing a shot
+    const baseSpeed = (input.sneak ? WALK_SPEED * 0.5 : input.run ? runSpeed : WALK_SPEED) * this.moveScale * shootSlow
     const targetSpeed = baseSpeed * Math.min(1, wishLen)
 
     if (wishLen > 0.01) {

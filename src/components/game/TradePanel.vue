@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { itemDef } from '@/game/data/items'
 import { goldCount } from '@/game/systems/inventory'
+import { effectiveStat } from '@/game/systems/equipment'
+import { playerStats } from '@/game/stats'
+import { spellForItem } from '@/game/systems/spellbook'
+import { spellDef } from '@/game/data/spells'
 import {
   tradeActive,
   tradeMerchantName,
@@ -58,6 +62,82 @@ const doConfirm = (): void => {
     playSound('level-up', 0.05)
   }
 }
+
+// ─── item-detail selection ──────────────────────────────────────────────────
+// The player couldn't see what they were buying/selling. A selection (driven by
+// HOVER and by keyboard nav — ↑/↓ or W/S within a list, ←/→ or A/D between the
+// merchant's and the player's columns) fills a detail field, the same way the
+// inventory shows a selected item's stats.
+type Side = 'buy' | 'sell'
+const selSide = ref<Side>('buy')
+const selIndex = ref(0)
+const curList = computed(() => (selSide.value === 'buy' ? merchantOffer.value : playerOffer.value))
+const selectedId = computed<string | null>(() => curList.value[selIndex.value]?.id ?? null)
+const selDef = computed(() => (selectedId.value ? itemDef(selectedId.value) : undefined))
+const selName = computed(() => (selectedId.value ? nameOf(selectedId.value) : ''))
+const hoverRow = (side: Side, i: number): void => { selSide.value = side; selIndex.value = i }
+
+/** Reset to the top of the merchant column each time the screen opens; clamp the
+ *  index whenever a list shrinks (an item was carted out). */
+watch(tradeActive, (open) => { if (open) { selSide.value = 'buy'; selIndex.value = 0 } })
+watch(curList, (list) => { if (selIndex.value > list.length - 1) selIndex.value = Math.max(0, list.length - 1) })
+
+const reqMet = (c?: { attr: 'strength' | 'dexterity'; value: number }): boolean => !c || effectiveStat(c.attr) >= c.value
+
+const damageTypeLabel = computed(() => {
+  const type = selDef.value?.damageType
+  const label: Record<string, string> = { blunt: t('dream.inv.dmgBlunt'), strike: t('dream.inv.dmgStrike'), pierce: t('dream.inv.dmgPierce'), magic: t('dream.inv.dmgMagic') }
+  return type ? (label[type] ?? type) : ''
+})
+const resistLines = computed(() => {
+  const resist = selDef.value?.resist
+  if (!resist) return []
+  const label: Record<string, string> = { blunt: t('dream.inv.resistBlunt'), strike: t('dream.inv.resistStrike'), pierce: t('dream.inv.resistPierce'), magic: t('dream.inv.resistMagic') }
+  return (Object.entries(resist) as Array<[string, number]>).filter(([, n]) => n > 0).map(([type, n]) => `${label[type] ?? type}: ${n}`)
+})
+const bonusLines = computed(() => {
+  const bonus = selDef.value?.equipBonus
+  if (!bonus) return []
+  const label: Record<string, string> = { strength: t('dream.inv.str'), dexterity: t('dream.inv.dex'), hpMax: t('dream.inv.maxHp'), manaMax: t('dream.inv.maxMana') }
+  return Object.entries(bonus).map(([attr, n]) => `+${n} ${label[attr] ?? attr}`)
+})
+/** Consumable effect line (potions/food) — the "what it does" the player buys. */
+const useLine = computed(() => {
+  const u = selDef.value?.use
+  if (!u) return ''
+  if (u.kind === 'restoreHp') return `+${u.amount} HP`
+  if (u.kind === 'restoreMana') return `+${u.amount} Mana`
+  if (u.kind === 'nourish') return [u.hp && `+${u.hp} HP`, u.mana && `+${u.mana} Mana`, u.hpPct && `+${Math.round(u.hpPct * 100)}% HP`, u.manaPct && `+${Math.round(u.manaPct * 100)}% Mana`].filter(Boolean).join(', ')
+  return ''
+})
+/** Spell stats when the item is a rune/scroll. */
+const selSpell = computed(() => { const sid = selectedId.value ? spellForItem(selectedId.value) : null; return sid ? spellDef(sid) : undefined })
+const selIsScroll = computed(() => !!selSpell.value && selSpell.value.scrollItem === selectedId.value)
+/** What the player gets back for this item on the SELL side (1/5 rate, min 1). */
+const sellPrice = computed(() => (selectedId.value ? sellUnitValue(selectedId.value) : 0))
+
+const addSelected = (): void => {
+  const id = selectedId.value
+  if (!id) return
+  if (selSide.value === 'buy') addToBuy(id, 1)
+  else if (isSellable(id)) addToSell(id, 1)
+}
+
+const onKey = (e: KeyboardEvent): void => {
+  if (!tradeActive.value) return
+  const k = e.code
+  if (k === 'ArrowUp' || k === 'KeyW') selIndex.value = Math.max(0, selIndex.value - 1)
+  else if (k === 'ArrowDown' || k === 'KeyS') selIndex.value = Math.min(curList.value.length - 1, selIndex.value + 1)
+  else if (k === 'ArrowLeft' || k === 'KeyA') { selSide.value = 'buy'; selIndex.value = Math.min(selIndex.value, merchantOffer.value.length - 1) }
+  else if (k === 'ArrowRight' || k === 'KeyD') { selSide.value = 'sell'; selIndex.value = Math.min(selIndex.value, playerOffer.value.length - 1) }
+  else if (k === 'Enter') addSelected()
+  else if (k === 'Escape') closeTrade()
+  else return
+  e.preventDefault()
+  e.stopPropagation()
+}
+onMounted(() => window.addEventListener('keydown', onKey, { capture: true }))
+onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }))
 </script>
 
 <template lang="pug">
@@ -76,29 +156,56 @@ const doConfirm = (): void => {
 
         //- two columns
         div.grid.grid-cols-2.gap-2.px-3.flex-1.overflow-hidden
-          //- merchant offer (buy)
+          //- merchant offer (buy) — hover or ↑/↓ (W/S) to inspect, click to buy
           div.flex.flex-col.min-h-0
             div.tr-col-title {{ t('dream.trade.merchantGoods') }}
             div.flex-1.overflow-y-auto.pr-1
-              button.tr-row(v-for="e in merchantOffer" :key="e.id" @click="addToBuy(e.id, $event.shiftKey ? e.count : 1)")
+              button.tr-row(
+                v-for="(e, i) in merchantOffer"
+                :key="e.id"
+                :class="{ 'tr-sel': selSide === 'buy' && selIndex === i }"
+                @mouseenter="hoverRow('buy', i)"
+                @click="addToBuy(e.id, $event.shiftKey ? e.count : 1)"
+              )
                 img.tr-icon(:src="iconSrc(e.id)" :alt="nameOf(e.id)")
                 span.tr-row-name {{ nameOf(e.id) }}
                   span.opacity-60(v-if="e.count > 1")  ×{{ e.count }}
                 span.tr-row-val {{ valueOf(e.id) }}
-          //- player offer (sell)
+          //- player offer (sell) — ←/→ (A/D) switches columns
           div.flex.flex-col.min-h-0
             div.tr-col-title {{ t('dream.trade.yourGoods') }}
             div.flex-1.overflow-y-auto.pr-1
               button.tr-row(
-                v-for="e in playerOffer"
+                v-for="(e, i) in playerOffer"
                 :key="e.id"
-                :disabled="!isSellable(e.id)"
+                :class="{ 'tr-sel': selSide === 'sell' && selIndex === i, 'tr-unsellable': !isSellable(e.id) }"
+                @mouseenter="hoverRow('sell', i)"
                 @click="addToSell(e.id, $event.shiftKey ? e.count : 1)"
               )
                 img.tr-icon(:src="iconSrc(e.id)" :alt="nameOf(e.id)")
                 span.tr-row-name {{ nameOf(e.id) }}
                   span.opacity-60(v-if="e.count > 1")  ×{{ e.count }}
                 span.tr-row-val {{ isSellable(e.id) ? sellUnitValue(e.id) : '—' }}
+
+        //- item detail (hover / keyboard select) — mirrors the inventory stat field
+        div.tr-props.mx-3.mt-2.px-3.py-2(v-if="selDef")
+          div.tr-title(class="!text-sm") {{ selName }}
+          //- SPELL stats (rune / scroll)
+          template(v-if="selSpell")
+            div.tr-text(v-if="selSpell.damage") {{ t('dream.inv.damage') }}: {{ selSpell.damage }}
+            div.tr-text {{ t('dream.inv.mana') }}: {{ selSpell.manaCost }}
+            div.tr-text(v-if="selIsScroll") {{ t('dream.inv.scrollCast') }}
+            div.tr-text(v-else :class="playerStats.magicCircle >= selSpell.circle ? '' : 'tr-unmet'") {{ t('dream.inv.circle') }}: {{ selSpell.circle }}
+          div.tr-text(v-if="selDef.damage != null") {{ t('dream.inv.damage') }}: {{ selDef.damage }}{{ damageTypeLabel ? ` (${damageTypeLabel})` : '' }}
+          div.tr-text(v-if="selDef.twoHanded") {{ t('dream.inv.twoHanded') }}
+          div.tr-text(v-for="line in resistLines" :key="line") {{ line }}
+          div.tr-text(v-for="line in bonusLines" :key="line") {{ line }}
+          div.tr-text.tr-bonus(v-if="useLine") {{ useLine }}
+          div.tr-text(v-if="selDef.cond" :class="reqMet(selDef.cond) ? '' : 'tr-unmet'") {{ t('dream.inv.requires') }}: {{ selDef.cond.attr === 'strength' ? t('dream.inv.str') : t('dream.inv.dex') }} {{ selDef.cond.value }}
+          div.tr-text(v-if="selDef.cond2" :class="reqMet(selDef.cond2) ? '' : 'tr-unmet'") {{ t('dream.inv.requires') }}: {{ selDef.cond2.attr === 'strength' ? t('dream.inv.str') : t('dream.inv.dex') }} {{ selDef.cond2.value }}
+          div.tr-text.tr-bonus(v-if="selDef.critBonus") {{ t('dream.inv.crit') }}: +{{ selDef.critBonus }}%
+          div.tr-text.tr-bonus(v-if="selDef.handlingBonus") {{ t('dream.inv.handling') }}: +{{ selDef.handlingBonus }}%
+          div.tr-text.opacity-80 {{ t('dream.inv.value') }}: {{ selDef.value }}{{ selSide === 'sell' && selectedId && isSellable(selectedId) ? ` · ${t('dream.trade.sellsFor')}: ${sellPrice}` : '' }}
 
         //- carts (what's being exchanged)
         div.grid.grid-cols-2.gap-2.px-3.pt-1
@@ -180,6 +287,26 @@ const doConfirm = (): void => {
   &:disabled
     opacity: 0.4
     cursor: not-allowed
+
+// keyboard/hover-selected row (drives the detail field)
+.tr-sel
+  background: rgba(232, 178, 58, 0.2)
+  box-shadow: inset 0 0 0 1px rgba(232, 178, 58, 0.55)
+// an unsellable item (value 0): dimmed, click does nothing, but still inspectable
+.tr-unsellable
+  opacity: 0.45
+
+// the item-detail field, mirroring the inventory's stat block
+.tr-props
+  background: rgba(0, 0, 0, 0.3)
+  border: 1px solid rgba(232, 178, 58, 0.22)
+  border-radius: 0.4rem
+  display: flex
+  flex-direction: column
+  gap: 0.08rem
+  min-height: 2.2rem
+.tr-bonus
+  color: #6fd08a
 
 .tr-cart-row
   display: flex

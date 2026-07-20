@@ -61,10 +61,10 @@ describe('sprint buff', () => {
   })
 
   it('eating swiftLeaf starts the sprint and consumes the plant', () => {
-    addItem('swiftLeaf', 2)
-    const res = useItem('swiftLeaf')
+    addItem('itfo_swiftLeaf', 2)
+    const res = useItem('itfo_swiftLeaf')
     expect(res).toMatchObject({ ok: true, effect: 'sprint', consumed: true })
-    expect(countOf('swiftLeaf')).toBe(1)
+    expect(countOf('itfo_swiftLeaf')).toBe(1)
     expect(speedMultiplier()).toBeGreaterThan(1)
     vi.advanceTimersByTime(15_001)
     expect(speedMultiplier()).toBe(1)
@@ -81,7 +81,7 @@ describe('alchemy plants', () => {
   it('the health line ascends 10/20/30 and only touches HP', () => {
     setAttribute('hp', 1)
     setAttribute('mana', 0)
-    for (const [id, want] of [['healPlant', 10], ['healHerb', 20], ['healRoot', 30]] as const) {
+    for (const [id, want] of [['itfo_healPlant', 10], ['itfo_healHerb', 20], ['itfo_healRoot', 30]] as const) {
       setAttribute('hp', 1)
       addItem(id, 1)
       useItem(id)
@@ -92,7 +92,7 @@ describe('alchemy plants', () => {
 
   it('the mana line ascends 10/15/20 and only touches mana', () => {
     setAttribute('manaMax', 60) // the base pool is 10 — too small to see the tiers
-    for (const [id, want] of [['manaNettle', 10], ['manaHerb', 15], ['manaRoot', 20]] as const) {
+    for (const [id, want] of [['itfo_manaNettle', 10], ['itfo_manaHerb', 15], ['itfo_manaRoot', 20]] as const) {
       setAttribute('mana', 0)
       setAttribute('hp', 5)
       addItem(id, 1)
@@ -104,8 +104,8 @@ describe('alchemy plants', () => {
 
   it("King's Sorrel is a trap to eat — its worth is as an elixir base", () => {
     setAttribute('hp', 1)
-    addItem('kingsSorrel', 1)
-    useItem('kingsSorrel')
+    addItem('itfo_kingsSorrel', 1)
+    useItem('itfo_kingsSorrel')
     expect(playerStats.value.hp).toBe(6) // 5 HP, for a 500-gold plant
   })
 })

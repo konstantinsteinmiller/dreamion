@@ -31,7 +31,7 @@ let session: PickSession = createPickSession(props.sequence)
 const pos = ref(0)
 const pickTilt = ref(0) // -1 | 0 | 1 (render)
 const snapped = ref(false)
-const picksLeft = computed(() => countOf('lockpick'))
+const picksLeft = computed(() => countOf('itmi_lockpick'))
 
 watch(() => [props.open, props.sequence] as const, ([open, seq]) => {
   if (open) {
@@ -64,14 +64,14 @@ const input = (dir: PickInput): void => {
   pos.value = 0
   playSound('clash-4', 0.03, 0.8)
   if (res.broke) {
-    removeItem('lockpick', 1)
+    removeItem('itmi_lockpick', 1)
     snapped.value = true
     playSound('clash-5', 0.05, 0.6)
     playSvm('SVM_LOCKPICK_BROKE') // the hero curses — "Damn it!" / "Verdammt!"
     emit('feedback', t('dream.mobsi.lockpickBroke'))
     window.setTimeout(() => {
       snapped.value = false
-      if (countOf('lockpick') < 1) {
+      if (countOf('itmi_lockpick') < 1) {
         emit('feedback', t('dream.mobsi.noLockpicks'))
         emit('close')
       }

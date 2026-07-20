@@ -1,5 +1,5 @@
 import { itemDef } from '../data/items'
-import { playerStats, addAttribute, setAttribute } from '../stats'
+import { playerStats, addAttribute, setAttribute, setSkill, type SkillId } from '../stats'
 import { effectiveStat } from './equipment'
 import { removeItem, countOf, addItem } from './inventory'
 import { learnRecipe } from './cookbook'
@@ -20,6 +20,7 @@ import { addQuestEntry } from './quests'
 export type UseItemEffect =
   | 'restoreHp' | 'restoreMana' | 'nourish' | 'sprint'
   | 'permStrength' | 'permDexterity' | 'permHpMax' | 'permManaMax'
+  | 'permManaMaxPct' | 'permWeaponSkillsPct'
   | 'learnRecipe' | 'read' | 'openMap' | 'openBook' | 'returnToDungeon' | 'unpackBag'
 
 export type UseItemResult =
@@ -92,6 +93,25 @@ export const useItem = (id: string): UseItemResult => {
     case 'permManaMax':
       addAttribute('manaMax', use.amount)
       break
+    case 'permManaMaxPct': {
+      // % of the CURRENT effective max mana (base + equip), raising the base
+      restored = Math.round(effectiveStat('manaMax') * use.amount)
+      addAttribute('manaMax', restored)
+      break
+    }
+    case 'permWeaponSkillsPct': {
+      // +N points (amount of the full 0–100 scale) to every weapon skill, cap 100
+      const step = Math.round(100 * use.amount)
+      const weaponSkills: SkillId[] = ['oneHand', 'twoHand', 'bow', 'crossbow']
+      let raised = 0
+      for (const sk of weaponSkills) {
+        const cur = playerStats.value.skills[sk]
+        const next = Math.min(100, cur + step)
+        if (next !== cur) { setSkill(sk, next); raised += next - cur }
+      }
+      restored = raised
+      break
+    }
     case 'read':
       break
     case 'openMap':

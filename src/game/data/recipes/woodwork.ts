@@ -18,28 +18,28 @@ export const WOODWORK_RECIPES: RecipeDef[] = [
     id: 'splitSticks',
     nameKey: 'splitSticks',
     station: 'woodwork',
-    inputs: [{ id: 'woodStem', count: 1 }],
-    output: { id: 'woodStick', count: 20 }
+    inputs: [{ id: 'itmi_woodStem', count: 1 }],
+    output: { id: 'itmi_woodStick', count: 20 }
   },
   {
     id: 'fletchBolts',
     nameKey: 'fletchBolts',
     station: 'woodwork',
-    inputs: [{ id: 'woodStick', count: 20 }, { id: 'ironOre', count: 1 }],
-    output: { id: 'bolt', count: 20 }
+    inputs: [{ id: 'itmi_woodStick', count: 20 }, { id: 'itmi_ironOre', count: 1 }],
+    output: { id: 'itmu_bolt', count: 20 }
   },
   {
     id: 'fletchArrows',
     nameKey: 'fletchArrows',
     station: 'woodwork',
-    inputs: [{ id: 'woodStick', count: 20 }, { id: 'ironOre', count: 1 }],
-    output: { id: 'arrow', count: 20 }
+    inputs: [{ id: 'itmi_woodStick', count: 20 }, { id: 'itmi_ironOre', count: 1 }],
+    output: { id: 'itmu_arrow', count: 20 }
   },
   {
     id: 'carveLockpicks',
     nameKey: 'carveLockpicks',
     station: 'woodwork',
-    inputs: [{ id: 'woodStick', count: 10 }, { id: 'ironOre', count: 3 }],
-    output: { id: 'lockpick', count: 10 }
+    inputs: [{ id: 'itmi_woodStick', count: 10 }, { id: 'itmi_ironOre', count: 3 }],
+    output: { id: 'itmi_lockpick', count: 10 }
   }
 ]

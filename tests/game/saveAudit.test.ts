@@ -89,7 +89,7 @@ describe('P13 save audit — all g2_* keys round-trip', () => {
   })
 
   it('mined-out ore veins survive a reload', () => {
-    addItem('pickaxe')
+    addItem('itmi_pickaxe')
     defineVein({ id: 'auditVein', kind: 'iron', yields: 1 })
     // three swings = one ore = a dry seam. `() => 1` pins the rich-strike roll
     // off, or a 15% rich roll would spare the seam and flake this test.
@@ -101,7 +101,7 @@ describe('P13 save audit — all g2_* keys round-trip', () => {
   })
 
   it('felled trees survive a reload', () => {
-    addItem('lumberAxe')
+    addItem('itmi_lumberAxe')
     defineTree({ id: 'auditTree', kind: 'pine', stems: 1 })
     // four strikes = one stem = a felled tree. `() => 1` pins the sound-wood
     // roll off, or a 12% roll would spare the trunk and flake this test.
@@ -125,18 +125,18 @@ describe('P13 save audit — all g2_* keys round-trip', () => {
   })
 
   it('inventory + gold + equipment survive a reload', () => {
-    addItem('swordShort', 1)
-    addItem('potionHp', 5)
+    addItem('itmw_swordShort', 1)
+    addItem('itpo_potionHp', 5)
     addGold(777)
-    equipItem('swordShort')
+    equipItem('itmw_swordShort')
     reloadEverything()
-    expect(countOf('potionHp')).toBe(5)
+    expect(countOf('itpo_potionHp')).toBe(5)
     expect(goldCount.value).toBe(777)
-    expect(equippedSlotOf('swordShort')).not.toBeNull()
+    expect(equippedSlotOf('itmw_swordShort')).not.toBeNull()
   })
 
   it('mobsi (chest) unlock + open state survives a reload', () => {
-    defineMobsi({ id: 'auditChest', kind: 'chest', lock: true, loot: [{ id: 'gold', count: 50 }] })
+    defineMobsi({ id: 'auditChest', kind: 'chest', lock: true, loot: [{ id: 'itmi_gold', count: 50 }] })
     unlockMobsi('auditChest')
     reloadEverything()
     expect(mobsiState('auditChest')?.unlocked).toBe(true)
@@ -167,11 +167,11 @@ describe('P13 save audit — all g2_* keys round-trip', () => {
   it('merchant depleted stock survives a reload', () => {
     addGold(2000)
     startTrade('edgar', 'Edgar')
-    addToBuy('swordShort', 2)
+    addToBuy('itmw_swordShort', 2)
     confirmTrade()
     reloadEverything()
     startTrade('edgar', 'Edgar')
-    expect(merchantOffer.value.find((e) => e.id === 'swordShort')).toBeUndefined()
+    expect(merchantOffer.value.find((e) => e.id === 'itmw_swordShort')).toBeUndefined()
   })
 
   it('crime registry + hostility survive a reload', () => {
@@ -199,7 +199,7 @@ describe('P13 save audit — all g2_* keys round-trip', () => {
 
   it('a full mixed save survives one round-trip intact', () => {
     setAttribute('dexterity', 33)
-    addItem('bowShort')
+    addItem('itrw_bowShort')
     addGold(100)
     reportCrime('mages', 'theft')
     startQuest('q_mix', 'n', 'e1')
@@ -207,7 +207,7 @@ describe('P13 save audit — all g2_* keys round-trip', () => {
     const blobBefore = JSON.stringify(getState('g2_stats'))
     reloadEverything()
     expect(playerStats.value.dexterity).toBe(33)
-    expect(countOf('bowShort')).toBe(1)
+    expect(countOf('itrw_bowShort')).toBe(1)
     expect(isFactionHostile('mages')).toBe(true)
     expect(questState('q_mix')).toBe('running')
     expect(chapter.value).toBe(2)

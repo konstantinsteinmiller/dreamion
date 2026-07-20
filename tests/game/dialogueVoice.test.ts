@@ -52,7 +52,7 @@ const TESTER: DialogueDef[] = [
   {
     id: 'DIA_T_REWARD', npcId: 'tester', nr: 2, permanent: true, text: 'Pay me',
     run: (d) => d.npc('DIA_T_REWARD_01', 'Here is your due.'),
-    onFinished: (d) => { d.giveItem('gold', 50); d.grantXp(30) }
+    onFinished: (d) => { d.giveItem('itmi_gold', 50); d.grantXp(30) }
   },
   {
     id: 'DIA_T_QUEST', npcId: 'tester', nr: 3, text: 'Any work?',

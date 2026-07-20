@@ -16,16 +16,16 @@ import { useItem } from './useItem'
  * trap. Those stay deliberate inventory choices.
  */
 export const HOTBAR_SLOTS: ReadonlyArray<ReadonlyArray<string>> = [
-  ['apple', 'berry', 'bread', 'mushroom', 'meat', 'riceBread', 'grilledMeat', 'stew'], // F1 — food
-  ['potionHp'], // F2 — healing potion
-  ['potionMana', 'fruitSalad', 'mushroomStew'], // F3 — mana: potion first, then the mana dishes
-  ['meatHangover', 'stew', 'meat', 'potionHp'], // F4 — hearty heal (meatHangover is the biggest flat heal)
+  ['itfo_apple', 'itfo_berry', 'itfo_bread', 'itfo_mushroom', 'itfo_meat', 'itfo_riceBread', 'itfo_grilledMeat', 'itfo_stew'], // F1 — food
+  ['itpo_potionHp'], // F2 — healing potion
+  ['itpo_potionMana', 'itfo_fruitSalad', 'itfo_mushroomStew'], // F3 — mana: potion first, then the mana dishes
+  ['itfo_meatHangover', 'itfo_stew', 'itfo_meat', 'itpo_potionHp'], // F4 — hearty heal (meatHangover is the biggest flat heal)
   // F5-F8: four more slots. Kept to non-"trap" consumables (never the rare
   // permanent elixirs) so a stray keypress can't burn an irreplaceable item.
-  ['potionMana'], // F5 — dedicated mana potion (F3 mixes in dishes)
-  ['grilledMeat', 'stew', 'meat', 'bread'], // F6 — cooked-meal heal
-  ['fruitSalad', 'mushroomStew', 'berry'], // F7 — mana snack
-  ['potionHp', 'meatHangover'] // F8 — spare healing
+  ['itpo_potionMana'], // F5 — dedicated mana potion (F3 mixes in dishes)
+  ['itfo_grilledMeat', 'itfo_stew', 'itfo_meat', 'itfo_bread'], // F6 — cooked-meal heal
+  ['itfo_fruitSalad', 'itfo_mushroomStew', 'itfo_berry'], // F7 — mana snack
+  ['itpo_potionHp', 'itfo_meatHangover'] // F8 — spare healing
 ]
 
 /** The item id the slot would consume right now (first one in stock), or the

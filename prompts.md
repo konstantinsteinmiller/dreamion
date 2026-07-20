@@ -155,24 +155,6 @@ At night(22-08 o'clock) when people are sleeping, all houses doors(Except for Ad
   or just the one instance is incorrectly rotated.
   Fan out subagents. Document the new scroll writing system under book.md and unter the GDD.~~
 
-
-- [ ] different loading screens for dungeon floors and town.
-
-- [ ] full leveling up process simulation.
-  I would like you to do 3 iterations of the leveling up process to test the gameplay experience
-  of exploring the dungeon, slaying monsters and ranking up in the adventurers guild and doing quests.
-  . Check how fluid the player can level up from level 1 to level 10 and see how the leveling up process works in detail.
-  Check the balance of monster placements in the dungeon, their difficulty and the loot they drop. 
-  Check the quest difficulty and the quest rewards, check the gold and xp balance for the player.
-  Try out every major fighting style like melee, ranged and magic and see how the player can level up with each of them.
-  note down the experience and difficulties in level-progression-simulation.md
-  After that try to smooth the leveling up process and make it more fun and less grindy, if possible.
-  Then adjust the balance of monster placements in the dungeon, their difficulty and the loot they drop, but also the chest loot.
-  its important not only to do the math calculations, but also to navigate the player visually through the 
-  game and dungeon floors, so you can find inconsistencies better and more easily and experience the battle system first hand.
-
-- [ ] Ogre, skeleton, skeleton mage, skeleton wolf, alligator like reptile(find a good name and model design),
-
 - [x] housing system.
   ~~I would like to introduce a housing system, that allows the player to  
   purchase a free house on the towns house market (one small 1000        
@@ -254,7 +236,7 @@ Adjust existing dialog labels in that regard(trade and learn dialogs). Fan out s
   Add 4 additional hotkeys for the Hotbar F5-F8, reassign the default 
   Quick Save to F9 and Quick Load to F12.~~
 
-- [ ] TES Oblivion like spell creation
+- [x] TES Oblivion like spell creation
   ~~I would like to experiment with a TES Oblivion like spell creation system, where the player can create
   his own spells by combining different runes and effects. The player can combine a maximum of 3 runes 
   to create a spell. Each rune has a specific effect, like fire damage, ice damage, lightning damage, healing,
@@ -297,9 +279,6 @@ Adjust existing dialog labels in that regard(trade and learn dialogs). Fan out s
   and a "I want to learn the XX circle of magic(XX LP)", with XX circle beeing e.g. cirlce 4 and XX LP beeing e.g. 20 LP.
   Fan out subagents.~~
 
-give me an ETA, estimated time      
-needed upfront, but don't limit yourself by this time estimation
-
 - [x] improved villa house design. and elevated district in the western part of the town dreamis.
   ~~I would like you to create another elevated district like the rich people's district that we have added to the top eastern part of the town. 
   This time I want this elevated district to be in the western part of the town dreamis.
@@ -336,19 +315,8 @@ laying around and forming the pathways to the boss arena. Amaze me
 big times! I was a highly detailed Cyclops design, animations and vfx  
 plus a great boss challenge enemy~~
 
-- [x] fungal themed floor 11, ~~mushrooms big mushroom objects instead of trees. Be very creative, amaze me please with a unique design,
-      not just the average quadratic world or quadratic labyrinths. Add themed Mushroom monsters.~~
-- [ ] crystal themed floor 12, crystal decorative objects everywhere. Cave like, 
-      crystal golem(melee only, very weak to blunt, weak to magic, very strong vs strike) and tiny crystal golems(molerat size), crystal stalactites
-- [ ] water themed floor 13, water springs and natural water fountains, 
-  decorative objects everywhere. Decorative waterfalls, new monster, blue slime(shoots bluish water bullets vfx, magic)
-- [ ] a vulcan themed floor 14, boulders make up a round passage labyrinth that leads up to an elevated vulcan 
-  area with lava and a vulcan monsters(fire golem, hellhound, balance new monsters accordingly),
-  fire golem shoots fireballs from a distance(runs up to ranged distance on aggro to attack with ranged spells) and switches to melee if the player comes too close. 
-  has a melee attack with a lava rock club(take club positioning and vfx from Cyclops, create new lava club texture model, ultra high detail).
-
-- [ ] full job system
-  I would like to create a full job system, just like in Gothic 2 you first have to collect approval votes from
+- [x] full job system
+  ~~I would like to create a full job system, just like in Gothic 2 you first have to collect approval votes from
   all craftsman master like the Smith Gorlan, the Trader Bartok, the Jewelerist Isolde, 
   the Armourer Dorn and the Alchemist Vera. In order to get the approval votes, the player has to do 
   1 quests for them and prove his worth. After that the player can go to the any of the craftsman masters
@@ -382,9 +350,8 @@ plus a great boss challenge enemy~~
   Since craftsman are generally not angry people, dont add the "you are worthless" modifier to the dialogs
   regarding the job-system. But of cause the player has to prove himself, though the masters are rather
   friendly in trying to find a new apprentice.
-  Fan out subagents. Once you are done, document the new job system under job-system.md.
+  Fan out subagents. Once you are done, document the new job system under job-system.md.~~
 
-  
 - [x] Bandit camp hostage quest
   ~~I would like to create a bandit camp hostage quest, 
   where the player has to rescue a hostage from a bandit camp on floor 3. 
@@ -397,3 +364,62 @@ plus a great boss challenge enemy~~
   The cage should be placed in the bandit camp and the player has to find the key from one of the bandits in order to free the hostage.
   Once the bandits are all dead and the cage opened, the girl has an important dialog triggering on approach to her: 
   "Thanks for helping me stranger! I was so scared, I thought I would never see my family again." (continue the dialogs in a Gothic 2 like fashion, reward the player with XP and gold).~~
+
+- [x] fungal themed floor 11, ~~mushrooms big mushroom objects instead of trees. Be very creative, amaze me please with a unique design,
+  not just the average quadratic world or quadratic labyrinths. Add themed Mushroom monsters.~~
+
+- [ ] crystal themed floor 12, crystal decorative objects everywhere. Cave like,
+  crystal golem(melee only, very weak to blunt, weak to magic, very strong vs strike) and tiny crystal golems(molerat size), crystal stalactites
+
+- [ ] water themed floor 13, water springs and natural water fountains,
+  decorative objects everywhere. Decorative waterfalls, new monster, blue slime(shoots bluish water bullets vfx, magic)
+
+- [ ] a vulcan themed floor 14, boulders make up a round passage labyrinth that leads up to an elevated vulcan
+  area with lava and a vulcan monsters(fire golem, hellhound, balance new monsters accordingly),
+  fire golem shoots fireballs from a distance(runs up to ranged distance on aggro to attack with ranged spells) and switches to melee if the player comes too close.
+  has a melee attack with a lava rock club(take club positioning and vfx from Cyclops, create new lava club texture model, ultra high detail).
+
+
+- [ ] full leveling up process simulation.
+  I would like you to do 3 iterations of the leveling up process to test the gameplay experience
+  of exploring the dungeon, slaying monsters and ranking up in the adventurers guild and doing quests.
+  . Check how fluid the player can level up from level 1 to level 10 and see how the leveling up process works in detail.
+  Check the balance of monster placements in the dungeon, their difficulty and the loot they drop.
+  Check the quest difficulty and the quest rewards, check the gold and xp balance for the player.
+  Try out every major fighting style like melee, ranged and magic and see how the player can level up with each of them.
+  note down the experience and difficulties in level-progression-simulation.md
+  After that try to smooth the leveling up process and make it more fun and less grindy, if possible.
+  Then adjust the balance of monster placements in the dungeon, their difficulty and the loot they drop, but also the chest loot.
+  its important not only to do the math calculations, but also to navigate the player visually through the
+  game and dungeon floors, so you can find inconsistencies better and more easily and experience the battle system first hand.
+
+
+- [x] add trophies to the plunder screens of the monsters
+  ~~Lets redo the item id naming to the Gothic 2 style naming with a it_ prefix, itmw_ prefix is e.g. a melee weapon.
+  itrw_ is a ranged weapon. itmi_ is either a miscellaneous item or a mission item(not sellable at traders). 
+  itsc_ -> magic spell scrolls, itru_ magic runes, ittr_ -> trophy items, itwr_ -> written items likes message scrolls and books.
+  itri_ -> rings, itam_ -> amulets, itar_ -> armors, itpo_ -> potions. If I forgot a category, ask me and make a recommendation.
+  Add trophies to the plunder screens of the monsters. Allow easy addition of new monster per trophy items and amount, 
+  so e.g. { 'ittr_claw': { 1: ["monWolf", "iceWolf"], 2: ["monBear", "monCaveGuardian", ...] }, 'ittr_wolffur': { 1: ["monWolf", "iceWolf"] }, 'ittr_bearfur': { 1: ["monIceBear", "monThornyBear"] } }.
+  General trophies include teeth(all animal like
+  monsters with teeth(normal monsters 2 teeth, chunky big monsters yield always 4 teeth), mostly predators like wolfs, 
+  bears(4 teeth), crawlers etc. show me a full list off all assigned monsters at the end for double checking).
+  claws:  mostly predators like wolfs(1 claw), bears(2 claws),
+  crawlers(1 claw), cave guardian(2 claws) etc. show me a full list off all assigned monsters at the end for double checking).
+  fur: monsters with fur (1 fur), bears(1 fur), cave guardian(1 fur), forest stalker, ice wolf etc. show me a full list off all assigned monsters at the end for double checking).
+  horns: only for monsters with horns like the ThornyBear(1 horn), I don't know if there are other monsters with a dedicated horn trophy, maybe later.
+  wings: dragonfly, harpy, mire harpy etc.
+  scales: only for monsters with scales like the alligator like reptile, dragons, more maybe later.
+  hearths: all golems, Cyclops, Ogre, dragon, hydra - generally big/gigantic monsters, always 1 hearth.
+  poison: all poisonous monsters - always 1 vial of poison yield, 4 vials for poisonous bosses.~~
+
+- [ ] different loading screens for dungeon floors and town.
+      create a screenshot of the town dreamis from the top view at an slight angle, it should contain most of the town layout.
+
+- [x] ~~Hydra(Boss only), Dragon(Boss only), Slime King(Boss only), Ogre, skeleton, skeleton mage, skeleton wolf, 
+      alligator like reptile(find a good name and model design), like always ultra high detail grade on textures and models
+      and animations and vfx, amaze me!~~
+
+
+give me an ETA, estimated time      
+needed upfront, but don't limit yourself by this time estimation

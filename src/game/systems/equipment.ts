@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue'
 import { getState, setState } from '@/use/useEpicState'
 import { G2_EQUIPMENT_KEY } from '@/keys'
-import { itemDef } from '../data/items'
+import { itemDef, migrateItemId } from '../data/items'
 import type { BonusAttr, DamageType } from '../defs/ItemDef'
 import { playerStats } from '../stats'
 import { countOf } from './inventory'
@@ -29,8 +29,8 @@ const load = (): Equipped => {
   const raw = getState<Partial<Equipped>>(G2_EQUIPMENT_KEY, EMPTY) ?? EMPTY
   const out: Equipped = { ...EMPTY }
   for (const slot of EQUIP_SLOTS) {
-    const id = raw[slot]
-    if (typeof id === 'string' && itemDef(id)) out[slot] = id
+    const id = typeof raw[slot] === 'string' ? migrateItemId(raw[slot]!) : null // legacy-id migration
+    if (id && itemDef(id)) out[slot] = id
   }
   return out
 }
@@ -100,6 +100,9 @@ export const equipItem = (id: string): EquipResult => {
   if (countOf(id) < 1) return { ok: false, reason: 'notOwned' }
   if (def.cond && effectiveStat(def.cond.attr) < def.cond.value) {
     return { ok: false, reason: 'requires' }
+  }
+  if (def.cond2 && effectiveStat(def.cond2.attr) < def.cond2.value) {
+    return { ok: false, reason: 'requires' } // the dex weapons' second (strength) gate
   }
   let slot: EquipSlot
   if (def.equipKind === 'ring') {

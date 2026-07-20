@@ -81,24 +81,24 @@ const PRESETS: Record<string, { label: string; rolls: Roll[] }> = {
   ingredients: {
     label: '🎲 Ingredients',
     rolls: [
-      ['gold', 20, 30, 1], ['arrow', 12, 18, 0.7], ['bolt', 12, 18, 0.6],
-      ['potionHp', 1, 1, 0.6], ['healPlant', 1, 2, 0.6], ['herb', 1, 2, 0.45],
-      ['mushroom', 1, 3, 0.7], ['berry', 2, 4, 0.4], ['ironOre', 1, 2, 0.5]
+      ['itmi_gold', 20, 30, 1], ['itmu_arrow', 12, 18, 0.7], ['itmu_bolt', 12, 18, 0.6],
+      ['itpo_potionHp', 1, 1, 0.6], ['itfo_healPlant', 1, 2, 0.6], ['itfo_herb', 1, 2, 0.45],
+      ['itfo_mushroom', 1, 3, 0.7], ['itfo_berry', 2, 4, 0.4], ['itmi_ironOre', 1, 2, 0.5]
     ]
   },
   weapons: {
     label: '🎲 Weapons',
     rolls: [
-      ['dagger', 1, 1, 0.5], ['swordShort', 1, 1, 0.5], ['swordWar', 1, 1, 0.3],
-      ['axeBattle', 1, 1, 0.3], ['bowShort', 1, 1, 0.35], ['crossbowLight', 1, 1, 0.3],
-      ['arrow', 10, 20, 0.6], ['bolt', 10, 20, 0.5], ['gold', 15, 40, 0.6]
+      ['itmw_dagger', 1, 1, 0.5], ['itmw_swordShort', 1, 1, 0.5], ['itmw_swordWar', 1, 1, 0.3],
+      ['itmw_axeBattle', 1, 1, 0.3], ['itrw_bowShort', 1, 1, 0.35], ['itrw_crossbowLight', 1, 1, 0.3],
+      ['itmu_arrow', 10, 20, 0.6], ['itmu_bolt', 10, 20, 0.5], ['itmi_gold', 15, 40, 0.6]
     ]
   },
   scrolls: {
     label: '🎲 Scrolls & Potions',
     rolls: [
-      ['scrollFire', 1, 2, 0.6], ['scrollFireball', 1, 1, 0.4], ['scrollFireStorm', 1, 1, 0.25],
-      ['scrollBlank', 1, 3, 0.5], ['potionHp', 1, 3, 0.7], ['potionMana', 1, 3, 0.6], ['flask', 1, 2, 0.4]
+      ['itsc_scrollFire', 1, 2, 0.6], ['itsc_scrollFireball', 1, 1, 0.4], ['itsc_scrollFireStorm', 1, 1, 0.25],
+      ['itmi_scrollBlank', 1, 3, 0.5], ['itpo_potionHp', 1, 3, 0.7], ['itpo_potionMana', 1, 3, 0.6], ['itmi_flask', 1, 2, 0.4]
     ]
   }
 }

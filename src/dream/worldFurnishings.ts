@@ -457,23 +457,23 @@ export const MAGE_TOWER_PLACEMENTS: Placement[] = [...MAGE_TOWER_GROUND, ...MAGE
 // container, and ship via "Save to code". Kinds mapped: crate→chest (they were
 // drawn as chests), barrel→barrel, wardrobe→wardrobe.
 const CONTAINERS: Placement[] = [
-  { propId: 'wardrobe', x: -26.3, z: -33.5, rot: HALF, seedId: 'ct-wardrobe-0', loot: [{ id: 'torch', count: 1 }, { id: 'bread', count: 2 }] },
-  { propId: 'wardrobe', x: 18.2, z: -34.5, rot: HALF, seedId: 'ct-wardrobe-1', loot: [{ id: 'arrow', count: 10 }, { id: 'bolt', count: 2 }] },
-  { propId: 'chest', x: 20, z: 17, rot: S, seedId: 'ct-chest-2', loot: [{ id: 'apple', count: 1 }, { id: 'arrow', count: 8 }] },
-  { propId: 'chest', x: 28, z: 17, rot: S, seedId: 'ct-chest-3', loot: [{ id: 'herb', count: 2 }, { id: 'potionHp', count: 1 }, { id: 'meat', count: 1 }] },
-  { propId: 'chest', x: -22.9, z: 13.5, rot: S, seedId: 'ct-chest-4', loot: [{ id: 'apple', count: 1 }] },
-  { propId: 'chest', x: -12.8, z: -41.6, rot: S, seedId: 'ct-chest-5', loot: [{ id: 'torch', count: 1 }, { id: 'potionHp', count: 1 }, { id: 'herb', count: 1 }] },
-  { propId: 'chest', x: -30.6, z: -33, rot: S, seedId: 'ct-chest-6', loot: [{ id: 'apple', count: 2 }, { id: 'potionHp', count: 1 }] },
-  { propId: 'chest', x: 22.6, z: -35, rot: S, seedId: 'ct-chest-7', loot: [{ id: 'torch', count: 1 }, { id: 'bread', count: 1 }] },
+  { propId: 'wardrobe', x: -26.3, z: -33.5, rot: HALF, seedId: 'ct-wardrobe-0', loot: [{ id: 'itmi_torch', count: 1 }, { id: 'itfo_bread', count: 2 }] },
+  { propId: 'wardrobe', x: 18.2, z: -34.5, rot: HALF, seedId: 'ct-wardrobe-1', loot: [{ id: 'itmu_arrow', count: 10 }, { id: 'itmu_bolt', count: 2 }] },
+  { propId: 'chest', x: 20, z: 17, rot: S, seedId: 'ct-chest-2', loot: [{ id: 'itfo_apple', count: 1 }, { id: 'itmu_arrow', count: 8 }] },
+  { propId: 'chest', x: 28, z: 17, rot: S, seedId: 'ct-chest-3', loot: [{ id: 'itfo_herb', count: 2 }, { id: 'itpo_potionHp', count: 1 }, { id: 'itfo_meat', count: 1 }] },
+  { propId: 'chest', x: -22.9, z: 13.5, rot: S, seedId: 'ct-chest-4', loot: [{ id: 'itfo_apple', count: 1 }] },
+  { propId: 'chest', x: -12.8, z: -41.6, rot: S, seedId: 'ct-chest-5', loot: [{ id: 'itmi_torch', count: 1 }, { id: 'itpo_potionHp', count: 1 }, { id: 'itfo_herb', count: 1 }] },
+  { propId: 'chest', x: -30.6, z: -33, rot: S, seedId: 'ct-chest-6', loot: [{ id: 'itfo_apple', count: 2 }, { id: 'itpo_potionHp', count: 1 }] },
+  { propId: 'chest', x: 22.6, z: -35, rot: S, seedId: 'ct-chest-7', loot: [{ id: 'itmi_torch', count: 1 }, { id: 'itfo_bread', count: 1 }] },
   // (ct-chest-8 stood in the Farmhouse, removed with the farmstead)
-  { propId: 'barrel', x: 24, z: 17, rot: S, seedId: 'ct-barrel-9', loot: [{ id: 'torch', count: 1 }, { id: 'gold', count: 33 }, { id: 'apple', count: 1 }] },
-  { propId: 'barrel', x: -18.5, z: -9, rot: S, seedId: 'ct-barrel-10', loot: [{ id: 'stew', count: 1 }] },
-  { propId: 'barrel', x: -18.5, z: 1.5, rot: S, seedId: 'ct-barrel-11', loot: [{ id: 'apple', count: 1 }] },
-  { propId: 'barrel', x: 21.5, z: 2.5, rot: S, seedId: 'ct-barrel-12', loot: [{ id: 'herb', count: 2 }] },
+  { propId: 'barrel', x: 24, z: 17, rot: S, seedId: 'ct-barrel-9', loot: [{ id: 'itmi_torch', count: 1 }, { id: 'itmi_gold', count: 33 }, { id: 'itfo_apple', count: 1 }] },
+  { propId: 'barrel', x: -18.5, z: -9, rot: S, seedId: 'ct-barrel-10', loot: [{ id: 'itfo_stew', count: 1 }] },
+  { propId: 'barrel', x: -18.5, z: 1.5, rot: S, seedId: 'ct-barrel-11', loot: [{ id: 'itfo_apple', count: 1 }] },
+  { propId: 'barrel', x: 21.5, z: 2.5, rot: S, seedId: 'ct-barrel-12', loot: [{ id: 'itfo_herb', count: 2 }] },
   // by the bar's west end (9.6/10.2 sat 0.46 m inside the tv-bar1 counter box)
-  { propId: 'barrel', x: 9.0, z: 10.9, rot: S, seedId: 'ct-barrel-13', loot: [{ id: 'potionMana', count: 1 }, { id: 'arrow', count: 7 }, { id: 'torch', count: 1 }] },
+  { propId: 'barrel', x: 9.0, z: 10.9, rot: S, seedId: 'ct-barrel-13', loot: [{ id: 'itpo_potionMana', count: 1 }, { id: 'itmu_arrow', count: 7 }, { id: 'itmi_torch', count: 1 }] },
   { propId: 'barrel', x: -28, z: -25, rot: S, seedId: 'ct-barrel-14' },
-  { propId: 'barrel', x: 21.5, z: -24.5, rot: S, seedId: 'ct-barrel-15', loot: [{ id: 'herb', count: 1 }] }
+  { propId: 'barrel', x: 21.5, z: -24.5, rot: S, seedId: 'ct-barrel-15', loot: [{ id: 'itfo_herb', count: 1 }] }
 ]
 
 // ── Castle keep: the NOBLE STANDING TORCHES (movable editor placements) ───────

@@ -98,7 +98,7 @@ export const DIA_KING: DialogueDef[] = [
     npcId,
     nr: 3,
     text: 'I have your horn.',
-    condition: (d) => d.getFlag<number>('kp_stage', 0) === 1 && deepestFloor.value >= 9 && d.hasItem('monsterHorn'),
+    condition: (d) => d.getFlag<number>('kp_stage', 0) === 1 && deepestFloor.value >= 9 && d.hasItem('ittr_horn'),
     run: (d) => {
       d.hero('DIA_KING_PROVING_1_01', 'The Rotting Mire. Here — a horn, cut from the deep.')
       d.npc('DIA_KING_PROVING_1_02', 'Still wet from the bog. So you can walk and cut. More than I expected.')
@@ -107,8 +107,8 @@ export const DIA_KING: DialogueDef[] = [
       d.npc('DIA_KING_PROVING_1_05', 'When they are dead. Not before.')
     },
     onFinished: (d) => {
-      d.takeItem('monsterHorn', 1)
-      d.giveItem('gold', 150)
+      d.takeItem('ittr_horn', 1)
+      d.giveItem('itmi_gold', 150)
       d.grantXp(200)
       d.setFlag('kp_stage', 2)
       d.setFlag('kp_cull_base', guild.value.kills['harpy'] ?? 0)
@@ -146,10 +146,10 @@ export const DIA_KING: DialogueDef[] = [
       d.npc('DIA_KING_PROVING_2_06', 'A king learning which of his walls hold. Break the seal, and you need not climb back up.')
     },
     onFinished: (d) => {
-      d.giveItem('gold', 250)
+      d.giveItem('itmi_gold', 250)
       d.grantXp(300)
-      d.giveItem('royalWrit', 1)
-      d.giveItem('lockpick', 2)
+      d.giveItem('itwr_royalWrit', 1)
+      d.giveItem('itmi_lockpick', 2)
       d.setFlag('kp_stage', 3)
       addQuestEntry('q_kingsProving', 'quest.kingsProving.e3')
     }
@@ -171,8 +171,8 @@ export const DIA_KING: DialogueDef[] = [
       d.npc('DIA_KING_PROVING_3_06', 'You cost me a horn, six harpies and a mayor\'s temper. See that you are.')
     },
     onFinished: (d) => {
-      d.giveItem('kingsSignet', 1)
-      d.giveItem('gold', 500)
+      d.giveItem('itri_kingsSignet', 1)
+      d.giveItem('itmi_gold', 500)
       d.grantXp(500)
       d.setFlag('kp_stage', 4)
       setQuestState('q_kingsProving', 'success', 'quest.kingsProving.done')
@@ -214,7 +214,7 @@ export const DIA_KING: DialogueDef[] = [
     nr: 2,
     permanent: true,
     text: 'I carry a writ under the King\'s seal.',
-    condition: (d) => d.getFlag<number>('kp_stage', 0) === 3 && !d.getFlag('kp_writ_delivered', false) && d.hasItem('royalWrit'),
+    condition: (d) => d.getFlag<number>('kp_stage', 0) === 3 && !d.getFlag('kp_writ_delivered', false) && d.hasItem('itwr_royalWrit'),
     run: (d) => {
       if (!inLockWindow(clockHour.value)) {
         d.hero('DIA_MAYOR_WRIT_DAY_01', 'I carry a writ under the King\'s seal … but not by daylight. Forget I spoke.')
@@ -224,7 +224,7 @@ export const DIA_KING: DialogueDef[] = [
         d.npc('DIA_MAYOR_WRIT_NIGHT_02', 'By all the saints — my door was LOCKED. … Yes, that is his seal. Give it here.')
         d.npc('DIA_MAYOR_WRIT_NIGHT_03', 'Hm. A boy at noon would have served. Instead the mayor of Dreamis finds a shadow in his bedchamber — tell His Majesty his point is made.')
         d.hero('DIA_MAYOR_WRIT_NIGHT_04', 'Sleep well, Mayor.')
-        d.takeItem('royalWrit', 1)
+        d.takeItem('itwr_royalWrit', 1)
         d.setFlag('kp_writ_delivered', true)
         addQuestEntry('q_kingsProving', 'quest.kingsProving.e4')
       }

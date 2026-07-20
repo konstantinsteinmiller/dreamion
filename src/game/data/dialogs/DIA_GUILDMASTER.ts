@@ -86,7 +86,7 @@ export const DIA_GUILDMASTER: DialogueDef[] = [
       d.npc('DIA_GUILDMASTER_TURNIN_02', 'Ha! Word travels fast — they say the Golem itself fell silent. Here is your due, and the guild remembers a debt.')
     },
     onFinished: (d) => {
-      d.giveItem('gold', 250)
+      d.giveItem('itmi_gold', 250)
       d.grantXp(200)
       d.setFlag('gm_task_done', true)
     }

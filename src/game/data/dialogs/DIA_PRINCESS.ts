@@ -140,7 +140,7 @@ export const DIA_PRINCESS: DialogueDef[] = [
       d.npc('DIA_PRINCESS_GAUNTLET_2_05', 'Wolves respect nothing and test everything. Dress warm.')
     },
     onFinished: (d) => {
-      d.giveItem('gold', 150)
+      d.giveItem('itmi_gold', 150)
       d.grantXp(200)
       d.setFlag('hg_stage', 3)
       d.setFlag('hg_ice_base', guild.value.kills['iceWolf'] ?? 0)
@@ -163,8 +163,8 @@ export const DIA_PRINCESS: DialogueDef[] = [
       d.npc('DIA_PRINCESS_GAUNTLET_3_05', 'Drink it FAST and get stronger. Next time you climb those stairs, we spar.')
     },
     onFinished: (d) => {
-      d.giveItem('elixirStr', 1)
-      d.giveItem('gold', 150)
+      d.giveItem('itpo_elixirStr', 1)
+      d.giveItem('itmi_gold', 150)
       d.grantXp(300)
       d.setFlag('hg_stage', 4)
       setQuestState('q_heirsGauntlet', 'success', 'quest.heirsGauntlet.done')

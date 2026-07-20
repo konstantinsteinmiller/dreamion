@@ -17,6 +17,7 @@ import { SMITHING_RECIPES } from './recipes/smithing'
 import { ALCHEMY_RECIPES } from './recipes/alchemy'
 import { COOKING_RECIPES } from './recipes/cooking'
 import { LEATHER_RECIPES } from './recipes/leather'
+import { JEWELRY_RECIPES } from './recipes/jewelry'
 import { WOODWORK_RECIPES } from './recipes/woodwork'
 import { SCROLLCRAFT_RECIPES } from './recipes/scrollcraft'
 import { RUNECRAFT_RECIPES } from './recipes/runecraft'
@@ -32,6 +33,7 @@ export const RECIPES: RecipeDef[] = [
   ...ALCHEMY_RECIPES,
   ...COOKING_RECIPES,
   ...LEATHER_RECIPES,
+  ...JEWELRY_RECIPES,
   ...WOODWORK_RECIPES,
   ...SCROLLCRAFT_RECIPES,
   ...RUNECRAFT_RECIPES

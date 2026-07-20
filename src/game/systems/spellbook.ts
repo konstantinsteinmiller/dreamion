@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import { getState, setState } from '@/use/useEpicState'
 import { G2_SPELL_SLOTS_KEY } from '@/keys'
 import { SPELLS, dynamicSpells } from '../data/spells'
+import { migrateItemId } from '../data/items'
 
 /**
  * Shared spell-selection bridge between the (per-scene) combat controller and
@@ -32,7 +33,9 @@ export const activeSpellItem = ref<string | null>(null)
 const loadSlots = (): (string | null)[] => {
   const raw = getState<(string | null)[]>(G2_SPELL_SLOTS_KEY, [])
   const out: (string | null)[] = Array(SPELL_SLOT_COUNT).fill(null)
-  if (Array.isArray(raw)) for (let i = 0; i < SPELL_SLOT_COUNT; i++) out[i] = typeof raw[i] === 'string' ? raw[i]! : null
+  // migrate legacy (pre-rename) rune/scroll ids forward so a saved hotbar keeps
+  // working after the wholesale item-id rename
+  if (Array.isArray(raw)) for (let i = 0; i < SPELL_SLOT_COUNT; i++) out[i] = typeof raw[i] === 'string' ? migrateItemId(raw[i]!) : null
   return out
 }
 export const spellSlots = ref<(string | null)[]>(loadSlots())
@@ -72,10 +75,32 @@ export const hotkeyOfItem = (itemId: string): string | null => {
 }
 
 /**
+ * Drop any slot whose bound id no longer resolves to a real rune/scroll —
+ * e.g. an item id from a save made before an id rename, or a custom spell
+ * that was since deleted. Without this, a stale entry permanently occupies a
+ * slot: `assignSpellItem` only ever fills `null` slots, so a hotbar full of
+ * orphaned ids looks "full" forever and blocks every new binding, even though
+ * the player owns none of what's supposedly bound. Safe to call anytime —
+ * idempotent, and only ever clears entries that are already unreachable.
+ */
+const pruneOrphanedSlots = (): void => {
+  let changed = false
+  const next = spellSlots.value.map((id) => {
+    if (id !== null && spellForItem(id) === null) { changed = true; return null }
+    return id
+  })
+  if (changed) {
+    spellSlots.value = next
+    persistSlots()
+  }
+}
+
+/**
  * Assign a rune/scroll to the hotbar: returns its (existing or new) slot index,
  * or -1 if every slot is full. Idempotent for an already-assigned item.
  */
 export const assignSpellItem = (itemId: string): number => {
+  pruneOrphanedSlots()
   const existing = slotOfItem(itemId)
   if (existing >= 0) return existing
   const free = spellSlots.value.indexOf(null)

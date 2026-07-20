@@ -17,11 +17,12 @@ import { playerStats } from '@/game/stats'
 import {
   isSpellItem,
   isItemActiveSpell,
-  requestSpellSelect,
   activeSpellId,
   activeSpellItem,
   spellForItem,
   assignSpellItem,
+  unassignSpellItem,
+  slotOfItem,
   hotkeyOfItem,
   SPELL_SLOT_KEYS
 } from '@/game/systems/spellbook'
@@ -85,9 +86,9 @@ const selectedEquippedSlot = computed(() =>
   selectedId.value ? equippedSlotOf(selectedId.value) : null
 )
 const requirementMet = computed(() => {
-  const cond = selectedDef.value?.cond
-  if (!cond) return true
-  return effectiveStat(cond.attr) >= cond.value
+  const def = selectedDef.value
+  const ok = (c?: { attr: 'strength' | 'dexterity'; value: number }) => !c || effectiveStat(c.attr) >= c.value
+  return ok(def?.cond) && ok(def?.cond2) // dex weapons carry a second (STR) gate
 })
 
 const bonusLines = computed(() => {
@@ -171,10 +172,16 @@ const selectedTitle = computed(() => (selectedId.value ? itemName(selectedId.val
 
 // ── actions ────────────────────────────────────────────────────────────────
 
-const primaryAction = computed<'use' | 'open' | 'equip' | 'unequip' | 'ready' | null>(() => {
+/** Is the selected spell item currently bound to a hotbar key (4..0)? Separate
+ *  from `selectedSpellActive` (whether it's the spell drawn in hand right now)
+ *  — G2 keeps those two concerns apart: the inventory only ever binds/unbinds
+ *  a key, never draws or sheathes. Only the number-key press does that. */
+const selectedIsBound = computed(() => !!selectedId.value && slotOfItem(selectedId.value) >= 0)
+
+const primaryAction = computed<'use' | 'open' | 'equip' | 'unequip' | null>(() => {
   const def = selectedDef.value
   if (!def) return null
-  if (selectedIsSpell.value) return selectedSpellActive.value ? 'unequip' : 'ready'
+  if (selectedIsSpell.value) return selectedIsBound.value ? 'unequip' : 'equip'
   if (def.use) return (def.use.kind === 'openMap' || def.use.kind === 'openBook') ? 'open' : 'use'
   if (def.equipKind) return selectedEquippedSlot.value ? 'unequip' : 'equip'
   return null
@@ -185,18 +192,21 @@ const doPrimary = (): void => {
   const def = selectedDef.value
   if (!id || !def) return
   if (selectedIsSpell.value) {
-    if (selectedSpellActive.value) {
-      activeSpellId.value = null // "sheathe" the readied spell (the hotbar slot stays bound)
-      activeSpellItem.value = null
+    // G2: the inventory only binds/unbinds a rune or scroll to a hotbar key
+    // (4..0). Drawing it into hand (readying) and sheathing it are done ONLY
+    // by pressing that key in the field — see usePlayerCombat.ts's onKeyDown.
+    if (selectedIsBound.value) {
+      unassignSpellItem(id)
+      // an item can't stay "drawn" once its key is gone — sheathe it too
+      if (activeSpellItem.value === id) {
+        activeSpellId.value = null
+        activeSpellItem.value = null
+      }
       return
     }
-    // G2: double-click binds the rune/scroll to the next free spell hotkey (4..0)
-    // AND readies it. Its OWN item id is bound, so a scroll casts as a scroll.
     const slot = assignSpellItem(id)
     if (slot < 0) { emit('feedback', t('dream.inv.hotbarFull')); return }
-    const name = selectedTitle.value
-    if (requestSpellSelect(id)) emit('feedback', `[${SPELL_SLOT_KEYS[slot]}] ${t('dream.inv.readied')}: ${name}`)
-    else emit('feedback', t('dream.combat.spellUnknown'))
+    emit('feedback', `[${SPELL_SLOT_KEYS[slot]}] ${t('dream.inv.equipped')}: ${selectedTitle.value}`)
     return
   }
   if (def.use) {
@@ -232,8 +242,11 @@ const doPrimary = (): void => {
   }
 }
 
-/** Any item that is currently "active" (equipped in a slot OR readied spell). */
-const isActive = (itemId: string): boolean => !!equippedSlotOf(itemId) || isItemActiveSpell(itemId)
+/** Any item that is currently "active": equipped in a gear slot, a rune/scroll
+ *  bound to a hotbar key (✓), or the ONE spell item actually drawn in hand
+ *  right now (✦ — see the template below). */
+const isActive = (itemId: string): boolean =>
+  !!equippedSlotOf(itemId) || slotOfItem(itemId) >= 0 || isItemActiveSpell(itemId)
 
 const doDrop = (): void => {
   const id = selectedId.value
@@ -350,8 +363,14 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
           div.inv-text(v-for="line in bonusLines" :key="line") {{ line }}
           div.inv-text(
             v-if="selectedDef.cond"
-            :class="requirementMet ? '' : 'inv-unmet'"
+            :class="effectiveStat(selectedDef.cond.attr) >= selectedDef.cond.value ? '' : 'inv-unmet'"
           ) {{ t('dream.inv.requires') }}: {{ selectedDef.cond.attr === 'strength' ? t('dream.inv.str') : t('dream.inv.dex') }} {{ selectedDef.cond.value }}
+          div.inv-text(
+            v-if="selectedDef.cond2"
+            :class="effectiveStat(selectedDef.cond2.attr) >= selectedDef.cond2.value ? '' : 'inv-unmet'"
+          ) {{ t('dream.inv.requires') }}: {{ selectedDef.cond2.attr === 'strength' ? t('dream.inv.str') : t('dream.inv.dex') }} {{ selectedDef.cond2.value }}
+          div.inv-text.inv-bonus(v-if="selectedDef.critBonus") {{ t('dream.inv.crit') }}: +{{ selectedDef.critBonus }}%
+          div.inv-text.inv-bonus(v-if="selectedDef.handlingBonus") {{ t('dream.inv.handling') }}: +{{ selectedDef.handlingBonus }}%
           div.inv-text.opacity-80 {{ t('dream.inv.value') }}: {{ selectedDef.value }}
 
         //- actions
@@ -391,6 +410,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
 
 .inv-unmet
   color: #ff6a5a
+
+.inv-bonus
+  color: #6fd08a
 
 .inv-btn
   font-family: 'Courier New', ui-monospace, monospace

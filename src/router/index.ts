@@ -27,9 +27,16 @@ const router = createRouter({
 // Each scene clears it via `endWorldTransition()` once its world is built. The
 // initial boot (no `from` scene) is covered by FLogoProgress instead.
 const WORLD_ROUTES = new Set(['world', 'dungeon', 'gauntlet'])
+// Cover art per DESTINATION world: Dreamis (the town) and the Gauntlet both use
+// the dreamis cover; the dungeon uses its own.
+const WORLD_COVERS: Record<string, string> = {
+  world: 'images/loading/dreamis-cover_1330x855.webp',
+  gauntlet: 'images/loading/dreamis-cover_1330x855.webp',
+  dungeon: 'images/loading/dungeon-cover_1375x768.webp'
+}
 router.beforeEach(async (to, from) => {
   if (from.name && WORLD_ROUTES.has(String(to.name)) && WORLD_ROUTES.has(String(from.name))) {
-    await beginWorldTransition()
+    await beginWorldTransition(WORLD_COVERS[String(to.name)])
   }
 })
 

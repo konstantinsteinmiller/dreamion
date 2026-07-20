@@ -3,6 +3,7 @@ import { getState, setState } from '@/use/useEpicState'
 import { G2_MOBSI_KEY } from '@/keys'
 import type { InvEntry } from './inventory'
 import { addItem, countOf, removeItem } from './inventory'
+import { itemDef, migrateItemId } from '../data/items'
 
 /**
  * MOBSI state layer — Gothic's interactive-object state machines reduced to
@@ -39,9 +40,30 @@ type MobsiStore = Record<string, MobsiState>
 
 const defs = new Map<string, MobsiDef>()
 
+/** Migrate legacy (pre-prefix-rename) ids inside a persisted loot array
+ *  forward, dropping anything still unresolvable and merging stacks that
+ *  collapse onto the same id after migration (mirrors inventory.ts#load). */
+const migrateLoot = (loot: InvEntry[]): InvEntry[] => {
+  const out: InvEntry[] = []
+  for (const e of loot) {
+    if (!e || typeof e.id !== 'string' || typeof e.count !== 'number' || e.count <= 0) continue
+    const id = migrateItemId(e.id)
+    if (!itemDef(id)) continue
+    const existing = out.find((x) => x.id === id)
+    if (existing) existing.count += e.count
+    else out.push({ id, count: e.count })
+  }
+  return out
+}
+
 const load = (): MobsiStore => {
   const raw = getState<MobsiStore>(G2_MOBSI_KEY, {})
-  return raw && typeof raw === 'object' ? raw : {}
+  if (!raw || typeof raw !== 'object') return {}
+  const out: MobsiStore = {}
+  for (const [id, st] of Object.entries(raw)) {
+    out[id] = st && Array.isArray(st.loot) ? { ...st, loot: migrateLoot(st.loot) } : st
+  }
+  return out
 }
 
 export const mobsiStore = ref<MobsiStore>(load())

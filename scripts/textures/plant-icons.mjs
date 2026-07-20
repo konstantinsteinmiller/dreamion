@@ -152,5 +152,11 @@ export const textures = [
   // plain potions (taller bottle + swirl) and from elixir-str's violet
   { name: 'item-elixir-dex', wrap: false, authored4x: true, draw: flaskIcon(hex('#3a9a5a'), hex('#1e6838'), true, true) },
   { name: 'item-elixir-hp', wrap: false, authored4x: true, draw: flaskIcon(hex('#d04040'), hex('#8a1a1a'), true, true) },
-  { name: 'item-elixir-mana', wrap: false, authored4x: true, draw: flaskIcon(hex('#3a78d8'), hex('#1e3488'), true, true) }
+  { name: 'item-elixir-mana', wrap: false, authored4x: true, draw: flaskIcon(hex('#3a78d8'), hex('#1e3488'), true, true) },
+  // Vera's TWO apprentice-only master elixirs. Built as tall marked flasks like
+  // the others so they read as the same KIND of thing, but with signature hues:
+  //  • arcane-well = luminous cyan/teal (a deeper, brighter mana than elixir-mana)
+  //  • mastery     = warrior amber/gold (weapon skill, not a school of magic)
+  { name: 'item-elixir-arcane', wrap: false, authored4x: true, draw: flaskIcon(hex('#2fc8c0'), hex('#146a78'), true, true) },
+  { name: 'item-elixir-mastery', wrap: false, authored4x: true, draw: flaskIcon(hex('#e0a028'), hex('#8a5810'), true, true) }
 ]

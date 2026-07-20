@@ -37,6 +37,10 @@ export const SVM_LINES: SvmLine[] = [
   { id: 'SVM_HERO_AGGRO', text: 'Come on, then!', category: 'combat' },
   { id: 'SVM_HERO_HIT', text: 'Argh!', category: 'combat' },
   { id: 'SVM_HERO_VICTORY', text: 'Is that all you had?', category: 'combat' },
+  // the hero's pain grunts — one plays at random every time he takes a hit
+  { id: 'SVM_HIT_01', text: 'Arghh!', category: 'combat' },
+  { id: 'SVM_HIT_02', text: 'Ngh!', category: 'combat' },
+  { id: 'SVM_HIT_03', text: 'Aah!', category: 'combat' },
   // the hero muttering to himself (German voice-over → …/de/svm/<id>.ogg):
   { id: 'SVM_DOOR_LOCKED', text: 'Closed!', category: 'idle' }, // locked, no lockpicks
   { id: 'SVM_LOCKPICK_BROKE', text: 'Damn it!', category: 'idle' }, // a pick snapped

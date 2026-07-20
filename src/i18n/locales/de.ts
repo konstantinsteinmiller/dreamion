@@ -228,6 +228,21 @@ export default {
         'cleared': 'Das Wolfsrudel ist tot.',
         'done': 'Bran bezahlte mich für die erledigten Wölfe.'
       },
+      'apprenticeSmith': {
+        'name': 'Gorlans Eisen',
+        'e1': 'Schmied Gorlan misst einen Mann an seinem Eisen, nicht an seinem Gerede. Er will {n} gutes Eisenerz aus der Tiefe — bring es ihm, und er legt ein Wort für mich ein.',
+        'done': 'Gorlan wog das Erz und fand es ehrlich. Er bürgt für mich — ein Meister näher an der Lehre.'
+      },
+      'apprenticeTrader': {
+        'name': 'Bartoks Münze',
+        'e1': 'Bartok sagt, die ganze Kunst eines Händlers sei, aus Münze mehr Münze zu machen. Er will 250 Gold sehen, die ich selbst verdient habe, auf einmal — er gibt sie mit Zinsen zurück.',
+        'done': 'Bartok zählte die Münzen, fand sie ehrlich verdient und gab sie mit fünfzig obendrauf zurück. Er legt ein Wort für mich ein — ein Meister näher an der Lehre.'
+      },
+      'apprenticeJeweler': {
+        'name': 'Isoldes Auge',
+        'e1': 'Isolde misst einen Goldschmied am Auge. Sie will drei gute Maß rohes Golderz — Beweis, dass ich selbst echtes Metall vom Katzengold scheide.',
+        'done': 'Isolde hielt das Erz ins Licht, fand keinen Funken Pyrit und gab ihr Wort für mich — ein Meister näher an der Lehre.'
+      },
       'kingsProving': {
         'name': 'Die Bewährung des Königs',
         'e1': 'König Osmund will meinen Wert wiegen. Zuerst: den Faulsumpf, die neunte Tiefe, durchschreiten und als Beweis ein Horn von den Bestien der Tiefe schneiden.',
@@ -250,11 +265,21 @@ export default {
         'e3': 'Acht Warge erlegt, und sie hatte das Buch längst geprüft. Letzte Sprosse: vier Eiswölfe der Frostöde — schneller, kälter, und sie jagen zurück.',
         'done': 'Alle drei Sprossen bestanden. Ravenna reichte mir ihren eigenen Siegertrunk — und versprach mir einen echten Übungskampf.'
       },
+      'apprenticeAlchemist': {
+        'name': 'Veras Prüfung',
+        'e1': 'Alchemistin Vera zählt nur die Arbeit, nicht das Wort. Sie will fünf Heilkräuter und fünf Feuerkräuter — sauber gepflückt, am Stiel geschnitten, kein welkes Blatt —, um zu sehen, ob ich ein Grün vom anderen unterscheide.',
+        'done': 'Vera drehte jedes Blatt um und fand keinen Fehler. Mein Blick für Kräuter ist bewiesen, und sie legt ein gutes Wort für mich ein.'
+      },
       'firstScrolls': {
         'name': 'Meine ersten Zauberschriftrollen',
         'e1': 'Haynold brachte mir das Schreiben von Zauberschriftrollen bei und stellte mir eine erste Aufgabe: die Zutaten für mein erstes Rezept zu sammeln und die Schriftrolle an einem Schreibtisch zu verfassen. Er gab mir eine Rezeptrolle — ich muss sie zuerst LESEN, um zu erfahren, welche Zutaten sie verlangt.',
         'e2': 'Ich habe das Rezept gelesen. Die Feuerball-Schriftrolle braucht eine leere Schriftrolle, zwei Feuerkräuter und eine Feuerwurzel. Zerstoße die Kräuter im Mörser, vermenge sie mit etwas Alkohol vom Tisch zu magischer Tinte und zeichne dann die Rune, um sie zu schreiben.',
         'done': 'Ich habe meine erste Zauberschriftrolle geschrieben. Haynolds Kunst gehört nun mir.'
+      },
+      'apprenticeArmorer': {
+        'name': 'Die Prüfung des Rüstungsmachers Dorn',
+        'e1': 'Rüstungsmacher Dorn misst einen Mann an seiner Arbeit, nicht an seinem Wort. Er will acht Felle — von Bestien, die ich selbst erlegt und abgezogen habe, und sauber abgezogen.',
+        'done': 'Ich brachte Dorn acht saubere Felle von meinen eigenen Beutetieren. Er befand meine Hände für lehrwürdig und wird für mich bürgen.'
       }
     },
     'note': {
@@ -277,7 +302,8 @@ export default {
       'evenTrade': 'Ausgeglichen',
       'confirm': 'Handeln',
       'merchantGold': 'Händlergold',
-      'merchantBroke': 'Der Händler hat kein Gold mehr.'
+      'merchantBroke': 'Der Händler hat kein Gold mehr.',
+      'sellsFor': 'Verkauft für'
     },
     'ai': {
       'sneaking': 'Schleichen',
@@ -580,6 +606,7 @@ export default {
       'value': 'Wert',
       'requires': 'Benötigt',
       'twoHanded': 'Zweihändig',
+      'crit': 'Kritische Chance', 'handling': 'Einhand-Handhabung',
       'dmgBlunt': 'Wucht', 'dmgStrike': 'Hieb', 'dmgPierce': 'Stich', 'dmgMagic': 'Magie',
       'resistBlunt': 'Wucht-Resistenz', 'resistStrike': 'Hieb-Resistenz', 'resistPierce': 'Stich-Resistenz', 'resistMagic': 'Magie-Resistenz',
       'str': 'Stärke',
@@ -597,53 +624,59 @@ export default {
       }
     },
     'items': {
-      'dagger': 'Dolch', 'swordShort': 'Kurzschwert', 'swordLong': 'Langschwert', 'swordWar': 'Kriegsschwert', 'axeBattle': 'Streitaxt', 'axeHand': 'Handaxt', 'axeWar': 'Kriegsaxt', 'hammerWar': 'Kriegshammer',
-      'clubWood': 'Holzknüppel', 'mace': 'Streitkolben', 'morningStar': 'Morgenstern', 'lanceIron': 'Eiserne Lanze', 'lanceDragonslayer': 'Drachentöter-Lanze',
-      'bowShort': 'Kurzbogen', 'bowLong': 'Langbogen', 'crossbowLight': 'Leichte Armbrust', 'crossbowHeavy': 'Schwere Armbrust', 'arrow': 'Pfeil', 'crackedArrow': 'Zerbrochener Pfeil', 'bolt': 'Bolzen',
-      'armorLeather': 'Lederrüstung', 'armorGuard': 'Gardistenrüstung',
-      'armorLeatherLight': 'Leichte Lederrüstung', 'armorLeatherMedium': 'Mittlere Lederrüstung',
-      'armorLeatherHeavy': 'Schwere Lederrüstung',
-      'runeFire': 'Feuerpfeil-Rune', 'scrollFire': 'Feuerpfeil-Schriftrolle',
-      'runeIce': 'Eispfeil-Rune', 'scrollFireball': 'Feuerball-Schriftrolle',
- 'runeFireStorm': 'Feuerschnuppe-Rune', 'scrollFireStorm': 'Feuerschnuppe-Schriftrolle', 'scrollBlank': 'Leere Schriftrolle', 'scrollReturn': 'Rückkehr-Schriftrolle',
-      'bagEmpty': 'Leerer Beutel', 'bagSpells': 'Zauberbeutel',
-      'runeFireball': 'Feuerball-Rune', 'runeIceLance': 'Eislanzen-Rune', 'runeZap': 'Blitz-Rune', 'runeThunderbolt': 'Donnerkeil-Rune',
-      'runeHealLight': 'Rune der leichten Heilung', 'runeHeal': 'Heilungs-Rune', 'runeSummonWolf': 'Rune der Wolfsbeschwörung', 'runeSummonIceGolem': 'Rune der Eisgolem-Beschwörung', 'runeBlank': 'Leerer Runenstein',
-      'ringStr': 'Ring der Kraft', 'ringDex': 'Ring der Geschicklichkeit', 'amuletMana': 'Amulett der Macht',
-      'kingsSignet': 'Der Siegelring des Königs', 'royalWrit': 'Versiegeltes königliches Schreiben',
-      'potionHp': 'Heilessenz', 'potionMana': 'Manaessenz', 'elixirStr': 'Elixier der Stärke',
-      'apple': 'Apfel', 'bread': 'Laib Brot', 'meat': 'Rohes Fleisch', 'grilledMeat': 'Gegrilltes Fleisch', 'mushroom': 'Pilz',
- 'skin': 'Tierhaut',
- 'leather': 'Leder',
- 'hardenedLeather': 'Gehärtetes Leder',
- 'fell': 'Fell',
- 'monsterHorn': 'Monsterhorn',
-      'mapFloor1': 'Karte — Die Höhlen', 'mapFloor2': 'Karte — Der Berg', 'mapFloor3': 'Karte — Der Wald', 'mapFloor4': 'Karte — Die Gruft', 'mapFloor5': 'Karte — Der Abgrund', 'mapFloor6': 'Karte — Die Pilztiefe', 'mapFloor7': 'Karte — Der Vulkan', 'mapFloor8': 'Karte — Die Frostöde', 'mapFloor9': 'Karte — Der Faulsumpf', 'bookFounding': 'Die Gründung von Dreamis', 'bookDescents': 'Über die Neun Abstiege', 'noticeBounty': 'Miliz-Aushang',
-      'map': 'Karte des Traumlands', 'tabletDex': 'Uralte Steintafel',
-      'keyRusty': 'Rostiger Schlüssel', 'lockpick': 'Dietrich', 'torch': 'Fackel', 'gold': 'Goldmünzen',
-      'keyAbyssVault': 'Schlüssel zum Abgrund-Gewölbe', 'keyGlacierVault': 'Schlüssel zum Gletscher-Gewölbe', 'cageKey': 'Käfigschlüssel',
-      'rawSteel': 'Rohstahl', 'heatedSteel': 'Erhitzter Stahl', 'roughBlade': 'Rohe Klinge',
-      'herb': 'Wiesenkraut', 'flask': 'Leere Phiole', 'stew': 'Deftiger Eintopf',
-      'pickaxe': 'Spitzhacke', 'ironOre': 'Eisenerz', 'goldOre': 'Golderz', 'stoneChunk': 'Steinbrocken',
-      'lumberAxe': 'Holzfälleraxt', 'woodStem': 'Holzstamm', 'woodStick': 'Holzstäbe',
-      'rice': 'Reis', 'berry': 'Beeren',
-      'riceBread': 'Reisbrot', 'fruitSalad': 'Obstsalat', 'meatHangover': 'Katerfrühstück',
-      'mushroomStew': 'Pilzeintopf', 'heartyRoast': 'Deftiger Braten', 'arcaneBroth': 'Arkane Brühe',
-      'recipeRiceBread': 'Rezept: Reisbrot', 'recipeFruitSalad': 'Rezept: Obstsalat',
-      'recipeMeatHangover': 'Rezept: Katerfrühstück', 'recipeMushroomStew': 'Rezept: Pilzeintopf',
-      'recipeHeartyRoast': 'Rezept: Deftiger Braten', 'recipeArcaneBroth': 'Rezept: Arkane Brühe',
-      'recipeScrollFireball': 'Rezept: Feuerball-Schriftrolle',
-      'healPlant': 'Heilpflanze',
-      'healHerb': 'Heilkraut',
-      'healRoot': 'Heilwurzel',
-      'manaNettle': 'Feuernessel',
-      'manaHerb': 'Feuerkraut',
-      'manaRoot': 'Feuerwurzel',
-      'swiftLeaf': 'Schnellkraut',
-      'kingsSorrel': 'Königsampfer',
-      'elixirDex': 'Elixier der Geschicklichkeit',
-      'elixirHp': 'Elixier des Lebens',
-      'elixirMana': 'Elixier des Manas'
+      'itmw_dagger': 'Dolch', 'itmw_swordShort': 'Kurzschwert', 'itmw_swordLong': 'Langschwert', 'itmw_swordWar': 'Kriegsschwert', 'itmw_axeBattle': 'Streitaxt', 'itmw_axeHand': 'Handaxt', 'itmw_axeWar': 'Kriegsaxt', 'itmw_hammerWar': 'Kriegshammer',
+      'itmw_clubWood': 'Holzknüppel', 'itmw_mace': 'Streitkolben', 'itmw_morningStar': 'Morgenstern', 'itmw_lanceIron': 'Eiserne Lanze', 'itmw_lanceDragonslayer': 'Drachentöter-Lanze',
+      'itmw_foil': 'Florett', 'itmw_sabre': 'Säbel', 'itmw_rapier': 'Rapier', 'itmw_scimitar': 'Krummsäbel', 'itmw_estoc': 'Panzerstecher',
+      'itmw_broadsword': 'Breitschwert', 'itmw_bastardSword': 'Anderthalbhänder', 'itmw_claymore': 'Claymore', 'itmw_zweihander': 'Zweihänder', 'itmw_flamberge': 'Flamberge', 'itmw_runeblade': 'Runen-Großschwert',
+      'itmw_spikedClub': 'Stachelkeule', 'itmw_flail': 'Kriegsflegel', 'itmw_battleMace': 'Streitkolben (schwer)', 'itmw_warMaul': 'Kriegshammer (groß)', 'itmw_greatHammer': 'Großer Hammer', 'itmw_titanMaul': 'Titanenhammer',
+      'itmw_spear': 'Speer', 'itmw_halberd': 'Hellebarde', 'itmw_glaive': 'Gleve', 'itmw_warScythe': 'Kriegssense', 'itmw_warPike': 'Pike',
+      'itrw_bowShort': 'Kurzbogen', 'itrw_bowLong': 'Langbogen', 'itrw_crossbowLight': 'Leichte Armbrust', 'itrw_crossbowHeavy': 'Schwere Armbrust', 'itmu_arrow': 'Pfeil', 'itmi_crackedArrow': 'Zerbrochener Pfeil', 'itmu_bolt': 'Bolzen',
+      'itar_armorLeather': 'Lederrüstung', 'itar_armorGuard': 'Gardistenrüstung',
+      'itar_armorLeatherLight': 'Leichte Lederrüstung', 'itar_armorLeatherMedium': 'Mittlere Lederrüstung',
+      'itar_armorLeatherHeavy': 'Schwere Lederrüstung',
+      'itru_runeFire': 'Feuerpfeil-Rune', 'itsc_scrollFire': 'Feuerpfeil-Schriftrolle',
+      'itru_runeIce': 'Eispfeil-Rune', 'itsc_scrollFireball': 'Feuerball-Schriftrolle',
+ 'itru_runeFireStorm': 'Feuerschnuppe-Rune', 'itsc_scrollFireStorm': 'Feuerschnuppe-Schriftrolle', 'itmi_scrollBlank': 'Leere Schriftrolle', 'itmi_scrollReturn': 'Rückkehr-Schriftrolle',
+      'itmi_bagEmpty': 'Leerer Beutel', 'itmi_bagSpells': 'Zauberbeutel',
+      'itru_runeFireball': 'Feuerball-Rune', 'itru_runeIceLance': 'Eislanzen-Rune', 'itru_runeZap': 'Blitz-Rune', 'itru_runeThunderbolt': 'Donnerkeil-Rune',
+      'itru_runeHealLight': 'Rune der leichten Heilung', 'itru_runeHeal': 'Heilungs-Rune', 'itru_runeSummonWolf': 'Rune der Wolfsbeschwörung', 'itru_runeSummonIceGolem': 'Rune der Eisgolem-Beschwörung', 'itmi_runeBlank': 'Leerer Runenstein',
+      'itri_ringStr': 'Ring der Kraft', 'itri_ringDex': 'Ring der Geschicklichkeit', 'itam_amuletMana': 'Amulett der Macht',
+      'itri_kingsSignet': 'Der Siegelring des Königs', 'itwr_royalWrit': 'Versiegeltes königliches Schreiben',
+      'itmi_gem': 'Edelstein', 'itri_ringSovereign': 'Der Herrschersolitär', 'itam_amuletAbyssal': 'Herz der Tiefe',
+      'itpo_potionHp': 'Heilessenz', 'itpo_potionMana': 'Manaessenz', 'itpo_elixirStr': 'Elixier der Stärke',
+      'itfo_apple': 'Apfel', 'itfo_bread': 'Laib Brot', 'itfo_meat': 'Rohes Fleisch', 'itfo_grilledMeat': 'Gegrilltes Fleisch', 'itfo_mushroom': 'Pilz',
+ 'itmi_skin': 'Tierhaut',
+ 'itmi_leather': 'Leder',
+ 'itmi_hardenedLeather': 'Gehärtetes Leder',
+ 'ittr_fur': 'Fell',
+ 'ittr_horn': 'Monsterhorn', 'ittr_teeth': "Monsterzähne", 'ittr_claw': "Monsterkralle", 'ittr_wing': "Monsterflügel", 'ittr_scale': "Monsterschuppe", 'ittr_hearth': "Magisches Herzstück", 'ittr_poison': "Giftfläschchen",
+      'itwr_mapFloor1': 'Karte — Die Höhlen', 'itwr_mapFloor2': 'Karte — Der Berg', 'itwr_mapFloor3': 'Karte — Der Wald', 'itwr_mapFloor4': 'Karte — Die Gruft', 'itwr_mapFloor5': 'Karte — Der Abgrund', 'itwr_mapFloor6': 'Karte — Die Pilztiefe', 'itwr_mapFloor7': 'Karte — Der Vulkan', 'itwr_mapFloor8': 'Karte — Die Frostöde', 'itwr_mapFloor9': 'Karte — Der Faulsumpf', 'itwr_bookFounding': 'Die Gründung von Dreamis', 'itwr_bookDescents': 'Über die Neun Abstiege', 'itwr_noticeBounty': 'Miliz-Aushang',
+      'itwr_map': 'Karte des Traumlands', 'itwr_tabletDex': 'Uralte Steintafel',
+      'itmi_keyRusty': 'Rostiger Schlüssel', 'itmi_lockpick': 'Dietrich', 'itmi_torch': 'Fackel', 'itmi_gold': 'Goldmünzen',
+      'itmi_keyAbyssVault': 'Schlüssel zum Abgrund-Gewölbe', 'itmi_keyGlacierVault': 'Schlüssel zum Gletscher-Gewölbe', 'itmi_cageKey': 'Käfigschlüssel',
+      'itmi_rawSteel': 'Rohstahl', 'itmi_heatedSteel': 'Erhitzter Stahl', 'itmi_roughBlade': 'Rohe Klinge',
+      'itfo_herb': 'Wiesenkraut', 'itmi_flask': 'Leere Phiole', 'itfo_stew': 'Deftiger Eintopf',
+      'itmi_pickaxe': 'Spitzhacke', 'itmi_ironOre': 'Eisenerz', 'itmi_goldOre': 'Golderz', 'itmi_stoneChunk': 'Steinbrocken',
+      'itmi_lumberAxe': 'Holzfälleraxt', 'itmi_woodStem': 'Holzstamm', 'itmi_woodStick': 'Holzstäbe',
+      'itfo_rice': 'Reis', 'itfo_berry': 'Beeren',
+      'itfo_riceBread': 'Reisbrot', 'itfo_fruitSalad': 'Obstsalat', 'itfo_meatHangover': 'Katerfrühstück',
+      'itfo_mushroomStew': 'Pilzeintopf', 'itfo_heartyRoast': 'Deftiger Braten', 'itfo_arcaneBroth': 'Arkane Brühe',
+      'itwr_recipeRiceBread': 'Rezept: Reisbrot', 'itwr_recipeFruitSalad': 'Rezept: Obstsalat',
+      'itwr_recipeMeatHangover': 'Rezept: Katerfrühstück', 'itwr_recipeMushroomStew': 'Rezept: Pilzeintopf',
+      'itwr_recipeHeartyRoast': 'Rezept: Deftiger Braten', 'itwr_recipeArcaneBroth': 'Rezept: Arkane Brühe',
+      'itwr_recipeScrollFireball': 'Rezept: Feuerball-Schriftrolle',
+      'itfo_healPlant': 'Heilpflanze',
+      'itfo_healHerb': 'Heilkraut',
+      'itfo_healRoot': 'Heilwurzel',
+      'itfo_manaNettle': 'Feuernessel',
+      'itfo_manaHerb': 'Feuerkraut',
+      'itfo_manaRoot': 'Feuerwurzel',
+      'itfo_swiftLeaf': 'Schnellkraut',
+      'itfo_kingsSorrel': 'Königsampfer',
+      'itpo_elixirDex': 'Elixier der Geschicklichkeit',
+      'itpo_elixirHp': 'Elixier des Lebens',
+      'itpo_elixirMana': 'Elixier des Manas',
+      'itpo_elixirArcaneWell': 'Elixier des Arkanen Quells', 'itpo_elixirWarMastery': 'Elixier der Meisterschaft'
     },
     'craft': {
       'spellCrystal': 'Kristallkugel',
@@ -667,6 +700,8 @@ export default {
       'tanSkin': 'Häute gerben', 'hardenLeather': 'Leder härten',
       'craftArmorLight': 'Leichte Lederrüstung fertigen', 'craftArmorMedium': 'Mittlere Lederrüstung fertigen',
       'craftArmorHeavy': 'Schwere Lederrüstung fertigen',
+      'craftRingStr': 'Einen Ring der Stärke schmieden', 'craftRingDex': 'Einen Ring der Geschicklichkeit schmieden', 'craftAmuletMana': 'Ein Amulett der Macht schmieden',
+      'craftRingSovereign': 'Den Herrschersolitär schmieden', 'craftAmuletAbyssal': 'Das Herz der Tiefe schmieden',
       'needTalent': 'Erfordert {talent}',
       'bakeRiceBread': 'Reisbrot backen', 'makeFruitSalad': 'Obstsalat zubereiten',
       'cookMeatHangover': 'Katerfrühstück kochen', 'cookMushroomStew': 'Pilzeintopf kochen',
@@ -679,7 +714,8 @@ export default {
       'brewElixirStr': 'Elixier der Stärke destillieren',
       'brewElixirDex': 'Elixier der Geschicklichkeit destillieren',
       'brewElixirHp': 'Elixier des Lebens destillieren',
-      'brewElixirMana': 'Elixier des Manas destillieren'
+      'brewElixirMana': 'Elixier des Manas destillieren',
+      'brewElixirArcaneWell': 'Elixier des arkanen Quells destillieren', 'brewElixirWarMastery': 'Elixier der Meisterschaft destillieren'
     },
     'spellcraft': {
       'title': 'Zaubererschaffung',
@@ -717,7 +753,8 @@ export default {
       'mine': 'Abbauen',
       'needPick': 'Du brauchst eine Spitzhacke.',
       'got': '{item} abgebaut',
-      'depleted': 'Die Ader ist erschöpft.'
+      'depleted': 'Die Ader ist erschöpft.',
+      'collapsed': 'Die erschöpfte Ader bricht in Geröll zusammen.'
     },
     'lumber': {
       'treePine': 'Kiefer', 'treeOak': 'Eiche',

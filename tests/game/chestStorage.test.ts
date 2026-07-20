@@ -35,39 +35,39 @@ describe('chest storage', () => {
   it('deposit only relocates owned items; withdraw is partial', () => {
     const id = chestMobsiId('chest', 1, 1)
     defineMobsi({ id, kind: 'chest', loot: [] })
-    addItem('apple', 5)
+    addItem('itfo_apple', 5)
 
     // cannot deposit more than you hold — clamps to what you own
-    expect(depositLoot(id, 'apple', 99)).toBe(true)
-    expect(countOf('apple')).toBe(0)
-    expect(mobsiState(id)?.loot).toEqual([{ id: 'apple', count: 5 }])
+    expect(depositLoot(id, 'itfo_apple', 99)).toBe(true)
+    expect(countOf('itfo_apple')).toBe(0)
+    expect(mobsiState(id)?.loot).toEqual([{ id: 'itfo_apple', count: 5 }])
 
     // depositing an item you don't hold fails, conjures nothing
-    expect(depositLoot(id, 'gold', 10)).toBe(false)
+    expect(depositLoot(id, 'itmi_gold', 10)).toBe(false)
 
     // withdraw a partial stack back into the bag
-    expect(withdrawLoot(id, 'apple', 2)).toBe(true)
-    expect(countOf('apple')).toBe(2)
-    expect(mobsiState(id)?.loot).toEqual([{ id: 'apple', count: 3 }])
+    expect(withdrawLoot(id, 'itfo_apple', 2)).toBe(true)
+    expect(countOf('itfo_apple')).toBe(2)
+    expect(mobsiState(id)?.loot).toEqual([{ id: 'itfo_apple', count: 3 }])
 
     // withdraw the rest → stack removed
-    expect(withdrawLoot(id, 'apple', 999)).toBe(true)
-    expect(countOf('apple')).toBe(5)
+    expect(withdrawLoot(id, 'itfo_apple', 999)).toBe(true)
+    expect(countOf('itfo_apple')).toBe(5)
     expect(mobsiState(id)?.loot).toEqual([])
   })
 
   it('setChestContents overwrites runtime loot (the fill tool)', () => {
     const id = chestMobsiId('chest', 2, 2)
-    defineMobsi({ id, kind: 'chest', loot: [{ id: 'bread', count: 1 }] })
-    setChestContents(id, [{ id: 'potionHp', count: 3 }])
-    expect(mobsiState(id)?.loot).toEqual([{ id: 'potionHp', count: 3 }])
+    defineMobsi({ id, kind: 'chest', loot: [{ id: 'itfo_bread', count: 1 }] })
+    setChestContents(id, [{ id: 'itpo_potionHp', count: 3 }])
+    expect(mobsiState(id)?.loot).toEqual([{ id: 'itpo_potionHp', count: 3 }])
   })
 
   it('a filled chest serializes its loot into the exported source', () => {
-    const pl: Placement = { propId: 'chest', x: 4, z: -13, rot: 0, seedId: 'ed-chest-1', loot: [{ id: 'potionHp', count: 3 }, { id: 'bread', count: 5 }] }
+    const pl: Placement = { propId: 'chest', x: 4, z: -13, rot: 0, seedId: 'ed-chest-1', loot: [{ id: 'itpo_potionHp', count: 3 }, { id: 'itfo_bread', count: 5 }] }
     const line = placementLine(pl)
     expect(line).toContain("propId: 'chest'")
-    expect(line).toContain("loot: [{ id: 'potionHp', count: 3 }, { id: 'bread', count: 5 }]")
+    expect(line).toContain("loot: [{ id: 'itpo_potionHp', count: 3 }, { id: 'itfo_bread', count: 5 }]")
     // a chest with loot must NOT collapse to the p() short form (which drops loot)
     expect(line.startsWith('p(')).toBe(false)
   })
@@ -83,24 +83,24 @@ describe('hard-built world container loot (LevelEditor override)', () => {
     __resetMobsi()
     setState(DREAM_EDITOR_CONTAINERS_KEY, {}) // isolate the persisted override store
     bindEditor({} as unknown as DreamEngine, 'world')
-    registerContainerLootBase('world', { 'loot-crate-0': [{ id: 'gold', count: 5 }] })
+    registerContainerLootBase('world', { 'loot-crate-0': [{ id: 'itmi_gold', count: 5 }] })
   })
 
   it('containerLootFor returns the shipped base, then the live edit wins', () => {
-    expect(containerLootFor('loot-crate-0')).toEqual([{ id: 'gold', count: 5 }])
+    expect(containerLootFor('loot-crate-0')).toEqual([{ id: 'itmi_gold', count: 5 }])
     expect(containerLootFor('loot-crate-9')).toBeUndefined() // no override → rollLoot
 
-    setContainerLoot('loot-crate-0', [{ id: 'apple', count: 2 }])
-    expect(containerLootFor('loot-crate-0')).toEqual([{ id: 'apple', count: 2 }])
+    setContainerLoot('loot-crate-0', [{ id: 'itfo_apple', count: 2 }])
+    expect(containerLootFor('loot-crate-0')).toEqual([{ id: 'itfo_apple', count: 2 }])
   })
 
   it('buildSceneOverride carries containerLoot (base ∪ live) for Save to code', () => {
-    setContainerLoot('loot-barrel-1', [{ id: 'potionHp', count: 1 }])
+    setContainerLoot('loot-barrel-1', [{ id: 'itpo_potionHp', count: 1 }])
     const payload = buildSceneOverride()
     expect(payload?.scene).toBe('world')
     expect(payload?.override.containerLoot).toMatchObject({
-      'loot-crate-0': [{ id: 'gold', count: 5 }],       // shipped base
-      'loot-barrel-1': [{ id: 'potionHp', count: 1 }]   // live edit
+      'loot-crate-0': [{ id: 'itmi_gold', count: 5 }],       // shipped base
+      'loot-barrel-1': [{ id: 'itpo_potionHp', count: 1 }]   // live edit
     })
   })
 })

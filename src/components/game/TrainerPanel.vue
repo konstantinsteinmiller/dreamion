@@ -15,6 +15,7 @@ import {
 import { recipeDef } from '@/game/data/recipes'
 import { itemDef } from '@/game/data/items'
 import { knowsRecipe } from '@/game/systems/cookbook'
+import { isApprenticeOf, type MasterId } from '@/game/systems/apprentice'
 import { gameEvents } from '@/game/events'
 
 /**
@@ -36,6 +37,14 @@ const emit = defineEmits<{ close: []; feedback: [text: string] }>()
 const { t } = useI18n()
 
 const lp = computed(() => playerStats.value.lp)
+
+/** Offers to actually render. A master's `apprenticeOnly` secrets stay hidden
+ *  until the player has committed to that master's apprenticeship. */
+const visibleOffers = computed<TrainerOffer[]>(() => {
+  const tr = props.trainer
+  if (!tr) return []
+  return tr.offers.filter((o) => !o.apprenticeOnly || isApprenticeOf(tr.id as MasterId))
+})
 
 const valueOf = (offer: TrainerOffer): number => {
   const s = playerStats.value
@@ -128,7 +137,7 @@ const buy = (offer: TrainerOffer, amount: 1 | 5): void => {
         div.flex.items-center.justify-between
           div.tp-title {{ trainer.name }}
           div.tp-text {{ t('dream.progress.lp') }}: {{ lp }}
-        div.flex.items-center.gap-2(v-for="(offer, i) in trainer.offers" :key="i")
+        div.flex.items-center.gap-2(v-for="(offer, i) in visibleOffers" :key="i")
           span.tp-text.flex-1 {{ labelOf(offer) }}
             span.opacity-70(v-if="progressOf(offer)")  · {{ progressOf(offer) }}
           template(v-if="offer.kind === 'attribute' || offer.kind === 'skill'")

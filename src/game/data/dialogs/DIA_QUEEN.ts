@@ -86,15 +86,15 @@ export const DIA_QUEEN: DialogueDef[] = [
     npcId,
     nr: 3,
     text: 'Your flower, Your Grace.',
-    condition: (d) => d.getFlag<number>('qf_stage', 0) === 1 && d.hasItem('kingsSorrel'),
+    condition: (d) => d.getFlag<number>('qf_stage', 0) === 1 && d.hasItem('itfo_kingsSorrel'),
     run: (d) => {
       d.hero('DIA_QUEEN_FAVOUR_1_01', 'One stem of King\'s Sorrel.')
       d.npc('DIA_QUEEN_FAVOUR_1_02', 'Unbruised. Acceptable — and Vera will sulk, which alone was worth the coin.')
       d.npc('DIA_QUEEN_FAVOUR_1_03', 'Next: the poorhouse by the harbour coughs all winter. Three Essences of Healing — Bartok stocks them, so does Vera.')
     },
     onFinished: (d) => {
-      d.takeItem('kingsSorrel', 1)
-      d.giveItem('gold', 550)
+      d.takeItem('itfo_kingsSorrel', 1)
+      d.giveItem('itmi_gold', 550)
       d.grantXp(150)
       d.setFlag('qf_stage', 2)
       addQuestEntry('q_queensFavour', 'quest.queensFavour.e2')
@@ -107,7 +107,7 @@ export const DIA_QUEEN: DialogueDef[] = [
     npcId,
     nr: 3,
     text: 'The healing draughts.',
-    condition: (d) => d.getFlag<number>('qf_stage', 0) === 2 && d.hasItem('potionHp', 3),
+    condition: (d) => d.getFlag<number>('qf_stage', 0) === 2 && d.hasItem('itpo_potionHp', 3),
     run: (d) => {
       d.hero('DIA_QUEEN_FAVOUR_2_01', 'Three Essences of Healing. For the poorhouse.')
       d.npc('DIA_QUEEN_FAVOUR_2_02', 'Seals intact — yes, I checked. The harbour will cough less. Good.')
@@ -116,8 +116,8 @@ export const DIA_QUEEN: DialogueDef[] = [
       d.npc('DIA_QUEEN_FAVOUR_2_05', 'I am sending you to WIN the argument. Mind the difference.')
     },
     onFinished: (d) => {
-      d.takeItem('potionHp', 3)
-      d.giveItem('gold', 120)
+      d.takeItem('itpo_potionHp', 3)
+      d.giveItem('itmi_gold', 120)
       d.grantXp(150)
       d.setFlag('qf_stage', 3)
       addQuestEntry('q_queensFavour', 'quest.queensFavour.e3')
@@ -130,7 +130,7 @@ export const DIA_QUEEN: DialogueDef[] = [
     npcId,
     nr: 3,
     text: 'The bear\'s fell.',
-    condition: (d) => d.getFlag<number>('qf_stage', 0) === 3 && d.hasItem('fell'),
+    condition: (d) => d.getFlag<number>('qf_stage', 0) === 3 && d.hasItem('ittr_fur'),
     run: (d) => {
       d.hero('DIA_QUEEN_FAVOUR_3_01', 'One bear\'s fell. The bear objected.')
       d.npc('DIA_QUEEN_FAVOUR_3_02', 'Thick enough. It will do — and from me, that is high praise.')
@@ -139,9 +139,9 @@ export const DIA_QUEEN: DialogueDef[] = [
       d.npc('DIA_QUEEN_FAVOUR_3_05', 'Settled — and noted. I remember the useful ones.')
     },
     onFinished: (d) => {
-      d.takeItem('fell', 1)
-      d.giveItem('amuletMana', 1)
-      d.giveItem('gold', 150)
+      d.takeItem('ittr_fur', 1)
+      d.giveItem('itam_amuletMana', 1)
+      d.giveItem('itmi_gold', 150)
       d.grantXp(250)
       d.setFlag('qf_stage', 4)
       setQuestState('q_queensFavour', 'success', 'quest.queensFavour.done')

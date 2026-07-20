@@ -281,29 +281,29 @@ const spawnStation1Items = (): void => {
   const { table1, table2, armorStand, goldPile } = GAUNTLET_PROPS
   // table 1 — weapons
   const t1: Array<[string, number, number]> = [
-    ['dagger', -0.8, -0.25], ['swordShort', 0, -0.25], ['swordWar', 0.8, -0.25],
-    ['axeBattle', -0.8, 0.25], ['bowShort', 0, 0.25], ['crossbowLight', 0.8, 0.25]
+    ['itmw_dagger', -0.8, -0.25], ['itmw_swordShort', 0, -0.25], ['itmw_swordWar', 0.8, -0.25],
+    ['itmw_axeBattle', -0.8, 0.25], ['itrw_bowShort', 0, 0.25], ['itrw_crossbowLight', 0.8, 0.25]
   ]
   for (const [id, dx, dz] of t1) spawnStationItem(id, table1.x + dx, table1.z + dz, { y: table1.h })
   // table 2 — potions, magic, runes
   const t2: Array<[string, number, number, number?]> = [
-    ['potionHp', -0.8, -0.25, 3], ['potionMana', 0, -0.25, 3], ['elixirStr', 0.8, -0.25],
-    ['ringStr', -0.8, 0.25], ['ringDex', -0.27, 0.25], ['amuletMana', 0.27, 0.25], ['runeFire', 0.8, 0.25]
+    ['itpo_potionHp', -0.8, -0.25, 3], ['itpo_potionMana', 0, -0.25, 3], ['itpo_elixirStr', 0.8, -0.25],
+    ['itri_ringStr', -0.8, 0.25], ['itri_ringDex', -0.27, 0.25], ['itam_amuletMana', 0.27, 0.25], ['itru_runeFire', 0.8, 0.25]
   ]
   for (const [id, dx, dz, count] of t2) spawnStationItem(id, table2.x + dx, table2.z + dz, { y: table2.h, count })
   // armor stand
-  spawnStationItem('armorLeather', armorStand.x - 0.3, armorStand.z, { y: 0.75 })
-  spawnStationItem('armorGuard', armorStand.x + 0.35, armorStand.z, { y: 0.75 })
+  spawnStationItem('itar_armorLeather', armorStand.x - 0.3, armorStand.z, { y: 0.75 })
+  spawnStationItem('itar_armorGuard', armorStand.x + 0.35, armorStand.z, { y: 0.75 })
   // ground row — food, docs, misc, ammo
   const ground: Array<[string, number, number, number?]> = [
-    ['apple', stationX(1) - 2.6, -7.6, 2], ['bread', stationX(1) - 2.0, -7.9], ['meat', stationX(1) - 1.4, -7.6],
-    ['arrow', stationX(1) - 0.6, -7.9, 20], ['bolt', stationX(1) - 0.1, -7.6, 20],
-    ['map', stationX(1) + 0.6, -7.9], ['tabletDex', stationX(1) + 1.2, -7.6],
-    ['keyRusty', stationX(1) + 1.8, -7.9], ['lockpick', stationX(1) + 2.4, -7.6, 3],
-    ['scrollFire', stationX(1) + 3.0, -7.9, 2], ['torch', stationX(1) + 3.6, -7.6]
+    ['itfo_apple', stationX(1) - 2.6, -7.6, 2], ['itfo_bread', stationX(1) - 2.0, -7.9], ['itfo_meat', stationX(1) - 1.4, -7.6],
+    ['itmu_arrow', stationX(1) - 0.6, -7.9, 20], ['itmu_bolt', stationX(1) - 0.1, -7.6, 20],
+    ['itwr_map', stationX(1) + 0.6, -7.9], ['itwr_tabletDex', stationX(1) + 1.2, -7.6],
+    ['itmi_keyRusty', stationX(1) + 1.8, -7.9], ['itmi_lockpick', stationX(1) + 2.4, -7.6, 3],
+    ['itsc_scrollFire', stationX(1) + 3.0, -7.9, 2], ['itmi_torch', stationX(1) + 3.6, -7.6]
   ]
   for (const [id, x, z, count] of ground) spawnStationItem(id, x, z, { count })
-  spawnStationItem('gold', goldPile.x, goldPile.z, { count: 100 })
+  spawnStationItem('itmi_gold', goldPile.x, goldPile.z, { count: 100 })
 }
 
 // ─── Station 2: chests, lockpicking, locked door (P2) ────────────────────────
@@ -358,10 +358,10 @@ const openChestVisual = (world: GauntletWorld, id: string, instant = false): voi
 }
 
 const setupStation2 = (world: GauntletWorld): void => {
-  defineMobsi({ id: 'chest-open', kind: 'chest', loot: [{ id: 'gold', count: 50 }, { id: 'apple', count: 2 }] })
-  defineMobsi({ id: 'chest-pick', kind: 'chest', lock: { sequence: 'LRRL' }, loot: [{ id: 'swordShort', count: 1 }, { id: 'potionHp', count: 2 }] })
-  defineMobsi({ id: 'chest-key', kind: 'chest', lock: { keyId: 'keyRusty' }, loot: [{ id: 'ringDex', count: 1 }, { id: 'gold', count: 120 }] })
-  defineMobsi({ id: 'door-pen', kind: 'door', lock: { keyId: 'keyRusty' } })
+  defineMobsi({ id: 'chest-open', kind: 'chest', loot: [{ id: 'itmi_gold', count: 50 }, { id: 'itfo_apple', count: 2 }] })
+  defineMobsi({ id: 'chest-pick', kind: 'chest', lock: { sequence: 'LRRL' }, loot: [{ id: 'itmw_swordShort', count: 1 }, { id: 'itpo_potionHp', count: 2 }] })
+  defineMobsi({ id: 'chest-key', kind: 'chest', lock: { keyId: 'itmi_keyRusty' }, loot: [{ id: 'itri_ringDex', count: 1 }, { id: 'itmi_gold', count: 120 }] })
+  defineMobsi({ id: 'door-pen', kind: 'door', lock: { keyId: 'itmi_keyRusty' } })
 
   // restore persisted visual states
   for (const id of Object.keys(CHEST_LIDS)) {
@@ -387,7 +387,7 @@ const setupStation2 = (world: GauntletWorld): void => {
       containerTarget.value = id
       showContainer.value = true
     } else if (res.kind === 'lockedPickable') {
-      if (countOf('lockpick') > 0) {
+      if (countOf('itmi_lockpick') > 0) {
         lockpickTarget.value = id
         lockpickSequence.value = 'LRRL'
         showLockpick.value = true
@@ -451,9 +451,9 @@ const setupStation2 = (world: GauntletWorld): void => {
   })
 
   // pickup props: lockpicks, the rusty key, and the pen's prize
-  spawnStationItem('lockpick', GAUNTLET_PROPS.lockpickPile.x, GAUNTLET_PROPS.lockpickPile.z, { count: 5 })
-  spawnStationItem('keyRusty', GAUNTLET_PROPS.keySpot.x, GAUNTLET_PROPS.keySpot.z)
-  spawnStationItem('tabletDex', GAUNTLET_PROPS.doorPen.x, GAUNTLET_PROPS.doorPen.z - 0.4)
+  spawnStationItem('itmi_lockpick', GAUNTLET_PROPS.lockpickPile.x, GAUNTLET_PROPS.lockpickPile.z, { count: 5 })
+  spawnStationItem('itmi_keyRusty', GAUNTLET_PROPS.keySpot.x, GAUNTLET_PROPS.keySpot.z)
+  spawnStationItem('itwr_tabletDex', GAUNTLET_PROPS.doorPen.x, GAUNTLET_PROPS.doorPen.z - 0.4)
 }
 
 const onLockpickUnlocked = (): void => {
@@ -827,7 +827,7 @@ const stickArrow = (mesh: THREE.Object3D, x: number, y: number, z: number): void
   }
   world.group.add(mesh)
   stuckArrows.set(id, mesh)
-  const itemId = cracked ? 'crackedArrow' : 'arrow'
+  const itemId = cracked ? 'itmi_crackedArrow' : 'itmu_arrow'
   registerInteractable({
     id, kind: 'item', x, z, labelY: Math.max(0.35, y), radius: 1.7,
     focusName: () => t(`dream.items.${itemId}`),
@@ -942,8 +942,8 @@ const setupStation4 = (world: GauntletWorld): void => {
   // gear row: bow, arrows, crossbow, bolts, runes + scrolls
   const gear = GAUNTLET_PROPS.rangeGear
   const row: Array<[string, number, number?]> = [
-    ['bowShort', 0], ['arrow', 0.7, 40], ['crossbowLight', 1.4], ['bolt', 2.1, 30],
-    ['runeFire', 2.9], ['runeIce', 3.6], ['scrollFireball', 4.3, 3]
+    ['itrw_bowShort', 0], ['itmu_arrow', 0.7, 40], ['itrw_crossbowLight', 1.4], ['itmu_bolt', 2.1, 30],
+    ['itru_runeFire', 2.9], ['itru_runeIce', 3.6], ['itsc_scrollFireball', 4.3, 3]
   ]
   for (const [id, dx, count] of row) spawnStationItem(id, gear.x + dx, gear.z, { count })
   // range dummies at increasing distance + one magic-warded
@@ -1080,8 +1080,8 @@ const setupStation5 = (world: GauntletWorld): void => {
     })
   }
   // permanent-bonus pile (hoard-until-capped optimization playground)
-  spawnStationItem('tabletDex', x5 - 0.8, -7.8, { count: 2 })
-  spawnStationItem('elixirStr', x5 - 0.2, -7.8, { count: 2 })
+  spawnStationItem('itwr_tabletDex', x5 - 0.8, -7.8, { count: 2 })
+  spawnStationItem('itpo_elixirStr', x5 - 0.2, -7.8, { count: 2 })
 }
 
 // ─── Station 6: dialogue & barks (P6) ────────────────────────────────────────
@@ -1172,7 +1172,7 @@ const setupStation7 = (world: GauntletWorld): void => {
     }
   })
   // a little starting gold so the tester can buy
-  spawnStationItem('gold', x7 - 2.2, -7.6, { count: 500 })
+  spawnStationItem('itmi_gold', x7 - 2.2, -7.6, { count: 500 })
 }
 
 /** PERC_DRAWWEAPON: nearby guards bark a warning when the player draws
@@ -1430,7 +1430,7 @@ const setupStation12 = (world: GauntletWorld): void => {
     wolfHuntTargets.push(wid)
   }
   // a ring the player can fetch for Mara's quest
-  spawnStationItem('ringDex', x12 - 3, -7.6, { count: 1 })
+  spawnStationItem('itri_ringDex', x12 - 3, -7.6, { count: 1 })
   // chapter-advance obelisk (debug/trigger)
   const obelisk = new THREE.Mesh(new THREE.ConeGeometry(0.4, 1.6, 4), new THREE.MeshBasicMaterial({ color: 0x6a4fb0 }))
   obelisk.position.set(x12 + 3, 0.8, -7.5)
@@ -1572,10 +1572,10 @@ const setupStation11 = (world: GauntletWorld): void => {
     onInteract: () => { showSleep.value = true; if (document.pointerLockElement) document.exitPointerLock() }
   })
   // starter crafting materials so the tester can run the chains
-  spawnStationItem('rawSteel', x11 - 2, -7.6, { count: 2 })
-  spawnStationItem('herb', x11, -7.6, { count: 4 })
-  spawnStationItem('flask', x11 + 1, -7.6, { count: 2 })
-  spawnStationItem('meat', x11 + 2.5, -7.6, { count: 4 })
+  spawnStationItem('itmi_rawSteel', x11 - 2, -7.6, { count: 2 })
+  spawnStationItem('itfo_herb', x11, -7.6, { count: 4 })
+  spawnStationItem('itmi_flask', x11 + 1, -7.6, { count: 2 })
+  spawnStationItem('itfo_meat', x11 + 2.5, -7.6, { count: 4 })
 }
 
 const onSleep = (hour: number): void => {
@@ -1662,7 +1662,7 @@ const setupStation10 = (world: GauntletWorld): void => {
 
   // owned chest inside the house — looting it while seen = theft. Valuable
   // contents → the gold chest.
-  defineMobsi({ id: 'chest-owned', kind: 'chest', loot: [{ id: 'gold', count: 80 }, { id: 'ringStr', count: 1 }] })
+  defineMobsi({ id: 'chest-owned', kind: 'chest', loot: [{ id: 'itmi_gold', count: 80 }, { id: 'itri_ringStr', count: 1 }] })
   const ownedChest = buildChest3D(true)
   ownedChest.root.position.set(hx - 1.4, 0, hz - 1.4)
   world.group.add(ownedChest.root)
@@ -2177,7 +2177,7 @@ onMounted(() => {
     if (s.scrollItem && countOf(s.scrollItem) < 10) addItem(s.scrollItem, 10)
   }
   if (playerStats.value.magicCircle < 6) setAttribute('magicCircle', 6)
-  if (countOf('bagSpells') < 1) addItem('bagSpells', 1)
+  if (countOf('itmi_bagSpells') < 1) addItem('itmi_bagSpells', 1)
   ;(window as unknown as { __gauntlet?: unknown }).__gauntlet = {
     teleport,
     setClock,

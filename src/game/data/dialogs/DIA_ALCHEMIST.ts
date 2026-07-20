@@ -1,5 +1,14 @@
 import type { DialogueDef } from '../../defs/DialogueDef'
 import { gameEvents } from '../../events'
+import { grantApproval, hasApproval } from '../../systems/apprentice'
+import { startQuest, setQuestState, hasQuest, questState } from '../../systems/quests'
+import { apprenticeAskInfos } from './apprenticeShared'
+
+/** Vera's proving quest: she tests whether the player truly knows their herbs
+ *  by asking for a clean-picked measure of both a healing and a mana herb. */
+const PROVE_HEAL = 'itfo_healHerb'
+const PROVE_MANA = 'itfo_manaHerb'
+const PROVE_N = 5
 
 /**
  * DIA_ALCHEMIST — Alchemist Vera, in the Artisans' district next to the smithy.
@@ -95,6 +104,74 @@ export const DIA_ALCHEMIST: DialogueDef[] = [
       d.say('DIA_ALCHEMIST_FLASKS_03 // You bring the plants, you pay for the glass, we both keep our fingers. That is the whole arrangement.')
     }
   },
+
+  // ── APPRENTICE PROVING: the offer (before she has vouched, quest not open) ──
+  {
+    id: 'DIA_ALCHEMIST_PROVE',
+    npcId,
+    nr: 6,
+    permanent: true,
+    text: 'I want to earn my place at your bench.',
+    condition: () => !hasApproval('alchemist') && !hasQuest('q_apprentice_alchemist'),
+    run: (d) => {
+      d.hero('DIA_ALCHEMIST_PROVE_01', 'I want to earn my place at your bench.')
+      d.npc('DIA_ALCHEMIST_PROVE_02', '(looks up) Do you now. Half the fools who say that cannot tell a healing herb from a weed that would kill them.')
+      d.npc('DIA_ALCHEMIST_PROVE_03', 'So show me your eye, not your tongue. Bring me FIVE healing herbs and FIVE fire herbs — picked clean, no bruised leaves, no wilt.')
+      d.npc('DIA_ALCHEMIST_PROVE_04', 'Any oaf can pull a fistful of green. I want to see you knew which green to pull. Do that, and we will talk properly.')
+      d.choice('DIA_ALCHEMIST_PROVE_YES // I know my herbs. You\'ll have them.', (a) => {
+        a.hero('DIA_ALCHEMIST_PROVE_ACCEPT', 'I know my herbs. You\'ll have them.')
+        a.npc('DIA_ALCHEMIST_PROVE_ACCEPT_REPLY', 'We shall see. Bring them to this bench — I\'ll know a bruised leaf the moment I touch it.')
+        startQuest('q_apprentice_alchemist', 'quest.apprenticeAlchemist.name', 'quest.apprenticeAlchemist.e1')
+      })
+      d.choice('DIA_ALCHEMIST_PROVE_NO // Later.', (a) => {
+        a.hero('DIA_ALCHEMIST_PROVE_DECLINE', 'Later.')
+        a.npc('DIA_ALCHEMIST_PROVE_DECLINE_REPLY', 'The herbs will keep, and so will I. Come back when your basket is full.')
+      })
+    }
+  },
+
+  // ── PROVING in progress: she nudges you until the herbs are in hand ──
+  {
+    id: 'DIA_ALCHEMIST_PROVE_WAIT',
+    npcId,
+    nr: 6,
+    permanent: true,
+    text: 'About your herbs…',
+    condition: (d) =>
+      questState('q_apprentice_alchemist') === 'running' &&
+      !(d.hasItem(PROVE_HEAL, PROVE_N) && d.hasItem(PROVE_MANA, PROVE_N)),
+    run: (d) => {
+      d.hero('DIA_ALCHEMIST_PROVE_WAIT_01', 'About your herbs…')
+      d.npc('DIA_ALCHEMIST_PROVE_WAIT_02', 'Five healing, five fire. Clean. When your basket holds all ten and not before — do not waste my afternoon with half a handful.')
+    }
+  },
+
+  // ── PROVING turn-in: the herbs are in hand → her approval ──
+  {
+    id: 'DIA_ALCHEMIST_PROVE_DONE',
+    npcId,
+    nr: 6,
+    text: 'Here — five healing herbs, five fire herbs.',
+    condition: (d) =>
+      questState('q_apprentice_alchemist') === 'running' &&
+      d.hasItem(PROVE_HEAL, PROVE_N) && d.hasItem(PROVE_MANA, PROVE_N),
+    run: (d) => {
+      d.hero('DIA_ALCHEMIST_PROVE_DONE_01', 'Here — five healing herbs, five fire herbs. Picked clean.')
+      d.npc('DIA_ALCHEMIST_PROVE_DONE_02', '(turns each leaf over slowly) … Cut at the stem, not torn. No rot, no grubs. And you took the fire herb before it flowered — good, it is worthless after.')
+      d.npc('DIA_ALCHEMIST_PROVE_DONE_03', 'Hm. You DO have an eye. That is rarer than a steady hand, and it cannot be taught — only proven. It is proven.')
+      d.npc('DIA_ALCHEMIST_PROVE_DONE_04', 'I will speak for you. Whatever you are chasing with these masters — my word is in it now. Do not make me regret it.')
+    },
+    onFinished: (d) => {
+      d.takeItem(PROVE_HEAL, PROVE_N)
+      d.takeItem(PROVE_MANA, PROVE_N)
+      d.grantXp(150)
+      grantApproval('alchemist')
+      setQuestState('q_apprentice_alchemist', 'success', 'quest.apprenticeAlchemist.done')
+    }
+  },
+
+  // ── the shared "take me on as your apprentice" topic (ask / tally / commit) ──
+  ...apprenticeAskInfos('alchemist', 'alchemist', 'Alchemist Vera'),
 
   // ── EXIT ──
   {

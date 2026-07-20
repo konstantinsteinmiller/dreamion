@@ -24,6 +24,9 @@ const EXPECTED_IDS = [
   'brewElixirDex',
   'brewElixirHp',
   'brewElixirMana',
+  // Alchemist Vera's two apprentice-only master elixirs
+  'brewElixirArcaneWell',
+  'brewElixirWarMastery',
   'grillMeat',
   'cookStew',
   'bakeRiceBread',
@@ -37,6 +40,13 @@ const EXPECTED_IDS = [
   'craftArmorLight',
   'craftArmorMedium',
   'craftArmorHeavy',
+  // Jeweler Isolde's workbench chain (data/recipes/jewelry.ts): three open
+  // bands + her two apprentice-only masterworks
+  'craftRingStr',
+  'craftRingDex',
+  'craftAmuletMana',
+  'craftRingSovereign',
+  'craftAmuletAbyssal',
   'splitSticks',
   'fletchBolts',
   'fletchArrows',

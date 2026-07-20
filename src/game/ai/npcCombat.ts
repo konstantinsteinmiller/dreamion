@@ -85,10 +85,10 @@ const PROFILES: Record<NpcSpot['kind'], KindProfile> = {
  *  the top so a strong guard reaches the war sword without needing hero-tier
  *  strength. `hit` is the damage a blow lands on the player. */
 const TIERS: Array<{ minStr: number; id: string; hit: number }> = [
-  { minStr: 46, id: 'axeBattle', hit: 26 },
-  { minStr: 34, id: 'swordWar', hit: 18 },
-  { minStr: 12, id: 'swordShort', hit: 11 },
-  { minStr: 0, id: 'dagger', hit: 5 }
+  { minStr: 46, id: 'itmw_axeBattle', hit: 26 },
+  { minStr: 34, id: 'itmw_swordWar', hit: 18 },
+  { minStr: 12, id: 'itmw_swordShort', hit: 11 },
+  { minStr: 0, id: 'itmw_dagger', hit: 5 }
 ]
 
 /** Derive a stable combat loadout for a town NPC. */
@@ -117,7 +117,7 @@ export const npcLoadout = (kind: NpcSpot['kind'], id: string): NpcLoadout => {
     level,
     strength,
     dexterity,
-    weaponItemId: ranged ? 'bowShort' : tier.id,
+    weaponItemId: ranged ? 'itrw_bowShort' : tier.id,
     damage,
     hp: band(id, ':hp', p.hp[0], p.hp[1]),
     armor: p.armor,

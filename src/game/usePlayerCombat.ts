@@ -5,7 +5,7 @@ import { spellDef, scrollManaCost, type SpellDef } from './data/spells'
 import { equipped, effectiveStat, totalResist } from './systems/equipment'
 import { playerStats, setAttribute } from './stats'
 import { meleeDamage, fistDamage } from './systems/combat'
-import { countOf, removeItem } from './systems/inventory'
+import { countOf, removeItem, addItem } from './systems/inventory'
 import { applyHit, findTargetsInArc, resistOf, isLethalType, type HitOutcome } from './combat/targets'
 import type { DamageType } from './defs/ItemDef'
 import { segmentBlocked } from '@/dream/worldKit'
@@ -28,6 +28,7 @@ import {
 } from './systems/spellcraft'
 import { gameEvents } from './events'
 import { BOW_MS, BOW_RELEASE } from '@/dream/bowAnim'
+import { playSvm, randomSvm } from './systems/svm'
 
 /**
  * First-person combat controller — Gothic's weapon-mode state machine:
@@ -85,7 +86,10 @@ export interface PlayerCombatOpts {
 const SWING_HIT_MS = 200
 const SWING_COOLDOWN_MS = 430
 const COMBO_WINDOW_MS = 900
-const RANGED_COOLDOWN_MS = 900
+// +40% over the old 900 ms: the bow was too strong up close — its fast cadence
+// and forgiving aim let even a 0-skill archer out-DPS melee point-blank. The
+// longer reload is its downside, so committing to a shot now costs you.
+const RANGED_COOLDOWN_MS = 1260
 const MAX_SPREAD_RAD = 0.09 // ~5.2° at skill 0 → 0 at skill 100
 const CHARGE_MIN_MS = 350
 
@@ -108,6 +112,7 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
   let lastShotAt = 0
   let chargeStartedAt = 0
   let looseTimer = 0 // pending arrow-loose (fired at the bow's release beat)
+  let pendingShotAmmo: string | null = null // ammo id nocked mid-draw (refunded if the shot is interrupted)
 
   const meleeDef = computed(() => {
     const id = equipped.value.melee
@@ -256,7 +261,9 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
           ? meleeDamage({
               strength: effectiveStat('strength'),
               weaponDamage: def.damage ?? 0,
-              skill: playerStats.value.skills[def.twoHanded ? 'twoHand' : 'oneHand'],
+              // the weapon's own 1H handling bonus lifts the mastery (dex blades)
+              skill: playerStats.value.skills[def.twoHanded ? 'twoHand' : 'oneHand'] + (def.handlingBonus ?? 0),
+              critBonus: def.critBonus, // flat finesse crit on top (dex blades: +10)
               resist: resistOf(target, def.damageType ?? 'strike')
             })
           : fistDamage(effectiveStat('strength'), resistOf(target, 'blunt'))
@@ -289,7 +296,10 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     removeItem(ammoId, 1) // the shot is committed on the press; the arrow LEAVES at the loose
     swingTick.value++ // kicks off the bow draw animation (and the viewmodel flash)
     const weaponDamage = def.damage ?? 0
-    const isBolt = def.usesAmmo === 'bolt'
+    const isBolt = def.usesAmmo === 'itmu_bolt'
+    // −80% move speed for the draw (bows only; a crossbow is pre-spanned) so an
+    // archer can't kite at full sprint — you plant to shoot, restored after.
+    engine.player.shootSlowUntil = now + (isBolt ? 150 : BOW_MS)
     // accuracy: the ranged mastery % shrinks the spread cone (design doc:
     // "mastery represents the physical accuracy of the projectile")
     const skill = playerStats.value.skills[isBolt ? 'crossbow' : 'bow']
@@ -299,10 +309,17 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     // are pre-spanned (no draw), so they fire near-instantly. Aim is sampled at
     // the loose so the arrow follows where the player is looking THEN.
     const loose = (): void => {
+      looseTimer = 0
+      pendingShotAmmo = null // the arrow has left — nothing to refund now
       const eng = opts.engine()
       if (!eng) return
-      const spread = MAX_SPREAD_RAD * (1 - Math.min(100, skill) / 100)
       const p = eng.player
+      // STEADY AIM: a still shooter aims true; MOVING while loosing halves the
+      // effective mastery (wider spread) — a steady breath matters (design note
+      // in fight-system.md). Threshold well above the friction-decay tail.
+      const moving = p.speed > 0.5
+      const effSkill = moving ? skill * 0.5 : skill
+      const spread = MAX_SPREAD_RAD * (1 - Math.min(100, effSkill) / 100)
       const yaw = p.yaw + (Math.random() * 2 - 1) * spread
       const pitch = p.pitch + (Math.random() * 2 - 1) * spread
       const cosP = Math.cos(pitch)
@@ -317,6 +334,7 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
       opts.playSound?.('clash-2', 0.025, 1.6)
     }
     const delay = isBolt ? 60 : BOW_MS * BOW_RELEASE
+    pendingShotAmmo = ammoId // a draw is now in flight — interruptible until the loose
     looseTimer = window.setTimeout(loose, delay)
   }
 
@@ -508,8 +526,19 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
       opts.playSound?.('clash-4', 0.04, 1.3)
       return
     }
+    // getting hit mid-draw INTERRUPTS the shot: the arrow is never loosed and the
+    // nocked ammo is handed back (you flinched, you didn't fire). A bow is no
+    // longer a safe thing to stand and plink with while under fire.
+    if (looseTimer) {
+      clearTimeout(looseTimer)
+      looseTimer = 0
+      if (pendingShotAmmo) { addItem(pendingShotAmmo, 1); pendingShotAmmo = null }
+    }
     const dmg = Math.max(1, rawDamage - totalResist.value[damageType])
     setAttribute('hp', playerStats.value.hp - dmg)
+    // the hero grunts on every hit ("Arghh") — a random one of the pain SVMs,
+    // his own voice (non-positional), throttled so a flurry doesn't machine-gun it
+    playSvm(randomSvm(['SVM_HIT_01', 'SVM_HIT_02', 'SVM_HIT_03']), { throttleMs: 450 })
     opts.onPlayerDamaged?.(dmg)
     opts.playSound?.('clash-1', 0.04, 0.6)
     if (playerStats.value.hp <= 0) opts.onPlayerDeath?.(isLethalType(damageType))

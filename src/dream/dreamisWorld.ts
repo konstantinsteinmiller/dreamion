@@ -1065,7 +1065,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
   npcSpots.push(
     { id: 'guard-harbour-1', kind: 'guard', x: -3.7, z: 22.4, name: 'Gate Guard', routine: guardRoutine('GATE_S', 12) },
     { id: 'guard-harbour-2', kind: 'guard', x: 3.7, z: 22.4, name: 'Gate Guard', routine: guardRoutine('GATE_S', 19) },
-    { id: 'merchant-trader', kind: 'merchant', x: -22, z: 19.5, name: 'Bartok', merchant: 'trader', dialogue: 'town-merchant', routine: shopRoutine('TRADER', STAND, 'STAND') },
+    { id: 'merchant-trader', kind: 'merchant', x: -22, z: 19.5, name: 'Bartok', merchant: 'trader', dialogue: 'merchant-trader', routine: shopRoutine('TRADER', STAND, 'STAND') },
     { id: 'stall-fishwife', kind: 'citizen', x: -8, z: 15.4, name: 'Fishwife', dialogue: 'town-citizen', routine: shopRoutine('STALL_W', STAND, 'STAND', 'TAVERN') },
     // Bjoern — the specialist weapons trader, at his own stall in the market
     // street (see the weapon stand built just above)
@@ -1094,7 +1094,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
   box(group, colliders, -16, 0.74, 3.6, 0.72, 0.22, 0.34, tiledMaterial('iron-forge', 1, 1)) // anvil face
   box(group, null, -15.5, 0.75, 3.6, 0.32, 0.16, 0.26, tiledMaterial('iron-forge', 1, 1)) // anvil horn
   npcSpots.push(
-    { id: 'smith', kind: 'artisan', x: -16, z: 3.6, name: 'Smith Gorlan', dialogue: 'town-smith', merchant: 'smith', routine: shopRoutine('SMITHY', WORK, 'SMITH') },
+    { id: 'smith', kind: 'artisan', x: -16, z: 3.6, name: 'Smith Gorlan', dialogue: 'smith', merchant: 'smith', routine: shopRoutine('SMITHY', WORK, 'SMITH') },
     // the Armourer also TEACHES the trophy/leather trades (skinning, horn cutting,
     // tanning, hardening, armour crafting) — his tanning rack + workbench stand
     // along the Armoury's back wall
@@ -1978,7 +1978,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
     { id: 'teacher-mag', kind: 'noble', x: 16.5, z: -47, name: 'Konstantin', dialogue: 'konstantin', trainer: 'konstantin', routine: fixtureRoutine('GUILD', 'TEACH_MAG') },
     { id: 'judge', kind: 'noble', x: -24, z: -20, name: 'Judge Halvard', dialogue: 'town-noble', routine: nobleRoutine('COURT', 'SIT', 'COURT') },
     { id: 'mayor', kind: 'noble', x: -15, z: -35, name: 'Mayor Aldric', dialogue: 'town-mayor', routine: nobleRoutine('MAYOR', 'SIT', 'MAYOR') },
-    { id: 'fine-trader', kind: 'merchant', x: 24, z: -18, name: 'Isolde', merchant: 'edgar', dialogue: 'town-merchant', routine: shopRoutine('FINEGOODS', STAND, 'STAND') },
+    { id: 'fine-trader', kind: 'merchant', x: 24, z: -18, name: 'Isolde', merchant: 'isolde', dialogue: 'fine-trader', routine: shopRoutine('FINEGOODS', STAND, 'STAND') },
     { id: 'furrier', kind: 'merchant', x: -13, z: -51.3, name: 'Furrier Rurik', merchant: 'edgar', dialogue: 'town-merchant', routine: fixtureRoutine('GUILD_YARD', 'FURRIER') }, // Hunter's Lodge — stands behind the counter
     { id: 'noble-1', kind: 'noble', x: 3, z: -22, name: 'Noblewoman', dialogue: 'town-noble', routine: nobleRoutine('FOUNTAIN', 'SIT', 'TAVERN') },
     { id: 'guard-patrol', kind: 'guard', x: 0, z: -20, name: 'Town Guard', routine: [r(0, 12, STAND, 'MARKET', 'STAND'), r(12, 13, SIT, 'TAVERN', 'EAT'), r(13, 24, STAND, 'PLAZA', 'SIT')] },
@@ -2373,9 +2373,19 @@ export const buildDreamisWorld = (): DreamisWorld => {
   // width, so no two neighbours' colliders can intersect (12 used to let two
   // wide rolls overlap — validateWorld flagged the pair). Same rnd() call
   // count per block, so every later rnd consumer (street props, forest ring,
-  // persisted choppable-tree ids) keeps its exact layout.
+  // persisted choppable-tree ids) keeps its exact layout — the texture fix
+  // below reads the already-drawn w/h, it does NOT call rnd() again.
   for (let i = 0; i < 6; i++) {
-    box(group, colliders, -33 + i * 14.5, 3 + rnd() * 4, ZN - 40 - rnd() * 10, 8 + rnd() * 6, 8 + rnd() * 6, 8, flat(0x4a4640))
+    // pulled into named consts (same rnd() call order as before: cy, cz, sx,
+    // sy) purely so the width/height can also feed the texture below — the
+    // rnd() stream position is unchanged, still 4 draws/iteration
+    const fcy = 3 + rnd() * 4, fcz = ZN - 40 - rnd() * 10, fw = 8 + rnd() * 6, fh = 8 + rnd() * 6
+    // these used to be flat(0x4a4640) — an untextured grey placeholder box,
+    // never given real rock — texFor-derived so the hillside reads as one
+    // consistent stone/moss density instead of a flat slab
+    const foothillMat = (texFor('moss-rock', fw, fh, 2.2) as THREE.MeshBasicMaterial).clone()
+    foothillMat.color.setHex(0x5a5c4a)
+    box(group, colliders, -33 + i * 14.5, fcy, fcz, fw, fh, 8, foothillMat)
   }
 
   // forest ring: pines + oaks around the town perimeter (kept off the roads).

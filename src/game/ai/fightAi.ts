@@ -14,7 +14,7 @@ import type { NpcAgent } from './agent'
  *   P4 far     — ranged / magic (monsters have no far move → close)
  */
 
-export type FightMove = 'attack' | 'whirl' | 'parry' | 'strafe' | 'wait' | 'close' | 'flank'
+export type FightMove = 'attack' | 'whirl' | 'parry' | 'strafe' | 'wait' | 'close' | 'flank' | 'lunge'
 
 export interface FightTactic {
   id: string
@@ -71,6 +71,11 @@ export interface DecisionContext {
   targetAttacking: boolean
   /** True when another ally already holds the attack token (circle). */
   allyAttacking: boolean
+  /** True when a HEAVY LUNGE is available this tick — the fighter is in the
+   *  lunge band (just outside melee) AND either it's a natural lunger (thorny
+   *  bear / warg) or the target is fleeing (punishing hit-and-run). Set by the
+   *  fight manager; when true the P3 mid-range decision leaps instead of walking. */
+  canLunge: boolean
   tactic: FightTactic
   rng: () => number
 }
@@ -97,14 +102,17 @@ export const decideMove = (ctx: DecisionContext): FightMove => {
     if (ctx.allyAttacking && ctx.rng() < 0.7) return 'strafe'
     return rollTactic(ctx.tactic, ctx.rng)
   }
-  // P3 — mid-range closing (walk in / turn to face)
-  if (ctx.dist <= ctx.reach + 8) return 'close'
+  // P3 — mid-range: a HEAVY LUNGE when it's available (leap in for a big hit),
+  //      otherwise walk the gap closed
+  if (ctx.dist <= ctx.reach + 8) return ctx.canLunge ? 'lunge' : 'close'
   // P4 — far: monsters just keep closing (no ranged move here)
   return 'close'
 }
 
-/** Attack/whirl damage multipliers (whirl is the master's heavy combo). */
-export const moveDamageMult = (move: FightMove): number => (move === 'whirl' ? 1.6 : 1)
+/** Attack damage multipliers: whirl is the master's heavy combo; the LUNGE is
+ *  the leaping chase-attack that punishes kiting (+50%). */
+export const moveDamageMult = (move: FightMove): number =>
+  move === 'whirl' ? 1.6 : move === 'lunge' ? 1.5 : 1
 
 export interface FighterVars {
   moveTimer: number
@@ -118,7 +126,7 @@ export const newFighterVars = (): FighterVars => ({
   moveTimer: 0,
   decisionTimer: 0,
   currentMove: 'wait',
-  counts: { attack: 0, whirl: 0, parry: 0, strafe: 0, wait: 0, close: 0, flank: 0 }
+  counts: { attack: 0, whirl: 0, parry: 0, strafe: 0, wait: 0, close: 0, flank: 0, lunge: 0 }
 })
 
 /** Convenience: reach for an agent's species/weapon (metres). Bumped ~35%

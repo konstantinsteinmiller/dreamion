@@ -1,8 +1,9 @@
 <template lang="pug">
   Transition(name="world-fade")
-    div.world-transition.no-os-ui(v-if="worldLoading")
+    div.world-transition.no-os-ui(v-if="worldLoading" :class="{ 'wt-cover': !!coverSrc }" :style="coverStyle")
       div.wt-inner
-        img.wt-logo(:src="logoSrc" alt="dreamion" draggable="false")
+        //- with a destination cover the art IS the screen; without one, the logo brands the plain fallback
+        img.wt-logo(v-if="!coverSrc" :src="logoSrc" alt="dreamion" draggable="false")
         div.wt-dots
           span
           span
@@ -10,13 +11,17 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { prependBaseUrl } from '@/utils/function'
 import { useWorldTransition } from '@/use/useWorldTransition'
 
 // Cover loading screen shown between in-game world switches (town ⇄ dungeon,
-// floor → floor, → gauntlet). Text-free on purpose so it needs no locale copy.
-const { worldLoading } = useWorldTransition()
+// floor → floor, → gauntlet). The full-bleed cover art is chosen by the
+// DESTINATION world (dreamis / dungeon — see the router guard); when none is set
+// it falls back to the tiled background + the logo. Text-free — needs no locale.
+const { worldLoading, coverSrc } = useWorldTransition()
 const logoSrc = prependBaseUrl('images/logo/logo_256x256.webp')
+const coverStyle = computed(() => (coverSrc.value ? { backgroundImage: `url('${prependBaseUrl(coverSrc.value)}')` } : {}))
 </script>
 
 <style scoped lang="sass">
@@ -42,6 +47,13 @@ const logoSrc = prependBaseUrl('images/logo/logo_256x256.webp')
   background-repeat: no-repeat
   background-position: center
   background-size: cover
+
+// with a destination cover the art fills the screen (inline background-image wins
+// over the tiled fallback); drop the loading dots to the bottom so they don't sit
+// on top of the artwork
+.wt-cover
+  align-items: flex-end
+  padding-bottom: 8vh
 
 .wt-inner
   display: flex

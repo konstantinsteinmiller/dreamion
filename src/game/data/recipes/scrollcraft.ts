@@ -37,20 +37,25 @@ import { SPELLS } from '../spells'
  * at the scroll desk without first tracking down each recipe scroll. (The
  * per-recipe learn gate still exists in the type for a later content pass.)
  */
-const writeRecipeId = (scrollItem: string): string =>
-  `write${scrollItem.charAt(0).toUpperCase()}${scrollItem.slice(1)}`
+const writeRecipeId = (scrollItem: string): string => {
+  // recipe ids are their OWN namespace (unrelated to the itsc_/itru_ item-id
+  // prefixes) — strip the item-id prefix so recipe ids read `writeScrollFire`,
+  // not `writeItsc_scrollFire`.
+  const bare = scrollItem.replace(/^itsc_/, '')
+  return `write${bare.charAt(0).toUpperCase()}${bare.slice(1)}`
+}
 
 export const SCROLLCRAFT_RECIPES: RecipeDef[] = Object.values(SPELLS)
   .filter((s) => !!s.scrollItem)
   .map((s) => ({
-    id: s.scrollItem === 'scrollFireball' ? 'writeScrollFireball' : writeRecipeId(s.scrollItem!),
-    nameKey: s.scrollItem === 'scrollFireball' ? 'writeScrollFireball' : writeRecipeId(s.scrollItem!),
+    id: s.scrollItem === 'itsc_scrollFireball' ? 'writeScrollFireball' : writeRecipeId(s.scrollItem!),
+    nameKey: s.scrollItem === 'itsc_scrollFireball' ? 'writeScrollFireball' : writeRecipeId(s.scrollItem!),
     station: 'scrollDesk' as const,
     // 1 blank sheet + arcane plants; heavier spells (higher circle) need more
     inputs: [
-      { id: 'scrollBlank', count: 1 },
-      { id: 'manaHerb', count: 1 + s.circle },
-      { id: 'manaRoot', count: Math.max(1, Math.ceil(s.circle / 2)) }
+      { id: 'itmi_scrollBlank', count: 1 },
+      { id: 'itfo_manaHerb', count: 1 + s.circle },
+      { id: 'itfo_manaRoot', count: Math.max(1, Math.ceil(s.circle / 2)) }
     ],
     output: { id: s.scrollItem!, count: 1 },
     talent: { id: 'scrollwriting' as const, min: 1 },

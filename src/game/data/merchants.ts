@@ -42,23 +42,23 @@ export const MERCHANTS: Readonly<Record<string, MerchantDef>> = {
     nameKey: 'edgar',
     gold: 800,
     stock: [
-      { id: 'swordShort', count: 2 },
-      { id: 'swordWar', count: 1 },
-      { id: 'bowShort', count: 1 },
-      { id: 'arrow', count: 80 },
-      { id: 'armorLeather', count: 1 },
-      { id: 'potionHp', count: 5 },
-      { id: 'potionMana', count: 3 },
-      { id: 'bread', count: 6 },
-      { id: 'apple', count: 10 },
-      { id: 'lockpick', count: 8 },
-      { id: 'torch', count: 4 },
+      { id: 'itmw_swordShort', count: 2 },
+      { id: 'itmw_swordWar', count: 1 },
+      { id: 'itrw_bowShort', count: 1 },
+      { id: 'itmu_arrow', count: 80 },
+      { id: 'itar_armorLeather', count: 1 },
+      { id: 'itpo_potionHp', count: 5 },
+      { id: 'itpo_potionMana', count: 3 },
+      { id: 'itfo_bread', count: 6 },
+      { id: 'itfo_apple', count: 10 },
+      { id: 'itmi_lockpick', count: 8 },
+      { id: 'itmi_torch', count: 4 },
       // the fine-goods half of the COOKBOOK: a herbalist's dish, so it belongs
       // here (Isolde and the Furrier trade from this stock) rather than with
       // Bartok's everyday provisions. Alchemist Vera carries it too — she is the
       // herbalist. The other three cooking scrolls are dungeon finds; see
       // `rollDungeonLoot`.
-      { id: 'recipeMushroomStew', count: 1 }
+      { id: 'itwr_recipeMushroomStew', count: 1 }
     ]
   },
   /**
@@ -85,18 +85,18 @@ export const MERCHANTS: Readonly<Record<string, MerchantDef>> = {
     gold: 600,
     wontBuy: ['melee', 'ranged', 'ammo', 'armor'],
     stock: [
-      { id: 'flask', count: 12 }, // the enabler — every brew needs one
-      { id: 'potionHp', count: 4 },
-      { id: 'potionMana', count: 4 },
+      { id: 'itmi_flask', count: 12 }, // the enabler — every brew needs one
+      { id: 'itpo_potionHp', count: 4 },
+      { id: 'itpo_potionMana', count: 4 },
       // one of every plant: the two ladders, the sprinter, the gate, the filler
-      { id: 'healPlant', count: 1 }, { id: 'healHerb', count: 1 }, { id: 'healRoot', count: 1 },
-      { id: 'manaNettle', count: 1 }, { id: 'manaHerb', count: 1 }, { id: 'manaRoot', count: 1 },
-      { id: 'swiftLeaf', count: 1 }, { id: 'kingsSorrel', count: 1 },
-      { id: 'herb', count: 8 }, // the generic filler brewHealing takes — sold in bulk
+      { id: 'itfo_healPlant', count: 1 }, { id: 'itfo_healHerb', count: 1 }, { id: 'itfo_healRoot', count: 1 },
+      { id: 'itfo_manaNettle', count: 1 }, { id: 'itfo_manaHerb', count: 1 }, { id: 'itfo_manaRoot', count: 1 },
+      { id: 'itfo_swiftLeaf', count: 1 }, { id: 'itfo_kingsSorrel', count: 1 },
+      { id: 'itfo_herb', count: 8 }, // the generic filler brewHealing takes — sold in bulk
       // one of every permanent elixir, at full price (800/800/1000/1000)
-      { id: 'elixirStr', count: 1 }, { id: 'elixirDex', count: 1 },
-      { id: 'elixirHp', count: 1 }, { id: 'elixirMana', count: 1 },
-      { id: 'recipeMushroomStew', count: 1 }
+      { id: 'itpo_elixirStr', count: 1 }, { id: 'itpo_elixirDex', count: 1 },
+      { id: 'itpo_elixirHp', count: 1 }, { id: 'itpo_elixirMana', count: 1 },
+      { id: 'itwr_recipeMushroomStew', count: 1 }
     ]
   },
   /**
@@ -115,15 +115,15 @@ export const MERCHANTS: Readonly<Record<string, MerchantDef>> = {
     stock: [
       // TESTING: every rune (×1) + every scroll (×5) across all four trees
       ...HAYNOLD_SPELL_STOCK,
-      { id: 'scrollBlank', count: 20 },
+      { id: 'itmi_scrollBlank', count: 20 },
       // the Fireball-scroll recipe, for a delver who'd rather buy the knowing
       // than spend Learning Points on it (he also teaches it — see trainers.ts)
-      { id: 'recipeScrollFireball', count: 1 },
+      { id: 'itwr_recipeScrollFireball', count: 1 },
       // the reagents his scrollcraft recipes take (Fire Herb / Fire Root)
-      { id: 'manaHerb', count: 30 },
-      { id: 'manaRoot', count: 20 },
+      { id: 'itfo_manaHerb', count: 30 },
+      { id: 'itfo_manaRoot', count: 20 },
       // a spare Scroll of Return for a delver heading back down
-      { id: 'scrollReturn', count: 2 }
+      { id: 'itmi_scrollReturn', count: 2 }
     ]
   },
   /** Smith Gorlan — blades and tools. Refuses potions/food, as G2's
@@ -134,14 +134,14 @@ export const MERCHANTS: Readonly<Record<string, MerchantDef>> = {
     gold: 700,
     wontBuy: ['potion', 'food'],
     stock: [
-      { id: 'swordShort', count: 2 },
-      { id: 'swordWar', count: 1 },
-      { id: 'dagger', count: 2 },
-      { id: 'axeBattle', count: 1 },
-      { id: 'pickaxe', count: 2 },
+      { id: 'itmw_swordShort', count: 2 },
+      { id: 'itmw_swordWar', count: 1 },
+      { id: 'itmw_dagger', count: 2 },
+      { id: 'itmw_axeBattle', count: 1 },
+      { id: 'itmi_pickaxe', count: 2 },
       // the woodcutter's axe — a smith forges tools as well as blades
-      { id: 'lumberAxe', count: 2 },
-      { id: 'armorLeather', count: 1 }
+      { id: 'itmi_lumberAxe', count: 2 },
+      { id: 'itar_armorLeather', count: 1 }
     ]
   },
   /** Bartok — general goods: provisions, utility, ammunition. Also the town's
@@ -153,29 +153,57 @@ export const MERCHANTS: Readonly<Record<string, MerchantDef>> = {
     nameKey: 'trader',
     gold: 900,
     stock: [
-      { id: 'potionHp', count: 5 },
-      { id: 'potionMana', count: 3 },
-      { id: 'bread', count: 6 },
-      { id: 'apple', count: 10 },
-      { id: 'lockpick', count: 8 },
-      { id: 'torch', count: 4 },
-      { id: 'arrow', count: 80 },
-      { id: 'pickaxe', count: 1 },
-      { id: 'lumberAxe', count: 1 },
+      { id: 'itpo_potionHp', count: 5 },
+      { id: 'itpo_potionMana', count: 3 },
+      { id: 'itfo_bread', count: 6 },
+      { id: 'itfo_apple', count: 10 },
+      { id: 'itmi_lockpick', count: 8 },
+      { id: 'itmi_torch', count: 4 },
+      { id: 'itmu_arrow', count: 80 },
+      { id: 'itmi_pickaxe', count: 1 },
+      { id: 'itmi_lumberAxe', count: 1 },
       // cooking ingredients: rice is farmed (shop-only), berries only top up
       // what you gather in the outskirts
-      { id: 'rice', count: 12 },
-      { id: 'berry', count: 8 },
-      { id: 'recipeRiceBread', count: 1 },
-      { id: 'recipeFruitSalad', count: 1 },
+      { id: 'itfo_rice', count: 12 },
+      { id: 'itfo_berry', count: 8 },
+      { id: 'itwr_recipeRiceBread', count: 1 },
+      { id: 'itwr_recipeFruitSalad', count: 1 },
       // the cartographer's shelf: the town map + a survey of every dungeon floor.
       // Bartok is the general-goods trader, so charts of the realm belong here.
-      { id: 'map', count: 1 },
-      { id: 'mapFloor1', count: 1 }, { id: 'mapFloor2', count: 1 }, { id: 'mapFloor3', count: 1 },
-      { id: 'mapFloor4', count: 1 }, { id: 'mapFloor5', count: 1 }, { id: 'mapFloor6', count: 1 },
-      { id: 'mapFloor7', count: 1 }, { id: 'mapFloor8', count: 1 }, { id: 'mapFloor9', count: 1 },
+      { id: 'itwr_map', count: 1 },
+      { id: 'itwr_mapFloor1', count: 1 }, { id: 'itwr_mapFloor2', count: 1 }, { id: 'itwr_mapFloor3', count: 1 },
+      { id: 'itwr_mapFloor4', count: 1 }, { id: 'itwr_mapFloor5', count: 1 }, { id: 'itwr_mapFloor6', count: 1 },
+      { id: 'itwr_mapFloor7', count: 1 }, { id: 'itwr_mapFloor8', count: 1 }, { id: 'itwr_mapFloor9', count: 1 },
       // a few readables on the shelf — town lore + the militia's standing notice
-      { id: 'bookFounding', count: 1 }, { id: 'bookDescents', count: 1 }, { id: 'noticeBounty', count: 1 }
+      { id: 'itwr_bookFounding', count: 1 }, { id: 'itwr_bookDescents', count: 1 }, { id: 'itwr_noticeBounty', count: 1 }
+      // NOTE: Bartok is GENERAL GOODS — no weapons. The whole arms ladder (every
+      // type + tier, incl. the new historically-correct roster) lives with the
+      // weapons specialist Bjoern below.
+    ]
+  },
+  /**
+   * Isolde — the goldsmith on the rich terrace. Split off `edgar` (which she
+   * used to share with the Furrier) so a jeweller trades in a jeweller's goods,
+   * and so her committed apprentice's elevated 40% sell rate resolves to her
+   * own window (see systems/apprentice.ts `MASTER_MERCHANT_ID`). She deals in
+   * the RAW material of the craft — gold ore — and BUYS the finished work. She
+   * deliberately stocks neither a GEM nor any craftable ring/amulet: gems are
+   * cut only from the deep's greatest monsters (trophies.ts) and the bands are
+   * the apprentice's own to make, so every one of those ids stays
+   * `isSelfSourcedItem` and sells back to her at the jeweller's elevated 40%
+   * (see systems/trade.ts). She has the deepest purse in town after Bjoern —
+   * fine things move for fine coin. Buys no arms, armour, potions or food; bring
+   * her ore, gems and jewellery, nothing else.
+   */
+  isolde: {
+    id: 'isolde',
+    nameKey: 'isolde',
+    gold: 1600,
+    wontBuy: ['melee', 'ranged', 'ammo', 'armor', 'potion', 'food', 'rune'],
+    stock: [
+      { id: 'itmi_goldOre', count: 8 }, // the raw stuff of the trade, sold in bulk
+      { id: 'itmi_lockpick', count: 4 }, // a fine-goods dealer keeps a few oddments
+      { id: 'itwr_recipeMushroomStew', count: 1 } // the herbalist's dish she inherited from the edgar shelf
     ]
   },
   /** Cook Hedda — the guild kitchen. She is the SAFETY NET for the deep recipe
@@ -193,12 +221,12 @@ export const MERCHANTS: Readonly<Record<string, MerchantDef>> = {
     gold: 260,
     wontBuy: ['melee', 'ranged', 'ammo', 'armor', 'rune', 'magic'],
     stock: [
-      { id: 'recipeMeatHangover', count: 1 },
-      { id: 'recipeHeartyRoast', count: 1 },
-      { id: 'recipeArcaneBroth', count: 1 },
-      { id: 'stew', count: 2 },
-      { id: 'bread', count: 4 },
-      { id: 'herb', count: 6 }
+      { id: 'itwr_recipeMeatHangover', count: 1 },
+      { id: 'itwr_recipeHeartyRoast', count: 1 },
+      { id: 'itwr_recipeArcaneBroth', count: 1 },
+      { id: 'itfo_stew', count: 2 },
+      { id: 'itfo_bread', count: 4 },
+      { id: 'itfo_herb', count: 6 }
     ]
   },
   /**
@@ -216,30 +244,53 @@ export const MERCHANTS: Readonly<Record<string, MerchantDef>> = {
     gold: 2200,
     wontBuy: ['armor', 'potion', 'food', 'rune', 'magic'],
     stock: [
-      // strike — the full sword ladder
-      { id: 'dagger', count: 3 },
-      { id: 'swordShort', count: 2 },
-      { id: 'swordLong', count: 2 },
-      { id: 'swordWar', count: 1 },
+      // strike — the full sword ladder, str-gated (broadsword → 150-STR great sword)
+      { id: 'itmw_dagger', count: 3 },
+      { id: 'itmw_swordShort', count: 2 },
+      { id: 'itmw_swordLong', count: 2 },
+      { id: 'itmw_broadsword', count: 2 },
+      { id: 'itmw_swordWar', count: 1 },
+      { id: 'itmw_bastardSword', count: 1 },
+      { id: 'itmw_claymore', count: 1 },
+      { id: 'itmw_zweihander', count: 1 },
+      { id: 'itmw_flamberge', count: 1 },
+      { id: 'itmw_runeblade', count: 1 },
       // strike — axes
-      { id: 'axeHand', count: 2 },
-      { id: 'axeBattle', count: 1 },
-      { id: 'axeWar', count: 1 },
-      // blunt — clubs/maces/hammers
-      { id: 'clubWood', count: 3 },
-      { id: 'mace', count: 2 },
-      { id: 'morningStar', count: 1 },
-      { id: 'hammerWar', count: 1 },
-      // pierce — lances, the new reach family (+ the one legendary)
-      { id: 'lanceIron', count: 1 },
-      { id: 'lanceDragonslayer', count: 1 },
+      { id: 'itmw_axeHand', count: 2 },
+      { id: 'itmw_axeBattle', count: 1 },
+      { id: 'itmw_axeWar', count: 1 },
+      // DEXTERITY blades — mostly-DEX, high-crit finesse weapons (+1H handling)
+      { id: 'itmw_foil', count: 2 },
+      { id: 'itmw_sabre', count: 2 },
+      { id: 'itmw_rapier', count: 1 },
+      { id: 'itmw_scimitar', count: 1 },
+      { id: 'itmw_estoc', count: 1 },
+      // blunt — clubs/maces/hammers/mauls (starter club → 140-STR titan maul)
+      { id: 'itmw_clubWood', count: 3 },
+      { id: 'itmw_spikedClub', count: 2 },
+      { id: 'itmw_mace', count: 2 },
+      { id: 'itmw_morningStar', count: 1 },
+      { id: 'itmw_flail', count: 1 },
+      { id: 'itmw_battleMace', count: 1 },
+      { id: 'itmw_hammerWar', count: 1 },
+      { id: 'itmw_warMaul', count: 1 },
+      { id: 'itmw_greatHammer', count: 1 },
+      { id: 'itmw_titanMaul', count: 1 },
+      // pierce — spears, lances, polearms (+ the one legendary)
+      { id: 'itmw_spear', count: 2 },
+      { id: 'itmw_lanceIron', count: 1 },
+      { id: 'itmw_halberd', count: 1 },
+      { id: 'itmw_glaive', count: 1 },
+      { id: 'itmw_warScythe', count: 1 },
+      { id: 'itmw_warPike', count: 1 },
+      { id: 'itmw_lanceDragonslayer', count: 1 },
       // pierce — bows/crossbows + ammo
-      { id: 'bowShort', count: 2 },
-      { id: 'bowLong', count: 1 },
-      { id: 'crossbowLight', count: 1 },
-      { id: 'crossbowHeavy', count: 1 },
-      { id: 'arrow', count: 120 },
-      { id: 'bolt', count: 80 }
+      { id: 'itrw_bowShort', count: 2 },
+      { id: 'itrw_bowLong', count: 1 },
+      { id: 'itrw_crossbowLight', count: 1 },
+      { id: 'itrw_crossbowHeavy', count: 1 },
+      { id: 'itmu_arrow', count: 120 },
+      { id: 'itmu_bolt', count: 80 }
     ]
   }
 }

@@ -15,7 +15,7 @@ import useSounds from '@/use/useSound'
  * stack. Gold is never storable. This is real personal storage: it only
  * relocates owned items, never conjures any (that is the LevelEditor's job).
  */
-const props = defineProps<{ open: boolean; mobsiId: string | null; titleKey?: string; lootOnly?: boolean }>()
+const props = defineProps<{ open: boolean; mobsiId: string | null; titleKey?: string; titleName?: string; lootOnly?: boolean }>()
 const emit = defineEmits<{ close: []; taken: [text: string] }>()
 
 const { t } = useI18n()
@@ -43,11 +43,17 @@ const amount = (e: MouseEvent): number => (e.shiftKey ? 10 : 1)
 
 const takeAll = (): void => {
   if (props.mobsiId && takeAllLoot(props.mobsiId) > 0) playSound('level-up', 0.05)
+  // once nothing is left, close straight away so the player can [E] (open) → [E]
+  // (take all) and be back in the game without reaching for the mouse
+  if (chest.value.length === 0) emit('close')
 }
 
 const onKey = (e: KeyboardEvent): void => {
   if (!props.open) return
   if (e.code === 'Escape') emit('close')
+  // [E] takes everything — the fast plunder path (repeat guarded so the very
+  // keypress that OPENED the panel can't bleed through and auto-loot instantly)
+  else if (e.code === 'KeyE' && !e.repeat && chest.value.length) takeAll()
   else return
   e.preventDefault()
   e.stopPropagation()
@@ -60,7 +66,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
   Transition(name="ct-fade")
     div.fixed.inset-0.flex.items-center.justify-center.p-4(v-if="open" class="z-[104] bg-black/50" @click="emit('close')")
       div.ct-panel.flex.flex-col.gap-2.px-4.py-3(class="w-full max-w-2xl" @click.stop)
-        div.ct-title {{ t(titleKey || 'dream.mobsi.chest') }}
+        div.ct-title {{ t(titleKey || 'dream.mobsi.chest') }}{{ titleName ? ' ' + titleName : '' }}
         div.ct-cols(:class="{ 'ct-cols-single': lootOnly }")
           //- CHEST side (withdraw)
           div.ct-col
@@ -90,7 +96,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
           span.ct-hint(v-if="!lootOnly") {{ t('dream.mobsi.transferHint') }}
           span.ct-hint(v-else)
           div.flex.gap-2
-            button.ct-btn(v-if="chest.length" @click="takeAll") {{ t('dream.mobsi.takeAll') }}
+            button.ct-btn(v-if="chest.length" @click="takeAll") [E] {{ t('dream.mobsi.takeAll') }}
             button.ct-btn(@click="emit('close')") {{ t('close') }}
 </template>
 

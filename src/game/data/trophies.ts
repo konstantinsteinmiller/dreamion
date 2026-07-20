@@ -12,18 +12,48 @@ import { defineMobsi, mobsiState } from '@/game/systems/mobsi'
  * granularity but invert the layout: instead of a two-level `if` nest, one table
  * keyed by `MonsterKind`.
  *
+ * ── THE EIGHT TROPHY CATEGORIES (ittr_ items, data/items.ts) ────────────────
+ * `ittr_teeth`, `ittr_claw`, `ittr_fur`, `ittr_horn`, `ittr_wing`, `ittr_scale`,
+ * `ittr_hearth`, `ittr_poison` — one item per CATEGORY, not one per species: a
+ * wolf's fur and a bear's fur are the same `ittr_fur` stack, just different
+ * COUNTS per kill. `itmi_skin` (tanning-chain hide) and `itmi_gem` (jeweller's
+ * stone) stay separate, older systems — see items.ts's id-prefix scheme.
+ *
  * ── ADDING A TROPHY IS A ONE-LINE EDIT ──────────────────────────────────────
  * Find the monster's kind below (or add the key — the table is `Partial`, an
- * absent kind simply yields nothing) and drop a `{ item, count, talent }` in:
+ * absent kind simply yields nothing) and drop a `{ item, count, talent }` in,
+ * or use the small helpers declared just above the table:
  *
- *     warg: [{ item: 'skin', count: 2, talent: 'skinning' }],
- *     //                          ^^ 3 for a fatter pelt   ^^ any SkillId
+ *     warg: [skin(2), teeth(2), claw(1), fur],
  *
  * `item` is any id from `@/game/data/items`; `count` is the stack size that
  * lands in the corpse; `talent` must be >= 1 on the player for the drop to
  * appear at all. A kind may list as many drops as you like, each with its own
- * talent — that is how e.g. the Thorny Bear pays out hide (skinning) AND a horn
- * (hornCutting) from the same carcass.
+ * talent — that is how e.g. a Thorny Bear pays out teeth + claws + fur AND a
+ * horn from the same carcass.
+ *
+ * ── TALENT SPLIT ─────────────────────────────────────────────────────────────
+ * `skinning`    — teeth, claws, fur, wings, scales, and the tanning-chain `skin`.
+ * `hornCutting` — horns, hearths (a construct/giant's magic core) and poison
+ *                 (milking a venom sac is precision work, same steady hand).
+ *
+ * ── COUNT CONVENTIONS ────────────────────────────────────────────────────────
+ * teeth  — 2 for an ordinary predator, 4 for a "chunky"/big one (direWolf, ogre,
+ *          the bear line).
+ * claws  — 1 for wolf-type predators, 2 for bears/ogre/the cave guardian.
+ * fur    — always 1 (a pelt is a pelt; rarity is priced into the item, not the
+ *          count). `magmaHound` is excluded — it is molten rock, not a pelted
+ *          animal, unlike its `hellhound` cousin (hellfire over a real body).
+ * horn   — 1, except the Cyclops (2, matching its two cracked tusks).
+ * wing   — 1 (dragonfly, harpy — the game's only flying beasts today).
+ * scale  — none assigned yet: no reptile/dragon monster exists in the roster
+ *          (see MonsterKind in dungeonWorld.ts). Wire up `ittr_scale` here the
+ *          day one is added (an alligator-type, a dragon, …).
+ * hearth — 1, for every construct/giant-class monster: the golems, the boss
+ *          colossi, the Abyssal Titan, the Cyclops, and Ogre (named explicitly
+ *          despite its more modest HP — no dragon/hydra exists yet either).
+ * poison — 1 for an ordinary poisonous monster, 4 for a poisonous BOSS
+ *          (sporeColossus, fungalMatriarch).
  *
  * ── WHICH MONSTERS HAVE HIDE ────────────────────────────────────────────────
  * Only creatures that genuinely wear skin or fur. This table is deliberately
@@ -33,12 +63,11 @@ import { defineMobsi, mobsiState } from '@/game/systems/mobsi'
  * fungal horrors and the Abyssal Titan, so a skinning player used to peel hide
  * off a stone golem.
  *
- * Excluded on purpose (no hide/fur): goblin, orc, harpy, gnome, dragonfly, all
- * golems (ice/swamp/molten), ember wraiths, undead (wight/revenant), the fungal
- * line (sporeling/myconid/sporeColossus), dreadKnight, the human raiders
- * (bandit/marauder) and the abyssalTitan. `magmaHound` is excluded too — unlike
- * its hellhound cousin it is a thing of molten rock, not a pelted animal.
- * Horned monsters still yield `monsterHorn` even when they have no hide.
+ * Excluded on purpose (no physical trophies at all): the human raiders
+ * (bandit/marauder), dreadKnight, wight, emberWraith — undead/ghostly or fully
+ * armored humans, nothing to harvest. gnome/goblin/goblinWarrior/goblinElite —
+ * humanoid war-band, no beast trophies (see orc/orcScout/orcShaman for the one
+ * thing that family DOES carry: a horn).
  *
  * ── WHEN THIS IS EVALUATED ──────────────────────────────────────────────────
  * At LOOT time, not death time. Gothic 2 calls `B_GiveDeathInv` from
@@ -50,7 +79,7 @@ import { defineMobsi, mobsiState } from '@/game/systems/mobsi'
  */
 
 export interface TrophyDrop {
-  /** Item id from `@/game/data/items` (e.g. `skin`, `fell`, `monsterHorn`). */
+  /** Item id from `@/game/data/items` (e.g. `itmi_skin`, `ittr_fur`, `ittr_horn`). */
   item: string
   /** How many land in the corpse. */
   count: number
@@ -58,55 +87,70 @@ export interface TrophyDrop {
   talent: SkillId
 }
 
+const skin = (count: number): TrophyDrop => ({ item: 'itmi_skin', count, talent: 'skinning' })
+const teeth = (count: 2 | 4): TrophyDrop => ({ item: 'ittr_teeth', count, talent: 'skinning' })
+const claw = (count: 1 | 2): TrophyDrop => ({ item: 'ittr_claw', count, talent: 'skinning' })
+const fur: TrophyDrop = { item: 'ittr_fur', count: 1, talent: 'skinning' }
+const horn = (count: 1 | 2 = 1): TrophyDrop => ({ item: 'ittr_horn', count, talent: 'hornCutting' })
+const wing: TrophyDrop = { item: 'ittr_wing', count: 1, talent: 'skinning' }
+const hearth: TrophyDrop = { item: 'ittr_hearth', count: 1, talent: 'hornCutting' }
+const poison = (count: 1 | 4 = 1): TrophyDrop => ({ item: 'ittr_poison', count, talent: 'hornCutting' })
+const gem: TrophyDrop = { item: 'itmi_gem', count: 1, talent: 'hornCutting' }
+
 /** Per-monster trophy table — add entries here to give a monster new trophies. */
 export const MONSTER_TROPHIES: Partial<Record<MonsterKind, TrophyDrop[]>> = {
-  // ── small vermin: a scrap of hide ──
-  crawler: [{ item: 'skin', count: 1, talent: 'skinning' }],
-  lurker: [{ item: 'skin', count: 1, talent: 'skinning' }],
-  molerat: [{ item: 'skin', count: 1, talent: 'skinning' }],
-  swamprat: [{ item: 'skin', count: 1, talent: 'skinning' }],
-  // ── canines: a decent pelt ──
-  warg: [{ item: 'skin', count: 2, talent: 'skinning' }],
-  stalker: [{ item: 'skin', count: 2, talent: 'skinning' }],
-  hellhound: [{ item: 'skin', count: 2, talent: 'skinning' }],
-  iceWolf: [{ item: 'skin', count: 2, talent: 'skinning' }],
-  direWolf: [{ item: 'skin', count: 3, talent: 'skinning' }], // bigger wolf, bigger pelt
+  // ── small vermin: teeth + claw, no fur ──
+  crawler: [teeth(2), claw(1)],
+  lurker: [teeth(2), claw(1)],
+  molerat: [teeth(2), claw(1)],
+  // ── the rotting mire's rat: teeth + claw + a thin pelt, AND poisonous ──
+  swamprat: [teeth(2), claw(1), fur, poison()],
+  // ── canines: teeth + claw + a decent pelt ──
+  warg: [skin(2), teeth(2), claw(1), fur],
+  stalker: [skin(2), teeth(2), claw(1), fur], // the forest stalker
+  hellhound: [skin(2), teeth(2), claw(1), fur],
+  iceWolf: [skin(2), teeth(2), claw(1), fur],
+  direWolf: [skin(3), teeth(4), claw(1), fur], // bigger wolf: chunky teeth, bigger pelt
+  // magmaHound: teeth + claw only — molten rock, not a pelted animal (unlike hellhound)
+  magmaHound: [teeth(2), claw(1)],
   // ── big hided brutes ──
-  guardian: [ // the cave guardian — thick plated hide AND a horn
-    { item: 'skin', count: 2, talent: 'skinning' },
-    { item: 'monsterHorn', count: 1, talent: 'hornCutting' }
+  guardian: [ // the cave guardian — thick plated hide, claws AND a horn
+    skin(2), teeth(2), claw(2), fur, horn()
   ],
-  ogre: [
-    { item: 'skin', count: 2, talent: 'skinning' },
-    { item: 'monsterHorn', count: 1, talent: 'hornCutting' }
+  ogre: [ // "chunky/big": 4 teeth, 2 claws, a horn AND a hearth (named explicitly)
+    skin(2), teeth(4), claw(2), horn(), hearth
   ],
-  // ── bears: the richest pelts in the game, and the only source of `fell` ──
-  iceBear: [
-    { item: 'skin', count: 3, talent: 'skinning' },
-    { item: 'fell', count: 1, talent: 'skinning' }
-  ],
-  shadowBear: [
-    { item: 'skin', count: 3, talent: 'skinning' },
-    { item: 'fell', count: 1, talent: 'skinning' }
-  ],
-  thornyBear: [
-    { item: 'skin', count: 3, talent: 'skinning' },
-    { item: 'fell', count: 1, talent: 'skinning' },
-    { item: 'monsterHorn', count: 1, talent: 'hornCutting' }
-  ],
+  // ── bears: the richest pelts in the game ──
+  iceBear: [skin(3), teeth(4), claw(2), fur],
+  shadowBear: [skin(3), teeth(4), claw(2), fur],
+  thornyBear: [skin(3), teeth(4), claw(2), fur, horn()],
+  // ── flyers: wings ──
+  dragonfly: [wing, poison()], // the poison-bolt skirmisher
+  harpy: [wing, claw(1)], // talons, not paws
   // ── no hide, but horned: the horn only ──
-  orc: [{ item: 'monsterHorn', count: 1, talent: 'hornCutting' }],
-  orcScout: [{ item: 'monsterHorn', count: 1, talent: 'hornCutting' }],
-  orcShaman: [{ item: 'monsterHorn', count: 1, talent: 'hornCutting' }],
-  revenant: [{ item: 'monsterHorn', count: 1, talent: 'hornCutting' }],
-  abyssalTitan: [{ item: 'monsterHorn', count: 1, talent: 'hornCutting' }],
-  sporeColossus: [{ item: 'monsterHorn', count: 1, talent: 'hornCutting' }],
-  moltenColossus: [{ item: 'monsterHorn', count: 1, talent: 'hornCutting' }],
-  // the Cyclops wears real (giant) hide AND cracked tusks worth cutting
-  cyclops: [
-    { item: 'skin', count: 4, talent: 'skinning' },
-    { item: 'monsterHorn', count: 2, talent: 'hornCutting' }
-  ]
+  orc: [horn()],
+  orcScout: [horn()],
+  orcShaman: [horn()],
+  revenant: [horn()],
+  // ── the fungal line: every spore-touched thing is poisonous ──
+  sporeling: [poison()],
+  myconid: [poison()],
+  sporeCrawler: [poison()],
+  sporeBat: [poison()],
+  gasbagFungus: [poison()],
+  myconiteKnight: [poison()], // fungus-fused knight — armored, no teeth/claw/fur
+  fungalMatriarch: [poison(4), hearth], // floor-11 boss: 4 vials + a hearth (gigantic)
+  // ── constructs & giants: always exactly 1 hearth. The deep's GREATEST bodies
+  //    also carry a GEM (the goldsmith's raw stone) — gated to only these rare,
+  //    deep-floor monsters (and one per body), so a gem stays genuinely scarce. ──
+  iceGolem: [hearth],
+  swampGolem: [hearth],
+  abyssalTitan: [horn(), hearth, gem],
+  sporeColossus: [horn(), hearth, gem, poison(4)], // spore-born colossus: also a poisonous boss
+  moltenColossus: [horn(), hearth, gem],
+  // the Cyclops wears real (giant) hide, cracked tusks worth cutting, a gem
+  // lodged in its brow, AND a hearth (named explicitly among the giants)
+  cyclops: [skin(4), horn(2), gem, hearth]
 }
 
 /** The trophies `kind` yields to a hunter with these talents (empty if none). */

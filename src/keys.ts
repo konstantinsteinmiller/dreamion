@@ -82,6 +82,10 @@ export const G2_CRIME_KEY = 'g2_crime'
 export const G2_TOWN_ARMS_KEY = 'g2_town_arms'
 // Quest log: topicId → { state, entries[] } (systems/quests.ts).
 export const G2_QUESTS_KEY = 'g2_quests'
+// Craftsman apprenticeship: { approvals: {masterId→true}, job } (systems/apprentice.ts).
+// Which of the five masters have vouched for the player, and the ONE job the
+// player has committed to (final once chosen).
+export const G2_APPRENTICE_KEY = 'g2_apprentice'
 // Chapter number (systems/chapter.ts).
 export const G2_CHAPTER_KEY = 'g2_chapter'
 // Rebindable key bindings: action → KeyboardEvent code (systems/keybinds.ts).

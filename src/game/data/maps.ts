@@ -59,7 +59,7 @@ export const FIELD: MapRect = { x: 0.085, y: 0.085, w: 0.83, h: 0.83 }
 export const MAPS: readonly MapDef[] = [
   {
     id: 'town',
-    itemId: 'map',
+    itemId: 'itwr_map',
     texture: 'map-town',
     labelKey: 'town',
     scene: 'town',
@@ -70,15 +70,15 @@ export const MAPS: readonly MapDef[] = [
   // dungeon floors 1..9 — `world` = each floor's REAL runtime bounds (captured).
   // The overlay also passes the live `world.bounds` at open time, so the arrow
   // can't drift even if a floor's extent is retuned.
-  { id: 'floor1', itemId: 'mapFloor1', texture: 'map-floor1', labelKey: 'floor1', scene: 'dungeon', floor: 1, world: { x0: -48, z0: -82.5, x1: 48, z1: 9 }, imgRect: FIELD },
-  { id: 'floor2', itemId: 'mapFloor2', texture: 'map-floor2', labelKey: 'floor2', scene: 'dungeon', floor: 2, world: { x0: -34, z0: -70, x1: 34, z1: 8 }, imgRect: FIELD },
-  { id: 'floor3', itemId: 'mapFloor3', texture: 'map-floor3', labelKey: 'floor3', scene: 'dungeon', floor: 3, world: { x0: -40, z0: -66, x1: 40, z1: 8 }, imgRect: FIELD },
-  { id: 'floor4', itemId: 'mapFloor4', texture: 'map-floor4', labelKey: 'floor4', scene: 'dungeon', floor: 4, world: { x0: -20.4, z0: -38.4, x1: 20.4, z1: 2.4 }, imgRect: FIELD },
-  { id: 'floor5', itemId: 'mapFloor5', texture: 'map-floor5', labelKey: 'floor5', scene: 'dungeon', floor: 5, world: { x0: -26.4, z0: -50.4, x1: 26.4, z1: 2.4 }, imgRect: FIELD },
-  { id: 'floor6', itemId: 'mapFloor6', texture: 'map-floor6', labelKey: 'floor6', scene: 'dungeon', floor: 6, world: { x0: -32.4, z0: -62.4, x1: 32.4, z1: 2.4 }, imgRect: FIELD },
-  { id: 'floor7', itemId: 'mapFloor7', texture: 'map-floor7', labelKey: 'floor7', scene: 'dungeon', floor: 7, world: { x0: -41.8, z0: -84.4, x1: 41.8, z1: 1.2 }, imgRect: FIELD },
-  { id: 'floor8', itemId: 'mapFloor8', texture: 'map-floor8', labelKey: 'floor8', scene: 'dungeon', floor: 8, world: { x0: -33.2, z0: -65.2, x1: 33.2, z1: 3.2 }, imgRect: FIELD },
-  { id: 'floor9', itemId: 'mapFloor9', texture: 'map-floor9', labelKey: 'floor9', scene: 'dungeon', floor: 9, world: { x0: -36.2, z0: -72.2, x1: 36.2, z1: 3.2 }, imgRect: FIELD }
+  { id: 'floor1', itemId: 'itwr_mapFloor1', texture: 'map-floor1', labelKey: 'floor1', scene: 'dungeon', floor: 1, world: { x0: -48, z0: -82.5, x1: 48, z1: 9 }, imgRect: FIELD },
+  { id: 'floor2', itemId: 'itwr_mapFloor2', texture: 'map-floor2', labelKey: 'floor2', scene: 'dungeon', floor: 2, world: { x0: -34, z0: -70, x1: 34, z1: 8 }, imgRect: FIELD },
+  { id: 'floor3', itemId: 'itwr_mapFloor3', texture: 'map-floor3', labelKey: 'floor3', scene: 'dungeon', floor: 3, world: { x0: -40, z0: -66, x1: 40, z1: 8 }, imgRect: FIELD },
+  { id: 'floor4', itemId: 'itwr_mapFloor4', texture: 'map-floor4', labelKey: 'floor4', scene: 'dungeon', floor: 4, world: { x0: -20.4, z0: -38.4, x1: 20.4, z1: 2.4 }, imgRect: FIELD },
+  { id: 'floor5', itemId: 'itwr_mapFloor5', texture: 'map-floor5', labelKey: 'floor5', scene: 'dungeon', floor: 5, world: { x0: -26.4, z0: -50.4, x1: 26.4, z1: 2.4 }, imgRect: FIELD },
+  { id: 'floor6', itemId: 'itwr_mapFloor6', texture: 'map-floor6', labelKey: 'floor6', scene: 'dungeon', floor: 6, world: { x0: -32.4, z0: -62.4, x1: 32.4, z1: 2.4 }, imgRect: FIELD },
+  { id: 'floor7', itemId: 'itwr_mapFloor7', texture: 'map-floor7', labelKey: 'floor7', scene: 'dungeon', floor: 7, world: { x0: -41.8, z0: -84.4, x1: 41.8, z1: 1.2 }, imgRect: FIELD },
+  { id: 'floor8', itemId: 'itwr_mapFloor8', texture: 'map-floor8', labelKey: 'floor8', scene: 'dungeon', floor: 8, world: { x0: -33.2, z0: -65.2, x1: 33.2, z1: 3.2 }, imgRect: FIELD },
+  { id: 'floor9', itemId: 'itwr_mapFloor9', texture: 'map-floor9', labelKey: 'floor9', scene: 'dungeon', floor: 9, world: { x0: -36.2, z0: -72.2, x1: 36.2, z1: 3.2 }, imgRect: FIELD }
 ]
 
 export const mapById = (id: string): MapDef | undefined => MAPS.find((m) => m.id === id)

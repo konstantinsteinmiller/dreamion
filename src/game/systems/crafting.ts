@@ -1,9 +1,14 @@
 import { recipeDef, recipesForStation, type RecipeDef, type StationKind } from '../data/recipes'
 import { countOf, removeItem, addItem } from './inventory'
 import { knowsRecipe } from './cookbook'
-import { playerStats, setAttribute } from '../stats'
+import { playerStats, setAttribute, setSkill } from '../stats'
 import { effectiveStat } from './equipment'
 import { setClock, clockHour } from '../clock'
+import { itemDef } from '../data/items'
+import { isApprenticeOf } from './apprentice'
+
+/** Smith-apprenticeship perk: permanent proficiency gained per weapon forged. */
+const SMITH_PROFICIENCY_GAIN = 7
 
 /**
  * Crafting + sleep — the interaction half of Gothic's MOBSI stations
@@ -54,7 +59,24 @@ export const craft = (recipeId: string, station: StationKind): CraftResult => {
   if (!check.ok) return check
   for (const inp of recipe.inputs) removeItem(inp.id, inp.count)
   addItem(recipe.output.id, recipe.output.count)
+  applyCraftPerks(recipe)
   return { ok: true, recipeId, output: recipe.output.id, count: recipe.output.count }
+}
+
+/**
+ * Post-craft side effects. Today this is only Smith Gorlan's apprenticeship
+ * perk: forging a finished weapon (a recipe flagged `grantsWeaponProficiency`)
+ * as his committed apprentice permanently trains the hand that wields it —
+ * +SMITH_PROFICIENCY_GAIN to `oneHand` or `twoHand` depending on the output
+ * weapon, clamped at 100. Keyed off the OUTPUT item's category so it already
+ * covers any future two-handed smithing recipe with no extra wiring. A no-op
+ * for anyone who is not the smith's apprentice.
+ */
+const applyCraftPerks = (recipe: RecipeDef): void => {
+  if (!recipe.grantsWeaponProficiency || !isApprenticeOf('smith')) return
+  const skill = itemDef(recipe.output.id)?.twoHanded ? 'twoHand' : 'oneHand'
+  const next = Math.min(100, (playerStats.value.skills[skill] ?? 0) + SMITH_PROFICIENCY_GAIN)
+  setSkill(skill, next)
 }
 
 /**

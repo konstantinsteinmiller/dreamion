@@ -1166,7 +1166,7 @@ const stowAxe = (): void => {
 const chopTree = (tr: DreamisTree): void => {
   if (axeSwinging) return
   // a tool, never equipped — the same ownership check the prompt reads
-  if (countOf('lumberAxe') <= 0) return
+  if (countOf('itmi_lumberAxe') <= 0) return
   if ((treeState(tr.id)?.remaining ?? 0) <= 0) { fellTree(tr); return }
 
   axeSwinging = true
@@ -1194,7 +1194,7 @@ const setupTrees = (w: DreamisWorld): void => {
       focusName: () => t(TREE_NAME[tr.kind]),
       // the REQUIREMENT lives in the prompt: with no axe the player is told why
       // the tree won't budge before spending a keypress on it
-      prompt: () => (countOf('lumberAxe') > 0 ? `[E] ${t('dream.lumber.chop')}` : t('dream.lumber.needAxe')),
+      prompt: () => (countOf('itmi_lumberAxe') > 0 ? `[E] ${t('dream.lumber.chop')}` : t('dream.lumber.needAxe')),
       onInteract: () => chopTree(tr)
     })
   }
@@ -1229,13 +1229,13 @@ const populate = (w: DreamisWorld): void => {
       id: dr.id, kind: 'mobsi', x: dr.x, z: dr.z, labelY: 2.4, radius: 2.6,
       focusName: () => (key ? t(`dream.town.labels.${key}`) : dr.label),
       prompt: () => {
-        if (doorLockedForPlayer(dr)) return countOf('lockpick') > 0 ? `[E] ${t('dream.town.doorPick')}` : t('dream.mobsi.locked')
+        if (doorLockedForPlayer(dr)) return countOf('itmi_lockpick') > 0 ? `[E] ${t('dream.town.doorPick')}` : t('dream.mobsi.locked')
         return `[E] ${doorRuntime.get(dr.id)!.open ? t('dream.town.doorClose') : t('dream.town.doorOpen')}`
       },
       onInteract: () => {
         if (doorLockedForPlayer(dr)) {
           // same entry rule as the dungeon's pickable chests: no picks, no panel
-          if (countOf('lockpick') < 1) { toast(t('dream.mobsi.noLockpicks')); playSvm('SVM_DOOR_LOCKED'); return }
+          if (countOf('itmi_lockpick') < 1) { toast(t('dream.mobsi.noLockpicks')); playSvm('SVM_DOOR_LOCKED'); return }
           lockpickDoor = dr
           lockpickPlacedId = null
           lockpickSequence.value = doorLockSequence(dr.id)
@@ -1965,7 +1965,7 @@ onMounted(() => {
   engine.setEquippedMelee(!!equipped.value.melee) // seed the hip sheath for the loaded loadout
   // DEV-only QA handle (like window.__dreamEngine): lets headless smoke scripts
   // grant an item to exercise inventory-gated UI (maps, books). Never in prod.
-  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__dreamQA = { give: (id: string, n = 1) => addItem(id, n), openBook: (id: string) => openBook(id), clock: (h: number, m = 0) => setClock(h, m), equip: (id: string) => equipItem(id), bag: () => { addItem('bagSpells', 1); toast(`+ ${t('dream.items.bagSpells')}`) }, lp: (n: number) => grantLp(n) }
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__dreamQA = { give: (id: string, n = 1) => addItem(id, n), openBook: (id: string) => openBook(id), clock: (h: number, m = 0) => setClock(h, m), equip: (id: string) => equipItem(id), bag: () => { addItem('itmi_bagSpells', 1); toast(`+ ${t('dream.items.bagSpells')}`) }, lp: (n: number) => grantLp(n) }
   // the town militia fights the player through the shared fight manager
   fightManager.clear()
   fightManager.init({

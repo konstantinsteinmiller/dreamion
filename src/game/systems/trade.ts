@@ -3,8 +3,9 @@ import { getState, setState } from '@/use/useEpicState'
 import { G2_MERCHANTS_KEY, G2_MERCHANT_GOLD_KEY } from '@/keys'
 import type { InvEntry } from './inventory'
 import { inventory, countOf, addItem, removeItem, goldCount, addGold } from './inventory'
-import { itemDef, GOLD_ID } from '../data/items'
-import { merchantDef } from '../data/merchants'
+import { itemDef, migrateItemId, GOLD_ID } from '../data/items'
+import { merchantDef, MERCHANTS } from '../data/merchants'
+import { currentJob, MASTER_MERCHANT_ID, type MasterId } from './apprentice'
 
 /**
  * Trading — Gothic 2's two-side value balance. Items the player is buying
@@ -20,9 +21,28 @@ import { merchantDef } from '../data/merchants'
 
 type MerchantStore = Record<string, InvEntry[]>
 
+/** Migrate legacy (pre-prefix-rename) ids inside a merchant's persisted stock
+ *  forward, dropping anything still unresolvable and merging stacks that
+ *  collapse onto the same id after migration (mirrors inventory.ts#load). */
+const migrateStock = (stock: InvEntry[]): InvEntry[] => {
+  const out: InvEntry[] = []
+  for (const e of stock) {
+    if (!e || typeof e.id !== 'string' || typeof e.count !== 'number' || e.count <= 0) continue
+    const id = migrateItemId(e.id)
+    if (!itemDef(id)) continue
+    const existing = out.find((x) => x.id === id)
+    if (existing) existing.count += e.count
+    else out.push({ id, count: e.count })
+  }
+  return out
+}
+
 const loadStore = (): MerchantStore => {
   const raw = getState<MerchantStore>(G2_MERCHANTS_KEY, {})
-  return raw && typeof raw === 'object' ? raw : {}
+  if (!raw || typeof raw !== 'object') return {}
+  const out: MerchantStore = {}
+  for (const [id, stock] of Object.entries(raw)) out[id] = Array.isArray(stock) ? migrateStock(stock) : stock
+  return out
 }
 
 const store = ref<MerchantStore>(loadStore())
@@ -83,6 +103,46 @@ export const sellCart = ref<Record<string, number>>({})
 
 const valueOf = (id: string): number => itemDef(id)?.value ?? 0
 
+// ─── apprenticeship sell bonuses ────────────────────────────────────────────
+/**
+ * True when NO merchant in the game stocks this item id — i.e. the only way to
+ * own one is to find / mine / harvest / craft it. The apprenticeship sell
+ * bonuses only ever apply to these ids, because the flat `{id,count}` inventory
+ * model cannot otherwise tell a BOUGHT unit from a FOUND one of the same
+ * purchasable id. Every id this system cares about (ore, skins, leather, gems,
+ * and every newly-crafted weapon/armour/jewellery/potion) is definitionally
+ * never merchant-stocked, so this is airtight rather than a heuristic.
+ */
+export const isSelfSourcedItem = (id: string): boolean =>
+  !Object.values(MERCHANTS).some((m) => m.stock?.some((e) => e.id === id))
+
+/** A job's elevated sell rate for its own master's self-sourced goods (fraction
+ *  of face value). The armourer pays full value on the hide-work he taught you;
+ *  the trader's edge is thinner (he lives on margin, so 1/2 face). */
+export const JOB_SELL_RATE: Readonly<Record<MasterId, number>> = {
+  smith: 0.8,
+  trader: 0.5,
+  jeweler: 0.4,
+  armorer: 1.0,
+  alchemist: 0.7
+}
+
+/**
+ * Elevated sell rate for a job's own master, self-sourced items ONLY. Returns
+ * `null` for anything that does not qualify (not the player's job, or a
+ * merchant-stocked id), so the caller falls back to the normal 1/5 rate.
+ *
+ * A clean standalone function: the smith's and armourer's dialogue-triggered
+ * "I have crafted this, pay me" payout flow calls it directly from a DIA `run`
+ * handler — `Math.round(valueOf(id) * jobSellRate(...))` — entirely outside the
+ * normal sell-cart UI.
+ */
+export const jobSellRate = (masterId: MasterId, itemId: string): number | null => {
+  if (currentJob() !== masterId) return null
+  if (!isSelfSourcedItem(itemId)) return null
+  return JOB_SELL_RATE[masterId]
+}
+
 /**
  * SELL RATE — what a merchant actually pays the player for an item (G2's
  * Verkaufswert). Every NORMAL item sells at a fifth of its face value, floored,
@@ -93,10 +153,22 @@ const valueOf = (id: string): number => itemDef(id)?.value ?? 0
  * (smithing/armouring, alchemy, trophy hunting), where each craft step multiplies
  * value before the /5 bites. (woodStem 10 → 2 sold raw; split to 20 sticks,
  * fletch to arrows at value 5 → 1 each, i.e. 20 gold of arrows from one stem.)
+ *
+ * ONE exception: when the ACTIVE trade window belongs to the player's own job
+ * master and the item is self-sourced, the job's elevated rate replaces the /5
+ * floor (`round(value * rate)`). Any other item — job mismatch, no job, no open
+ * trade, or a merchant-stocked id — falls straight through to the /5 behaviour,
+ * so normal trading is untouched.
  */
 export const sellUnitValue = (id: string): number => {
   const v = valueOf(id)
-  return v > 0 ? Math.max(1, Math.floor(v / 5)) : 0
+  if (v <= 0) return 0
+  const job = currentJob()
+  if (job !== null && tradeMerchantId.value === MASTER_MERCHANT_ID[job]) {
+    const rate = jobSellRate(job, id)
+    if (rate !== null) return Math.max(1, Math.round(v * rate))
+  }
+  return Math.max(1, Math.floor(v / 5))
 }
 
 /** Live merchant stock minus what's already in the buy cart. */

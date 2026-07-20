@@ -12,15 +12,15 @@ export const COOKING_RECIPES: RecipeDef[] = [
     id: 'grillMeat',
     nameKey: 'grillMeat',
     station: 'cauldron',
-    inputs: [{ id: 'meat', count: 1 }],
-    output: { id: 'grilledMeat', count: 1 }
+    inputs: [{ id: 'itfo_meat', count: 1 }],
+    output: { id: 'itfo_grilledMeat', count: 1 }
   },
   {
     id: 'cookStew',
     nameKey: 'cookStew',
     station: 'cauldron',
-    inputs: [{ id: 'meat', count: 2 }],
-    output: { id: 'stew', count: 1 }
+    inputs: [{ id: 'itfo_meat', count: 2 }],
+    output: { id: 'itfo_stew', count: 1 }
   },
   // ── learned cooking: taught by recipe scrolls (see the `recipe*` items and
   //    `cookbook.ts`). `grillMeat`/`cookStew` above stay FREE — players can
@@ -29,48 +29,48 @@ export const COOKING_RECIPES: RecipeDef[] = [
     id: 'bakeRiceBread',
     nameKey: 'bakeRiceBread',
     station: 'cauldron',
-    inputs: [{ id: 'rice', count: 2 }, { id: 'herb', count: 1 }],
-    output: { id: 'riceBread', count: 1 },
+    inputs: [{ id: 'itfo_rice', count: 2 }, { id: 'itfo_herb', count: 1 }],
+    output: { id: 'itfo_riceBread', count: 1 },
     learned: true
   },
   {
     id: 'makeFruitSalad',
     nameKey: 'makeFruitSalad',
     station: 'cauldron',
-    inputs: [{ id: 'apple', count: 2 }, { id: 'berry', count: 2 }],
-    output: { id: 'fruitSalad', count: 1 },
+    inputs: [{ id: 'itfo_apple', count: 2 }, { id: 'itfo_berry', count: 2 }],
+    output: { id: 'itfo_fruitSalad', count: 1 },
     learned: true
   },
   {
     id: 'cookMeatHangover',
     nameKey: 'cookMeatHangover',
     station: 'cauldron',
-    inputs: [{ id: 'meat', count: 3 }, { id: 'rice', count: 1 }, { id: 'herb', count: 1 }],
-    output: { id: 'meatHangover', count: 1 },
+    inputs: [{ id: 'itfo_meat', count: 3 }, { id: 'itfo_rice', count: 1 }, { id: 'itfo_herb', count: 1 }],
+    output: { id: 'itfo_meatHangover', count: 1 },
     learned: true
   },
   {
     id: 'cookMushroomStew',
     nameKey: 'cookMushroomStew',
     station: 'cauldron',
-    inputs: [{ id: 'mushroom', count: 3 }, { id: 'herb', count: 1 }],
-    output: { id: 'mushroomStew', count: 1 },
+    inputs: [{ id: 'itfo_mushroom', count: 3 }, { id: 'itfo_herb', count: 1 }],
+    output: { id: 'itfo_mushroomStew', count: 1 },
     learned: true
   },
   {
     id: 'cookHeartyRoast',
     nameKey: 'cookHeartyRoast',
     station: 'cauldron',
-    inputs: [{ id: 'grilledMeat', count: 2 }, { id: 'rice', count: 1 }, { id: 'herb', count: 2 }],
-    output: { id: 'heartyRoast', count: 1 },
+    inputs: [{ id: 'itfo_grilledMeat', count: 2 }, { id: 'itfo_rice', count: 1 }, { id: 'itfo_herb', count: 2 }],
+    output: { id: 'itfo_heartyRoast', count: 1 },
     learned: true
   },
   {
     id: 'brewArcaneBroth',
     nameKey: 'brewArcaneBroth',
     station: 'cauldron',
-    inputs: [{ id: 'mushroom', count: 4 }, { id: 'berry', count: 2 }, { id: 'herb', count: 2 }],
-    output: { id: 'arcaneBroth', count: 1 },
+    inputs: [{ id: 'itfo_mushroom', count: 4 }, { id: 'itfo_berry', count: 2 }, { id: 'itfo_herb', count: 2 }],
+    output: { id: 'itfo_arcaneBroth', count: 1 },
     learned: true
   }
 ]

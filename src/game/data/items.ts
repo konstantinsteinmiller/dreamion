@@ -16,8 +16,8 @@ import { SPELLS, type SpellElement } from './spells'
 const defs: ItemDef[] = [
   // ── melee (ITEM_KAT_NF) ────────────────────────────────────────────────
   {
-    id: 'dagger',
-    nameKey: 'dagger',
+    id: 'itmw_dagger',
+    nameKey: 'itmw_dagger',
     category: 'melee',
     value: 5, // ItMw_1h_Vlk_Dagger
     icon: 'dagger',
@@ -28,8 +28,8 @@ const defs: ItemDef[] = [
     cond: { attr: 'strength', value: 5 }
   },
   {
-    id: 'swordShort',
-    nameKey: 'swordShort',
+    id: 'itmw_swordShort',
+    nameKey: 'itmw_swordShort',
     category: 'melee',
     value: 250, // Militia short sword (Damage_ShortSword1)
     icon: 'sword-short',
@@ -40,8 +40,8 @@ const defs: ItemDef[] = [
     cond: { attr: 'strength', value: 10 }
   },
   {
-    id: 'swordWar',
-    nameKey: 'swordWar',
+    id: 'itmw_swordWar',
+    nameKey: 'itmw_swordWar',
     category: 'melee',
     value: 900,
     icon: 'sword-war',
@@ -53,8 +53,8 @@ const defs: ItemDef[] = [
   },
   // fills the str-10 → str-40 gap between swordShort and swordWar
   {
-    id: 'swordLong',
-    nameKey: 'swordLong',
+    id: 'itmw_swordLong',
+    nameKey: 'itmw_swordLong',
     category: 'melee',
     value: 480,
     icon: 'sword-long',
@@ -65,8 +65,8 @@ const defs: ItemDef[] = [
     cond: { attr: 'strength', value: 20 }
   },
   {
-    id: 'axeBattle',
-    nameKey: 'axeBattle',
+    id: 'itmw_axeBattle',
+    nameKey: 'itmw_axeBattle',
     category: 'melee',
     value: 1200,
     icon: 'axe-battle',
@@ -79,8 +79,8 @@ const defs: ItemDef[] = [
   },
   // a lighter one-handed hand-axe — the axe family's entry-level tier
   {
-    id: 'axeHand',
-    nameKey: 'axeHand',
+    id: 'itmw_axeHand',
+    nameKey: 'itmw_axeHand',
     category: 'melee',
     value: 380,
     icon: 'axe-hand',
@@ -92,8 +92,8 @@ const defs: ItemDef[] = [
   },
   // a bigger two-handed war axe above axeBattle
   {
-    id: 'axeWar',
-    nameKey: 'axeWar',
+    id: 'itmw_axeWar',
+    nameKey: 'itmw_axeWar',
     category: 'melee',
     value: 1450,
     icon: 'axe-war',
@@ -109,8 +109,8 @@ const defs: ItemDef[] = [
   // against sturdy/undead/construct enemies (see MonsterFamily in
   // DungeonScene.vue), weakest against lightly-armored humanoids.
   {
-    id: 'hammerWar',
-    nameKey: 'hammerWar',
+    id: 'itmw_hammerWar',
+    nameKey: 'itmw_hammerWar',
     category: 'melee',
     value: 950,
     icon: 'hammer-war',
@@ -123,8 +123,8 @@ const defs: ItemDef[] = [
   },
   // the cheapest starter blunt weapon — a crude knotted wooden club
   {
-    id: 'clubWood',
-    nameKey: 'clubWood',
+    id: 'itmw_clubWood',
+    nameKey: 'itmw_clubWood',
     category: 'melee',
     value: 40,
     icon: 'club-wood',
@@ -136,8 +136,8 @@ const defs: ItemDef[] = [
   },
   // one-handed flanged steel mace
   {
-    id: 'mace',
-    nameKey: 'mace',
+    id: 'itmw_mace',
+    nameKey: 'itmw_mace',
     category: 'melee',
     value: 520,
     icon: 'mace',
@@ -150,8 +150,8 @@ const defs: ItemDef[] = [
   // one-handed rigid spiked mace head (a "morgenstern" club, not a swinging
   // chain-flail)
   {
-    id: 'morningStar',
-    nameKey: 'morningStar',
+    id: 'itmw_morningStar',
+    nameKey: 'itmw_morningStar',
     category: 'melee',
     value: 780,
     icon: 'morning-star',
@@ -164,8 +164,8 @@ const defs: ItemDef[] = [
   // a brand new PIERCE melee family — long iron-tipped lances, much longer
   // `range` than any sword, reflecting real reach
   {
-    id: 'lanceIron',
-    nameKey: 'lanceIron',
+    id: 'itmw_lanceIron',
+    nameKey: 'itmw_lanceIron',
     category: 'melee',
     value: 1100,
     icon: 'lance-iron',
@@ -179,8 +179,8 @@ const defs: ItemDef[] = [
   // THE LEGENDARY WEAPON — an ornate cruciform lance head, gold filigree
   // binding, a ruby gem at the head's base
   {
-    id: 'lanceDragonslayer',
-    nameKey: 'lanceDragonslayer',
+    id: 'itmw_lanceDragonslayer',
+    nameKey: 'itmw_lanceDragonslayer',
     category: 'melee',
     value: 6000,
     icon: 'lance-dragonslayer',
@@ -191,10 +191,47 @@ const defs: ItemDef[] = [
     equipKind: 'melee',
     cond: { attr: 'strength', value: 65 }
   },
+  // ══ EXPANDED WEAPON ROSTER — the historically-correct arms across the whole
+  //    STR 10→150 progression, plus a DEXTERITY line. Each carries its own
+  //    ultra-HD inventory icon (scripts/textures/weapon-icons.mjs); the drawn 3D
+  //    avatar still shows a generic blade. Sold by the weapons specialist Bjoern
+  //    (merchants.ts) — the whole ladder in one stall. ══
+
+  // ── DEXTERITY blades: mostly-DEX gate (+ a little STR), +10% crit and a
+  //    5–9% 1H-handling bonus — finesse weapons that live on criticals ──
+  { id: 'itmw_foil', nameKey: 'itmw_foil', category: 'melee', value: 220, icon: 'foil', damage: 16, damageType: 'strike', range: 55, equipKind: 'melee', cond: { attr: 'dexterity', value: 15 }, cond2: { attr: 'strength', value: 8 }, critBonus: 10, handlingBonus: 6 },
+  { id: 'itmw_sabre', nameKey: 'itmw_sabre', category: 'melee', value: 560, icon: 'sabre', damage: 26, damageType: 'strike', range: 60, equipKind: 'melee', cond: { attr: 'dexterity', value: 25 }, cond2: { attr: 'strength', value: 18 }, critBonus: 10, handlingBonus: 7 },
+  { id: 'itmw_rapier', nameKey: 'itmw_rapier', category: 'melee', value: 720, icon: 'rapier', damage: 24, damageType: 'strike', range: 65, equipKind: 'melee', cond: { attr: 'dexterity', value: 30 }, cond2: { attr: 'strength', value: 15 }, critBonus: 10, handlingBonus: 8 },
+  { id: 'itmw_scimitar', nameKey: 'itmw_scimitar', category: 'melee', value: 1050, icon: 'scimitar', damage: 32, damageType: 'strike', range: 62, equipKind: 'melee', cond: { attr: 'dexterity', value: 38 }, cond2: { attr: 'strength', value: 22 }, critBonus: 10, handlingBonus: 8 },
+  { id: 'itmw_estoc', nameKey: 'itmw_estoc', category: 'melee', value: 1600, icon: 'estoc', damage: 40, damageType: 'strike', range: 70, equipKind: 'melee', cond: { attr: 'dexterity', value: 48 }, cond2: { attr: 'strength', value: 30 }, critBonus: 10, handlingBonus: 9 },
+
+  // ── STRIKE swords: the strength ladder from broadsword up to a 150-STR great sword ──
+  { id: 'itmw_broadsword', nameKey: 'itmw_broadsword', category: 'melee', value: 620, icon: 'broadsword', damage: 34, damageType: 'strike', range: 62, equipKind: 'melee', cond: { attr: 'strength', value: 30 } },
+  { id: 'itmw_bastardSword', nameKey: 'itmw_bastardSword', category: 'melee', value: 1350, icon: 'bastard-sword', damage: 50, damageType: 'strike', range: 72, equipKind: 'melee', cond: { attr: 'strength', value: 45 } },
+  { id: 'itmw_claymore', nameKey: 'itmw_claymore', category: 'melee', value: 2100, icon: 'claymore', damage: 72, damageType: 'strike', range: 85, twoHanded: true, equipKind: 'melee', cond: { attr: 'strength', value: 60 } },
+  { id: 'itmw_zweihander', nameKey: 'itmw_zweihander', category: 'melee', value: 3400, icon: 'zweihander', damage: 94, damageType: 'strike', range: 92, twoHanded: true, equipKind: 'melee', cond: { attr: 'strength', value: 80 } },
+  { id: 'itmw_flamberge', nameKey: 'itmw_flamberge', category: 'melee', value: 5200, icon: 'flamberge', damage: 122, damageType: 'strike', range: 95, twoHanded: true, equipKind: 'melee', cond: { attr: 'strength', value: 105 } },
+  { id: 'itmw_runeblade', nameKey: 'itmw_runeblade', category: 'melee', value: 11000, icon: 'runeblade', damage: 172, damageType: 'strike', range: 98, twoHanded: true, equipKind: 'melee', cond: { attr: 'strength', value: 150 } },
+
+  // ── BLUNT: fill the club→hammer gaps and extend to a 140-STR maul ──
+  { id: 'itmw_spikedClub', nameKey: 'itmw_spikedClub', category: 'melee', value: 130, icon: 'spiked-club', damage: 18, damageType: 'blunt', range: 48, equipKind: 'melee', cond: { attr: 'strength', value: 15 } },
+  { id: 'itmw_flail', nameKey: 'itmw_flail', category: 'melee', value: 860, icon: 'flail', damage: 44, damageType: 'blunt', range: 58, equipKind: 'melee', cond: { attr: 'strength', value: 40 } },
+  { id: 'itmw_battleMace', nameKey: 'itmw_battleMace', category: 'melee', value: 1450, icon: 'battle-mace', damage: 54, damageType: 'blunt', range: 58, equipKind: 'melee', cond: { attr: 'strength', value: 52 } },
+  { id: 'itmw_warMaul', nameKey: 'itmw_warMaul', category: 'melee', value: 2300, icon: 'war-maul', damage: 82, damageType: 'blunt', range: 65, twoHanded: true, equipKind: 'melee', cond: { attr: 'strength', value: 70 } },
+  { id: 'itmw_greatHammer', nameKey: 'itmw_greatHammer', category: 'melee', value: 4600, icon: 'great-hammer', damage: 116, damageType: 'blunt', range: 68, twoHanded: true, equipKind: 'melee', cond: { attr: 'strength', value: 100 } },
+  { id: 'itmw_titanMaul', nameKey: 'itmw_titanMaul', category: 'melee', value: 9000, icon: 'titan-maul', damage: 160, damageType: 'blunt', range: 70, twoHanded: true, equipKind: 'melee', cond: { attr: 'strength', value: 140 } },
+
+  // ── PIERCE polearms: reach weapons filling below/above the two lances ──
+  { id: 'itmw_spear', nameKey: 'itmw_spear', category: 'melee', value: 360, icon: 'spear', damage: 32, damageType: 'pierce', range: 92, twoHanded: true, equipKind: 'melee', cond: { attr: 'strength', value: 22 } },
+  { id: 'itmw_halberd', nameKey: 'itmw_halberd', category: 'melee', value: 1650, icon: 'halberd', damage: 66, damageType: 'pierce', range: 96, twoHanded: true, equipKind: 'melee', cond: { attr: 'strength', value: 55 } },
+  { id: 'itmw_glaive', nameKey: 'itmw_glaive', category: 'melee', value: 2200, icon: 'glaive', damage: 80, damageType: 'pierce', range: 100, twoHanded: true, equipKind: 'melee', cond: { attr: 'strength', value: 70 } },
+  { id: 'itmw_warScythe', nameKey: 'itmw_warScythe', category: 'melee', value: 3600, icon: 'war-scythe', damage: 106, damageType: 'pierce', range: 102, twoHanded: true, equipKind: 'melee', cond: { attr: 'strength', value: 95 } },
+  { id: 'itmw_warPike', nameKey: 'itmw_warPike', category: 'melee', value: 6200, icon: 'war-pike', damage: 145, damageType: 'pierce', range: 122, twoHanded: true, equipKind: 'melee', cond: { attr: 'strength', value: 130 } },
+
   // ── ranged (ITEM_KAT_FF) ───────────────────────────────────────────────
   {
-    id: 'bowShort',
-    nameKey: 'bowShort',
+    id: 'itrw_bowShort',
+    nameKey: 'itrw_bowShort',
     category: 'ranged',
     value: 100, // Value_Kurzbogen
     icon: 'bow-short',
@@ -202,12 +239,12 @@ const defs: ItemDef[] = [
     damageType: 'pierce',
     equipKind: 'ranged',
     cond: { attr: 'dexterity', value: 10 }, // Condition_Kurzbogen
-    usesAmmo: 'arrow'
+    usesAmmo: 'itmu_arrow'
   },
   // a taller, more powerful bow above bowShort
   {
-    id: 'bowLong',
-    nameKey: 'bowLong',
+    id: 'itrw_bowLong',
+    nameKey: 'itrw_bowLong',
     category: 'ranged',
     value: 520,
     icon: 'bow-long',
@@ -215,11 +252,11 @@ const defs: ItemDef[] = [
     damageType: 'pierce',
     equipKind: 'ranged',
     cond: { attr: 'dexterity', value: 25 },
-    usesAmmo: 'arrow'
+    usesAmmo: 'itmu_arrow'
   },
   {
-    id: 'crossbowLight',
-    nameKey: 'crossbowLight',
+    id: 'itrw_crossbowLight',
+    nameKey: 'itrw_crossbowLight',
     category: 'ranged',
     value: 450,
     icon: 'crossbow-light',
@@ -227,12 +264,12 @@ const defs: ItemDef[] = [
     damageType: 'pierce',
     equipKind: 'ranged',
     cond: { attr: 'strength', value: 30 }, // G2 crossbows gate on STR
-    usesAmmo: 'bolt'
+    usesAmmo: 'itmu_bolt'
   },
   // a heavier tier above crossbowLight
   {
-    id: 'crossbowHeavy',
-    nameKey: 'crossbowHeavy',
+    id: 'itrw_crossbowHeavy',
+    nameKey: 'itrw_crossbowHeavy',
     category: 'ranged',
     value: 1600,
     icon: 'crossbow-heavy',
@@ -240,12 +277,12 @@ const defs: ItemDef[] = [
     damageType: 'pierce',
     equipKind: 'ranged',
     cond: { attr: 'strength', value: 48 },
-    usesAmmo: 'bolt'
+    usesAmmo: 'itmu_bolt'
   },
   // ── ammo (ITEM_KAT_MUN) ────────────────────────────────────────────────
   {
-    id: 'arrow',
-    nameKey: 'arrow',
+    id: 'itmu_arrow',
+    nameKey: 'itmu_arrow',
     category: 'ammo',
     value: 5,
     icon: 'arrow',
@@ -255,16 +292,16 @@ const defs: ItemDef[] = [
   {
     // recovered from a cracked shaft — worthless to sell, but the arrowhead +
     // wood can be reforged into fresh arrows at a fletcher
-    id: 'crackedArrow',
-    nameKey: 'crackedArrow',
+    id: 'itmi_crackedArrow',
+    nameKey: 'itmi_crackedArrow',
     category: 'misc',
     value: 0,
     icon: 'arrow',
     stackable: true
   },
   {
-    id: 'bolt',
-    nameKey: 'bolt',
+    id: 'itmu_bolt',
+    nameKey: 'itmu_bolt',
     category: 'ammo',
     value: 3,
     icon: 'bolt',
@@ -279,8 +316,8 @@ const defs: ItemDef[] = [
   // (metal-studded) is more balanced, trading some strike resist for real
   // blunt resist. See `DamageType` in `defs/ItemDef.ts` for the schema.
   {
-    id: 'armorLeather',
-    nameKey: 'armorLeather',
+    id: 'itar_armorLeather',
+    nameKey: 'itar_armorLeather',
     category: 'armor',
     value: 350,
     icon: 'armor-leather',
@@ -288,8 +325,8 @@ const defs: ItemDef[] = [
     equipKind: 'armor'
   },
   {
-    id: 'armorGuard',
-    nameKey: 'armorGuard',
+    id: 'itar_armorGuard',
+    nameKey: 'itar_armorGuard',
     category: 'armor',
     value: 1600,
     icon: 'armor-guard',
@@ -300,8 +337,8 @@ const defs: ItemDef[] = [
   //    Made at the workbench from tanned `leather` / `hardenedLeather`; each
   //    tier needs one more armorCraft tier than the last.
   {
-    id: 'armorLeatherLight',
-    nameKey: 'armorLeatherLight',
+    id: 'itar_armorLeatherLight',
+    nameKey: 'itar_armorLeatherLight',
     category: 'armor',
     value: 220,
     icon: 'armor-leather-light',
@@ -309,8 +346,8 @@ const defs: ItemDef[] = [
     equipKind: 'armor'
   },
   {
-    id: 'armorLeatherMedium',
-    nameKey: 'armorLeatherMedium',
+    id: 'itar_armorLeatherMedium',
+    nameKey: 'itar_armorLeatherMedium',
     category: 'armor',
     value: 480,
     icon: 'armor-leather-medium',
@@ -318,8 +355,8 @@ const defs: ItemDef[] = [
     equipKind: 'armor'
   },
   {
-    id: 'armorLeatherHeavy',
-    nameKey: 'armorLeatherHeavy',
+    id: 'itar_armorLeatherHeavy',
+    nameKey: 'itar_armorLeatherHeavy',
     category: 'armor',
     value: 900,
     icon: 'armor-leather-heavy',
@@ -328,46 +365,46 @@ const defs: ItemDef[] = [
   },
   // ── runes & scrolls (ITEM_KAT_RUNE) ────────────────────────────────────
   {
-    id: 'runeFire',
-    nameKey: 'runeFire',
+    id: 'itru_runeFire',
+    nameKey: 'itru_runeFire',
     category: 'rune',
     value: 500,
     icon: 'rune-fire'
     // castable from P4 on — inventory item until then
   },
   {
-    id: 'scrollFire',
-    nameKey: 'scrollFire',
+    id: 'itsc_scrollFire',
+    nameKey: 'itsc_scrollFire',
     category: 'rune',
     value: 80,
     icon: 'scroll-firebolt',
     stackable: true
   },
   {
-    id: 'runeIce',
-    nameKey: 'runeIce',
+    id: 'itru_runeIce',
+    nameKey: 'itru_runeIce',
     category: 'rune',
     value: 750,
     icon: 'rune-ice'
   },
   {
-    id: 'scrollFireball',
-    nameKey: 'scrollFireball',
+    id: 'itsc_scrollFireball',
+    nameKey: 'itsc_scrollFireball',
     category: 'rune',
     value: 150,
     icon: 'scroll-fireball',
     stackable: true
   },
   {
-    id: 'runeFireStorm',
-    nameKey: 'runeFireStorm',
+    id: 'itru_runeFireStorm',
+    nameKey: 'itru_runeFireStorm',
     category: 'rune',
     value: 1200,
     icon: 'rune-storm'
   },
   {
-    id: 'scrollFireStorm',
-    nameKey: 'scrollFireStorm',
+    id: 'itsc_scrollFireStorm',
+    nameKey: 'itsc_scrollFireStorm',
     category: 'rune',
     value: 300,
     icon: 'scroll-firestorm',
@@ -375,57 +412,57 @@ const defs: ItemDef[] = [
   },
   // ── rune-magic expansion: one crafted rune per new spell ───────────────
   {
-    id: 'runeFireball',
-    nameKey: 'runeFireball',
+    id: 'itru_runeFireball',
+    nameKey: 'itru_runeFireball',
     category: 'rune',
     value: 900,
     icon: 'rune-fireball'
   },
   {
-    id: 'runeIceLance',
-    nameKey: 'runeIceLance',
+    id: 'itru_runeIceLance',
+    nameKey: 'itru_runeIceLance',
     category: 'rune',
     value: 900,
     icon: 'rune-icelance'
   },
   {
-    id: 'runeZap',
-    nameKey: 'runeZap',
+    id: 'itru_runeZap',
+    nameKey: 'itru_runeZap',
     category: 'rune',
     value: 350,
     icon: 'rune-zap'
   },
   {
-    id: 'runeThunderbolt',
-    nameKey: 'runeThunderbolt',
+    id: 'itru_runeThunderbolt',
+    nameKey: 'itru_runeThunderbolt',
     category: 'rune',
     value: 1100,
     icon: 'rune-thunderbolt'
   },
   {
-    id: 'runeHealLight',
-    nameKey: 'runeHealLight',
+    id: 'itru_runeHealLight',
+    nameKey: 'itru_runeHealLight',
     category: 'rune',
     value: 400,
     icon: 'rune-heallight'
   },
   {
-    id: 'runeHeal',
-    nameKey: 'runeHeal',
+    id: 'itru_runeHeal',
+    nameKey: 'itru_runeHeal',
     category: 'rune',
     value: 1000,
     icon: 'rune-heal'
   },
   {
-    id: 'runeSummonWolf',
-    nameKey: 'runeSummonWolf',
+    id: 'itru_runeSummonWolf',
+    nameKey: 'itru_runeSummonWolf',
     category: 'rune',
     value: 700,
     icon: 'rune-summonwolf'
   },
   {
-    id: 'runeSummonIceGolem',
-    nameKey: 'runeSummonIceGolem',
+    id: 'itru_runeSummonIceGolem',
+    nameKey: 'itru_runeSummonIceGolem',
     category: 'rune',
     value: 1400,
     icon: 'rune-summonicegolem'
@@ -433,8 +470,8 @@ const defs: ItemDef[] = [
   {
     // the uncarved stone every runecraft recipe starts from — a plain craft
     // material (no use), bought or found, consumed at the runecraft table
-    id: 'runeBlank',
-    nameKey: 'runeBlank',
+    id: 'itmi_runeBlank',
+    nameKey: 'itmi_runeBlank',
     category: 'misc',
     value: 50,
     icon: 'rune-blank',
@@ -446,8 +483,8 @@ const defs: ItemDef[] = [
     // scrollcraft recipes inscribe a spell onto it at the scroll desk. Priced
     // modestly (below the cheapest finished scroll, scrollFire at 80) so a
     // written scroll is worth more than its blank + reagents.
-    id: 'scrollBlank',
-    nameKey: 'scrollBlank',
+    id: 'itmi_scrollBlank',
+    nameKey: 'itmi_scrollBlank',
     category: 'misc',
     value: 30,
     icon: 'scroll-blank',
@@ -456,8 +493,8 @@ const defs: ItemDef[] = [
   {
     // teleports the player back INTO the dungeon; without one you must walk out
     // the entrance portal (which returns to town, not the previous floor)
-    id: 'scrollReturn',
-    nameKey: 'scrollReturn',
+    id: 'itmi_scrollReturn',
+    nameKey: 'itmi_scrollReturn',
     category: 'misc',
     value: 150,
     icon: 'scroll-return',
@@ -467,8 +504,8 @@ const defs: ItemDef[] = [
   },
   // ── magic accessories (ITEM_KAT_MAGIC) ─────────────────────────────────
   {
-    id: 'ringStr',
-    nameKey: 'ringStr',
+    id: 'itri_ringStr',
+    nameKey: 'itri_ringStr',
     category: 'magic',
     value: 250,
     icon: 'ring-str',
@@ -476,8 +513,8 @@ const defs: ItemDef[] = [
     equipBonus: { strength: 5 } // ItRi_Str_01 pattern
   },
   {
-    id: 'ringDex',
-    nameKey: 'ringDex',
+    id: 'itri_ringDex',
+    nameKey: 'itri_ringDex',
     category: 'magic',
     value: 250,
     icon: 'ring-dex',
@@ -485,8 +522,8 @@ const defs: ItemDef[] = [
     equipBonus: { dexterity: 5 }
   },
   {
-    id: 'amuletMana',
-    nameKey: 'amuletMana',
+    id: 'itam_amuletMana',
+    nameKey: 'itam_amuletMana',
     category: 'magic',
     value: 450,
     icon: 'amulet-mana',
@@ -497,18 +534,45 @@ const defs: ItemDef[] = [
     // the King's own signet — the unique final reward of the King's Proving
     // (DIA_KING). One ring carrying BOTH martial bonuses: above either shop
     // ring alone, priced so selling it would be a fool's trade.
-    id: 'kingsSignet',
-    nameKey: 'kingsSignet',
+    id: 'itri_kingsSignet',
+    nameKey: 'itri_kingsSignet',
     category: 'magic',
     value: 1800,
     icon: 'ring-str',
     equipKind: 'ring',
     equipBonus: { strength: 6, dexterity: 6 }
   },
+  // ── the goldsmith's two masterworks — the pinnacle of Isolde's craft, made
+  //    only by her committed apprentice from the recipes she alone teaches. Far
+  //    above the King's Signet: a full band of gems and gold is a boss-tier
+  //    reward, strong across several stats but short of one-shot-everything.
+  {
+    // Sovereign's Solitaire — a ring set with a single flawless stone. The
+    // martial masterwork: both fighting attributes AND a slab of extra life.
+    id: 'itri_ringSovereign',
+    nameKey: 'itri_ringSovereign',
+    category: 'magic',
+    value: 18000,
+    icon: 'ring-str',
+    equipKind: 'ring',
+    equipBonus: { strength: 12, dexterity: 12, hpMax: 40 }
+  },
+  {
+    // Heart of the Deep — an amulet strung with the gems of the ninth depth.
+    // The arcane masterwork: a deep well of mana, a heart of extra life, and a
+    // touch of strength to bear its weight.
+    id: 'itam_amuletAbyssal',
+    nameKey: 'itam_amuletAbyssal',
+    category: 'magic',
+    value: 24000,
+    icon: 'amulet-mana',
+    equipKind: 'amulet',
+    equipBonus: { manaMax: 80, hpMax: 60, strength: 6 }
+  },
   // ── potions (ITEM_KAT_POTIONS) ─────────────────────────────────────────
   {
-    id: 'potionHp',
-    nameKey: 'potionHp',
+    id: 'itpo_potionHp',
+    nameKey: 'itpo_potionHp',
     category: 'potion',
     value: 25, // Value_HpEssenz
     icon: 'potion-hp',
@@ -516,8 +580,8 @@ const defs: ItemDef[] = [
     use: { kind: 'restoreHp', amount: 50 } // HP_Essenz
   },
   {
-    id: 'potionMana',
-    nameKey: 'potionMana',
+    id: 'itpo_potionMana',
+    nameKey: 'itpo_potionMana',
     category: 'potion',
     value: 25, // Value_ManaEssenz
     icon: 'potion-mana',
@@ -529,8 +593,8 @@ const defs: ItemDef[] = [
   //    G2's: an attribute point is worth more than a point of max pool, and
   //    strength/dexterity feed damage tiers directly.
   {
-    id: 'elixirStr',
-    nameKey: 'elixirStr',
+    id: 'itpo_elixirStr',
+    nameKey: 'itpo_elixirStr',
     category: 'potion',
     value: 800, // Value_StrElixier
     icon: 'elixir-str',
@@ -538,8 +602,8 @@ const defs: ItemDef[] = [
     use: { kind: 'permStrength', amount: 3 } // STR_Elixier
   },
   {
-    id: 'elixirDex',
-    nameKey: 'elixirDex',
+    id: 'itpo_elixirDex',
+    nameKey: 'itpo_elixirDex',
     category: 'potion',
     value: 800, // mirrors elixirStr — G2 prices DEX_Elixier alongside it
     icon: 'elixir-dex',
@@ -547,8 +611,8 @@ const defs: ItemDef[] = [
     use: { kind: 'permDexterity', amount: 3 }
   },
   {
-    id: 'elixirHp',
-    nameKey: 'elixirHp',
+    id: 'itpo_elixirHp',
+    nameKey: 'itpo_elixirHp',
     category: 'potion',
     value: 1000,
     icon: 'elixir-hp',
@@ -559,8 +623,8 @@ const defs: ItemDef[] = [
     use: { kind: 'permHpMax', amount: 5 }
   },
   {
-    id: 'elixirMana',
-    nameKey: 'elixirMana',
+    id: 'itpo_elixirMana',
+    nameKey: 'itpo_elixirMana',
     category: 'potion',
     value: 1000,
     icon: 'elixir-mana',
@@ -570,10 +634,35 @@ const defs: ItemDef[] = [
     // that cap. +5 keeps it a supplement to training, not a bypass.
     use: { kind: 'permManaMax', amount: 5 }
   },
+  // ── Alchemist Vera's TWO apprentice-only master elixirs. Brewed only from
+  //    recipes she teaches her own apprentice (see recipes/alchemy.ts +
+  //    trainers.ts); never merchant-stocked, so `isSelfSourcedItem` is true and
+  //    her 70% job sell-rate applies. Priced above the flat elixirs — these are
+  //    percentage-scaling perks, not fixed +3/+5 bumps.
+  {
+    id: 'itpo_elixirArcaneWell',
+    nameKey: 'itpo_elixirArcaneWell',
+    category: 'potion',
+    value: 1500,
+    icon: 'elixir-arcane',
+    stackable: true,
+    // Permanent +10% of current max mana (scales with the pool you already hold).
+    use: { kind: 'permManaMaxPct', amount: 0.10 }
+  },
+  {
+    id: 'itpo_elixirWarMastery',
+    nameKey: 'itpo_elixirWarMastery',
+    category: 'potion',
+    value: 1500,
+    icon: 'elixir-mastery',
+    stackable: true,
+    // Permanent +5 points to every weapon skill (1H/2H/bow/crossbow), capped at 100.
+    use: { kind: 'permWeaponSkillsPct', amount: 0.05 }
+  },
   // ── food (ITEM_KAT_FOOD) ───────────────────────────────────────────────
   {
-    id: 'apple',
-    nameKey: 'apple',
+    id: 'itfo_apple',
+    nameKey: 'itfo_apple',
     category: 'food',
     value: 8, // Value_Apple
     icon: 'apple',
@@ -581,8 +670,8 @@ const defs: ItemDef[] = [
     use: { kind: 'nourish', hp: 3 } // HP_Apple
   },
   {
-    id: 'bread',
-    nameKey: 'bread',
+    id: 'itfo_bread',
+    nameKey: 'itfo_bread',
     category: 'food',
     value: 20, // Value_Bread
     icon: 'bread',
@@ -590,8 +679,8 @@ const defs: ItemDef[] = [
     use: { kind: 'nourish', hp: 10 } // HP_Bread
   },
   {
-    id: 'meat',
-    nameKey: 'meat',
+    id: 'itfo_meat',
+    nameKey: 'itfo_meat',
     category: 'food',
     value: 6, // Value_Meat
     icon: 'meat',
@@ -599,8 +688,8 @@ const defs: ItemDef[] = [
     use: { kind: 'nourish', hp: 12 } // HP_Meat
   },
   {
-    id: 'grilledMeat',
-    nameKey: 'grilledMeat',
+    id: 'itfo_grilledMeat',
+    nameKey: 'itfo_grilledMeat',
     category: 'food',
     value: 12,
     icon: 'meat-grilled',
@@ -608,8 +697,8 @@ const defs: ItemDef[] = [
     use: { kind: 'nourish', hp: 26 } // cooked at a stove — heals far more than raw
   },
   {
-    id: 'mushroom',
-    nameKey: 'mushroom',
+    id: 'itfo_mushroom',
+    nameKey: 'itfo_mushroom',
     category: 'food',
     value: 4,
     icon: 'mushroom',
@@ -622,8 +711,8 @@ const defs: ItemDef[] = [
   {
     // raw grain — a recipe input only, never eaten as-is. Priced between
     // mushroom (4) and apple (8): a staple, cheaper than fruit.
-    id: 'rice',
-    nameKey: 'rice',
+    id: 'itfo_rice',
+    nameKey: 'itfo_rice',
     category: 'food',
     value: 4,
     icon: 'rice',
@@ -632,8 +721,8 @@ const defs: ItemDef[] = [
   {
     // the second fruit beside `apple`, foraged from bushes. Sits just under
     // apple's 3 HP but carries a little mana, so fruit ≠ pure meat healing.
-    id: 'berry',
-    nameKey: 'berry',
+    id: 'itfo_berry',
+    nameKey: 'itfo_berry',
     category: 'food',
     value: 5,
     icon: 'berry',
@@ -642,18 +731,28 @@ const defs: ItemDef[] = [
   },
   // ── hunting trophies (harvested from beasts, gated on skinning/horn skills)
   //    `skin` is the raw drop; `fell`/`monsterHorn` are sellable trophies.
-  { id: 'skin', nameKey: 'skin', category: 'misc', value: 6, icon: 'skin', stackable: true },
+  { id: 'itmi_skin', nameKey: 'itmi_skin', category: 'misc', value: 6, icon: 'skin', stackable: true },
   // ── leather chain (crafted at the tanning rack, NOT dropped): skin → leather
   //    → hardened leather. `leather` used to be a beast drop; it is now the
   //    tanned product and the base input of the armour chain.
-  { id: 'leather', nameKey: 'leather', category: 'misc', value: 14, icon: 'leather', stackable: true },
-  { id: 'hardenedLeather', nameKey: 'hardenedLeather', category: 'misc', value: 40, icon: 'hardened-leather', stackable: true },
-  { id: 'fell', nameKey: 'fell', category: 'misc', value: 35, icon: 'fell', stackable: true },
-  { id: 'monsterHorn', nameKey: 'monsterHorn', category: 'misc', value: 45, icon: 'monster-horn', stackable: true },
+  { id: 'itmi_leather', nameKey: 'itmi_leather', category: 'misc', value: 14, icon: 'leather', stackable: true },
+  { id: 'itmi_hardenedLeather', nameKey: 'itmi_hardenedLeather', category: 'misc', value: 40, icon: 'hardened-leather', stackable: true },
+  { id: 'ittr_fur', nameKey: 'ittr_fur', category: 'misc', value: 35, icon: 'fell', stackable: true },
+  { id: 'ittr_horn', nameKey: 'ittr_horn', category: 'misc', value: 45, icon: 'monster-horn', stackable: true },
+  // ── expanded hunting trophies (see data/trophies.ts for the per-monster
+  //    table). Icons are TEMPORARY reuses of the nearest existing sprite —
+  //    dedicated art (teeth/claw/wing/scale/hearth/poison) is still owed via
+  //    the ultra-high-fidelity-assets pipeline.
+  { id: 'ittr_teeth', nameKey: 'ittr_teeth', category: 'misc', value: 12, icon: 'monster-horn', stackable: true },
+  { id: 'ittr_claw', nameKey: 'ittr_claw', category: 'misc', value: 18, icon: 'monster-horn', stackable: true },
+  { id: 'ittr_wing', nameKey: 'ittr_wing', category: 'misc', value: 22, icon: 'fell', stackable: true },
+  { id: 'ittr_scale', nameKey: 'ittr_scale', category: 'misc', value: 30, icon: 'skin', stackable: true },
+  { id: 'ittr_hearth', nameKey: 'ittr_hearth', category: 'misc', value: 90, icon: 'gem', stackable: true },
+  { id: 'ittr_poison', nameKey: 'ittr_poison', category: 'misc', value: 25, icon: 'flask', stackable: true },
   // ── written documents (ITEM_KAT_DOCS) ──────────────────────────────────
   {
-    id: 'map',
-    nameKey: 'map',
+    id: 'itwr_map',
+    nameKey: 'itwr_map',
     category: 'docs',
     value: 60,
     icon: 'map',
@@ -663,8 +762,8 @@ const defs: ItemDef[] = [
   // dungeon floor maps — one per floor, bought from Bartok or found below. Priced
   // up with depth (a deeper survey is dearer). Reuse the `map` icon.
   ...Array.from({ length: 9 }, (_, i) => ({
-    id: `mapFloor${i + 1}`,
-    nameKey: `mapFloor${i + 1}`,
+    id: `itwr_mapFloor${i + 1}`,
+    nameKey: `itwr_mapFloor${i + 1}`,
     category: 'docs' as const,
     value: 40 + i * 20,
     icon: 'map',
@@ -672,16 +771,16 @@ const defs: ItemDef[] = [
     consumable: false
   })),
   // ── readable books & message scrolls (open a parchment reader; see books.ts) ──
-  { id: 'bookFounding', nameKey: 'bookFounding', category: 'docs', value: 45, icon: 'book', use: { kind: 'openBook', bookId: 'bookFounding' }, consumable: false },
-  { id: 'bookDescents', nameKey: 'bookDescents', category: 'docs', value: 45, icon: 'book', use: { kind: 'openBook', bookId: 'bookDescents' }, consumable: false },
-  { id: 'noticeBounty', nameKey: 'noticeBounty', category: 'docs', value: 5, icon: 'note', use: { kind: 'openBook', bookId: 'noticeBounty' }, consumable: false },
+  { id: 'itwr_bookFounding', nameKey: 'itwr_bookFounding', category: 'docs', value: 45, icon: 'book', use: { kind: 'openBook', bookId: 'bookFounding' }, consumable: false },
+  { id: 'itwr_bookDescents', nameKey: 'itwr_bookDescents', category: 'docs', value: 45, icon: 'book', use: { kind: 'openBook', bookId: 'bookDescents' }, consumable: false },
+  { id: 'itwr_noticeBounty', nameKey: 'itwr_noticeBounty', category: 'docs', value: 5, icon: 'note', use: { kind: 'openBook', bookId: 'noticeBounty' }, consumable: false },
   // the King's sealed writ (stage 3 of the King's Proving, DIA_KING) — carried
   // to Mayor Aldric strictly by night. Sealed: it cannot be read, only borne.
   // Worth nothing to a fence; worth everything to the crown.
-  { id: 'royalWrit', nameKey: 'royalWrit', category: 'docs', value: 0, icon: 'note', consumable: false },
+  { id: 'itwr_royalWrit', nameKey: 'itwr_royalWrit', category: 'docs', value: 0, icon: 'note', consumable: false },
   {
-    id: 'tabletDex',
-    nameKey: 'tabletDex',
+    id: 'itwr_tabletDex',
+    nameKey: 'itwr_tabletDex',
     category: 'docs',
     value: 450,
     icon: 'tablet-dex',
@@ -689,24 +788,24 @@ const defs: ItemDef[] = [
   },
   // ── miscellaneous (ITEM_KAT_NONE) ──────────────────────────────────────
   {
-    id: 'keyRusty',
-    nameKey: 'keyRusty',
+    id: 'itmi_keyRusty',
+    nameKey: 'itmi_keyRusty',
     category: 'misc',
     value: 1,
     icon: 'key-rusty'
   },
   {
     // Floor 5 vault key — carried by the abyss boss (its "stomach" loot)
-    id: 'keyAbyssVault',
-    nameKey: 'keyAbyssVault',
+    id: 'itmi_keyAbyssVault',
+    nameKey: 'itmi_keyAbyssVault',
     category: 'misc',
     value: 1,
     icon: 'key-rusty'
   },
   {
     // Floor 8 vault key — carried by the ice golem boss
-    id: 'keyGlacierVault',
-    nameKey: 'keyGlacierVault',
+    id: 'itmi_keyGlacierVault',
+    nameKey: 'itmi_keyGlacierVault',
     category: 'misc',
     value: 1,
     icon: 'key-rusty'
@@ -714,31 +813,31 @@ const defs: ItemDef[] = [
   {
     // Floor 3 bandit-cage key — carried by the camp's ringleader (a keyDrop).
     // Opens the hostage's cage. Worthless to sell — it's a quest key.
-    id: 'cageKey',
-    nameKey: 'cageKey',
+    id: 'itmi_cageKey',
+    nameKey: 'itmi_cageKey',
     category: 'misc',
     value: 1,
     icon: 'key-rusty'
   },
   {
-    id: 'lockpick',
-    nameKey: 'lockpick',
+    id: 'itmi_lockpick',
+    nameKey: 'itmi_lockpick',
     category: 'misc',
     value: 10,
     icon: 'lockpick',
     stackable: true
   },
   {
-    id: 'torch',
-    nameKey: 'torch',
+    id: 'itmi_torch',
+    nameKey: 'itmi_torch',
     category: 'misc',
     value: 5,
     icon: 'torch',
     stackable: true
   },
   {
-    id: 'gold',
-    nameKey: 'gold',
+    id: 'itmi_gold',
+    nameKey: 'itmi_gold',
     category: 'misc',
     value: 1,
     icon: 'gold',
@@ -749,34 +848,47 @@ const defs: ItemDef[] = [
     // A TOOL, not a weapon: no equipKind (an equip slot would make it the
     // player's melee weapon), no `use`. Mining gates on countOf('pickaxe') > 0,
     // exactly like `lockpick` and `torch`.
-    id: 'pickaxe',
-    nameKey: 'pickaxe',
+    id: 'itmi_pickaxe',
+    nameKey: 'itmi_pickaxe',
     category: 'misc',
     value: 25,
     icon: 'pickaxe'
   },
   {
-    id: 'ironOre',
-    nameKey: 'ironOre',
+    id: 'itmi_ironOre',
+    nameKey: 'itmi_ironOre',
     category: 'misc',
     value: 8,
     icon: 'iron-ore',
     stackable: true
   },
   {
-    id: 'goldOre',
-    nameKey: 'goldOre',
+    id: 'itmi_goldOre',
+    nameKey: 'itmi_goldOre',
     category: 'misc',
     value: 30,
     icon: 'gold-ore',
     stackable: true
   },
   {
-    id: 'stoneChunk',
-    nameKey: 'stoneChunk',
+    id: 'itmi_stoneChunk',
+    nameKey: 'itmi_stoneChunk',
     category: 'misc',
     value: 2,
     icon: 'stone-chunk',
+    stackable: true
+  },
+  {
+    // A cut gemstone — the goldsmith's raw material. Never mined and never
+    // shop-stocked: it is cut from the bodies of the deep's greatest monsters
+    // (see data/trophies.ts, gated on the Armoury's `hornCutting`), which is why
+    // it is `isSelfSourcedItem` and so sells at Isolde's elevated jeweller rate.
+    // Priced dear — a raw material worth a small blade on its own.
+    id: 'itmi_gem',
+    nameKey: 'itmi_gem',
+    category: 'misc',
+    value: 240,
+    icon: 'gem',
     stackable: true
   },
   // ── lumberjacking: tool + felled wood ──
@@ -784,8 +896,8 @@ const defs: ItemDef[] = [
     // The mining `pickaxe`'s twin: a TOOL, not a weapon. No equipKind (an equip
     // slot would make it the player's melee axe — it is a woodcutter's tool, not
     // `axeBattle`), no `use`. Chopping gates on countOf('lumberAxe') > 0.
-    id: 'lumberAxe',
-    nameKey: 'lumberAxe',
+    id: 'itmi_lumberAxe',
+    nameKey: 'itmi_lumberAxe',
     category: 'misc',
     value: 25, // the pickaxe's price — the same class of tool from the same shops
     icon: 'lumber-axe'
@@ -795,8 +907,8 @@ const defs: ItemDef[] = [
     // Value 10: the highest-value raw gather, so PROCESSING it into sticks →
     // arrows/bolts (each sold at the 1-gold floor) is where the profit is, not
     // dumping raw stems on a trader (10/5 = 2 gold each).
-    id: 'woodStem',
-    nameKey: 'woodStem',
+    id: 'itmi_woodStem',
+    nameKey: 'itmi_woodStem',
     category: 'misc',
     value: 10,
     icon: 'wood-stem',
@@ -805,8 +917,8 @@ const defs: ItemDef[] = [
   {
     // The bench splits one stem into 20 sticks — the shared shaft stock for
     // bolts, arrows and lockpicks. Priced so 20 sticks ≈ one stem (value 5).
-    id: 'woodStick',
-    nameKey: 'woodStick',
+    id: 'itmi_woodStick',
+    nameKey: 'itmi_woodStick',
     category: 'misc',
     value: 1,
     icon: 'wood-stick',
@@ -814,32 +926,32 @@ const defs: ItemDef[] = [
   },
   // ── crafting materials + intermediates (P11) ──
   {
-    id: 'rawSteel',
-    nameKey: 'rawSteel',
+    id: 'itmi_rawSteel',
+    nameKey: 'itmi_rawSteel',
     category: 'misc',
     value: 20,
     icon: 'raw-steel',
     stackable: true
   },
   {
-    id: 'heatedSteel',
-    nameKey: 'heatedSteel',
+    id: 'itmi_heatedSteel',
+    nameKey: 'itmi_heatedSteel',
     category: 'misc',
     value: 22,
     icon: 'heated-steel',
     stackable: true
   },
   {
-    id: 'roughBlade',
-    nameKey: 'roughBlade',
+    id: 'itmi_roughBlade',
+    nameKey: 'itmi_roughBlade',
     category: 'misc',
     value: 60,
     icon: 'rough-blade',
     stackable: true
   },
   {
-    id: 'herb',
-    nameKey: 'herb',
+    id: 'itfo_herb',
+    nameKey: 'itfo_herb',
     category: 'food',
     value: 8,
     icon: 'herb',
@@ -853,17 +965,17 @@ const defs: ItemDef[] = [
   //    `herb` above stays the generic alchemy/cooking filler these do not
   //    replace — several cooking recipes still take it. See alchemy-job.md.
   {
-    id: 'healPlant', nameKey: 'healPlant', category: 'food',
+    id: 'itfo_healPlant', nameKey: 'itfo_healPlant', category: 'food',
     value: 20, icon: 'heal-plant', stackable: true,
     use: { kind: 'nourish', hp: 10 } // Value_Health_Herb_01 / HP_Health_Herb_01
   },
   {
-    id: 'healHerb', nameKey: 'healHerb', category: 'food',
+    id: 'itfo_healHerb', nameKey: 'itfo_healHerb', category: 'food',
     value: 40, icon: 'heal-herb', stackable: true,
     use: { kind: 'nourish', hp: 20 } // Value_Health_Herb_02 / HP_Health_Herb_02
   },
   {
-    id: 'healRoot', nameKey: 'healRoot', category: 'food',
+    id: 'itfo_healRoot', nameKey: 'itfo_healRoot', category: 'food',
     value: 60, icon: 'heal-root', stackable: true,
     use: { kind: 'nourish', hp: 30 } // Value_Health_Herb_03 / HP_Health_Herb_03
   },
@@ -871,22 +983,22 @@ const defs: ItemDef[] = [
   // 20/40/60) but restores less — G2 prices mana low because a mana pool starts
   // at 10 and only a caster build ever grows it.
   {
-    id: 'manaNettle', nameKey: 'manaNettle', category: 'food',
+    id: 'itfo_manaNettle', nameKey: 'itfo_manaNettle', category: 'food',
     value: 10, icon: 'mana-nettle', stackable: true,
     use: { kind: 'nourish', mana: 10 } // Value_Mana_Herb_01 / Mana_Mana_Herb_01
   },
   {
-    id: 'manaHerb', nameKey: 'manaHerb', category: 'food',
+    id: 'itfo_manaHerb', nameKey: 'itfo_manaHerb', category: 'food',
     value: 20, icon: 'mana-herb', stackable: true,
     use: { kind: 'nourish', mana: 15 } // Value_Mana_Herb_02 / Mana_Mana_Herb_02
   },
   {
-    id: 'manaRoot', nameKey: 'manaRoot', category: 'food',
+    id: 'itfo_manaRoot', nameKey: 'itfo_manaRoot', category: 'food',
     value: 40, icon: 'mana-root', stackable: true,
     use: { kind: 'nourish', mana: 20 } // Value_Mana_Herb_03 / Mana_Mana_Herb_03
   },
   {
-    id: 'swiftLeaf', nameKey: 'swiftLeaf', category: 'food',
+    id: 'itfo_swiftLeaf', nameKey: 'itfo_swiftLeaf', category: 'food',
     value: 100, icon: 'swift-leaf', stackable: true,
     // G2's Snapperkraut: Use_Speed_Herb_01 applies a sprint overlay for
     // Speed_Boost = 15000 ms. The engine there swaps the run animation; we have
@@ -895,7 +1007,7 @@ const defs: ItemDef[] = [
     use: { kind: 'sprint', ms: 15000, mult: 1.5 }
   },
   {
-    id: 'kingsSorrel', nameKey: 'kingsSorrel', category: 'food',
+    id: 'itfo_kingsSorrel', nameKey: 'itfo_kingsSorrel', category: 'food',
     value: 500, icon: 'kings-sorrel', stackable: true,
     // G2's Kronstöckel (Value_Perm_Herb = 500, HP_Perm_Herb = 5). Eating it is
     // a WASTE and is meant to be: 5 HP for 500 gold. Its worth is as the base of
@@ -904,16 +1016,16 @@ const defs: ItemDef[] = [
     use: { kind: 'nourish', hp: 5 }
   },
   {
-    id: 'flask',
-    nameKey: 'flask',
+    id: 'itmi_flask',
+    nameKey: 'itmi_flask',
     category: 'misc',
     value: 10,
     icon: 'flask',
     stackable: true
   },
   {
-    id: 'stew',
-    nameKey: 'stew',
+    id: 'itfo_stew',
+    nameKey: 'itfo_stew',
     category: 'food',
     value: 30,
     icon: 'stew',
@@ -927,8 +1039,8 @@ const defs: ItemDef[] = [
   {
     // a baked staple: the bread you make yourself, so it beats plain bread (10)
     // without reaching the meat dishes.
-    id: 'riceBread',
-    nameKey: 'riceBread',
+    id: 'itfo_riceBread',
+    nameKey: 'itfo_riceBread',
     category: 'food',
     value: 26, // inputs: rice ×2 (8) + herb (8) = 16
     icon: 'rice-bread',
@@ -937,8 +1049,8 @@ const defs: ItemDef[] = [
   },
   {
     // fruit-based, so it leans mana: a balanced pick-me-up rather than a heal.
-    id: 'fruitSalad',
-    nameKey: 'fruitSalad',
+    id: 'itfo_fruitSalad',
+    nameKey: 'itfo_fruitSalad',
     category: 'food',
     value: 34, // inputs: apple ×2 (16) + berry ×2 (10) = 26
     icon: 'fruit-salad',
@@ -948,8 +1060,8 @@ const defs: ItemDef[] = [
   {
     // the big meat cure — the best FLAT heal in the game, ahead of stew (40)
     // and even the healing potion (50), which is what pays for the meat ×3.
-    id: 'meatHangover',
-    nameKey: 'meatHangover',
+    id: 'itfo_meatHangover',
+    nameKey: 'itfo_meatHangover',
     category: 'food',
     value: 55, // inputs: meat ×3 (18) + rice (4) + herb (8) = 30
     icon: 'meat-hangover',
@@ -959,8 +1071,8 @@ const defs: ItemDef[] = [
   {
     // mushroom-based → mana, like its ingredient. Same total as stew (40),
     // split across both bars instead of all HP.
-    id: 'mushroomStew',
-    nameKey: 'mushroomStew',
+    id: 'itfo_mushroomStew',
+    nameKey: 'itfo_mushroomStew',
     category: 'food',
     value: 40, // inputs: mushroom ×3 (12) + herb (8) = 20
     icon: 'mushroom-stew',
@@ -971,8 +1083,8 @@ const defs: ItemDef[] = [
   // get stronger as the run goes on — kept deliberately rare and expensive
   // (value ≈ 3× a flat dish) so they stay a treat, not a staple.
   {
-    id: 'heartyRoast',
-    nameKey: 'heartyRoast',
+    id: 'itfo_heartyRoast',
+    nameKey: 'itfo_heartyRoast',
     category: 'food',
     value: 120, // inputs: grilledMeat ×2 (24) + rice (4) + herb ×2 (16) = 44
     icon: 'hearty-roast',
@@ -982,8 +1094,8 @@ const defs: ItemDef[] = [
   {
     // manaMax trains all the way to 120, so 60% is worth far more than the
     // mana potion's flat 50 late on — hence the highest food value in the set.
-    id: 'arcaneBroth',
-    nameKey: 'arcaneBroth',
+    id: 'itfo_arcaneBroth',
+    nameKey: 'itfo_arcaneBroth',
     category: 'food',
     value: 140, // inputs: mushroom ×4 (16) + berry ×2 (10) + herb ×2 (16) = 42
     icon: 'arcane-broth',
@@ -997,8 +1109,8 @@ const defs: ItemDef[] = [
   //    cook it forever, so the scroll must never be the cheap way to one meal.
   //    All share the one `recipe` icon.
   {
-    id: 'recipeRiceBread',
-    nameKey: 'recipeRiceBread',
+    id: 'itwr_recipeRiceBread',
+    nameKey: 'itwr_recipeRiceBread',
     category: 'docs',
     value: 60, // ≈ 2× a riceBread (26) — everyday, sold by the general trader
     icon: 'recipe',
@@ -1006,8 +1118,8 @@ const defs: ItemDef[] = [
     use: { kind: 'learnRecipe', recipeId: 'bakeRiceBread' }
   },
   {
-    id: 'recipeFruitSalad',
-    nameKey: 'recipeFruitSalad',
+    id: 'itwr_recipeFruitSalad',
+    nameKey: 'itwr_recipeFruitSalad',
     category: 'docs',
     value: 70, // ≈ 2× a fruitSalad (34)
     icon: 'recipe',
@@ -1015,8 +1127,8 @@ const defs: ItemDef[] = [
     use: { kind: 'learnRecipe', recipeId: 'makeFruitSalad' }
   },
   {
-    id: 'recipeMeatHangover',
-    nameKey: 'recipeMeatHangover',
+    id: 'itwr_recipeMeatHangover',
+    nameKey: 'itwr_recipeMeatHangover',
     category: 'docs',
     value: 90, // the best flat heal — dearest of the everyday recipes
     icon: 'recipe',
@@ -1024,8 +1136,8 @@ const defs: ItemDef[] = [
     use: { kind: 'learnRecipe', recipeId: 'cookMeatHangover' }
   },
   {
-    id: 'recipeMushroomStew',
-    nameKey: 'recipeMushroomStew',
+    id: 'itwr_recipeMushroomStew',
+    nameKey: 'itwr_recipeMushroomStew',
     category: 'docs',
     value: 80, // ≈ 2× a mushroomStew (40)
     icon: 'recipe',
@@ -1035,8 +1147,8 @@ const defs: ItemDef[] = [
   // The percentual pair — the payoff recipes. Priced out of impulse range so
   // that finding one in a deep chest still feels like the real reward.
   {
-    id: 'recipeHeartyRoast',
-    nameKey: 'recipeHeartyRoast',
+    id: 'itwr_recipeHeartyRoast',
+    nameKey: 'itwr_recipeHeartyRoast',
     category: 'docs',
     value: 180,
     icon: 'recipe',
@@ -1044,8 +1156,8 @@ const defs: ItemDef[] = [
     use: { kind: 'learnRecipe', recipeId: 'cookHeartyRoast' }
   },
   {
-    id: 'recipeArcaneBroth',
-    nameKey: 'recipeArcaneBroth',
+    id: 'itwr_recipeArcaneBroth',
+    nameKey: 'itwr_recipeArcaneBroth',
     category: 'docs',
     value: 200,
     icon: 'recipe',
@@ -1056,8 +1168,8 @@ const defs: ItemDef[] = [
     // SCROLL-WRITING recipe scroll — reading it teaches the Fireball-scroll
     // recipe (the scroll desk's `learned` gate). Also taught by Haynold for LP;
     // priced ≈ 2× the finished scrollFireball (80) as a combat-grade craft.
-    id: 'recipeScrollFireball',
-    nameKey: 'recipeScrollFireball',
+    id: 'itwr_recipeScrollFireball',
+    nameKey: 'itwr_recipeScrollFireball',
     category: 'docs',
     value: 160,
     icon: 'recipe',
@@ -1110,8 +1222,8 @@ const bagItems = (): ItemDef[] => {
     if (s.scrollItem) contents.push({ id: s.scrollItem, count: 10 })
   }
   return [
-    { id: 'bagEmpty', nameKey: 'bagEmpty', category: 'misc', value: 10, icon: 'bag', stackable: true },
-    { id: 'bagSpells', nameKey: 'bagSpells', category: 'misc', value: 0, icon: 'bag-spells', consumable: true, use: { kind: 'unpackBag', contents } }
+    { id: 'itmi_bagEmpty', nameKey: 'itmi_bagEmpty', category: 'misc', value: 10, icon: 'bag', stackable: true },
+    { id: 'itmi_bagSpells', nameKey: 'itmi_bagSpells', category: 'misc', value: 0, icon: 'bag-spells', consumable: true, use: { kind: 'unpackBag', contents } }
   ]
 }
 
@@ -1136,5 +1248,44 @@ export const unregisterDynamicItem = (id: string): void => {
 
 export const itemDef = (id: string): ItemDef | undefined => ITEMS[id] ?? DYNAMIC_ITEMS.get(id)
 
+/**
+ * LEGACY-ID MIGRATION. Every item was given an `it??_` category prefix
+ * (`runeFire` → `itru_runeFire`, `swordShort` → `itmw_swordShort`, …). Saves
+ * written BEFORE that rename hold the old, un-prefixed ids; loaders drop any id
+ * with no `itemDef`, so those items — runes, scrolls, weapons, everything —
+ * silently vanished on load (and spell-hotbar slots pointed at dead ids: the
+ * "magic rune/spell equipment stopped working" report). This maps an old id
+ * forward to its current one. Built once from the table by stripping the prefix
+ * (suffix → full new id); ids that already resolve pass through untouched. */
+const LEGACY_ID_MAP: Record<string, string> = (() => {
+  const m: Record<string, string> = {}
+  for (const id of Object.keys(ITEMS)) {
+    const suffix = id.replace(/^it[a-z]{2}_/, '')
+    if (suffix !== id && !(suffix in m) && !ITEMS[suffix]) m[suffix] = id
+  }
+  // two SEMANTIC renames the generic suffix-strip above can't derive — the old
+  // id isn't merely un-prefixed, it was renamed outright as part of the new
+  // trophy-category system (see data/trophies.ts): `fell` (a bear pelt) folded
+  // into the generic `ittr_fur` category, `monsterHorn` into `ittr_horn`.
+  m.fell = 'ittr_fur'
+  m.monsterHorn = 'ittr_horn'
+  return m
+})()
+
+/** Map a (possibly legacy) item id to the current one — a no-op for ids that
+ *  already resolve, the prefixed id for a known legacy id, else unchanged.
+ *  Custom-spellcraft rune/scroll ids (`rune_<spellId>` / `scroll_<spellId>`)
+ *  are NOT in the static `ITEMS` table (they're runtime-registered), so
+ *  `LEGACY_ID_MAP` can't derive them — handled with a direct prefix check
+ *  instead, matching the same `itru_`/`itsc_` rename spellcraft.ts's
+ *  `runeItemIdFor`/`scrollItemIdFor` went through. */
+export const migrateItemId = (id: string): string => {
+  if (itemDef(id)) return id
+  if (LEGACY_ID_MAP[id]) return LEGACY_ID_MAP[id]
+  if (id.startsWith('rune_')) return `itru_${id}`
+  if (id.startsWith('scroll_')) return `itsc_${id}`
+  return id
+}
+
 /** The one special currency item (G2: ItMi_Gold). */
-export const GOLD_ID = 'gold'
+export const GOLD_ID = 'itmi_gold'

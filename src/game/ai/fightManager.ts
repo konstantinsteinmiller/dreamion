@@ -31,6 +31,12 @@ import type { DamageType } from '../defs/ItemDef'
 const DECISION_INTERVAL = 0.6
 const MOVE_DURATION = 0.5
 const ATTACK_WINDUP = 0.25
+// HEAVY LUNGE — the leaping chase-attack. A longer windup than a normal swing
+// so the leap has time to cross the gap before the blow lands; a big speed
+// multiplier so it visibly JUMPS in. Only armed in the band just outside melee.
+const LUNGE_WINDUP = 0.4
+const LUNGE_SPEED_MULT = 2.8
+const LUNGE_REACH_BONUS = 4 // how far past normal reach a lunge can open from
 /** Seconds between an archer's shots — long enough that the draw+loose animation
  *  reads and the volley doesn't overwhelm (matched by the scene's arrow). */
 const RANGED_SHOOT_INTERVAL = 2.4
@@ -83,6 +89,16 @@ export interface Fighter {
    *  `strafe`, so several of them spread around the player from different
    *  angles rather than mirroring each other. */
   flankDir?: 1 | -1
+  /** A NATURAL lunger — a heavy predator (thorny bear / warg) that leaps into a
+   *  heavy lunge the moment it is in range while approaching, not only to punish
+   *  kiting. Non-lungers lunge only when the target is fleeing. */
+  lunger?: boolean
+  /** Distance to the target on the previous decision tick — a rising distance
+   *  means the target is pulling away (hit-and-run), which arms the lunge. */
+  lastDist?: number
+  /** True during a committed lunge's leap window — `executeContinuous` dashes
+   *  the fighter across the gap so the 1.5× hit connects. */
+  lunging?: boolean
 }
 
 export interface FightManagerHooks {
@@ -220,13 +236,23 @@ class FightManager {
     f.vars.decisionTimer = DECISION_INTERVAL
     f.attacking = false
     f.parrying = false
+    f.lunging = false
 
     const allyAttacking = this.token[f.side] !== null && this.token[f.side] !== f.targetId
+    // arm the heavy lunge: in the band just outside melee, and either a natural
+    // lunger (bear/warg) or the target is fleeing (hit-and-run) — and only if the
+    // attack token is free (a lunge IS an attack). Track distance for the flee test.
+    const fleeing = dist > (f.lastDist ?? dist) + 0.03
+    f.lastDist = dist
+    const tokenFree = this.token[f.side] === null || this.token[f.side] === f.targetId
+    const canLunge = !f.hold && tokenFree &&
+      dist > reach + 0.5 && dist <= reach + LUNGE_REACH_BONUS && (f.lunger || fleeing)
     let move = decideMove({
       dist,
       reach,
       targetAttacking: this.enemyAttacking(f),
       allyAttacking,
+      canLunge,
       tactic: f.tactic,
       rng: Math.random
     })
@@ -248,6 +274,21 @@ class FightManager {
           window.setTimeout(() => this.landHit(f, move), ATTACK_WINDUP * 1000)
         } else {
           f.vars.currentMove = 'strafe'
+        }
+        break
+      }
+      case 'lunge': {
+        // a heavy leaping attack: take the token, dash across the gap this move
+        // window (executeContinuous), and land a 1.5× hit a beat later
+        if (this.token[f.side] === null || this.token[f.side] === f.targetId) {
+          this.token[f.side] = f.targetId
+          f.attacking = true
+          f.lunging = true
+          f.agent.setAnim('work')
+          this.hooks?.onFighterAttack?.(f.targetId, 'lunge')
+          window.setTimeout(() => this.landHit(f, 'lunge'), LUNGE_WINDUP * 1000)
+        } else {
+          f.vars.currentMove = 'close'
         }
         break
       }
@@ -313,7 +354,17 @@ class FightManager {
   private executeContinuous(f: Fighter, ep: { x: number; z: number }, dist: number, dt: number): void {
     const move = f.vars.currentMove
     const standoff = this.standoffFor(f)
-    if (move === 'close') {
+    if (move === 'lunge') {
+      // LEAP across the gap: dash straight at the enemy, fast, until inside reach
+      // (the sprite's forward lunge pop + this speed read as a jump). Stop short
+      // by the standoff so it doesn't bury the camera.
+      if (dist > standoff) {
+        const dx = ep.x - f.agent.x, dz = ep.z - f.agent.z, d = Math.hypot(dx, dz) || 1
+        this.stepToward(f, ep.x - (dx / d) * standoff, ep.z - (dz / d) * standoff, dt, f.agent.runSpeed * LUNGE_SPEED_MULT)
+      } else {
+        f.agent.yaw = Math.atan2(-(ep.x - f.agent.x), -(ep.z - f.agent.z))
+      }
+    } else if (move === 'close') {
       // approach a point `standoff` short of the enemy. Tightened from reach*0.9
       // so big beasts close to a visibly-attacking distance instead of hovering
       // ~2m out.
@@ -391,7 +442,9 @@ class FightManager {
     const ep = this.enemyPos(f)
     if (!ep) return
     const dist = Math.hypot(ep.x - f.agent.x, ep.z - f.agent.z)
-    if (dist > fighterReach(f.agent) + 0.4) { this.releaseToken(f); return }
+    // a lunge lands from a touch farther out (it leapt in) — else normal reach
+    const reachPad = move === 'lunge' ? 1.4 : 0.4
+    if (dist > fighterReach(f.agent) + reachPad) { this.releaseToken(f); return }
     // no swinging through a wall — a solid collider between us negates the strike
     const cols = this.hooks?.worldColliders?.()
     if (cols && segmentBlocked(f.agent.x, f.agent.z, ep.x, ep.z, cols)) { this.releaseToken(f); return }

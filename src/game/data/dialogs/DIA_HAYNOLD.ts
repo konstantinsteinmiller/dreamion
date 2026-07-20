@@ -46,7 +46,7 @@ export const DIA_HAYNOLD: DialogueDef[] = [
     },
     onFinished: (d) => {
       // the first recipe scroll (reading it reveals the reagents — see useItem)
-      d.giveItem('recipeScrollFireball', 1)
+      d.giveItem('itwr_recipeScrollFireball', 1)
       // the how-to guide lives in the journal's Notes tab…
       addNote('n_scrollwriting', 'note.scrollwriting.name', 'note.scrollwriting.text')
       // …and the gather task in the Active tab (e2 fills in once the recipe is read)

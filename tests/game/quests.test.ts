@@ -75,10 +75,10 @@ describe('chapters', () => {
     // deplete Edgar's short swords
     addGold(2000)
     startTrade('edgar', 'Edgar')
-    addToBuy('swordShort', 2)
+    addToBuy('itmw_swordShort', 2)
     confirmTrade()
     startTrade('edgar', 'Edgar')
-    expect(merchantOffer.value.find((e) => e.id === 'swordShort')).toBeUndefined()
+    expect(merchantOffer.value.find((e) => e.id === 'itmw_swordShort')).toBeUndefined()
     closeTrade()
 
     expect(chapter.value).toBe(1)
@@ -87,7 +87,7 @@ describe('chapters', () => {
     expect(chapterCard.value).toEqual({ visible: true, chapter: 2 })
     // merchant restocked
     startTrade('edgar', 'Edgar')
-    expect(merchantOffer.value.find((e) => e.id === 'swordShort')?.count).toBe(2)
+    expect(merchantOffer.value.find((e) => e.id === 'itmw_swordShort')?.count).toBe(2)
   })
 
   it('never goes backwards', () => {

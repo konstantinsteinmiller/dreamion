@@ -79,7 +79,7 @@ describe('dialogue runner', () => {
     // no turn-in choice without the bracelet
     expect(currentChoices.value.some((c) => c.descriptionKey === 'dia.gwen.turninChoice')).toBe(false)
     // give the bracelet → turn-in appears
-    addItem('ringDex')
+    addItem('itri_ringDex')
     selectChoice(currentChoices.value.findIndex((c) => c.descriptionKey === 'dia.exit'))
     // reopen
     startDialogue({ npcId: 'npc-gwen', npcName: 'Gwen' })
@@ -87,7 +87,7 @@ describe('dialogue runner', () => {
     expect(turnin).toBeGreaterThanOrEqual(0)
     selectChoice(turnin)
     drainLines()
-    expect(countOf('ringDex')).toBe(0) // consumed
+    expect(countOf('itri_ringDex')).toBe(0) // consumed
     expect(goldCount.value).toBe(100)
     expect(playerStats.value.xp).toBe(150)
   })

@@ -54,13 +54,13 @@ export const GAUNTLET_DIALOGUES: DialogueDef[] = [
     condition: (api) =>
       api.getFlag('gwen_quest_active', false) &&
       !api.getFlag(KEY_QUEST_FLAG, false) &&
-      api.hasItem('ringDex'),
+      api.hasItem('itri_ringDex'),
     descriptionKey: 'dia.gwen.turninChoice',
     run: (api) => {
-      api.takeItem('ringDex', 1)
+      api.takeItem('itri_ringDex', 1)
       api.say('hero', 'gwen.turnin')
       api.say('npc', 'gwen.turninReply')
-      api.giveItem('gold', 100)
+      api.giveItem('itmi_gold', 100)
       api.grantXp(150)
       api.setFlag(KEY_QUEST_FLAG, true)
     }
@@ -190,13 +190,13 @@ export const GAUNTLET_DIALOGUES: DialogueDef[] = [
     id: 'mara_turnin',
     npcId: 'npc-mara',
     nr: 2,
-    condition: (api) => questState('q_lostRing') === 'running' && api.hasItem('ringDex'),
+    condition: (api) => questState('q_lostRing') === 'running' && api.hasItem('itri_ringDex'),
     descriptionKey: 'dia.mara.turninChoice',
     run: (api) => {
-      api.takeItem('ringDex', 1)
+      api.takeItem('itri_ringDex', 1)
       api.say('hero', 'mara.turnin')
       api.say('npc', 'mara.turninReply')
-      api.giveItem('gold', 120)
+      api.giveItem('itmi_gold', 120)
       api.grantXp(200)
       addQuestEntry('q_lostRing', 'quest.lostRing.e2')
       setQuestState('q_lostRing', 'success', 'quest.lostRing.done')
@@ -243,7 +243,7 @@ export const GAUNTLET_DIALOGUES: DialogueDef[] = [
     run: (api) => {
       api.say('hero', 'bran.turnin')
       api.say('npc', 'bran.turninReply')
-      api.giveItem('gold', 200)
+      api.giveItem('itmi_gold', 200)
       api.grantXp(300)
       startQuest('q_wolfHunt_paid', 'quest.wolfHunt.name', 'quest.wolfHunt.done')
       setQuestState('q_wolfHunt_paid', 'success')

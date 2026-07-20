@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue'
 import { getState, setState } from '@/use/useEpicState'
 import { G2_INVENTORY_KEY } from '@/keys'
-import { itemDef, GOLD_ID } from '../data/items'
+import { itemDef, migrateItemId, GOLD_ID } from '../data/items'
 
 /**
  * Player inventory — the internal item array behind Gothic's inventory
@@ -18,7 +18,18 @@ export interface InvEntry {
 const load = (): InvEntry[] => {
   const raw = getState<InvEntry[]>(G2_INVENTORY_KEY, [])
   if (!Array.isArray(raw)) return []
-  return raw.filter((e) => e && typeof e.id === 'string' && typeof e.count === 'number' && e.count > 0 && !!itemDef(e.id))
+  // migrate legacy (pre-prefix-rename) ids forward, THEN drop anything still
+  // unknown, merging stacks that collapse onto the same id after migration
+  const out: InvEntry[] = []
+  for (const e of raw) {
+    if (!e || typeof e.id !== 'string' || typeof e.count !== 'number' || e.count <= 0) continue
+    const id = migrateItemId(e.id)
+    if (!itemDef(id)) continue
+    const existing = out.find((x) => x.id === id)
+    if (existing) existing.count += e.count
+    else out.push({ id, count: e.count })
+  }
+  return out
 }
 
 export const inventory = ref<InvEntry[]>(load())

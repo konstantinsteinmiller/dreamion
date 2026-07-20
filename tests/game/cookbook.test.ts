@@ -43,8 +43,8 @@ const FIXTURE_RECIPE: RecipeDef = {
   id: TEST_RECIPE,
   nameKey: 'x',
   station: 'cauldron',
-  inputs: [{ id: 'meat', count: 1 }],
-  output: { id: 'stew', count: 1 },
+  inputs: [{ id: 'itfo_meat', count: 1 }],
+  output: { id: 'itfo_stew', count: 1 },
   learned: true
 }
 
@@ -107,17 +107,17 @@ describe('cookbook — the recipe scroll', () => {
 
 describe('cookbook — the craft gate', () => {
   it('an unlearned recipe cannot be crafted even with every input in hand', () => {
-    addItem('meat', 5)
+    addItem('itfo_meat', 5)
     expect(canCraft(FIXTURE_RECIPE, 'cauldron')).toEqual({ ok: false, reason: 'notLearned' })
     expect(craft(TEST_RECIPE, 'cauldron')).toEqual({ ok: false, reason: 'notLearned' })
-    expect(countOf('meat')).toBe(5) // a blocked craft spends nothing
+    expect(countOf('itfo_meat')).toBe(5) // a blocked craft spends nothing
   })
 
   it('learning the recipe unlocks the craft', () => {
-    addItem('meat', 1)
+    addItem('itfo_meat', 1)
     learnRecipe(TEST_RECIPE)
-    expect(craft(TEST_RECIPE, 'cauldron')).toEqual({ ok: true, recipeId: TEST_RECIPE, output: 'stew', count: 1 })
-    expect(countOf('stew')).toBe(1)
+    expect(craft(TEST_RECIPE, 'cauldron')).toEqual({ ok: true, recipeId: TEST_RECIPE, output: 'itfo_stew', count: 1 })
+    expect(countOf('itfo_stew')).toBe(1)
   })
 
   it('the learned gate outranks the inputs — an unknown recipe never leaks its shopping list', () => {
@@ -125,7 +125,7 @@ describe('cookbook — the craft gate', () => {
   })
 
   it('free recipes stay free — cookStew is not gated', () => {
-    addItem('meat', 2)
+    addItem('itfo_meat', 2)
     expect(craft('cookStew', 'cauldron').ok).toBe(true)
   })
 })
@@ -213,8 +213,8 @@ describe('nourish — the food maths', () => {
   })
 
   it('percentages are of the EFFECTIVE max — an equip bonus raises the payout', () => {
-    addItem('amuletMana')
-    equipItem('amuletMana') // manaMax 10 → effective 20
+    addItem('itam_amuletMana')
+    equipItem('itam_amuletMana') // manaMax 10 → effective 20
     setAttribute('mana', 0)
     addItem('tPctMana')
     useItem('tPctMana') // 50% of the EFFECTIVE 20 = 10, not 50% of the base 10

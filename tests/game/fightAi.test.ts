@@ -37,6 +37,12 @@ describe('decision matrix priorities', () => {
     expect(decideMove({ ...base, dist: 5, tactic: TACTIC_MASTER })).toBe('close')
     expect(decideMove({ ...base, dist: 30, tactic: TACTIC_WOLF })).toBe('close')
   })
+
+  it('P3: heavy-lunges instead of walking when a lunge is armed', () => {
+    // same mid-range distance — armed → lunge, disarmed → plain close
+    expect(decideMove({ ...base, dist: 5, tactic: TACTIC_WOLF, canLunge: true })).toBe('lunge')
+    expect(decideMove({ ...base, dist: 5, tactic: TACTIC_WOLF, canLunge: false })).toBe('close')
+  })
 })
 
 describe('tactic aggression gap (rookie vs master)', () => {
@@ -60,5 +66,8 @@ describe('tactic aggression gap (rookie vs master)', () => {
 describe('move damage', () => {
   it('whirl hits harder than a normal attack', () => {
     expect(moveDamageMult('whirl')).toBeGreaterThan(moveDamageMult('attack'))
+  })
+  it('a heavy lunge deals +50% over a normal attack', () => {
+    expect(moveDamageMult('lunge')).toBeCloseTo(moveDamageMult('attack') * 1.5)
   })
 })

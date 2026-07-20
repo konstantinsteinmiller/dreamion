@@ -54,13 +54,13 @@ describe('scrollManaCost — a fraction of the rune cost, clamped to 5..15', () 
 
 describe('scrollBlank item', () => {
   it('exists as a modest, stackable misc ingredient with the scroll-blank icon', () => {
-    const def = itemDef('scrollBlank')
+    const def = itemDef('itmi_scrollBlank')
     expect(def).toBeTruthy()
     expect(def!.category).toBe('misc')
     expect(def!.icon).toBe('scroll-blank')
     expect(def!.stackable).toBe(true)
     // cheaper than the cheapest finished scroll (scrollFire = 80)
-    expect(def!.value).toBeLessThan(itemDef('scrollFire')!.value)
+    expect(def!.value).toBeLessThan(itemDef('itsc_scrollFire')!.value)
   })
 })
 
@@ -71,7 +71,7 @@ describe('scrollcraft recipe — fireball scroll, learned per-recipe', () => {
     const def = recipeDef(RID)
     expect(def).toBeTruthy()
     expect(def!.station).toBe('scrollDesk')
-    expect(def!.output).toEqual({ id: 'scrollFireball', count: 1 })
+    expect(def!.output).toEqual({ id: 'itsc_scrollFireball', count: 1 })
     expect(def!.learned).toBe(true)
     // gated by BOTH the base scribe skill AND the per-recipe learned flag
     expect(def!.talent).toEqual({ id: 'scrollwriting', min: 1 })
@@ -80,12 +80,12 @@ describe('scrollcraft recipe — fireball scroll, learned per-recipe', () => {
 
   it('takes a blank scroll + existing fire reagents that all resolve to real items', () => {
     const def = recipeDef(RID)!
-    expect(def.inputs.some((i) => i.id === 'scrollBlank')).toBe(true)
+    expect(def.inputs.some((i) => i.id === 'itmi_scrollBlank')).toBe(true)
     for (const inp of def.inputs) expect(itemDef(inp.id), inp.id).toBeTruthy()
   })
 
   it('has a recipe scroll that teaches it (reading path)', () => {
-    const scroll = itemDef('recipeScrollFireball')
+    const scroll = itemDef('itwr_recipeScrollFireball')
     expect(scroll).toBeTruthy()
     expect(scroll!.use).toEqual({ kind: 'learnRecipe', recipeId: RID })
   })
@@ -111,8 +111,8 @@ describe('scrollcraft recipe — fireball scroll, learned per-recipe', () => {
     for (const inp of def.inputs) addItem(inp.id, inp.count)
     learnRecipe(RID)
     setSkill('scrollwriting', 1) // Haynold's base scribe skill
-    expect(craft(RID, 'scrollDesk')).toMatchObject({ ok: true, output: 'scrollFireball', count: 1 })
-    expect(countOf('scrollFireball')).toBe(1)
-    expect(countOf('scrollBlank')).toBe(0)
+    expect(craft(RID, 'scrollDesk')).toMatchObject({ ok: true, output: 'itsc_scrollFireball', count: 1 })
+    expect(countOf('itsc_scrollFireball')).toBe(1)
+    expect(countOf('itmi_scrollBlank')).toBe(0)
   })
 })

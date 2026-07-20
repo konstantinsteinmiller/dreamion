@@ -23,4 +23,10 @@ export interface RecipeDef {
    *  trainers) required to craft — the rune-shrine gate. Unlike `talent` this is
    *  not a SkillId: circles live beside skills on playerStats (see stats.ts). */
   circle?: number
+  /** Smith-apprenticeship perk hook: when set, crafting this recipe as
+   *  Smith Gorlan's committed apprentice grants a permanent weapon-proficiency
+   *  boost to the skill matching the OUTPUT weapon (`twoHand` if the output item
+   *  is two-handed, else `oneHand`). Ignored for anyone who is not the smith's
+   *  apprentice. See `crafting.ts` for the applied amount/cap. */
+  grantsWeaponProficiency?: boolean
 }

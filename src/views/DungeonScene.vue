@@ -4,7 +4,7 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
 import { DreamEngine } from '@/dream/engine'
-import { buildDungeonWorld, buildChallenge, VEIN_GLINTS_NAME, CYCLOPS_F10, BANDIT_CAMP_F3, type DungeonWorld, type DungeonVein, type VeinKind, type MonsterSpawn, type MonsterKind, type ChallengeType } from '@/dream/dungeonWorld'
+import { buildDungeonWorld, buildChallenge, VEIN_GLINTS_NAME, CYCLOPS_F10, BANDIT_CAMP_F3, type DungeonWorld, type DungeonVein, type DungeonTree, type VeinKind, type MonsterSpawn, type MonsterKind, type ChallengeType } from '@/dream/dungeonWorld'
 import { CyclopsRig, CyclopsFx, buildBoulder, CYCLOPS_W, CYCLOPS_H, CYCLOPS_EYE_Y0, CYCLOPS_EYE_Y1, CYCLOPS_HEAD_Y, CYCLOPS_HIT_R, type CyclopsMode } from '@/dream/cyclopsRig'
 import { buildChest3D } from '@/dream/chestMesh'
 import { setSkyTime, segmentBlocked } from '@/dream/worldKit'
@@ -46,7 +46,9 @@ import { startQuest, hasQuest } from '@/game/systems/quests'
 import { Waynet } from '@/game/ai/waynet'
 import { AgentSpriteSet } from '@/game/ai/agentSprites'
 import { defineMobsi, tryOpenMobsi, mobsiState, mobsiDef, unlockMobsi } from '@/game/systems/mobsi'
-import { defineVein, mineStep, veinState } from '@/game/systems/mining'
+import { defineVein, mineStep, veinState, isVeinDestroyed } from '@/game/systems/mining'
+import { defineTree, chopStep, treeState } from '@/game/systems/lumber'
+import { ALL_G2_PROPS } from '@/dream/g2props'
 import type { InvEntry } from '@/game/systems/inventory'
 import LockpickPanel from '@/components/game/LockpickPanel.vue'
 import { createHarpyBolt, type HarpyBolt } from '@/dream/harpyBoltMesh'
@@ -164,6 +166,14 @@ const openBook = (bookId: string): void => {
 }
 const showContainer = ref(false)
 const containerTarget = ref<string | null>(null)
+// a plundered corpse titles with the monster's name ("Plunder Forest Stalker");
+// chests just read "Chest". Resolves the kind off the corpse-<id> target.
+const containerTitleName = computed(() => {
+  const tgt = containerTarget.value
+  if (!tgt || !tgt.startsWith('corpse-')) return ''
+  const kind = monsterKind.get(tgt.slice('corpse-'.length))
+  return kind ? t(`dream.dungeon.${MONSTER[kind].nameKey}`) : ''
+})
 const dead = ref(false)
 // lockpicking (floors 4/6/7/9 have pickable chests; 5/8 have key chests)
 const showLockpick = ref(false)
@@ -201,8 +211,9 @@ const weaponMode = computed(() => combatRef.value?.mode ?? 'none')
 /** The pickaxe is up: mining borrows the melee viewmodel + avatar slots for the
  *  swing, since a tool is never `equipped` and so never `weaponDrawn`. */
 const pickDrawn = ref(false)
+const axeDrawn = ref(false)
 const fpArmSrc = computed(() =>
-  prependBaseUrl(`/images/dream/fp-arm-${pickDrawn.value ? 'pickaxe' : 'sword'}${detailAssetSuffix.value}.png`)
+  prependBaseUrl(`/images/dream/fp-arm-${pickDrawn.value ? 'pickaxe' : axeDrawn.value ? 'lumberaxe' : 'sword'}${detailAssetSuffix.value}.png`)
 )
 const charging = computed(() => combatRef.value?.charging ?? false)
 const chargeProgress = computed(() => combatRef.value?.chargeProgress ?? 0)
@@ -367,6 +378,9 @@ const BEAST_KINDS = new Set<MonsterKind>(['crawler', 'lurker', 'guardian', 'warg
 const BIG_BEASTS = new Set<MonsterKind>(['ogre', 'guardian', 'revenant', 'abyssalTitan', 'myconid', 'sporeColossus', 'emberWraith', 'moltenColossus', 'iceBear', 'iceGolem', 'orc', 'thornyBear', 'shadowBear', 'dragonfly', 'swampGolem', 'cyclops', 'orcScout', 'orcShaman', 'myconiteKnight', 'fungalMatriarch'])
 // (which monsters yield a horn now lives in the MONSTER_TROPHIES table)
 const BOSS_KINDS = new Set<MonsterKind>(['abyssalTitan', 'sporeColossus', 'moltenColossus', 'iceGolem', 'cyclops', 'fungalMatriarch'])
+// heavy predators that ALWAYS lunge (leap into a +50% heavy hit) the moment they
+// are in range while approaching — not only to punish kiting (see fightManager)
+const LUNGERS = new Set<MonsterKind>(['thornyBear', 'shadowBear', 'warg', 'direWolf', 'hellhound'])
 // HUMANOID enemies are the ONLY monsters that own a purse + provisions: they carry
 // gold, 1–2 food items and an occasional weak potion. Beasts carry nothing but meat
 // + harvestable trophies. Orcs/goblins/gnomes count as humanoid; only TRUE humans
@@ -604,20 +618,20 @@ const rollCorpseLoot = (id: string): InvEntry[] => {
   const isHumanoid = !!kind && (MONSTER[kind].species === 'human' || HUMANOID_KINDS.has(kind))
   if (isHumanoid) {
     // HUMANOID raiders (orcs/bandits/marauders/…) carry a purse + provisions.
-    out.push({ id: 'gold', count: 4 + Math.floor(rng() * 14) }) // 4–17 coins
+    out.push({ id: 'itmi_gold', count: 4 + Math.floor(rng() * 14) }) // 4–17 coins
     // 1–2 food items — apples / mushrooms / a stew / bread
-    const foods = ['apple', 'mushroom', 'stew', 'bread'] as const
+    const foods = ['itfo_apple', 'itfo_mushroom', 'itfo_stew', 'itfo_bread'] as const
     const nFood = 1 + (rng() < 0.5 ? 1 : 0)
     for (let i = 0; i < nFood; i++) out.push({ id: foods[Math.floor(rng() * foods.length)]!, count: 1 })
-    if (rng() < 0.3) out.push({ id: 'potionHp', count: 1 }) // an occasional weak potion
+    if (rng() < 0.3) out.push({ id: 'itpo_potionHp', count: 1 }) // an occasional weak potion
     // a lockpick, very rarely — TRUE humans only (orcs/goblins don't pick locks)
-    if (MONSTER[kind!].species === 'human' && rng() < 0.15) out.push({ id: 'lockpick', count: 1 })
+    if (MONSTER[kind!].species === 'human' && rng() < 0.15) out.push({ id: 'itmi_lockpick', count: 1 })
   } else {
     // BEASTS carry NO gold — only raw meat. Their real value is the harvestable
     // trophies (hide/fell/horn/tail/teeth), resolved at plunder time from the
     // player's talents (see `harvestTrophies` / MONSTER_TROPHIES). A delver sells
     // those in town for coin — monsters never "own" money.
-    out.push({ id: 'meat', count: BIG_BEASTS.has(kind!) ? 2 : 1 })
+    out.push({ id: 'itfo_meat', count: BIG_BEASTS.has(kind!) ? 2 : 1 })
   }
   // a floor-vault KEY carried "in the stomach" of its holder (floors 5 + 8):
   // slaying it yields the key that opens this floor's key-locked chest
@@ -685,7 +699,7 @@ const chargeMonster = (id: string): void => {
   if (kind === 'cyclops') return // the boss runs its own FSM (tickCyclops), never the fight manager
   a.state = 'charge'
   const def = MONSTER[kind]
-  fightManager.add({ agent, targetId: id, tactic: TACTICS[def.tactic] ?? TACTICS.wolf!, damage: def.dmg, damageType: def.dmgType, enemy: 'player', side: 'a' })
+  fightManager.add({ agent, targetId: id, tactic: TACTICS[def.tactic] ?? TACTICS.wolf!, damage: def.dmg, damageType: def.dmgType, enemy: 'player', side: 'a', lunger: LUNGERS.has(kind) })
   if (def.species === 'human') agentSprites?.setWeaponDrawn(id, true) // draw the blade for the charge
   playSound('clash-1', 0.045, 0.7)
 }
@@ -859,13 +873,13 @@ const rng32 = (seed: number): (() => number) => () => { seed = (seed + 0x6d2b79f
 const RECIPE_CHESTS: Readonly<Record<string, string>> = {
   // first hidden dead-end chest of the Crypt (floor 4) — the deepest reward of
   // the last floor before the bosses start
-  'dchest-4-h0': 'recipeMeatHangover',
+  'dchest-4-h0': 'itwr_recipeMeatHangover',
   // the Spore Colossus, at the bottom of the Mycelium Deeps — a mushroom brew
   // from the mushroom floor's boss
-  'dchest-6-boss': 'recipeArcaneBroth',
+  'dchest-6-boss': 'itwr_recipeArcaneBroth',
   // the Molten Colossus, at the bottom of the Caldera — the roast off the fire
   // floor's boss
-  'dchest-7-boss': 'recipeHeartyRoast'
+  'dchest-7-boss': 'itwr_recipeHeartyRoast'
 }
 const rollDungeonLoot = (id: string, valuable: boolean): InvEntry[] => {
   const rng = rng32(id.split('').reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261))
@@ -880,28 +894,28 @@ const rollDungeonLoot = (id: string, valuable: boolean): InvEntry[] => {
     const f6 = id.includes('-6-') // the Mycelium Deeps boss
     const deep = f7 || f8 || f10 // the deepest bosses yield BOTH permanent stat rewards
     // the deepest bosses yield BOTH permanent stat rewards; shallower ones give one
-    const stat: InvEntry[] = deep ? [{ id: 'tabletDex', count: 1 }, { id: 'elixirStr', count: 1 }] : [{ id: f6 ? 'tabletDex' : 'elixirStr', count: 1 }]
-    if (f10) stat.push({ id: 'tabletDex', count: 1 }) // the arena champion's double DEX haul
+    const stat: InvEntry[] = deep ? [{ id: 'itwr_tabletDex', count: 1 }, { id: 'itpo_elixirStr', count: 1 }] : [{ id: f6 ? 'itwr_tabletDex' : 'itpo_elixirStr', count: 1 }]
+    if (f10) stat.push({ id: 'itwr_tabletDex', count: 1 }) // the arena champion's double DEX haul
     const boss: InvEntry[] = [
       ...stat,
-      { id: 'runeFireStorm', count: 1 },
-      { id: 'gold', count: (f10 ? 800 : f8 ? 600 : f7 ? 480 : f6 ? 360 : 240) + Math.floor(rng() * 200) },
-      { id: 'potionHp', count: f10 ? 6 : f8 ? 5 : f7 ? 4 : f6 ? 3 : 2 },
-      { id: 'scrollReturn', count: 1 }
+      { id: 'itru_runeFireStorm', count: 1 },
+      { id: 'itmi_gold', count: (f10 ? 800 : f8 ? 600 : f7 ? 480 : f6 ? 360 : 240) + Math.floor(rng() * 200) },
+      { id: 'itpo_potionHp', count: f10 ? 6 : f8 ? 5 : f7 ? 4 : f6 ? 3 : 2 },
+      { id: 'itmi_scrollReturn', count: 1 }
     ]
     if (scroll) boss.push({ id: scroll, count: 1 })
     return boss
   }
-  const out: InvEntry[] = [{ id: 'gold', count: (valuable ? 60 : 20) + Math.floor(rng() * (valuable ? 80 : 40)) }]
-  out.push({ id: rng() < 0.5 ? 'potionHp' : 'potionMana', count: 1 + (valuable ? 1 : 0) })
-  if (rng() < 0.6) out.push({ id: rng() < 0.5 ? 'arrow' : 'bolt', count: 5 + Math.floor(rng() * 10) }) // random arrows/bolts
+  const out: InvEntry[] = [{ id: 'itmi_gold', count: (valuable ? 60 : 20) + Math.floor(rng() * (valuable ? 80 : 40)) }]
+  out.push({ id: rng() < 0.5 ? 'itpo_potionHp' : 'itpo_potionMana', count: 1 + (valuable ? 1 : 0) })
+  if (rng() < 0.6) out.push({ id: rng() < 0.5 ? 'itmu_arrow' : 'itmu_bolt', count: 5 + Math.floor(rng() * 10) }) // random arrows/bolts
   // HIDDEN chests tucked in the deepest dead-ends reward exploration with a rune or scroll
   if (id.includes('-h')) {
-    const goodies = ['runeFire', 'runeIce', 'scrollFireball', 'scrollFireStorm', 'runeFireStorm']
+    const goodies = ['itru_runeFire', 'itru_runeIce', 'itsc_scrollFireball', 'itsc_scrollFireStorm', 'itru_runeFireStorm']
     out.push({ id: goodies[Math.floor(rng() * goodies.length)]!, count: 1 })
-    if (rng() < 0.5) out.push({ id: 'lockpick', count: 2 + Math.floor(rng() * 3) })
+    if (rng() < 0.5) out.push({ id: 'itmi_lockpick', count: 2 + Math.floor(rng() * 3) })
   } else if (valuable) {
-    out.push({ id: rng() < 0.5 ? 'swordShort' : 'scrollReturn', count: 1 })
+    out.push({ id: rng() < 0.5 ? 'itmw_swordShort' : 'itmi_scrollReturn', count: 1 })
   }
   if (scroll) out.push({ id: scroll, count: 1 })
   return out
@@ -959,7 +973,7 @@ const interactChest = (id: string): void => {
     if (res.kind === 'unlockedWithKey') toast(t('dream.mobsi.keyUsed'))
     showChestContents(id)
   } else if (res.kind === 'lockedPickable') {
-    if (countOf('lockpick') > 0) {
+    if (countOf('itmi_lockpick') > 0) {
       lockpickTarget.value = id
       lockpickSequence.value = mobsiDef(id)?.lock?.sequence ?? 'LRRL'
       showLockpick.value = true
@@ -1000,6 +1014,21 @@ const retireVein = (v: DungeonVein): void => {
   toast(t('dream.mining.depleted'))
   stripVeinGlints(v)
   unregisterInteractable(veinUid(v.id))
+}
+/** The seam SHATTERS: break the host rock into a low rubble scatter, drop its
+ *  glints + interactable. A destroyed node never yields again (mining.ts caps a
+ *  node's lifetime so ore can't be farmed for gold). */
+const shatterVein = (v: DungeonVein): void => {
+  stripVeinGlints(v)
+  unregisterInteractable(veinUid(v.id))
+  // spread the craggy lobes out low + shrink them so the seam reads as broken bits
+  v.mesh.children.forEach((c, i) => {
+    const ang = i * 2.3999 // golden-angle scatter
+    const r = 0.22 + 0.16 * i
+    c.position.set(Math.cos(ang) * r, 0.1 + Math.random() * 0.12, Math.sin(ang) * r)
+    c.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI)
+    c.scale.multiplyScalar(0.55)
+  })
 }
 /**
  * One pickaxe swing: put the TOOL in the player's hand, freeze them for the
@@ -1071,7 +1100,7 @@ const stowPick = (): void => {
 const mineVein = (v: DungeonVein): void => {
   if (pickSwinging) return
   // a tool, never equipped — the same ownership check as the lockpick above
-  if (countOf('pickaxe') <= 0) { toast(t('dream.mining.needPick')); return }
+  if (countOf('itmi_pickaxe') <= 0) { toast(t('dream.mining.needPick')); return }
   if ((veinState(v.id)?.remaining ?? 0) <= 0) { retireVein(v); return }
 
   pickSwinging = true
@@ -1084,7 +1113,10 @@ const mineVein = (v: DungeonVein): void => {
     if (res.kind !== 'yield') return
     addItem(res.itemId, 1)
     lootToast(t('dream.mining.got', { item: t(`dream.items.${itemDef(res.itemId)?.nameKey ?? res.itemId}`) }))
-    if (res.remaining <= 0) retireVein(v)
+    if (res.remaining <= 0) {
+      if (res.destroyed) { toast(t('dream.mining.collapsed')); playSound('stone-cut', 0.06, 0.4); shatterVein(v) }
+      else retireVein(v) // spent seam — may replenish once after REPLENISH_DAYS
+    }
   }, PICK_HIT_MS)
   if (pickCooldownTimer) clearTimeout(pickCooldownTimer)
   pickCooldownTimer = window.setTimeout(() => { pickSwinging = false }, PICK_COOLDOWN_MS)
@@ -1093,13 +1125,90 @@ const setupVeins = (w: DungeonWorld): void => {
   for (const v of w.veins) {
     // challenge instances are ephemeral — their seams refill on every attempt;
     // real floors keep whatever the player already mined out
-    defineVein({ id: v.id, kind: v.kind, yields: v.yields }, isChallenge)
-    if ((veinState(v.id)?.remaining ?? 0) <= 0) { stripVeinGlints(v); continue } // already worked out
+    defineVein({ id: v.id, kind: v.kind, yields: v.yields }, isChallenge) // also replenishes an eligible spent seam
+    if (isVeinDestroyed(v.id)) { shatterVein(v); continue } // shattered on a past visit — rubble, no interactable
+    if ((veinState(v.id)?.remaining ?? 0) <= 0) { stripVeinGlints(v); continue } // spent (may replenish later) — no interactable
     registerInteractable({
       id: veinUid(v.id), kind: 'mobsi', x: v.x, z: v.z, labelY: 1.3, radius: 2.2,
       focusName: () => t(VEIN_NAME[v.kind]),
       prompt: () => `[E] ${t('dream.mining.mine')}`,
       onInteract: () => mineVein(v)
+    })
+  }
+}
+
+// ─── choppable dungeon trees (lumber axe → wood stems) — the woodland floors'
+//     mirror of the town's forest ring; state persists in `lumber.ts` per floor ──
+const TREE_NAME: Record<DungeonTree['kind'], string> = { pine: 'dream.lumber.treePine', oak: 'dream.lumber.treeOak' }
+const treeUid = (id: string): string => `dtree-${id}`
+const buildStump = (): THREE.Group | null => {
+  const prop = ALL_G2_PROPS.find((p) => p.id === 'treeStump')
+  return prop ? prop.build() : null
+}
+const AXE_HIT_MS = 240
+let axeHitTimer: number | undefined
+let axeCooldownTimer: number | undefined
+let axeStowTimer: number | undefined
+let axeSwinging = false
+const swingAxe = (): void => {
+  if (combatRef.value?.weaponDrawn) combatRef.value.setMode('none') // can't hold a blade + an axe
+  axeDrawn.value = true
+  engine?.setAvatarTool('axe')
+  engine?.setArmed(true)
+  engine?.lockControls(420)
+  engine?.swingWeapon()
+  vmSwinging.value = true
+  if (vmSwingTimer) clearTimeout(vmSwingTimer)
+  vmSwingTimer = window.setTimeout(() => { vmSwinging.value = false }, 260)
+  if (axeStowTimer) clearTimeout(axeStowTimer)
+  axeStowTimer = window.setTimeout(stowAxe, PICK_STOW_MS)
+}
+const stowAxe = (): void => {
+  if (axeStowTimer) { clearTimeout(axeStowTimer); axeStowTimer = undefined }
+  if (!axeDrawn.value) return
+  axeDrawn.value = false
+  engine?.setAvatarTool(null)
+  const drawn = combatRef.value?.weaponDrawn ?? false
+  engine?.setArmed(drawn)
+  engine?.setAvatarWeapon(drawn ? (combatRef.value?.weaponIcon ?? null) : null, weaponMode.value)
+}
+const fellTree = (tr: DungeonTree): void => {
+  if (tr.mesh.parent) {
+    const stump = buildStump()
+    if (stump) { stump.position.set(tr.x, 0, tr.z); stump.rotation.y = tr.x * 1.7 + tr.z * 0.9; tr.mesh.parent.add(stump) }
+    tr.mesh.parent.remove(tr.mesh)
+    tr.mesh.traverse((o) => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose() })
+  }
+  unregisterInteractable(treeUid(tr.id))
+}
+const chopTree = (tr: DungeonTree): void => {
+  if (axeSwinging) return
+  if (countOf('itmi_lumberAxe') <= 0) { toast(t('dream.lumber.needAxe')); return }
+  if ((treeState(tr.id)?.remaining ?? 0) <= 0) { fellTree(tr); return }
+  axeSwinging = true
+  swingAxe()
+  if (axeHitTimer) clearTimeout(axeHitTimer)
+  axeHitTimer = window.setTimeout(() => {
+    playSound('stone-cut', 0.05, 0.55 + Math.random() * 0.15) // pitched down = wood, not stone
+    const res = chopStep(tr.id)
+    if (res.kind === 'felled') { fellTree(tr); return }
+    if (res.kind !== 'yield') return
+    addItem(res.itemId, 1)
+    lootToast(t('dream.lumber.got', { item: t(`dream.items.${itemDef(res.itemId)?.nameKey ?? res.itemId}`) }))
+    if (res.felled) { toast(t('dream.lumber.felled')); fellTree(tr) }
+  }, AXE_HIT_MS)
+  if (axeCooldownTimer) clearTimeout(axeCooldownTimer)
+  axeCooldownTimer = window.setTimeout(() => { axeSwinging = false }, PICK_COOLDOWN_MS)
+}
+const setupTrees = (w: DungeonWorld): void => {
+  for (const tr of w.trees) {
+    defineTree({ id: tr.id, kind: tr.kind, stems: tr.stems }, isChallenge) // challenge floors reset each attempt
+    if ((treeState(tr.id)?.remaining ?? 0) <= 0) { fellTree(tr); continue } // already felled — stands as a stump
+    registerInteractable({
+      id: treeUid(tr.id), kind: 'mobsi', x: tr.x, z: tr.z, labelY: 2.2, radius: 2.4,
+      focusName: () => t(TREE_NAME[tr.kind]),
+      prompt: () => (countOf('itmi_lumberAxe') > 0 ? `[E] ${t('dream.lumber.chop')}` : t('dream.lumber.needAxe')),
+      onInteract: () => chopTree(tr)
     })
   }
 }
@@ -1174,14 +1283,14 @@ const setupBanditCamp = (w: DungeonWorld): void => {
   registerInteractable({
     id: 'cage-door', kind: 'mobsi', x: (dc.x0 + dc.x1) / 2, z: (dc.z0 + dc.z1) / 2 + 0.3, labelY: 1.6, radius: 2.4,
     focusName: () => t('dream.dungeon.cage'),
-    prompt: () => (cageOpen ? '' : countOf('cageKey') > 0 ? `[E] ${t('dream.dungeon.cageUnlock')}` : t('dream.dungeon.cageLockedNoKey')),
+    prompt: () => (cageOpen ? '' : countOf('itmi_cageKey') > 0 ? `[E] ${t('dream.dungeon.cageUnlock')}` : t('dream.dungeon.cageLockedNoKey')),
     onInteract: () => tryOpenCage()
   })
 }
 
 const tryOpenCage = (): void => {
   if (cageOpen) return
-  if (countOf('cageKey') < 1) { toast(t('dream.dungeon.cageNeedKey')); playSound('clash-4', 0.03, 0.8); return }
+  if (countOf('itmi_cageKey') < 1) { toast(t('dream.dungeon.cageNeedKey')); playSound('clash-4', 0.03, 0.8); return }
   cageOpen = true
   // drop the locked-door collider so the doorway becomes passable (matches by value)
   const dc = BANDIT_CAMP_F3.doorCollider
@@ -2168,6 +2277,7 @@ onMounted(() => {
     })
   })
   setupVeins(world)
+  setupTrees(world) // choppable woodland-floor trees (lumber axe → wood stems)
   engine.setPaused(!isLive.value)
   engine.start()
   engine.setCameraKeys(bindToken('camera'), bindToken('lookBack'), [bindToken('sprint')])
@@ -2242,6 +2352,9 @@ onUnmounted(() => {
   if (pickStowTimer) clearTimeout(pickStowTimer)
   if (pickHitTimer) clearTimeout(pickHitTimer)
   if (pickCooldownTimer) clearTimeout(pickCooldownTimer)
+  if (axeStowTimer) clearTimeout(axeStowTimer)
+  if (axeHitTimer) clearTimeout(axeHitTimer)
+  if (axeCooldownTimer) clearTimeout(axeCooldownTimer)
   document.removeEventListener('pointerlockchange', onPointerLockChange)
   window.removeEventListener('keydown', onGameKey, { capture: true })
   if (document.pointerLockElement) document.exitPointerLock()
@@ -2381,7 +2494,7 @@ void mobsiState
     MapOverlay(:open="showMap" :map-id="activeMapId" :pose="mapPose" :world-bounds="world?.bounds ?? null" @close="showMap = false")
     BookOverlay(:open="showBook" :book-id="activeBookId" @close="showBook = false")
     SettingsMenu(:open="showSettings" @close="showSettings = false" @exit="onExitGame")
-    ContainerPanel(:open="showContainer" :mobsi-id="containerTarget" :loot-only="!!containerTarget && containerTarget.startsWith('corpse-')" :title-key="containerTarget && containerTarget.startsWith('corpse-') ? 'dream.dungeon.plunder' : 'dream.mobsi.chest'" @close="onContainerClose" @taken="toast")
+    ContainerPanel(:open="showContainer" :mobsi-id="containerTarget" :loot-only="!!containerTarget && containerTarget.startsWith('corpse-')" :title-key="containerTarget && containerTarget.startsWith('corpse-') ? 'dream.dungeon.plunder' : 'dream.mobsi.chest'" :title-name="containerTitleName" @close="onContainerClose" @taken="toast")
     LockpickPanel(:open="showLockpick" :sequence="lockpickSequence" @close="showLockpick = false" @unlocked="onLockpickUnlocked" @feedback="toast")
     //- the rescued hostage's conversation (floor 3) — drives itself off dialogue state
     DialogueBox

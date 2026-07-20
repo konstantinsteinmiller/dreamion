@@ -36,6 +36,9 @@ export interface MeleeInput {
   weaponDamage: number
   /** Weapon mastery percentage 0-100 (oneHand/twoHand). */
   skill: number
+  /** FLAT extra crit chance from the weapon itself (dex blades' `critBonus`),
+   *  added to `skill` for the crit roll only. Defaults to 0. */
+  critBonus?: number
   /** The target's protection against THIS weapon's damage type (resolved by
    *  the caller — see `resistOf`). */
   resist: number
@@ -56,10 +59,10 @@ export const meleeDamage = (input: MeleeInput): DamageResult => {
     return { damage: applyPhysicalFloor(raw), crit: false }
   }
   const roll = Math.floor((input.rng ?? Math.random)() * 100) + 1
-  // 1H/2H mastery % is the crit chance; a CRITICAL blow IGNORES the enemy's
-  // resist entirely (full STR + weapon), a normal blow deals a tenth of the
-  // resist-reduced damage
-  const crit = roll <= Math.max(0, Math.min(100, input.skill))
+  // 1H/2H mastery % is the crit chance (+ the weapon's own critBonus for finesse
+  // blades); a CRITICAL blow IGNORES the enemy's resist entirely (full STR +
+  // weapon), a normal blow deals a tenth of the resist-reduced damage
+  const crit = roll <= Math.max(0, Math.min(100, input.skill + (input.critBonus ?? 0)))
   const damage = crit ? base : Math.trunc(raw / 10)
   return { damage: applyPhysicalFloor(damage), crit }
 }
