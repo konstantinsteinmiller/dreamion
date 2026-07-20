@@ -62,6 +62,7 @@ export default {
       'capReached': 'Thầy không thể dạy bạn thêm.'
     },
     'talents': {
+      'spellcraft': 'Định hình phép thuật',
       'circle': 'Vòng phép',
       'sneak': 'Ẩn nấp',
       'acrobatics': 'Nhào lộn',
@@ -81,6 +82,7 @@ export default {
       'town': {
         'merchant1': 'Mua gì không, hay chỉ đứng chắn sạp của ta?',
         'smith1': 'Nói nhanh — sắt không chờ ai. Ngươi cần gì?',
+        'bjoern1': 'Thép, cán, hay dây cung — thứ gì vung, chém, hay bắn được, ta đều có. Xem thử đi.',
         'citizen1': 'Ta không quen ngươi. Việc của ta đã đủ nhiều, chẳng cần thêm kẻ lạ.',
         'citizen2': 'Tùy ngươi.',
         'guard1': 'Đi tiếp đi. Trong trấn đã đủ lũ đầu đường xó chợ rồi.',
@@ -299,10 +301,15 @@ export default {
       'themeVolcano': 'Miệng Núi Lửa',
       'themeGlacier': 'Vùng Băng Giá',
       'themeSwamp': 'The Rotting Mire',
+      'themeHighlands': 'Cao nguyên Cyclops',
+      'themeBloomhollow': 'Hang Hoa Rỗng',
       'deepest': 'Hiện đây là tầng sâu nhất.',
       'burning': 'Đang cháy! Rời khỏi dung nham!',
       'freezing': 'Đang đóng băng! Rời khỏi mặt băng!',
       'trapped': 'Snared in the bog!',
+      'gatesFall': 'Cổng sắt sập xuống rầm rầm — không còn đường thoát!',
+      'bossEncounter': 'Boss xuất hiện!',
+      'bossDoorOpen': 'Đá nghiến vào đá — cánh cửa ẩn phía sau đấu trường ầm ầm mở ra!',
       'struggle': 'Struggle free! — mash W A S D',
       'freed': 'You wrench free of the mud.',
       'monCrawler': 'Kẻ bò hang',
@@ -330,6 +337,7 @@ export default {
       'monSwamprat': 'Swamp Rat',
       'monHarpy': 'Mire Harpy',
       'monSwampGolem': 'Bog Golem',
+      'monCyclops': 'Cyclops',
       'monGoblin': 'Yêu Tinh',
       'monGnome': 'Gnome Hang Động',
       'monMolerat': 'Chuột Chũi',
@@ -337,6 +345,16 @@ export default {
       'monThornyBear': 'Gấu Gai',
       'monShadowBear': 'Gấu Bóng Tối',
       'monDragonfly': 'Chuồn Chuồn Khổng Lồ',
+      'monDireWolf': 'Sói Hung Tợn',
+      'monGoblinWarrior': 'Yêu Tinh Chiến Binh',
+      'monGoblinElite': 'Tù Trưởng Yêu Tinh',
+      'monOrcScout': 'Trinh Sát Orc',
+      'monOrcShaman': 'Pháp Sư Orc',
+      'monSporeCrawler': 'Bò Sát Bào Tử',
+      'monSporeBat': 'Dơi Bào Tử',
+      'monGasbagFungus': 'Nấm Túi Khí',
+      'monMyconiteKnight': 'Hiệp Sĩ Nấm',
+      'monFungalMatriarch': 'Nữ Hoàng Nấm',
       'poiShrine': 'Miếu cổ',
       'poiRuin': 'Vòm đổ nát',
       'poiSpring': 'Suối trong',
@@ -470,7 +488,7 @@ export default {
       'lang_en': 'English',
       'lang_de': 'Deutsch',
       'readSpeed': 'Read speed',
-      'readSpeedNote': 'Characters per second for the dialogue typewriter and auto-advance (default 26).',
+      'readSpeedNote': 'Characters per second for the dialogue typewriter and auto-advance (default 15).',
       'other': 'Khác',
       'exit': 'Thoát game',
       'back': 'Quay lại',
@@ -522,6 +540,8 @@ export default {
       'value': 'Giá trị',
       'requires': 'Yêu cầu',
       'twoHanded': 'Hai tay',
+      'dmgBlunt': 'Chí Mạng', 'dmgStrike': 'Chém', 'dmgPierce': 'Đâm', 'dmgMagic': 'Phép Thuật',
+      'resistBlunt': 'Kháng Chí Mạng', 'resistStrike': 'Kháng Chém', 'resistPierce': 'Kháng Đâm', 'resistMagic': 'Kháng Phép',
       'str': 'Sức mạnh',
       'dex': 'Khéo léo',
       'maxHp': 'HP tối đa',
@@ -532,8 +552,9 @@ export default {
       }
     },
     'items': {
-      'dagger': 'Dao găm', 'swordShort': 'Kiếm ngắn', 'swordWar': 'Kiếm chiến', 'axeBattle': 'Rìu chiến',
-      'bowShort': 'Cung ngắn', 'crossbowLight': 'Nỏ nhẹ', 'arrow': 'Mũi tên', 'crackedArrow': 'Mũi tên nứt', 'bolt': 'Mũi nỏ',
+      'dagger': 'Dao găm', 'swordShort': 'Kiếm ngắn', 'swordLong': 'Kiếm dài', 'swordWar': 'Kiếm chiến', 'axeBattle': 'Rìu chiến', 'axeHand': 'Rìu tay', 'axeWar': 'Đại phủ chiến', 'hammerWar': 'Búa Chiến',
+      'clubWood': 'Chùy gỗ', 'mace': 'Chùy sắt', 'morningStar': 'Chùy gai', 'lanceIron': 'Giáo sắt', 'lanceDragonslayer': 'Giáo Sát Long',
+      'bowShort': 'Cung ngắn', 'bowLong': 'Cung dài', 'crossbowLight': 'Nỏ nhẹ', 'crossbowHeavy': 'Nỏ nặng', 'arrow': 'Mũi tên', 'crackedArrow': 'Mũi tên nứt', 'bolt': 'Mũi nỏ',
       'armorLeather': 'Giáp da', 'armorGuard': 'Giáp vệ binh',
       'armorLeatherLight': 'Giáp da nhẹ', 'armorLeatherMedium': 'Giáp da trung',
       'armorLeatherHeavy': 'Giáp da nặng',
@@ -579,6 +600,7 @@ export default {
       'elixirMana': 'Tiên dược pháp lực'
     },
     'craft': {
+      'spellCrystal': 'Quả cầu pha lê',
       'writeScrollFireball': 'Viết cuộn cầu lửa',
       'woodwork': 'Bàn mộc',
       'splitSticks': 'Chẻ que gỗ', 'fletchBolts': 'Làm đạn nỏ', 'fletchArrows': 'Làm mũi tên', 'carveLockpicks': 'Vót que móc khóa',
@@ -612,6 +634,37 @@ export default {
       'brewElixirDex': 'Chưng cất tiên dược nhanh nhẹn',
       'brewElixirHp': 'Chưng cất tiên dược sinh mệnh',
       'brewElixirMana': 'Chưng cất tiên dược pháp lực'
+    },
+    'spellcraft': {
+      'title': 'Tạo phép thuật',
+      'create': 'Tạo phép',
+      'range': 'Tầm', 'duration': 'Thời gian', 'name': 'Tên', 'namePh': 'Đặt tên cho phép thuật của bạn…', 'unnamed': 'Phép thuật vô danh',
+      'empty': 'Khảm ít nhất một rune hiệu ứng để định hình phép thuật.',
+      'manaCost': 'Tiêu hao mana: {n}',
+      'tierLine': 'Sức mạnh tăng theo lượng mana của bạn (hiện tại: {n} → {tier})',
+      'tipMagnitude': 'Sức mạnh ở bậc của bạn: {n}',
+      'tier': { 'weak': 'Yếu', 'normal': 'Thường', 'strong': 'Mạnh', 'exceptional': 'Phi thường', 'godlike': 'Thần thánh' },
+      'runeName': {
+        'effectFire': 'Rune Lửa', 'effectIce': 'Rune Băng', 'effectLightning': 'Rune Sét',
+        'effectHeal': 'Rune Hồi phục', 'effectMana': 'Rune Mana', 'effectLight': 'Rune Ánh sáng'
+      },
+      'fx': {
+        'effectFire': 'Sát thương lửa {n}', 'effectIce': 'Sát thương băng {n}', 'effectLightning': 'Sát thương sét {n}',
+        'effectHeal': 'Hồi {n}', 'effectMana': 'Khôi phục {n} mana', 'effectLight': 'Ánh sáng trong {n} giây'
+      },
+      'tip': {
+        'effectFire': 'Phóng một mũi lửa thiêu đốt.',
+        'effectIce': 'Bắn một mảnh băng giá buốt.',
+        'effectLightning': 'Đánh bằng một vòng cung sét lách tách.',
+        'effectHeal': 'Chữa lành vết thương của người thi triển.',
+        'effectMana': 'Từ từ hồi phục mana cho người thi triển.',
+        'effectLight': 'Triệu hồi một quả cầu phát sáng đi theo người thi triển.'
+      },
+      'test': 'Thử phép', 'saveScroll': 'Lưu thành Cuộn giấy', 'saveRune': 'Lưu thành Rune',
+      'savedScroll': 'Đã ghi cuộn giấy: {name}', 'savedRune': 'Đã khắc rune: {name}',
+      'testStart': 'Phép thử đã sẵn sàng — hai mươi giây thi triển tự do.',
+      'testOver': 'Phép thử tan biến.',
+      'noIdea': 'Bạn không hề biết cách định hình phép thuật — có lẽ các pháp sư sẽ dạy bạn.'
     },
     'mining': {
       'veinIron': 'Mạch quặng sắt', 'veinGold': 'Mạch quặng vàng', 'veinStone': 'Mạch đá',

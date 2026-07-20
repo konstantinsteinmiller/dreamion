@@ -164,50 +164,69 @@ const drawVillaDamask = (S) => {
   return img
 }
 
-// ── 4. roof-copper — weathered standing-seam copper for the tower cones:
-//       raised vertical seams, verdigris patina blotches + downward drips. ──
-const drawRoofCopper = (S) => {
-  const rnd = mulberry32(7804)
+// ── fish-scale SHINGLES — overlapping scalloped tiles (the "fancy shingle" the
+//    plain courses lacked). Seamless: 4 courses × N scallops, alternate courses
+//    offset half a scallop. Each scale is lit at the top (where it emerges from
+//    under the course above), shaded down to a dark rounded outline at its
+//    scalloped bottom; a recessed shadow gap sits below each arc. `tint` re-hues
+//    a fraction of the scales (verdigris on copper). ──
+const drawScales = (S, opts) => {
+  const { base, hi, edge, dark, seed, tint, tintChance = 0 } = opts
   const W = 32 * S
   const img = new Img(W, W)
-  const copper = hex('#6f4a2c')
-  const patina = hex('#4a9c7f')
-  const patDark = hex('#356b58')
-  const SW = 8 * S // standing-seam pitch
-  const RIB = Math.max(1, 1 * S)
+  const rows = 4, rowH = W / rows // even → seamless vertical wrap
+  const cols = 4, tileW = W / cols
+  const rnd = mulberry32(seed)
   for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
-    const s = x % SW
+    const r = Math.floor(y / rowH)
+    const off = (r & 1) * (tileW / 2)
+    const u = (y - r * rowH) / rowH // 0 top … 1 bottom of the course
+    const c = Math.floor((x + off) / tileW)
+    const dxc = ((x + off) % tileW) / tileW - 0.5 // −0.5 … 0.5 across the scale
+    const tileEnd = 1 - 0.42 * (2 * dxc) * (2 * dxc) // rounded bottom: full at centre, higher at edges
     let col
-    if (s < RIB) col = shade(copper, 1.28) // raised rib — lit left face
-    else if (s >= SW - RIB) col = shade(copper, 0.68) // rib shadow right
-    else {
-      const g = h2(7841, Math.floor(x / SW), Math.floor(y / (4 * S))) // per-cell patina amount
-      col = shade(mix(copper, patina, Math.min(1, g * 1.3)), 1 + (rnd() - 0.5) * 0.06)
+    if (u >= tileEnd) {
+      col = dark // shadow gap below the scallop arc
+    } else if (u >= tileEnd - 0.1) {
+      col = edge // dark rounded outline
+    } else {
+      const j = h2(seed, c, r) // per-scale colour variation
+      let scale = mix(base, hi, 0.15 + j * 0.5)
+      if (tintChance && h2(seed + 1, c, r) < tintChance) scale = mix(scale, tint, 0.55) // weathered scale
+      const lit = 1.16 - 0.45 * u // lit at the emerging top, darker toward the arc
+      col = shade(scale, lit)
     }
     img.set(x, y, col)
   }
-  // horizontal batten/solder courses
-  for (let y = 0; y < W; y += 16 * S) for (let x = 0; x < W; x++) {
-    img.set(x, y, shade(img.get(x, y), 0.78))
-    img.setWrap(x, y + 1, shade(img.get(x, (y + 1) % W), 1.12))
-  }
   if (S >= 2) {
-    // verdigris drips running downhill from the courses
-    for (let i = 0; i < W / 2; i++) {
-      const x = Math.floor(rnd() * W), y0 = Math.floor(rnd() * W), len = 4 + Math.floor(rnd() * 10 * S)
-      for (let t = 0; t < len; t++) { const yy = (y0 + t) % W; img.setWrap(x, yy, mix(img.get(x, yy), patDark, 0.4)) }
+    // a fine catch-light ridge down each scale's centre + darker course line
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const off = (r & 1) * (tileW / 2)
+      const cx = Math.round(c * tileW - off + tileW / 2)
+      for (let ty = 1; ty < rowH * 0.55; ty++) img.setWrap(cx, r * rowH + ty, shade(img.get(((cx % W) + W) % W, r * rowH + ty), 1.12))
     }
   }
   if (S >= 4) {
-    for (let i = 0; i < 120; i++) { const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W); img.set(x, y, shade(img.get(x, y), rnd() < 0.5 ? 0.85 : 1.15)) }
-    for (let i = 0; i < 44; i++) { const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W); img.set(x, y, mix(img.get(x, y), patina, 0.6)) } // bright verdigris flecks
+    for (let i = 0; i < W * 1.2; i++) { const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W); const p = img.get(x, y); if (p[3]) img.set(x, y, shade(p, rnd() < 0.5 ? 0.9 : 1.1)) } // grain
+    if (tint) for (let i = 0; i < W * 0.4; i++) { const x = Math.floor(rnd() * W), y = Math.floor(rnd() * W); img.set(x, y, mix(img.get(x, y), tint, 0.5)) } // verdigris flecks
   }
   return img
 }
+
+// slate fish-scale for the villa gable + wing roofs (blue-grey, crisp)
+const drawRoofScaleSlate = (S) => drawScales(S, {
+  base: hex('#49555f'), hi: hex('#6d7a86'), edge: hex('#20272d'), dark: hex('#2f373f'), seed: 7806
+})
+// weathered COPPER fish-scale for the tower cones — warm copper with green patina
+const drawRoofCopper = (S) => drawScales(S, {
+  base: hex('#b06e3a'), hi: hex('#d79a58'), edge: hex('#3a2818'), dark: hex('#6f4526'),
+  seed: 7804, tint: hex('#4fae8c'), tintChance: 0.38
+})
 
 export const textures = [
   { name: 'villa-ashlar', wrap: true, draw: drawVillaAshlar, authored4x: true },
   { name: 'villa-marble', wrap: true, draw: drawVillaMarble, authored4x: true },
   { name: 'villa-damask', wrap: true, draw: drawVillaDamask, authored4x: true },
-  { name: 'roof-copper', wrap: true, draw: drawRoofCopper, authored4x: true }
+  { name: 'roof-copper', wrap: true, draw: drawRoofCopper, authored4x: true },
+  { name: 'villa-roof', wrap: true, draw: drawRoofScaleSlate, authored4x: true }
 ]

@@ -71,12 +71,12 @@ const clearTimers = (): void => {
 }
 
 // Reading pace is player-adjustable (Settings → Gameplay): `userReadSpeed`
-// characters/second, default 26 (13–60). It drives BOTH the typewriter reveal
-// and the no-voice auto-advance time.
+// characters/second, default 15 (13–60). It IS the typewriter reveal rate, and
+// also feeds the no-voice auto-advance time.
 const READ_BASE = 450 // a small fixed pause on top of the per-character time
-// typewriter reveal: type ~1.8× the reading pace so a line is fully shown well
-// before it auto-advances
-const typeMs = (): number => Math.max(6, Math.round(1000 / (userReadSpeed.value * 1.8)))
+// typewriter reveal: exactly `userReadSpeed` chars/second (a left click hurries
+// it to the end; right-click / Esc skips the whole line — see the handlers below)
+const typeMs = (): number => Math.max(6, Math.round(1000 / userReadSpeed.value))
 // No-voice auto-advance = base + per-character time at the chosen speed. The
 // extra 30% reading slack is applied ONLY at the DEFAULT speed; a player who
 // deliberately picked a speed gets exactly that pace (no hidden slowdown).
@@ -115,6 +115,8 @@ watch([currentLine, locale], ([line]) => {
   })
 })
 
+// SKIP the current line — cut the voice + typewriter and advance to the next
+// (right-click or Esc while a line is playing).
 const skipLine = (): void => {
   if (!dialogueSpeaking.value) return
   clearTimers()
@@ -122,13 +124,26 @@ const skipLine = (): void => {
   advanceDialogue()
 }
 
+// LEFT-CLICK: quick-finish the typewriter (reveal the whole line at once) if it's
+// still typing; a second click — once the line is fully shown — advances it.
+const finishOrAdvance = (): void => {
+  if (!dialogueSpeaking.value) return
+  if (revealed.value.length < fullLine.value.length) {
+    if (typeTimer != null) { window.clearInterval(typeTimer); typeTimer = null }
+    revealed.value = fullLine.value // show the rest instantly; auto-advance/VO still runs
+  } else {
+    skipLine()
+  }
+}
+
 const onKey = (e: KeyboardEvent): void => {
   if (!dialogueActive.value) return
   if (e.code === 'Escape') {
-    stopDialogSpeech()
-    closeDialogue()
-  } else if (e.code === 'Space' || e.code === 'Enter') {
+    // Esc SKIPS the current line while one is playing; at the choice list it exits
     if (dialogueSpeaking.value) skipLine()
+    else { stopDialogSpeech(); closeDialogue() }
+  } else if (e.code === 'Space' || e.code === 'Enter') {
+    if (dialogueSpeaking.value) finishOrAdvance()
     else if (currentChoices.value.length === 1) selectChoice(0)
   } else if (/^Digit[1-9]$/.test(e.code) && !dialogueSpeaking.value) {
     selectChoice(Number(e.code.slice(-1)) - 1)
@@ -159,7 +174,8 @@ watch(dialogueActive, (active) => { if (!active) { clearTimers(); stopDialogSpee
       div.flex-1.flex.justify-center.px-6(
         v-if="dialogueSpeaking && currentLine"
         :class="currentLine.speaker === 'hero' ? 'items-start pt-6' : 'items-end pb-4'"
-        @click="skipLine"
+        @click="finishOrAdvance"
+        @contextmenu.prevent.stop="skipLine"
       )
         div.dlg-bubble(:class="currentLine.speaker === 'hero' ? 'dlg-bubble-hero' : 'dlg-bubble-npc'")
           div.dlg-speaker(:class="currentLine.speaker === 'hero' ? 'dlg-speaker-hero' : 'dlg-speaker-npc'")

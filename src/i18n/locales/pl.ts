@@ -62,6 +62,7 @@ export default {
       'capReached': 'Twój nauczyciel nie może cię już nic nauczyć.'
     },
     'talents': {
+      'spellcraft': 'Kształtowanie zaklęć',
       'circle': 'Krąg magii',
       'sneak': 'Skradanie',
       'acrobatics': 'Akrobatyka',
@@ -81,6 +82,7 @@ export default {
       'town': {
         'merchant1': 'Kupujesz coś, czy tylko zasłaniasz mi stragan?',
         'smith1': 'Szybko — żelazo nie czeka. Czego chcesz?',
+        'bjoern1': 'Stal, drzewce czy cięciwa — co bije, tnie lub strzela, mam to. Rzuć okiem.',
         'citizen1': 'Nie znam cię. A roboty mam dość i bez obcych.',
         'citizen2': 'Jak chcesz.',
         'guard1': 'Idź dalej. Hołoty w mieście już nam nie brakuje.',
@@ -299,10 +301,15 @@ export default {
       'themeVolcano': 'Kaldera',
       'themeGlacier': 'Zmarznięte Pustkowie',
       'themeSwamp': 'Gnijące Moczary',
+      'themeHighlands': 'Wyżyny Cyklopa',
+      'themeBloomhollow': 'Wydrążony Rozkwit',
       'deepest': 'To na razie najgłębszy poziom.',
       'burning': 'Płoniesz! Zejdź z lawy!',
       'freezing': 'Zamarzasz! Zejdź z lodu!',
       'trapped': 'Uwięziony w bagnie!',
+      'gatesFall': 'Żelazne kraty spadają z hukiem – nie ma wyjścia!',
+      'bossEncounter': 'Boss się pojawia!',
+      'bossDoorOpen': 'Kamień zgrzyta o kamień – ukryte wrota za areną otwierają się z łoskotem!',
       'struggle': 'Wyrwij się! — waląc W A S D',
       'freed': 'Wyrywasz się z błota.',
       'monCrawler': 'Jaskiniowy pełzacz',
@@ -330,6 +337,7 @@ export default {
       'monSwamprat': 'Bagienny Szczur',
       'monHarpy': 'Bagienna Harpia',
       'monSwampGolem': 'Bagienny Golem',
+      'monCyclops': 'Cyklop',
       'monGoblin': 'Goblin',
       'monGnome': 'Jaskiniowy Gnom',
       'monMolerat': 'Kretoszczur',
@@ -337,6 +345,16 @@ export default {
       'monThornyBear': 'Ciernisty Niedźwiedź',
       'monShadowBear': 'Cienisty Niedźwiedź',
       'monDragonfly': 'Wielka Ważka',
+      'monDireWolf': 'Straszliwy Wilk',
+      'monGoblinWarrior': 'Goblin Wojownik',
+      'monGoblinElite': 'Goblin Wódz',
+      'monOrcScout': 'Ork Zwiadowca',
+      'monOrcShaman': 'Ork Szaman',
+      'monSporeCrawler': 'Zarodnikowy Pełzacz',
+      'monSporeBat': 'Zarodnikowy Nietoperz',
+      'monGasbagFungus': 'Grzyb-Miech Gazowy',
+      'monMyconiteKnight': 'Rycerz Mykonit',
+      'monFungalMatriarch': 'Grzybowa Matriarchini',
       'poiShrine': 'Stara świątynia',
       'poiRuin': 'Zrujnowany łuk',
       'poiSpring': 'Czyste źródło',
@@ -470,7 +488,7 @@ export default {
       'lang_en': 'English',
       'lang_de': 'Deutsch',
       'readSpeed': 'Prędkość czytania',
-      'readSpeedNote': 'Znaki na sekundę dla efektu maszyny do pisania i automatycznego przewijania (domyślnie 26).',
+      'readSpeedNote': 'Znaki na sekundę dla efektu maszyny do pisania i automatycznego przewijania (domyślnie 15).',
       'other': 'Inne',
       'exit': 'Wyjdź',
       'back': 'Wstecz',
@@ -522,6 +540,8 @@ export default {
       'value': 'Wartość',
       'requires': 'Wymaga',
       'twoHanded': 'Dwuręczny',
+      'dmgBlunt': 'Obuchowe', 'dmgStrike': 'Sieczne', 'dmgPierce': 'Kłute', 'dmgMagic': 'Magiczne',
+      'resistBlunt': 'Odp. obuchowa', 'resistStrike': 'Odp. sieczna', 'resistPierce': 'Odp. kłuta', 'resistMagic': 'Odp. magiczna',
       'str': 'Siła',
       'dex': 'Zręczność',
       'maxHp': 'Maks. HP',
@@ -532,8 +552,9 @@ export default {
       }
     },
     'items': {
-      'dagger': 'Sztylet', 'swordShort': 'Krótki miecz', 'swordWar': 'Miecz bojowy', 'axeBattle': 'Topór bojowy',
-      'bowShort': 'Krótki łuk', 'crossbowLight': 'Lekka kusza', 'arrow': 'Strzała', 'crackedArrow': 'Pęknięta strzała', 'bolt': 'Bełt',
+      'dagger': 'Sztylet', 'swordShort': 'Krótki miecz', 'swordLong': 'Długi miecz', 'swordWar': 'Miecz bojowy', 'axeBattle': 'Topór bojowy', 'axeHand': 'Toporek', 'axeWar': 'Wielki topór bojowy', 'hammerWar': 'Młot Wojenny',
+      'clubWood': 'Drewniana pałka', 'mace': 'Buzdygan', 'morningStar': 'Gwiazda poranna', 'lanceIron': 'Żelazna lanca', 'lanceDragonslayer': 'Lanca Pogromcy Smoków',
+      'bowShort': 'Krótki łuk', 'bowLong': 'Długi łuk', 'crossbowLight': 'Lekka kusza', 'crossbowHeavy': 'Ciężka kusza', 'arrow': 'Strzała', 'crackedArrow': 'Pęknięta strzała', 'bolt': 'Bełt',
       'armorLeather': 'Skórzana zbroja', 'armorGuard': 'Zbroja strażnika',
       'armorLeatherLight': 'Lekka skórzana zbroja', 'armorLeatherMedium': 'Średnia skórzana zbroja',
       'armorLeatherHeavy': 'Ciężka skórzana zbroja',
@@ -579,6 +600,7 @@ export default {
       'elixirMana': 'Eliksir many'
     },
     'craft': {
+      'spellCrystal': 'Kryształowa kula',
       'writeScrollFireball': 'Zapisz zwój kuli ognia',
       'woodwork': 'Stół stolarski',
       'splitSticks': 'Rozłupywanie patyków', 'fletchBolts': 'Wyrób bełtów', 'fletchArrows': 'Wyrób strzał', 'carveLockpicks': 'Struganie wytrychów',
@@ -612,6 +634,37 @@ export default {
       'brewElixirDex': 'Destyluj eliksir zręczności',
       'brewElixirHp': 'Destyluj eliksir życia',
       'brewElixirMana': 'Destyluj eliksir many'
+    },
+    'spellcraft': {
+      'title': 'Tworzenie zaklęć',
+      'create': 'Stwórz zaklęcie',
+      'range': 'Zasięg', 'duration': 'Czas trwania', 'name': 'Nazwa', 'namePh': 'Nazwij swoje zaklęcie…', 'unnamed': 'Zaklęcie bez nazwy',
+      'empty': 'Osadź co najmniej jedną runę efektu, aby ukształtować zaklęcie.',
+      'manaCost': 'Koszt many: {n}',
+      'tierLine': 'Moc rośnie wraz z twoim zasobem many (obecnie: {n} → {tier})',
+      'tipMagnitude': 'Moc na twoim poziomie: {n}',
+      'tier': { 'weak': 'Słabe', 'normal': 'Zwykłe', 'strong': 'Silne', 'exceptional': 'Wyjątkowe', 'godlike': 'Boskie' },
+      'runeName': {
+        'effectFire': 'Runa ognia', 'effectIce': 'Runa lodu', 'effectLightning': 'Runa błyskawicy',
+        'effectHeal': 'Runa uzdrowienia', 'effectMana': 'Runa many', 'effectLight': 'Runa światła'
+      },
+      'fx': {
+        'effectFire': 'Obrażenia od ognia {n}', 'effectIce': 'Obrażenia od lodu {n}', 'effectLightning': 'Obrażenia od błyskawic {n}',
+        'effectHeal': 'Leczy {n}', 'effectMana': 'Przywraca {n} many', 'effectLight': 'Światło na {n} s'
+      },
+      'tip': {
+        'effectFire': 'Ciska pociskiem palącego ognia.',
+        'effectIce': 'Wystrzeliwuje odłamek kąsającego mrozu.',
+        'effectLightning': 'Uderza trzaskającym łukiem błyskawicy.',
+        'effectHeal': 'Leczy rany rzucającego.',
+        'effectMana': 'Powoli odnawia manę rzucającego.',
+        'effectLight': 'Przyzywa świetlistą kulę podążającą za rzucającym.'
+      },
+      'test': 'Wypróbuj zaklęcie', 'saveScroll': 'Zapisz jako zwój', 'saveRune': 'Zapisz jako runę',
+      'savedScroll': 'Zwój zapisany: {name}', 'savedRune': 'Runa wyryta: {name}',
+      'testStart': 'Próbne zaklęcie gotowe — dwadzieścia sekund swobodnego rzucania.',
+      'testOver': 'Próbne zaklęcie zanika.',
+      'noIdea': 'Nie masz pojęcia, jak kształtować zaklęcia — magowie mogliby cię nauczyć.'
     },
     'mining': {
       'veinIron': 'Żyła żelaza', 'veinGold': 'Żyła złota', 'veinStone': 'Żyła kamienia',

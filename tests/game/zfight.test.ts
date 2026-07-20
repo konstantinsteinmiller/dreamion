@@ -251,7 +251,7 @@ describe('no coplanar surfaces fight for the depth test', () => {
 
   it('every flat ground decal carries a depth bias (dungeon floors)', () => {
     const bad: string[] = []
-    for (let f = 1; f <= 9; f++) bad.push(...decalsWithoutBias(buildDungeonWorld(f)).map((s) => `f${f}: ${s}`))
+    for (let f = 1; f <= 10; f++) bad.push(...decalsWithoutBias(buildDungeonWorld(f)).map((s) => `f${f}: ${s}`))
     expect(bad).toEqual([])
   })
 
@@ -262,7 +262,7 @@ describe('no coplanar surfaces fight for the depth test', () => {
     expect(found.length).toBeLessThanOrEqual(KNOWN_TOWN.length)
   })
 
-  for (let f = 1; f <= 9; f++) {
+  for (let f = 1; f <= 10; f++) {
     it(`dungeon floor ${f} has no z-fighting geometry`, () => {
       expect(fights(collect(buildDungeonWorld(f)))).toEqual([])
     })
@@ -272,7 +272,7 @@ describe('no coplanar surfaces fight for the depth test', () => {
     expect(fightsH(collectFaces(buildDreamisWorld()))).toEqual([])
   })
 
-  for (let f = 1; f <= 9; f++) {
+  for (let f = 1; f <= 10; f++) {
     it(`dungeon floor ${f} has no coplanar horizontal (ceiling/floor) fights`, () => {
       expect(fightsH(collectFaces(buildDungeonWorld(f)))).toEqual([])
     })

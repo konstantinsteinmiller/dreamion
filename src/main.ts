@@ -8,7 +8,8 @@ import {
   resolveInitialLocale,
   setI18nLocale,
   isSupportedLocale,
-  registerTranslator
+  registerTranslator,
+  resolveDynamicMessage
 } from '@/i18n'
 import { LANGUAGES } from '@/utils/enums'
 import { initAds } from '@/use/useAds'
@@ -354,7 +355,9 @@ const bootstrap = async () => {
       ? { [initial]: initialMsgs, en: fallbackMsgs ?? {} }
       : { en: initialMsgs },
     missingWarn: false,
-    fallbackWarn: false
+    fallbackWarn: false,
+    // dynamic player content (custom-spell item names) — see registerDynamicMessage
+    missing: (_locale: string, key: string) => resolveDynamicMessage(key) ?? key
   })
 
   // Expose the live translator to non-component modules (e.g. placed-house door

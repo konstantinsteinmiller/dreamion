@@ -171,17 +171,23 @@ export const buildWestPlateau = (
     tinted('wall-stone', 20, 3, 0x8e8a82))
   const face = (cx: number, cz: number, sx: number, sz: number): void => {
     const horiz = sx > sz
+    // the plinth + string-course bands used to hard-code repeat (6,1) regardless
+    // of the face's real length — mismatching the main wall's own density
+    // (derived from Math.max(sx,sz)) right above/below them. Derive the same
+    // horizontal repeat for all three bands so the retaining wall reads as one
+    // consistent stone size top to bottom.
+    const rep = Math.max(2, Math.round(Math.max(sx, sz) / 2))
     box(group, null, cx, DECK_Y / 2, cz, sx, DECK_Y, sz,
-      tiledMaterial('wall-stone', Math.max(2, Math.round(Math.max(sx, sz) / 2)), 3))
+      tiledMaterial('wall-stone', rep, 3))
     box(group, null, cx, 0.35, cz, sx + (horiz ? 0.12 : 0.24), horiz ? 0.7 : 0.74, sz + (horiz ? 0.24 : 0.12),
-      tinted('wall-stone', 6, 1, 0xa6a29a)) // plinth
+      tinted('wall-stone', rep, 1, 0xa6a29a)) // plinth
     for (const sy of [2.3, 4.3]) box(group, null, cx, sy, cz, sx + (horiz ? 0.1 : 0.2), horiz ? 0.26 : 0.3,
-      sz + (horiz ? 0.2 : 0.1), tinted('wall-stone', 6, 1, 0xb0aca2)) // string courses
+      sz + (horiz ? 0.2 : 0.1), tinted('wall-stone', rep, 1, 0xb0aca2)) // string courses
   }
   // east (town-facing) face is PARTED around the stair head; ends tuck inside the
   // stair cheeks / the N-S faces so no two end planes coincide.
   face(W_X1 - 0.15, -47.4, 0.8, 16.7) // east, north of the stair head (ends ~ −39.05)
-  face(W_X1 - 0.15, -24.65, 0.8, 16.7) // east, south of the stair head (starts ~ −33.05)
+  face(W_X1 - 0.15, -24.7, 0.8, 16.7) // east, south of the stair head (starts ~ −33.05, tucked past the cheek's −33.00 face)
   face(W_X0 + 0.15, DCz, 0.8, W_Z1 - W_Z0 - 0.3) // west (far)
   face(DCx, W_Z0 + 0.15, W_X1 - W_X0 - 0.3, 0.8) // north
   face(DCx, W_Z1 - 0.15, W_X1 - W_X0 - 0.3, 0.8) // south

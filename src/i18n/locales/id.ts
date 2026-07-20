@@ -62,6 +62,7 @@ export default {
       'capReached': 'Gurumu tidak bisa mengajarimu lagi.'
     },
     'talents': {
+      'spellcraft': 'Pembentukan Mantra',
       'circle': 'Lingkaran sihir',
       'sneak': 'Mengendap',
       'acrobatics': 'Akrobatik',
@@ -81,6 +82,7 @@ export default {
       'town': {
         'merchant1': 'Mau beli, atau cuma menghalangi lapakku?',
         'smith1': 'Cepat — besinya tak mau menunggu. Butuh apa?',
+        'bjoern1': 'Baja, gagang, atau tali — yang mengayun, menebas, atau melontar, aku punya. Lihat-lihat saja.',
         'citizen1': 'Aku tak kenal kau. Kerjaanku sudah cukup banyak tanpa orang asing.',
         'citizen2': 'Terserah kau.',
         'guard1': 'Jalan terus. Gelandangan di kota ini sudah cukup banyak.',
@@ -299,10 +301,15 @@ export default {
       'themeVolcano': 'Kaldera',
       'themeGlacier': 'Tanah Beku',
       'themeSwamp': 'The Rotting Mire',
+      'themeHighlands': 'Dataran Tinggi Siklops',
+      'themeBloomhollow': 'Ceruk Berbunga',
       'deepest': 'Ini lantai terdalam untuk saat ini.',
       'burning': 'Terbakar! Menjauh dari lava!',
       'freezing': 'Membeku! Menjauh dari es!',
       'trapped': 'Snared in the bog!',
+      'gatesFall': 'Gerbang besi berdentum jatuh — tak ada jalan keluar!',
+      'bossEncounter': 'Bos muncul!',
+      'bossDoorOpen': 'Batu bergesek dengan batu — pintu tersembunyi di balik arena bergemuruh terbuka!',
       'struggle': 'Struggle free! — mash W A S D',
       'freed': 'You wrench free of the mud.',
       'monCrawler': 'Perayap gua',
@@ -330,6 +337,7 @@ export default {
       'monSwamprat': 'Swamp Rat',
       'monHarpy': 'Mire Harpy',
       'monSwampGolem': 'Bog Golem',
+      'monCyclops': 'Siklops',
       'monGoblin': 'Goblin',
       'monGnome': 'Gnome Gua',
       'monMolerat': 'Tikus Tanah',
@@ -337,6 +345,16 @@ export default {
       'monThornyBear': 'Beruang Berduri',
       'monShadowBear': 'Beruang Bayangan',
       'monDragonfly': 'Capung Raksasa',
+      'monDireWolf': 'Serigala Buas',
+      'monGoblinWarrior': 'Prajurit Goblin',
+      'monGoblinElite': 'Kepala Suku Goblin',
+      'monOrcScout': 'Pengintai Orc',
+      'monOrcShaman': 'Dukun Orc',
+      'monSporeCrawler': 'Perayap Spora',
+      'monSporeBat': 'Kelelawar Spora',
+      'monGasbagFungus': 'Jamur Kantong Gas',
+      'monMyconiteKnight': 'Ksatria Myconite',
+      'monFungalMatriarch': 'Matriark Jamur',
       'poiShrine': 'Kuil tua',
       'poiRuin': 'Lengkungan runtuh',
       'poiSpring': 'Mata air jernih',
@@ -470,7 +488,7 @@ export default {
       'lang_en': 'English',
       'lang_de': 'Deutsch',
       'readSpeed': 'Read speed',
-      'readSpeedNote': 'Characters per second for the dialogue typewriter and auto-advance (default 26).',
+      'readSpeedNote': 'Characters per second for the dialogue typewriter and auto-advance (default 15).',
       'other': 'Lainnya',
       'exit': 'Keluar',
       'back': 'Kembali',
@@ -522,6 +540,8 @@ export default {
       'value': 'Nilai',
       'requires': 'Butuh',
       'twoHanded': 'Dua tangan',
+      'dmgBlunt': 'Tumpul', 'dmgStrike': 'Sabetan', 'dmgPierce': 'Tusukan', 'dmgMagic': 'Sihir',
+      'resistBlunt': 'Res. Tumpul', 'resistStrike': 'Res. Sabetan', 'resistPierce': 'Res. Tusukan', 'resistMagic': 'Res. Sihir',
       'str': 'Kekuatan',
       'dex': 'Ketangkasan',
       'maxHp': 'HP maks.',
@@ -532,8 +552,9 @@ export default {
       }
     },
     'items': {
-      'dagger': 'Belati', 'swordShort': 'Pedang pendek', 'swordWar': 'Pedang perang', 'axeBattle': 'Kapak perang',
-      'bowShort': 'Busur pendek', 'crossbowLight': 'Panah silang ringan', 'arrow': 'Anak panah', 'crackedArrow': 'Panah retak', 'bolt': 'Baut panah',
+      'dagger': 'Belati', 'swordShort': 'Pedang pendek', 'swordLong': 'Pedang panjang', 'swordWar': 'Pedang perang', 'axeBattle': 'Kapak perang', 'axeHand': 'Kapak tangan', 'axeWar': 'Kapak perang besar', 'hammerWar': 'Palu Perang',
+      'clubWood': 'Gada kayu', 'mace': 'Gada', 'morningStar': 'Bintang pagi', 'lanceIron': 'Tombak besi', 'lanceDragonslayer': 'Tombak Pembunuh Naga',
+      'bowShort': 'Busur pendek', 'bowLong': 'Busur panjang', 'crossbowLight': 'Panah silang ringan', 'crossbowHeavy': 'Panah silang berat', 'arrow': 'Anak panah', 'crackedArrow': 'Panah retak', 'bolt': 'Baut panah',
       'armorLeather': 'Zirah kulit', 'armorGuard': 'Zirah pengawal',
       'armorLeatherLight': 'Zirah kulit ringan', 'armorLeatherMedium': 'Zirah kulit sedang',
       'armorLeatherHeavy': 'Zirah kulit berat',
@@ -579,6 +600,7 @@ export default {
       'elixirMana': 'Ramuan mana'
     },
     'craft': {
+      'spellCrystal': 'Bola Kristal',
       'writeScrollFireball': 'Tulis gulungan bola api',
       'woodwork': 'Meja Kerja Kayu',
       'splitSticks': 'Belah tongkat', 'fletchBolts': 'Buat baut', 'fletchArrows': 'Buat anak panah', 'carveLockpicks': 'Buat pengait kunci',
@@ -612,6 +634,37 @@ export default {
       'brewElixirDex': 'Suling ramuan ketangkasan',
       'brewElixirHp': 'Suling ramuan kehidupan',
       'brewElixirMana': 'Suling ramuan mana'
+    },
+    'spellcraft': {
+      'title': 'Penciptaan Mantra',
+      'create': 'Buat mantra',
+      'range': 'Jangkauan', 'duration': 'Durasi', 'name': 'Nama', 'namePh': 'Beri nama mantramu…', 'unnamed': 'Mantra tanpa nama',
+      'empty': 'Pasang setidaknya satu rune efek untuk membentuk mantra.',
+      'manaCost': 'Biaya mana: {n}',
+      'tierLine': 'Kekuatan tumbuh bersama cadangan manamu (saat ini: {n} → {tier})',
+      'tipMagnitude': 'Kekuatan di tingkatmu: {n}',
+      'tier': { 'weak': 'Lemah', 'normal': 'Biasa', 'strong': 'Kuat', 'exceptional': 'Luar Biasa', 'godlike': 'Ilahi' },
+      'runeName': {
+        'effectFire': 'Rune Api', 'effectIce': 'Rune Es', 'effectLightning': 'Rune Petir',
+        'effectHeal': 'Rune Penyembuhan', 'effectMana': 'Rune Mana', 'effectLight': 'Rune Cahaya'
+      },
+      'fx': {
+        'effectFire': 'Kerusakan api {n}', 'effectIce': 'Kerusakan es {n}', 'effectLightning': 'Kerusakan petir {n}',
+        'effectHeal': 'Menyembuhkan {n}', 'effectMana': 'Memulihkan {n} mana', 'effectLight': 'Cahaya selama {n} dtk'
+      },
+      'tip': {
+        'effectFire': 'Melontarkan panah api yang membakar.',
+        'effectIce': 'Meluncurkan serpihan es yang menggigit.',
+        'effectLightning': 'Menyambar dengan busur petir yang bergemeretak.',
+        'effectHeal': 'Menyembuhkan luka sang perapal.',
+        'effectMana': 'Memulihkan mana sang perapal perlahan-lahan.',
+        'effectLight': 'Memanggil bola bercahaya yang mengikuti sang perapal.'
+      },
+      'test': 'Uji mantra', 'saveScroll': 'Simpan sebagai Gulungan', 'saveRune': 'Simpan sebagai Rune',
+      'savedScroll': 'Gulungan tertulis: {name}', 'savedRune': 'Rune terukir: {name}',
+      'testStart': 'Mantra uji siap — dua puluh detik merapal bebas.',
+      'testOver': 'Mantra uji memudar.',
+      'noIdea': 'Kamu tidak tahu cara membentuk mantra — para penyihir mungkin bisa mengajarimu.'
     },
     'mining': {
       'veinIron': 'Urat Bijih Besi', 'veinGold': 'Urat Bijih Emas', 'veinStone': 'Urat Batu',

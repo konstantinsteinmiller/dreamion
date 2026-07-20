@@ -14,7 +14,7 @@ import {
   stationX
 } from '@/dream/gauntletWorld'
 import { debugMode, showColliders, installCheatListener } from '@/game/systems/debug'
-import { editorMode, installEditorListener, bindEditor, placeSelected, clearEditor, tickEditorPreview, rotatePreview, restorePlacements, setDoorTexts, placedProps, removePlaced } from '@/game/systems/levelEditor'
+import { editorMode, installEditorListener, bindEditor, placeSelected, clearEditor, tickEditorPreview, rotatePreview, restorePlacements, setDoorTexts, setStationText, placedProps, removePlaced } from '@/game/systems/levelEditor'
 import LevelEditorPanel from '@/components/game/LevelEditorPanel.vue'
 import { validateWorld, makeColliderOverlay } from '@/dream/validateWorld'
 import { defineMobsi, tryOpenMobsi, unlockMobsi, mobsiState } from '@/game/systems/mobsi'
@@ -25,7 +25,8 @@ import { cutoutMaterial } from '@/dream/textures'
 import { tickFires, clearFires } from '@/dream/fireMesh'
 import { setSkyTime } from '@/dream/worldKit'
 import { createPlayerCombat, type PlayerCombat, type ProjectileSpawn } from '@/game/usePlayerCombat'
-import { registerTarget, getTarget, allTargets, applyHit, reviveTarget, combatVersion, clearTargets, type TargetState, type HitOutcome } from '@/game/combat/targets'
+import { registerTarget, getTarget, allTargets, applyHit, reviveTarget, combatVersion, clearTargets, resistOf, type TargetState, type HitOutcome } from '@/game/combat/targets'
+import type { DamageType } from '@/game/defs/ItemDef'
 import { spellDef, SPELLS } from '@/game/data/spells'
 import { buildSpellMesh, orientSpell } from '@/dream/spellVfx'
 import { rangedDamage, spellDamage } from '@/game/systems/combat'
@@ -72,6 +73,8 @@ import CharacterSheet from '@/components/game/CharacterSheet.vue'
 import DialogueBox from '@/components/game/DialogueBox.vue'
 import TradePanel from '@/components/game/TradePanel.vue'
 import CraftPanel from '@/components/game/CraftPanel.vue'
+import SpellCraftPanel from '@/components/game/SpellCraftPanel.vue'
+import { spellcraftEnabled } from '@/game/systems/spellcraft'
 import SleepOverlay from '@/components/game/SleepOverlay.vue'
 import JournalPanel from '@/components/game/JournalPanel.vue'
 import { combatRuleset } from '@/game/systems/combat'
@@ -102,6 +105,9 @@ import { mobileCheck } from '@/utils/function'
 import useSounds from '@/use/useSound'
 import { lootToast } from '@/use/useLootToasts'
 import TouchControls from '@/components/game/TouchControls.vue'
+import MinigameHost from '@/components/game/MinigameHost.vue'
+import { minigamesEnabled, openPicker, minigameActive } from '@/game/systems/minigames'
+import { ARCADE_PROPS } from '@/dream/g2props/arcade'
 import InventoryPanel from '@/components/game/InventoryPanel.vue'
 import FMuteButton from '@/components/atoms/FMuteButton.vue'
 
@@ -151,6 +157,23 @@ const clockText = computed(() => {
 const lanternTaken = ref(false)
 
 const registerStationInteractables = (world: GauntletWorld): void => {
+  // ── the ARCADE MACHINE in the west nook (feature-flagged) ──
+  if (minigamesEnabled) {
+    const a = GAUNTLET_PROPS.arcade
+    const cab = ARCADE_PROPS[0]!.build()
+    cab.position.set(a.x, 0, a.z)
+    cab.rotation.y = Math.PI / 2 // face +x, toward the doorway/player
+    world.group.add(cab)
+    world.colliders.push({ x0: a.x - 0.45, z0: a.z - 0.4, x1: a.x + 0.45, z1: a.z + 0.4 })
+    registerInteractable({
+      id: 'arcade', kind: 'mobsi', x: a.x + 0.8, z: a.z, labelY: 1.5, radius: 2.6,
+      focusName: () => t('dream.minigames.title'),
+      // the gauntlet HUD prepends "[E] " to the prompt (see template) — every other
+      // gauntlet interactable's prompt omits it; this one wrongly included it → "[E] [E]"
+      prompt: () => t('dream.minigames.play'),
+      onInteract: () => { if (document.pointerLockElement) document.exitPointerLock(); openPicker() }
+    })
+  }
   for (const st of GAUNTLET_STATIONS) {
     registerInteractable({
       id: `sign-${st.n}`,
@@ -872,10 +895,10 @@ const updateProjectiles = (dt: number): void => {
       if (dx * dx + dy * dy + dz * dz > 0.42) continue
       let dmg = 0
       if (pr.payload.type === 'arrow') {
-        dmg = rangedDamage(effectiveStat('dexterity'), pr.payload.weaponDamage, target.armor).damage
+        dmg = rangedDamage(effectiveStat('dexterity'), pr.payload.weaponDamage, resistOf(target, 'pierce')).damage
       } else {
         const spell = spellDef(pr.payload.spellId)
-        if (spell) dmg = spellDamage(spell.damage, target.elementalArmor?.[spell.element] ?? 0).damage
+        if (spell) dmg = spellDamage(spell.damage, resistOf(target, 'magic')).damage
       }
       const outcome = applyHit(target, dmg, false)
       reactTarget(target.id, outcome)
@@ -923,22 +946,23 @@ const setupStation4 = (world: GauntletWorld): void => {
     ['runeFire', 2.9], ['runeIce', 3.6], ['scrollFireball', 4.3, 3]
   ]
   for (const [id, dx, count] of row) spawnStationItem(id, gear.x + dx, gear.z, { count })
-  // range dummies at increasing distance + one fire-warded
-  const spots: Array<[string, { x: number; z: number }, number, Partial<Record<'fire' | 'ice' | 'magic', number>> | undefined]> = [
+  // range dummies at increasing distance + one magic-warded
+  const spots: Array<[string, { x: number; z: number }, number, Partial<Record<DamageType, number>> | undefined]> = [
     ['range-near', GAUNTLET_PROPS.rangeDummyNear, 0, undefined],
     ['range-far', GAUNTLET_PROPS.rangeDummyFar, 0, undefined],
-    ['range-warded', GAUNTLET_PROPS.rangeDummyWarded, 0, { fire: 25 }]
+    ['range-warded', GAUNTLET_PROPS.rangeDummyWarded, 0, { magic: 25 }]
   ]
-  for (const [id, pos, armor, elemental] of spots) {
+  for (const [id, pos, armor, resist] of spots) {
     spawnCombatSprite(world, id, 'dummy', pos.x, pos.z, 1.0, 1.55)
     registerTarget({
-      id, x: pos.x, z: pos.z, hpMax: 120, hp: 120, armor, state: 'alive',
-      elementalArmor: elemental,
+      id, x: pos.x, z: pos.z, hpMax: 120, hp: 120, armor,
+      resist,
+      state: 'alive',
       onStateChange: (state) => applyTargetVisual(id, state)
     })
     registerInteractable({
       id, kind: 'npc', x: pos.x, z: pos.z, labelY: 1.75, radius: 3.4,
-      focusName: () => (elemental ? `Fire Ward Dummy (fire ${elemental.fire})` : `Range Dummy (${id === 'range-far' ? 'far' : 'near'})`),
+      focusName: () => (resist ? `Ward Dummy (magic ${resist.magic})` : `Range Dummy (${id === 'range-far' ? 'far' : 'near'})`),
       enabled: () => getTarget(id)?.state !== 'dead'
     })
   }
@@ -1438,15 +1462,74 @@ const onChapterCardDismiss = (): void => {
 const showCraft = ref(false)
 const craftStation = ref<StationKind | null>(null)
 const craftStationName = ref('')
+// SPELL CREATION panel (the crystal-ball station) — see SpellCraftPanel.vue
+const showSpellCraft = ref(false)
 const showSleep = ref(false)
 // an editor-placed crafting station opens the CraftPanel scoped to its kind —
-// same panel the showcase stations open, just reached via the event bus
+// same panel the showcase stations open, just reached via the event bus. The
+// SPELL-CRYSTAL station opens the SpellCraftPanel instead, gated on the feature
+// flag and the learned `spellcraft` skill (untaught players get a hint toast).
 const offCraft = gameEvents.on('craft:open', ({ kind }) => {
+  if (kind === 'spellCrystal') {
+    if (!spellcraftEnabled()) return
+    if ((playerStats.value.skills.spellcraft ?? 0) < 1) { toast(t('dream.spellcraft.noIdea')); return }
+    if (document.pointerLockElement) document.exitPointerLock()
+    showSpellCraft.value = true
+    return
+  }
   if (document.pointerLockElement) document.exitPointerLock()
   craftStation.value = kind
   craftStationName.value = t(`dream.craft.${kind}`)
   showCraft.value = true
 })
+// ── spellcraft TEST MODE narration ───────────────────────────────────────────
+// usePlayerCombat owns the actual free-cast window: it subscribes to
+// `spellcraft:test` itself (startSpellTest/stopSpellTest — 20 s, no mana, no
+// item, then the previous selection returns). The scene only NARRATES it: a
+// "readied" toast now, a "test over" toast when the window lapses.
+const SPELL_TEST_MS = 20000 // mirrors usePlayerCombat's test window
+let testToastTimer = 0
+const clearSpellTestToast = (): void => {
+  if (testToastTimer) { window.clearTimeout(testToastTimer); testToastTimer = 0 }
+}
+const offSpellTest = gameEvents.on('spellcraft:test', () => {
+  if (!spellcraftEnabled()) return
+  clearSpellTestToast()
+  toast(t('dream.spellcraft.testStart'))
+  testToastTimer = window.setTimeout(() => { testToastTimer = 0; toast(t('dream.spellcraft.testOver')) }, SPELL_TEST_MS)
+})
+// ── spellcraft LIGHT ORB: a glowing companion light while a light spell runs ─
+let lightOrb: { group: THREE.Group; light: THREE.PointLight; mat: THREE.MeshBasicMaterial; geo: THREE.SphereGeometry; until: number } | null = null
+const removeLightOrb = (): void => {
+  if (!lightOrb) return
+  lightOrb.group.parent?.remove(lightOrb.group)
+  lightOrb.geo.dispose()
+  lightOrb.mat.dispose()
+  lightOrb = null
+}
+const offLightOrb = gameEvents.on('spellcraft:lightorb', ({ duration, color }) => {
+  const world = engine?.getWorld() as GauntletWorld | null
+  if (!spellcraftEnabled() || !world || !engine) return
+  removeLightOrb() // recasting replaces the orb
+  const geo = new THREE.SphereGeometry(0.09, 10, 8)
+  const mat = new THREE.MeshBasicMaterial({ color })
+  const group = new THREE.Group()
+  group.add(new THREE.Mesh(geo, mat))
+  const light = new THREE.PointLight(color, 1.6, 14)
+  group.add(light)
+  group.position.set(engine.player.x, 2.1, engine.player.z)
+  world.group.add(group)
+  lightOrb = { group, light, mat, geo, until: performance.now() + duration * 1000 }
+})
+const orbTarget = new THREE.Vector3()
+const tickLightOrb = (): void => {
+  if (!lightOrb || !engine) return
+  if (performance.now() > lightOrb.until) { removeLightOrb(); return }
+  // soft-follow the player at head height (a trailing lerp reads as a familiar)
+  orbTarget.set(engine.player.x, 2.1, engine.player.z)
+  lightOrb.group.position.lerp(orbTarget, 0.12)
+  lightOrb.light.intensity = 1.4 + Math.sin(performance.now() * 0.004) * 0.3
+}
 
 const setupStation11 = (world: GauntletWorld): void => {
   const x11 = stationX(11)
@@ -1889,6 +1972,7 @@ const closeEscTopPanel = (): boolean => {
   if (showContainer.value) { showContainer.value = false; return true }
   if (showLockpick.value) { showLockpick.value = false; return true }
   if (showTrainer.value) { showTrainer.value = false; return true }
+  if (showSpellCraft.value) { showSpellCraft.value = false; return true }
   if (showCraft.value) { showCraft.value = false; return true }
   if (showSleep.value) { showSleep.value = false; return true }
   if (showInventory.value) { showInventory.value = false; return true }
@@ -1972,8 +2056,8 @@ const onPointerLockChange = (): void => {
 const isSimPaused = computed(() =>
   isGamePaused.value || showInventory.value || showLockpick.value || showContainer.value ||
   showTrainer.value || showSheet.value || dialogueActive.value || tradeActive.value ||
-  showCraft.value || showSleep.value || showJournal.value || chapterCard.value.visible ||
-  showSettings.value
+  showCraft.value || showSpellCraft.value || showSleep.value || showJournal.value || chapterCard.value.visible ||
+  showSettings.value || minigameActive.value
 )
 watch(isSimPaused, (paused) => {
   engine?.setPaused(paused)
@@ -2010,6 +2094,7 @@ onMounted(() => {
         tickBarks()
         tickAgents(dt)
         tickCrime(dt)
+        tickLightOrb() // the spellcraft light-orb follows the player while it lasts
       },
       onAfterRender: projectBarks,
       onFocusChange: (f: Interactable | null) => {
@@ -2076,6 +2161,8 @@ onMounted(() => {
     locked: t('dream.mobsi.locked'), pick: t('dream.town.doorPick'),
     noPicks: t('dream.mobsi.noLockpicks')
   }))
+  // i18n "[E] Create spell" for a placed crystal ball (spellcraft station)
+  setStationText((kind) => (kind === 'spellCrystal' && spellcraftEnabled() ? t('dream.spellcraft.create') : null))
   restorePlacements() // re-spawn any editor-placed objects saved for this scene
   editorDispose = installEditorListener((on) => { toast(on ? 'Level editor ON — pick an object, aim, press G' : 'Level editor OFF'); if (on && document.pointerLockElement) document.exitPointerLock() })
   document.addEventListener('pointerlockchange', onPointerLockChange)
@@ -2175,6 +2262,11 @@ onUnmounted(() => {
   clearDialogues()
   offTrainer()
   offCraft()
+  clearSpellTestToast()
+  offSpellTest()
+  removeLightOrb()
+  offLightOrb()
+  setStationText(null)
   closeTrade()
   summonAlly?.despawn(false) // the ally never outlives its scene
   summonAlly = null
@@ -2547,6 +2639,9 @@ onUnmounted(() => {
     DialogueBox
 
     TradePanel
+
+    SpellCraftPanel(:open="showSpellCraft" @close="showSpellCraft = false" @feedback="toast")
+    MinigameHost(v-if="minigamesEnabled")
 
     CraftPanel(
       :open="showCraft"

@@ -47,7 +47,7 @@ const TOWN_LANDMARKS = [
   { key: 'tavern', x: 12, z: 13 }, { key: 'smithy', x: -22, z: 0 }, { key: 'armoury', x: 22, z: 0 },
   { key: 'alchemist', x: -22, z: -11 }, { key: 'huntersLodge', x: -13, z: -52 }, { key: 'courthouse', x: -24, z: -22 },
   { key: 'mayorManor', x: -15, z: -39 }, { key: 'fineGoods', x: 24, z: -22 }, { key: 'estate', x: -30, z: -32 },
-  { key: 'mageTower', x: -28, z: -57.5 }, { key: 'guild', x: 14, z: -48 }, { key: 'farmhouse', x: 72, z: -6 }
+  { key: 'mageTower', x: -28, z: -57.5 }, { key: 'guild', x: 14, z: -48 }
 ]
 
 // The registered playfield inside every parchment (same border inset for all),

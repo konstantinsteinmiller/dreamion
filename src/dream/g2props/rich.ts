@@ -236,12 +236,21 @@ const galleryRail = (g: THREE.Object3D, axis: 'x' | 'z', at: number, c0: number,
 /** Openable double-door leaves: two pivots named for `PropDoorSpec.hinges`
  *  (userData.doorHinge 'leafL'/'leafR'). The RIGHT leaf is the same art turned
  *  π so its ring handle lands by the meeting stile too. */
-const doubleDoor = (g: THREE.Object3D, cx: number, cz: number, openW: number, h: number): void => {
-  const leafW = openW / 2 - 0.03
+const doubleDoor = (g: THREE.Object3D, cx: number, cz: number, openW: number, h: number, wallC = cz, wallTh = 0.32): void => {
+  // REVEAL LINING first: full-depth dark jamb boards centred ON the opening
+  // edges + a head board, so the wall's raw cut END faces (bare ashlar slivers
+  // beside/above the leaves) are never visible through the doorway. The leaves
+  // are narrowed to swing clear of the lining's 8 cm intrusion per side.
+  const lining = tex('wood-dark', 1, 2)
+  for (const s of [-1, 1] as const) {
+    box(g, cx + s * openW / 2, h / 2 + 0.03, wallC, 0.16, h + 0.06, wallTh + 0.1, lining)
+  }
+  box(g, cx, h + 0.05, wallC, openW + 0.18, 0.14, wallTh + 0.1, lining)
+  const leafW = openW / 2 - 0.11
   const leafTex = tex('door-noble-leaf', 1, 1)
   for (const s of [-1, 1] as const) {
     const hinge = grp()
-    hinge.position.set(cx + s * openW / 2, 0, cz)
+    hinge.position.set(cx + s * (openW / 2 - 0.08), 0, cz)
     hinge.userData.doorHinge = s < 0 ? 'leafL' : 'leafR'
     const leaf = new THREE.Mesh(new THREE.BoxGeometry(leafW, h - 0.07, 0.09), leafTex)
     leaf.position.set(-s * leafW / 2, (h - 0.07) / 2 + 0.05, 0)
@@ -365,7 +374,7 @@ const buildRichHouseA = (): THREE.Group => {
   box(g, 0, 3.32, 3.86, 2.72, 0.1, 0.14, dark) // hood ridge against the wall
   for (const sx of [-1, 1]) box(g, sx * 0.86, 1.2, dzF, 0.16, 2.4, 0.2, dark) // door jambs
   box(g, 0, 2.45, dzF, 1.94, 0.2, 0.2, carve) // carved door head
-  doubleDoor(g, 0, dzF - 0.15, 2 * doorHW, doorH) // the openable double door
+  doubleDoor(g, 0, dzF - 0.15, 2 * doorHW, doorH, 3.54) // the openable double door (reveal lined on the wall centre)
   flatPatch(g, 0, 0.042, 4.65, 3.2, 1.5, texFor('floor-paving', 3.2, 1.5, 1.5)) // paved apron
 
   // ── twin heraldic sun banners flanking the oriel ──
@@ -424,16 +433,18 @@ const buildRichHouseA = (): THREE.Group => {
   for (const bz of [-2.25, 0, 2.25]) box(g, -0.69, F2 - 0.21, bz, 6.6, 0.12, 0.16, dark) // ceiling beams
   flatPatch(g, 0, CEIL, 0, 7.96, 6.76, texFor('plaster-noble', 7.96, 6.76, 3.2), false) // upper ceiling
   // wainscot + cap rail + plaster, both storeys (front face parted at the door)
-  innerFace(g, 'z', -3.38, 1, -3.9, 3.9, FLOOR, F2 - 0.16, wain, plasIn, carve)
-  innerFace(g, 'z', 3.38, -1, -3.9, -0.82, FLOOR, F2 - 0.16, wain, plasIn, carve)
-  innerFace(g, 'z', 3.38, -1, 0.82, 3.9, FLOOR, F2 - 0.16, wain, plasIn, carve)
-  innerFace(g, 'x', -3.98, 1, -3.3, 3.3, FLOOR, F2 - 0.16, wain, plasIn, carve)
-  innerFace(g, 'x', 3.98, -1, -3.3, 3.3, FLOOR, F2 - 0.16, wain, plasIn, carve)
+  // corner ends overrun 0.12 INTO the perpendicular wall's body — spans that
+  // stop short of the neighbouring face leave a raw-ashlar sliver at the corner
+  innerFace(g, 'z', -3.38, 1, -4.1, 4.1, FLOOR, F2 - 0.16, wain, plasIn, carve)
+  innerFace(g, 'z', 3.38, -1, -4.1, -0.82, FLOOR, F2 - 0.16, wain, plasIn, carve)
+  innerFace(g, 'z', 3.38, -1, 0.82, 4.1, FLOOR, F2 - 0.16, wain, plasIn, carve)
+  innerFace(g, 'x', -3.98, 1, -3.5, 3.5, FLOOR, F2 - 0.16, wain, plasIn, carve)
+  innerFace(g, 'x', 3.98, -1, -3.5, 3.5, FLOOR, F2 - 0.16, wain, plasIn, carve)
   box(g, 0, (doorH + 0.05 + F2 - 0.16) / 2, 3.35, 1.66, F2 - 0.21 - doorH, 0.07, plasIn) // over the door
-  innerFace(g, 'z', -3.38, 1, -3.9, 3.9, F2, CEIL, wain, plasIn, dark, false)
-  innerFace(g, 'z', 3.38, -1, -3.9, 3.9, F2, CEIL, wain, plasIn, dark, false)
-  innerFace(g, 'x', -3.98, 1, -3.3, 3.3, F2, CEIL, wain, plasIn, dark, false)
-  innerFace(g, 'x', 3.98, -1, -3.3, 3.3, F2, CEIL, wain, plasIn, dark, false)
+  innerFace(g, 'z', -3.38, 1, -4.1, 4.1, F2, CEIL, wain, plasIn, dark, false)
+  innerFace(g, 'z', 3.38, -1, -4.1, 4.1, F2, CEIL, wain, plasIn, dark, false)
+  innerFace(g, 'x', -3.98, 1, -3.5, 3.5, F2, CEIL, wain, plasIn, dark, false)
+  innerFace(g, 'x', 3.98, -1, -3.5, 3.5, F2, CEIL, wain, plasIn, dark, false)
   // the grand staircase up the east wall + the gallery railing around the well
   grandStair(g, stX0, stX1, stZBot, stZTop, FLOOR, F2, -1, carve, 13)
   galleryRail(g, 'z', 2.56, stZTop, 3.32, F2, carve)
@@ -573,8 +584,11 @@ const buildRichHouseB = (): THREE.Group => {
   const zF = MD / 2
   // ── CORNER TOWER (front-right), rising past the roof, conical slate cap ──
   const TX = 3.05, TZ = 2.3
-  cyl(g, TX, 0.6, TZ, 1.28, 1.42, 1.2, 12, ashlar(4, 1.2)) // battered foot
-  cyl(g, TX, G / 2 + 0.3, TZ, 1.16, 1.22, G + 0.6, 12, ashlar(4, 3))
+  // real drum radius ~1.16-1.42m — use the true circumference for texFor
+  // tiling so this round tower's stone reads at the same size as flat walls
+  const TR = 1.2, TCirc = 2 * Math.PI * TR
+  cyl(g, TX, 0.6, TZ, 1.28, 1.42, 1.2, 12, ashlar(TCirc, 1.2)) // battered foot
+  cyl(g, TX, G / 2 + 0.3, TZ, 1.16, 1.22, G + 0.6, 12, ashlar(TCirc, 3))
   cyl(g, TX, G + 0.1, TZ, 1.34, 1.28, 0.3, 12, marble) // corbel ring
   cyl(g, TX, (G + 8.5) / 2 + 0.1, TZ, 1.24, 1.24, 8.5 - G + 0.2, 12, texFor('plaster-noble-b', 4, 5.6, 3.2))
   cyl(g, TX, 5.85, TZ, 1.32, 1.32, 0.16, 12, carve) // string ring
@@ -598,7 +612,7 @@ const buildRichHouseB = (): THREE.Group => {
   box(g, DX, 2.42, zF, 1.74, 0.2, 0.18, carve) // carved door head
   box(g, DX - 0.85, 1.2, dz + 0.06, 0.24, 2.4, 0.1, ashlar(0.3, 2.4)) // pilasters
   box(g, DX + 0.85, 1.2, dz + 0.06, 0.24, 2.4, 0.1, ashlar(0.3, 2.4))
-  doubleDoor(g, DX, zF - 0.15, 2 * doorHW, doorH)
+  doubleDoor(g, DX, zF - 0.15, 2 * doorHW, doorH, 3.24)
   flatPatch(g, DX, 0.042, 4.0, 2.6, 1.3, texFor('floor-paving', 2.6, 1.3, 1.5)) // paved apron
   // balcony slab + balustrade + tall french window behind
   const BY = 5.12, BW2 = 2.3, BD = 0.85
@@ -657,16 +671,17 @@ const buildRichHouseB = (): THREE.Group => {
   for (const bz of [-2.0, 0, 2.0]) box(g, -0.13, F2 - 0.21, bz, 4.6, 0.12, 0.16, dark) // beams
   flatPatch(g, MX, CEIL, 0, 5.96, 6.16, texFor('plaster-noble-b', 5.96, 6.16, 3.2), false) // ceiling
   // wainscot + plaster, both storeys (front parted at the door)
-  innerFace(g, 'z', -3.08, 1, -3.7, 2.1, FLOOR, F2 - 0.16, wain, plasIn, carve)
-  innerFace(g, 'z', 3.08, -1, -3.7, -2.42, FLOOR, F2 - 0.16, wain, plasIn, carve)
-  innerFace(g, 'z', 3.08, -1, -0.98, 2.1, FLOOR, F2 - 0.16, wain, plasIn, carve)
-  innerFace(g, 'x', -3.78, 1, -3.0, 3.0, FLOOR, F2 - 0.16, wain, plasIn, carve)
-  innerFace(g, 'x', 2.18, -1, -3.0, 3.0, FLOOR, F2 - 0.16, wain, plasIn, carve)
+  // corner ends overrun 0.12 into the perpendicular wall (anti-sliver rule)
+  innerFace(g, 'z', -3.08, 1, -3.9, 2.3, FLOOR, F2 - 0.16, wain, plasIn, carve)
+  innerFace(g, 'z', 3.08, -1, -3.9, -2.42, FLOOR, F2 - 0.16, wain, plasIn, carve)
+  innerFace(g, 'z', 3.08, -1, -0.98, 2.3, FLOOR, F2 - 0.16, wain, plasIn, carve)
+  innerFace(g, 'x', -3.78, 1, -3.2, 3.2, FLOOR, F2 - 0.16, wain, plasIn, carve)
+  innerFace(g, 'x', 2.18, -1, -3.2, 3.2, FLOOR, F2 - 0.16, wain, plasIn, carve)
   box(g, DX, (doorH + 0.05 + F2 - 0.16) / 2, 3.05, 1.46, F2 - 0.21 - doorH, 0.07, plasIn) // over the door
-  innerFace(g, 'z', -3.08, 1, -3.7, 2.1, F2, CEIL, wain, plasIn, dark, false)
-  innerFace(g, 'z', 3.08, -1, -3.7, 2.1, F2, CEIL, wain, plasIn, dark, false)
-  innerFace(g, 'x', -3.78, 1, -3.0, 3.0, F2, CEIL, wain, plasIn, dark, false)
-  innerFace(g, 'x', 2.18, -1, -3.0, 3.0, F2, CEIL, wain, plasIn, dark, false)
+  innerFace(g, 'z', -3.08, 1, -3.9, 2.3, F2, CEIL, wain, plasIn, dark, false)
+  innerFace(g, 'z', 3.08, -1, -3.9, 2.3, F2, CEIL, wain, plasIn, dark, false)
+  innerFace(g, 'x', -3.78, 1, -3.2, 3.2, F2, CEIL, wain, plasIn, dark, false)
+  innerFace(g, 'x', 2.18, -1, -3.2, 3.2, F2, CEIL, wain, plasIn, dark, false)
   // grand stair up the west wall + gallery railing along the well
   grandStair(g, stX0, stX1, stZBot, stZTop, FLOOR, F2, 1, carve, 13)
   galleryRail(g, 'z', -2.42, stZTop, 3.02, F2, carve)
@@ -836,9 +851,11 @@ const buildRichHouseC = (): THREE.Group => {
     putWindow(g, sx, 6.25, -3.52 - SK, Math.PI, 0.75, 1.05)
     putWindow(g, sx, 1.95, -D / 2 - SK, Math.PI, 0.7, 0.9)
   }
-  // twin star banners on the front piers
-  putBanner(g, 'banner-noble-c', -3.3, 5.05, zF + 0.05, 0)
-  putBanner(g, 'banner-noble-c', 3.3, 5.05, zF + 0.05, 0)
+  // twin star banners on the front piers — held PROUD of the flowered storey1
+  // window below (x matches exactly; the flower boxes push its sill out to
+  // zF+0.242, so +0.05 buried the cloth in the frame/flowerbox)
+  putBanner(g, 'banner-noble-c', -3.3, 5.05, zF + 0.32, 0)
+  putBanner(g, 'banner-noble-c', 3.3, 5.05, zF + 0.32, 0)
 
   // ── roof: big hip + the STAR CROSS-GABLE over the loggia bay ──
   hipRoof(g, 0, 7.24, 0, W + 1.3, D + 1.2, 3.7, slate)
@@ -892,21 +909,22 @@ const buildRichHouseC = (): THREE.Group => {
   for (const bz of [-2.2, 0, 2.2]) box(g, -0.72, F2 - 0.21, bz, 7.2, 0.12, 0.16, dark) // ceiling beams
   flatPatch(g, 0, CEIL, 0, 8.76, 6.32, texFor('plaster-noble-c', 8.76, 6.32, 3.2), false) // upper ceiling
   // wainscot + cap + plaster, ground storey (front parted: piers, returns, door wall)
-  innerFace(g, 'z', -3.08, 1, -4.3, 4.3, FLOOR, F2 - 0.16, wain, plasIn, carve) // back
-  innerFace(g, 'z', 3.08, -1, -4.3, -2.01, FLOOR, F2 - 0.16, wain, plasIn, carve) // front pier W
-  innerFace(g, 'z', 3.08, -1, 2.01, 4.3, FLOOR, F2 - 0.16, wain, plasIn, carve) // front pier E
-  innerFace(g, 'z', 1.94, -1, -1.85, -0.82, FLOOR, F2 - 0.16, wain, plasIn, carve) // door wall W
-  innerFace(g, 'z', 1.94, -1, 0.82, 1.85, FLOOR, F2 - 0.16, wain, plasIn, carve) // door wall E
-  innerFace(g, 'x', -2.01, -1, 1.94, 3.08, FLOOR, F2 - 0.16, wain, plasIn, carve) // return W (west bay side)
-  innerFace(g, 'x', 2.01, 1, 1.94, 3.08, FLOOR, F2 - 0.16, wain, plasIn, carve) // return E (east bay side)
-  innerFace(g, 'x', -4.38, 1, -3.0, 3.0, FLOOR, F2 - 0.16, wain, plasIn, carve) // west
-  innerFace(g, 'x', 4.38, -1, -3.0, 3.0, FLOOR, F2 - 0.16, wain, plasIn, carve) // east
+  // corner ends overrun 0.12 into the perpendicular wall (anti-sliver rule)
+  innerFace(g, 'z', -3.08, 1, -4.5, 4.5, FLOOR, F2 - 0.16, wain, plasIn, carve) // back
+  innerFace(g, 'z', 3.08, -1, -4.5, -1.89, FLOOR, F2 - 0.16, wain, plasIn, carve) // front pier W
+  innerFace(g, 'z', 3.08, -1, 1.89, 4.5, FLOOR, F2 - 0.16, wain, plasIn, carve) // front pier E
+  innerFace(g, 'z', 1.94, -1, -1.97, -0.82, FLOOR, F2 - 0.16, wain, plasIn, carve) // door wall W
+  innerFace(g, 'z', 1.94, -1, 0.82, 1.97, FLOOR, F2 - 0.16, wain, plasIn, carve) // door wall E
+  innerFace(g, 'x', -2.01, -1, 1.82, 3.2, FLOOR, F2 - 0.16, wain, plasIn, carve) // return W (west bay side)
+  innerFace(g, 'x', 2.01, 1, 1.82, 3.2, FLOOR, F2 - 0.16, wain, plasIn, carve) // return E (east bay side)
+  innerFace(g, 'x', -4.38, 1, -3.2, 3.2, FLOOR, F2 - 0.16, wain, plasIn, carve) // west
+  innerFace(g, 'x', 4.38, -1, -3.2, 3.2, FLOOR, F2 - 0.16, wain, plasIn, carve) // east
   box(g, 0, (doorH + 0.05 + F2 - 0.16) / 2, 1.97, 1.66, F2 - 0.21 - doorH, 0.07, plasIn) // over the door
   // upper storey: skirting + plaster on the full rectangle
-  innerFace(g, 'z', -3.08, 1, -4.3, 4.3, F2, CEIL, wain, plasIn, dark, false)
-  innerFace(g, 'z', 3.08, -1, -4.3, 4.3, F2, CEIL, wain, plasIn, dark, false)
-  innerFace(g, 'x', -4.38, 1, -3.0, 3.0, F2, CEIL, wain, plasIn, dark, false)
-  innerFace(g, 'x', 4.38, -1, -3.0, 3.0, F2, CEIL, wain, plasIn, dark, false)
+  innerFace(g, 'z', -3.08, 1, -4.5, 4.5, F2, CEIL, wain, plasIn, dark, false)
+  innerFace(g, 'z', 3.08, -1, -4.5, 4.5, F2, CEIL, wain, plasIn, dark, false)
+  innerFace(g, 'x', -4.38, 1, -3.2, 3.2, F2, CEIL, wain, plasIn, dark, false)
+  innerFace(g, 'x', 4.38, -1, -3.2, 3.2, F2, CEIL, wain, plasIn, dark, false)
   // the grand staircase up the east wall + gallery railing along the well
   grandStair(g, stX0, stX1, stZBot, stZTop, FLOOR, F2, -1, carve, 13)
   galleryRail(g, 'z', 2.94, stZTop, 3.08, F2, carve)
@@ -935,7 +953,7 @@ const buildRichHouseC = (): THREE.Group => {
     putWindow(g, -4.36, 6.25, sz, Math.PI / 2)
     putWindow(g, 4.36, 6.25, sz, -Math.PI / 2)
   }
-  doubleDoor(g, 0, LZ - 0.05, 2 * doorHW, doorH) // the openable double door (recessed wall)
+  doubleDoor(g, 0, LZ - 0.05, 2 * doorHW, doorH, LZ) // the openable double door (recessed wall)
   return g
 }
 
@@ -1057,11 +1075,13 @@ const buildRichHouseD = (): THREE.Group => {
   sphere(g, 0, 3.36, 4.34, 0.09, gold(), 8, 6) // gilt boss in the pediment
   for (const sx of [-1, 1]) box(g, sx * 0.8, 1.2, 4.14, 0.16, 2.4, 0.2, dark) // door jambs
   box(g, 0, 2.42, 4.14, 1.78, 0.18, 0.2, carve) // carved door head
-  doubleDoor(g, 0, 4.15, 2 * doorHW, doorH)
+  doubleDoor(g, 0, 4.15, 2 * doorHW, doorH, 4.14)
   flatPatch(g, 0, 0.042, 4.95, 2.8, 1.3, texFor('floor-paving', 2.8, 1.3, 1.5)) // paved apron
-  // lily banners flanking the portal
-  putBanner(g, 'banner-noble-d', -2.4, 5.05, zF + 0.05, 0)
-  putBanner(g, 'banner-noble-d', 2.4, 5.05, zF + 0.05, 0)
+  // lily banners flanking the portal — held PROUD of the storey1 narrow-outer
+  // window right below/beside them (sill proud to zF+0.162; +0.05 buried the
+  // cloth in the window frame)
+  putBanner(g, 'banner-noble-d', -2.4, 5.05, zF + 0.22, 0)
+  putBanner(g, 'banner-noble-d', 2.4, 5.05, zF + 0.22, 0)
 
   // ── windows: tall vertical rhythm (gable-front house) ──
   for (const sx of [-1.05, 1.05]) putWindow(g, sx, 4.1, zF + SK, 0, 0.85, 1.35) // storey1 tall pair
@@ -1146,15 +1166,19 @@ const buildRichHouseD = (): THREE.Group => {
   flatPatch(g, 0, CEIL, 0, 6.16, 7.86, texFor('plaster-noble-d', 6.16, 7.86, 3.2), false) // upper ceiling
   // wainscot + cap + plaster (front parted at the door)
   innerFace(g, 'z', -3.98, 1, -3.35, 3.35, FLOOR, F2 - 0.16, wain, plasIn, carve) // back
-  innerFace(g, 'z', 3.98, -1, -3.35, -0.88, FLOOR, F2 - 0.16, wain, plasIn, carve) // front W
-  innerFace(g, 'z', 3.98, -1, 0.88, 3.35, FLOOR, F2 - 0.16, wain, plasIn, carve) // front E
-  innerFace(g, 'x', -3.13, 1, -3.9, 3.9, FLOOR, F2 - 0.16, wain, plasIn, carve) // west
-  innerFace(g, 'x', 3.13, -1, -3.9, 3.9, FLOOR, F2 - 0.16, wain, plasIn, carve) // east
+  // boundary is doorHW(0.7)+0.07=0.77 — 0.88 left an ~0.11 m gap of bare
+  // plaster between the door's reveal lining and the wainscot (matching A/B/C's
+  // already-correct doorHW+0.07 convention)
+  innerFace(g, 'z', 3.98, -1, -3.35, -0.77, FLOOR, F2 - 0.16, wain, plasIn, carve) // front W
+  innerFace(g, 'z', 3.98, -1, 0.77, 3.35, FLOOR, F2 - 0.16, wain, plasIn, carve) // front E
+  // x-face spans overrun 0.12 into the front/back walls (anti-sliver rule)
+  innerFace(g, 'x', -3.13, 1, -4.1, 4.1, FLOOR, F2 - 0.16, wain, plasIn, carve) // west
+  innerFace(g, 'x', 3.13, -1, -4.1, 4.1, FLOOR, F2 - 0.16, wain, plasIn, carve) // east
   box(g, 0, (doorH + 0.05 + F2 - 0.16) / 2, 3.95, 1.56, F2 - 0.21 - doorH, 0.07, plasIn) // over the door
   innerFace(g, 'z', -3.98, 1, -3.35, 3.35, F2, CEIL, wain, plasIn, dark, false)
   innerFace(g, 'z', 3.98, -1, -3.35, 3.35, F2, CEIL, wain, plasIn, dark, false)
-  innerFace(g, 'x', -3.13, 1, -3.9, 3.9, F2, CEIL, wain, plasIn, dark, false)
-  innerFace(g, 'x', 3.13, -1, -3.9, 3.9, F2, CEIL, wain, plasIn, dark, false)
+  innerFace(g, 'x', -3.13, 1, -4.1, 4.1, F2, CEIL, wain, plasIn, dark, false)
+  innerFace(g, 'x', 3.13, -1, -4.1, 4.1, F2, CEIL, wain, plasIn, dark, false)
   // grand stair up the west wall + gallery railing along the well
   grandStair(g, stX0, stX1, stZBot, stZTop, FLOOR, F2, 1, carve, 13)
   galleryRail(g, 'z', -1.67, stZTop, 3.98, F2, carve)
@@ -1216,6 +1240,442 @@ const richHouseDParts = (ox: number, oz: number, rot: number): { surfaces: WalkS
       aabb: B(-0.77, 3.9, 0.77, 4.4, 0, doorH + 0.05),
       hinges: [{ name: 'leafL', openRot: 1.8 }, { name: 'leafR', openRot: -1.8 }],
       label: 'Rich House (Lily)', lockable: true
+    }
+  }
+}
+
+// ═══ 2d. RICH HOUSE E — twin-gable house: M-silhouette, front timber gallery ═══
+//
+// The fifth design language: a Hanseatic TWIN-GABLE house — two parallel steep
+// roofs side by side (the M dip between them), plaster the colour of warm
+// apricot, and the signature FRONT GALLERY: a covered timber balcony on carved
+// brackets across the whole facade, its balusters fronting the second-storey
+// windows under a slate pent. Hollow like A–D: parquet hall, east grand stair,
+// galleried second floor, openable double doors. `richHouseEParts` reads `EH`.
+// Lessons carried forward: each gable wall is WIDER than the roof prism behind
+// it, the pent's high edge tucks UNDER the gable bases (nothing floats), and
+// every exterior window is mirrored inside. NO built-in chimney/fireplace/beds.
+const EH = {
+  W: 8.8, D: 7.6, G: 2.9, TOP: 7.3, // exterior; ground-storey top; wall top
+  F2: 3.3, CEIL: 6.86, FLOOR: 0.05, // storey heights
+  doorHW: 0.75, doorH: 2.35, // door opening (centre front)
+  stX0: 2.76, stX1: 4.06, stZTop: -1.9, stZBot: 1.82 // staircase run (east wall)
+} as const
+
+const buildRichHouseE = (): THREE.Group => {
+  const g = grp()
+  const { W, D, G, TOP, F2, CEIL, FLOOR, doorHW, doorH, stX0, stX1, stZTop, stZBot } = EH
+  const ashlar = (w: number, h: number): THREE.Material => texFor('stone-ashlar', w, h, 2.4)
+  const plas = texFor('plaster-noble-e', 7.5, 4.4, 3.2)
+  const plasIn = texFor('plaster-noble-e', 6.5, 3.4, 3.2)
+  const carve = tex('timber-carved', 8, 1)
+  const slate = texFor('roof-slate', 7.5, 4.5, 2.6)
+  const slateM = tex('roof-slate', 0.385, 0.385) // extrude geometry (metric UVs)
+  const dark = tex('wood-dark', 1, 1)
+  const wain = texFor('wainscot-noble', 6.5, 1.16, 1.16)
+
+  // ── HOLLOW ground storey (ashlar), door centre-front ──
+  box(g, 0, G / 2, -3.64, 8.84, G, 0.32, ashlar(8.8, 2.9)) // back
+  box(g, -4.24, G / 2, 0, 0.32, G, 7.56, ashlar(7.6, 2.9)) // west
+  box(g, 4.24, G / 2, 0, 0.32, G, 7.56, ashlar(7.6, 2.9)) // east
+  box(g, -2.575, G / 2, 3.64, 3.65, G, 0.32, ashlar(3.7, 2.9)) // front pier W
+  box(g, 2.575, G / 2, 3.64, 3.65, G, 0.32, ashlar(3.7, 2.9)) // front pier E
+  box(g, 0, (doorH + G) / 2, 3.64, 2 * doorHW, G - doorH, 0.32, ashlar(1.5, 0.6)) // over the door
+  // ── jettied plaster upper storey ──
+  box(g, 0, G + 2.2, 3.7, 9.08, 4.4, 0.44, plas) // front
+  box(g, 0, G + 2.2, -3.7, 9.08, 4.4, 0.44, plas) // back
+  box(g, -4.295, G + 2.2, 0, 0.43, 4.4, 7.56, plas) // west
+  box(g, 4.295, G + 2.2, 0, 0.43, 4.4, 7.56, plas) // east
+  for (const ex of [-1, 1]) for (const ez of [-1, 1]) {
+    box(g, ex * 4.5, G + 2.2, ez * 3.82, 0.24, 4.4, 0.24, dark) // corner posts hide the joints
+  }
+  // ── plinth + threshold ──
+  box(g, 0, 0.26, -3.7, 9.02, 0.52, 0.42, ashlar(9, 0.6))
+  for (const sx of [-1, 1]) box(g, sx * 2.6, 0.26, 3.7, 3.7, 0.52, 0.42, ashlar(3.7, 0.6))
+  for (const sx of [-1, 1]) box(g, sx * 4.3, 0.26, 0, 0.42, 0.52, 7.6, ashlar(7.6, 0.6))
+  box(g, 0, 0.045, 3.7, 1.9, 0.09, 0.58, ashlar(1.9, 0.2)) // threshold slab
+  // ── carved bands ──
+  for (const sz of [-1, 1]) box(g, 0, G + 0.02, sz * 3.82, 9.3, 0.26, 0.32, carve) // jetty sill
+  for (const sx of [-1, 1]) box(g, sx * 4.35, G + 0.02, 0, 0.4, 0.26, 7.9, carve)
+  box(g, 0, 5.14, -3.925, 9.16, 0.18, 0.25, carve) // storey band (rear; the front one is the gallery floor)
+  for (const sx of [-1, 1]) box(g, sx * 4.37, 5.14, 0, 0.34, 0.18, 7.8, carve)
+  for (const sz of [-1, 1]) box(g, 0, TOP - 0.08, sz * 3.97, 9.24, 0.24, 0.3, carve) // cornice
+  for (const sx of [-1, 1]) box(g, sx * 4.45, TOP - 0.08, 0, 0.34, 0.24, 7.9, carve)
+
+  const zF = 3.92 // upper front face (jettied)
+  // ── the FRONT GALLERY: bracketed floor, turned balusters, posts, slate pent ──
+  box(g, 0, 5.14, zF + 0.42, 9.0, 0.14, 1.0, dark) // gallery floor slab
+  for (const bx of [-4.0, -2.0, 0, 2.0, 4.0]) { // carved brackets under it
+    box(g, bx, 4.86, zF + 0.2, 0.18, 0.42, 0.5, carve)
+  }
+  const galZ = zF + 0.86 // balustrade line
+  for (let bx = -4.2; bx <= 4.2; bx += 0.42) cyl(g, bx, 5.52, galZ, 0.042, 0.055, 0.62, 6, tex('wood-dark', 1, 1)) // turned balusters
+  box(g, 0, 5.9, galZ, 9.04, 0.09, 0.11, carve) // handrail
+  for (const sx of [-1, 1]) { // end balustrades close the gallery flanks
+    box(g, sx * 4.42, 5.62, zF + 0.44, 0.09, 0.86, 0.92, dark)
+  }
+  for (const px of [-4.15, -1.4, 1.4, 4.15]) box(g, px, 6.42, galZ, 0.13, 1.9, 0.13, dark) // posts to the pent
+  const pent = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.09, 1.24), slate)
+  pent.position.set(0, 7.44, zF + 0.5)
+  pent.rotation.x = 0.32 // high edge against the wall (7.62), tucked under the gable bases (7.24 + proud front)
+  g.add(pent)
+  box(g, 0, 7.62, zF + 0.06, 9.1, 0.1, 0.13, dark) // pent ridge board against the wall
+
+  // ── windows ──
+  for (const sx of [-2.9, 2.9]) putWindow(g, sx, 1.95, D / 2 + SK, 0, 0.8, 0.95, true) // ground front, flowers
+  for (const sx of [-2.9, 0, 2.9]) putWindow(g, sx, 4.05, zF + SK, 0, 0.85, 1.15) // storey1 front
+  for (const sx of [-2.9, 0, 2.9]) putWindow(g, sx, 6.35, zF + SK, 0, 0.85, 1.15) // storey2 — opens onto the gallery
+  const sideF = 4.51 // upper side face
+  for (const sz of [-1.9, 1.9]) {
+    putWindow(g, sideF + SK, 4.05, sz, Math.PI / 2)
+    putWindow(g, sideF + SK, 6.25, sz, Math.PI / 2)
+    putWindow(g, -sideF - SK, 4.05, sz, -Math.PI / 2)
+    putWindow(g, -sideF - SK, 6.25, sz, -Math.PI / 2)
+  }
+  for (const sz of [-1.9, 1.9]) { // ground sides
+    putWindow(g, W / 2 + SK, 1.95, sz, Math.PI / 2, 0.7, 0.9)
+    putWindow(g, -W / 2 - SK, 1.95, sz, -Math.PI / 2, 0.7, 0.9)
+  }
+  for (const sx of [-2.4, 2.4]) { // rear, both storeys + ground
+    putWindow(g, sx, 4.05, -3.92 - SK, Math.PI, 0.8, 1.1)
+    putWindow(g, sx, 6.25, -3.92 - SK, Math.PI, 0.75, 1.05)
+    putWindow(g, sx, 1.95, -D / 2 - SK, Math.PI, 0.7, 0.9)
+  }
+  // rose banners flanking the door on the ground piers — held PROUD of the
+  // flowered ground window below (x matches exactly; sill proud to
+  // D/2+0.242, so +0.05 buried the cloth in the frame/flowerbox)
+  putBanner(g, 'banner-noble-e', -2.9, 2.72, D / 2 + 0.32, 0, 0.56)
+  putBanner(g, 'banner-noble-e', 2.9, 2.72, D / 2 + 0.32, 0, 0.56)
+
+  // ── door: jambs, carved head, openable leaves, paved apron ──
+  for (const sx of [-1, 1]) box(g, sx * 0.86, 1.2, D / 2, 0.16, 2.4, 0.2, dark)
+  box(g, 0, 2.45, D / 2, 1.94, 0.2, 0.2, carve)
+  doubleDoor(g, 0, D / 2 - 0.15, 2 * doorHW, doorH, 3.64)
+  flatPatch(g, 0, 0.042, 4.6, 3.0, 1.4, texFor('floor-paving', 3, 1.4, 1.5))
+
+  // ── the TWIN ROOFS: two prisms ridge along z + four gable walls + valley ──
+  const roofH = 2.9, half = 2.55
+  for (const s of [-1, 1] as const) {
+    const shp = new THREE.Shape()
+    shp.moveTo(-half, 0); shp.lineTo(half, 0); shp.lineTo(0, roofH); shp.closePath()
+    const geo = new THREE.ExtrudeGeometry(shp, { depth: 7.4, bevelEnabled: false })
+    geo.translate(0, 0, -3.7)
+    const roof = new THREE.Mesh(geo, slateM)
+    roof.position.set(s * 2.2, TOP - 0.06, 0)
+    g.add(roof)
+    box(g, s * 2.2, TOP - 0.06 + roofH + 0.04, 0, 0.2, 0.14, 7.3, carve) // ridge crests
+  }
+  box(g, 0, TOP + 0.08, 0, 0.5, 0.18, 7.34, dark) // the valley board in the M dip
+  const gShp = new THREE.Shape() // gable wall: WIDER than the roof prism behind it
+  gShp.moveTo(-2.7, 0); gShp.lineTo(2.7, 0); gShp.lineTo(0, 3.05); gShp.closePath()
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const geo = new THREE.ExtrudeGeometry(gShp, { depth: 0.34, bevelEnabled: false })
+    const wall = new THREE.Mesh(geo, plas)
+    wall.position.set(sx * 2.2, TOP - 0.06, sz > 0 ? 3.62 : -3.96)
+    g.add(wall)
+    if (sz > 0) { // carved bargeboards + gilt finial on the SHOW gables only
+      const bAng = Math.atan2(3.05, 2.7)
+      for (const s2 of [-1, 1] as const) {
+        const bb = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.16, 0.1), carve)
+        bb.position.set(sx * 2.2 + s2 * 1.35, TOP - 0.06 + 1.52, 4.0)
+        bb.rotation.z = -s2 * bAng
+        g.add(bb)
+      }
+      sphere(g, sx * 2.2, TOP + 3.14, 3.85, 0.09, gold(), 6, 5)
+      putWindow(g, sx * 2.2, TOP + 1.1, 3.96 + SK, 0, 0.5, 0.66) // attic gable window
+    }
+  }
+
+  // ═══ INTERIOR — hall, east grand stair, galleried upper floor ═══
+  flatPatch(g, 0, FLOOR, 0, 8.16, 6.96, texFor('parquet-noble', 8.16, 6.96, 1.6)) // parquet
+  box(g, -0.76, F2 - 0.08, 0, 6.84, 0.16, 7.36, dark) // second-floor slab (east well open)
+  box(g, 3.41, F2 - 0.08, -2.66, 1.44, 0.16, 1.6, dark) // stair-head landing
+  flatPatch(g, -0.76, F2 + 0.007, 0, 6.7, 6.9, texFor('parquet-noble', 6.7, 6.9, 1.6))
+  flatPatch(g, 3.39, F2 + 0.007, -2.64, 1.3, 1.44, texFor('parquet-noble', 1.3, 1.44, 1.6))
+  for (const bz of [-2.3, 0, 2.3]) box(g, -0.76, F2 - 0.21, bz, 6.7, 0.12, 0.16, dark) // ceiling beams
+  flatPatch(g, 0, CEIL, 0, 8.16, 6.96, texFor('plaster-noble-e', 8.16, 6.96, 3.2), false) // upper ceiling
+  // wainscot + cap + plaster (front parted at the door)
+  // corner ends overrun 0.12 into the perpendicular wall (anti-sliver rule)
+  innerFace(g, 'z', -3.48, 1, -4.2, 4.2, FLOOR, F2 - 0.16, wain, plasIn, carve) // back
+  // boundary is doorHW(0.75)+0.07=0.82 — 0.88 left an ~0.06 m gap of bare
+  // plaster between the door's reveal lining and the wainscot
+  innerFace(g, 'z', 3.48, -1, -4.2, -0.82, FLOOR, F2 - 0.16, wain, plasIn, carve) // front W
+  innerFace(g, 'z', 3.48, -1, 0.82, 4.2, FLOOR, F2 - 0.16, wain, plasIn, carve) // front E
+  innerFace(g, 'x', -4.08, 1, -3.6, 3.6, FLOOR, F2 - 0.16, wain, plasIn, carve) // west
+  innerFace(g, 'x', 4.08, -1, -3.6, 3.6, FLOOR, F2 - 0.16, wain, plasIn, carve) // east
+  box(g, 0, (doorH + 0.05 + F2 - 0.16) / 2, 3.45, 1.66, F2 - 0.21 - doorH, 0.07, plasIn) // over the door
+  innerFace(g, 'z', -3.48, 1, -4.2, 4.2, F2, CEIL, wain, plasIn, dark, false)
+  innerFace(g, 'z', 3.48, -1, -4.2, 4.2, F2, CEIL, wain, plasIn, dark, false)
+  innerFace(g, 'x', -4.08, 1, -3.6, 3.6, F2, CEIL, wain, plasIn, dark, false)
+  innerFace(g, 'x', 4.08, -1, -3.6, 3.6, F2, CEIL, wain, plasIn, dark, false)
+  // grand stair up the east wall + gallery railing along the well
+  grandStair(g, stX0, stX1, stZBot, stZTop, FLOOR, F2, -1, carve, 13)
+  galleryRail(g, 'z', 2.64, stZTop, 3.48, F2, carve)
+  // (no built-in fireplace/chimney — hearths, beds and lights are placeable props)
+  flatPatch(g, -0.9, FLOOR + 0.012, -0.3, 3.3, 2.5, texFor('carpet-red', 3.3, 2.5, 1.4))
+  flatPatch(g, -0.76, F2 + 0.019, 0.3, 3.3, 2.5, texFor('carpet-noble', 3.3, 2.5, 1.4))
+  chandelier(g, -0.76, F2 - 0.16, 0, 1.0)
+  chandelier(g, -0.76, CEIL, 0, 1.15)
+  const poolG = lightPool(g, -0.76, 0.4, 2.3, 0xffc878, 0.2)
+  poolG.position.y = 0.07
+  const poolU = lightPool(g, -0.76, 0, 2.3, 0xffc878, 0.2)
+  poolU.position.y = F2 + 0.03
+  // every exterior window mirrored on the interior face
+  for (const sx of [-2.9, 2.9]) putWindow(g, sx, 1.95, 3.46, Math.PI, 0.8, 0.95) // ground front
+  for (const sx of [-2.9, 0, 2.9]) { putWindow(g, sx, 4.05, 3.46, Math.PI); putWindow(g, sx, 6.35, 3.46, Math.PI) } // upper front
+  for (const sx of [-2.4, 2.4]) { putWindow(g, sx, 4.05, -3.46, 0, 0.8, 1.1); putWindow(g, sx, 6.25, -3.46, 0, 0.75, 1.05) } // upper rear
+  for (const sx of [-2.4, 2.4]) putWindow(g, sx, 1.95, -3.46, 0, 0.7, 0.9) // ground rear
+  for (const sz of [-1.9, 1.9]) {
+    putWindow(g, -4.06, 1.95, sz, Math.PI / 2, 0.7, 0.9)
+    putWindow(g, 4.06, 1.95, sz, -Math.PI / 2, 0.7, 0.9)
+    putWindow(g, -4.06, 4.05, sz, Math.PI / 2)
+    putWindow(g, 4.06, 4.05, sz, -Math.PI / 2)
+    putWindow(g, -4.06, 6.25, sz, Math.PI / 2)
+    putWindow(g, 4.06, 6.25, sz, -Math.PI / 2)
+  }
+  return g
+}
+
+/** The placement layout of Rich House E — same `EH` constants as the mesh. */
+const richHouseEParts = (ox: number, oz: number, rot: number): { surfaces: WalkSurface[]; colliders: Aabb[]; door?: PropDoorSpec } => {
+  const { F2, FLOOR, doorH, stX0, stX1, stZTop, stZBot } = EH
+  const B = (x0: number, z0: number, x1: number, z1: number, y0?: number, y1?: number): Aabb => rBox(x0, z0, x1, z1, ox, oz, rot, y0, y1)
+  const colliders: Aabb[] = [
+    B(-4.52, -3.86, 4.52, -3.48), // back wall
+    B(-4.5, -3.8, -4.08, 3.8), // west wall
+    B(4.08, -3.8, 4.5, 3.8), // east wall
+    B(-4.52, 3.48, -0.75, 3.86), // front pier W
+    B(0.75, 3.48, 4.52, 3.86), // front pier E
+    B(-0.75, 3.48, 0.75, 3.86, doorH, 7.3), // over-door header
+    B(2.57, stZTop, 2.71, stZBot, 0, 4.4), // stair balustrade (seals the well)
+    B(2.57, stZBot, 2.71, 3.48, F2, 4.4), // gallery rail over the stair approach
+    B(2.71, stZTop, stX1, -0.7, 0, 1.4) // under-stair spandrel (top ≥0.4 m under the ramp at first contact)
+  ]
+  const local: WalkSurface[] = [
+    { x0: -4.08, z0: -3.48, x1: 4.08, z1: 3.48, yAt0: FLOOR, yAt1: FLOOR, axis: 'x' }, // ground floor
+    { x0: stX0, z0: stZTop, x1: stX1, z1: stZBot, yAt0: F2, yAt1: FLOOR, axis: 'z' }, // stair ramp
+    { x0: -4.08, z0: -3.48, x1: 2.64, z1: 3.48, yAt0: F2, yAt1: F2, axis: 'x' }, // second floor
+    { x0: 2.64, z0: -3.48, x1: stX1, z1: stZTop, yAt0: F2, yAt1: F2, axis: 'x' } // stair-head landing
+  ]
+  const [dx, dz] = rp2(0, 3.75, ox, oz, rot)
+  return {
+    colliders,
+    surfaces: local.map((s) => rotSurface(s, ox, oz, rot)),
+    door: {
+      x: dx, z: dz,
+      aabb: B(-0.82, 3.4, 0.82, 3.9, 0, doorH + 0.05),
+      hinges: [{ name: 'leafL', openRot: 1.8 }, { name: 'leafR', openRot: -1.8 }],
+      label: 'Rich House (Rose)', lockable: true
+    }
+  }
+}
+
+// ═══ 2e. RICH HOUSE F — patrician tower-house: stone crown, belvedere ═══
+//
+// The sixth design language: a Geschlechterturm — the tall square STONE tower a
+// patrician family builds to look down on everyone else. Rusticated ashlar all
+// the way up with full-height quoins and marble string courses, paired deep
+// windows, then the crown: a machicolation corbel row, a CRENELLATED parapet,
+// four corner bartizans with slate cones, and an open BELVEDERE pavilion on
+// the flat deck instead of any roof mass. Hollow like the others: the same
+// two-storey hall contract (west grand stair, galleried floor 2, openable
+// doors). `richHouseFParts` reads `FH`. The crown lives entirely above head
+// height, so it needs no colliders. NO built-in chimney/fireplace/beds.
+const FH = {
+  W: 7.0, D: 7.0, G: 2.9, TOP: 7.9, // exterior; ground band top; wall top
+  F2: 3.3, CEIL: 6.86, FLOOR: 0.05, // storey heights
+  doorHW: 0.7, doorH: 2.3, // door opening (centre front)
+  stX0: -3.16, stX1: -1.86, stZTop: -2.1, stZBot: 1.7 // staircase run (west wall)
+} as const
+
+const buildRichHouseF = (): THREE.Group => {
+  const g = grp()
+  const { W, D, G, TOP, F2, CEIL, FLOOR, doorHW, doorH, stX0, stX1, stZTop, stZBot } = FH
+  const ashlar = (w: number, h: number): THREE.Material => texFor('stone-ashlar', w, h, 2.4)
+  const plasIn = texFor('plaster-noble', 6, 3.4, 3.2) // interiors stay the noble cream
+  const carve = tex('timber-carved', 7, 1)
+  const slate = texFor('roof-slate', 4, 3, 2.6)
+  const dark = tex('wood-dark', 1, 1)
+  const marble = tex('marble-white', 2, 1)
+  const wain = texFor('wainscot-noble', 6, 1.16, 1.16)
+
+  // ── the STONE SHAFT — full-height hollow walls (no jetty: a tower is sheer) ──
+  box(g, 0, TOP / 2, -3.34, 7.04, TOP, 0.32, ashlar(7, 7.9)) // back
+  box(g, -3.34, TOP / 2, 0, 0.32, TOP, 6.96, ashlar(7, 7.9)) // west
+  box(g, 3.34, TOP / 2, 0, 0.32, TOP, 6.96, ashlar(7, 7.9)) // east
+  box(g, -2.075, TOP / 2, 3.34, 2.85, TOP, 0.32, ashlar(2.9, 7.9)) // front pier W
+  box(g, 2.075, TOP / 2, 3.34, 2.85, TOP, 0.32, ashlar(2.9, 7.9)) // front pier E
+  box(g, 0, (doorH + TOP) / 2, 3.34, 2 * doorHW, TOP - doorH, 0.32, ashlar(1.4, 5.6)) // over the door
+  for (const ex of [-1, 1]) for (const ez of [-1, 1]) { // full-height corner quoins
+    box(g, ex * 3.44, TOP / 2, ez * 3.44, 0.36, TOP, 0.36, ashlar(0.7, 7.9))
+  }
+  // plinth + marble string courses at each storey line
+  box(g, 0, 0.3, -3.42, 7.24, 0.6, 0.42, ashlar(7.2, 0.7))
+  for (const sx of [-1, 1]) box(g, sx * 2.19, 0.3, 3.42, 2.7, 0.6, 0.42, ashlar(2.7, 0.7))
+  for (const sx of [-1, 1]) box(g, sx * 3.42, 0.3, 0, 0.42, 0.6, 7.1, ashlar(7.1, 0.7))
+  for (const sy of [G + 0.05, 5.3]) {
+    for (const sz of [-1, 1]) box(g, 0, sy, sz * 3.46, 7.3, 0.16, 0.26, marble)
+    for (const sx of [-1, 1]) box(g, sx * 3.46, sy, 0, 0.26, 0.16, 7.1, marble)
+  }
+  box(g, 0, 0.045, 3.42, 1.8, 0.09, 0.58, ashlar(1.8, 0.2)) // threshold slab
+
+  // ── the PORTAL: stone jambs, carved head, gilt griffin boss, openable doors ──
+  for (const sx of [-1, 1]) box(g, sx * 0.82, 1.2, 3.46, 0.24, 2.4, 0.22, marble) // jambs
+  box(g, 0, 2.48, 3.46, 1.9, 0.24, 0.24, carve) // carved head
+  sphere(g, 0, 2.86, 3.5, 0.1, gold(), 8, 6) // gilt boss over the door
+  doubleDoor(g, 0, 3.19, 2 * doorHW, doorH, 3.34)
+  flatPatch(g, 0, 0.042, 4.35, 2.6, 1.3, texFor('floor-paving', 2.6, 1.3, 1.5)) // paved apron
+
+  // ── windows: PAIRED deep lights under a marble relieving band ──
+  const pair = (x: number, y: number, z: number, ry: number): void => {
+    const off = 0.36
+    const c = Math.cos(ry), s = Math.sin(ry)
+    putWindow(g, x + c * off, y, z - s * off, ry, 0.45, 1.05)
+    putWindow(g, x - c * off, y, z + s * off, ry, 0.45, 1.05)
+    // the relieving band above the pair (proud, back sunk)
+    const b = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.14, 0.08), marble)
+    b.position.set(x - s * 0.02, y + 0.78, z - c * 0.02)
+    b.rotation.y = ry
+    g.add(b)
+  }
+  for (const sx of [-1.7, 1.7]) { pair(sx, 4.35, D / 2 + SK, 0); pair(sx, 6.55, D / 2 + SK, 0) } // front, two storeys
+  for (const sz of [-1.7, 1.7]) {
+    pair(W / 2 + SK, 4.35, sz, Math.PI / 2); pair(W / 2 + SK, 6.55, sz, Math.PI / 2)
+    pair(-W / 2 - SK, 4.35, sz, -Math.PI / 2); pair(-W / 2 - SK, 6.55, sz, -Math.PI / 2)
+  }
+  for (const sx of [-1.7, 1.7]) { pair(sx, 4.35, -D / 2 - SK, Math.PI); pair(sx, 6.55, -D / 2 - SK, Math.PI) } // rear
+  for (const sx of [-1.9, 1.9]) putWindow(g, sx, 1.9, D / 2 + SK, 0, 0.6, 0.85) // ground singles
+  for (const sz of [-1.9, 1.9]) {
+    putWindow(g, W / 2 + SK, 1.9, sz, Math.PI / 2, 0.6, 0.85)
+    putWindow(g, -W / 2 - SK, 1.9, sz, -Math.PI / 2, 0.6, 0.85)
+  }
+  for (const sx of [-1.9, 1.9]) putWindow(g, sx, 1.9, -D / 2 - SK, Math.PI, 0.6, 0.85)
+  // the griffin banner, centred between the storey-2 window pairs
+  putBanner(g, 'banner-noble-f', 0, 6.9, D / 2 + 0.05, 0, 0.6)
+
+  // ── the CROWN: machicolation corbels, crenellated parapet, bartizans, deck ──
+  const stone = tex('wall-stone', 4, 1)
+  for (const [ax, sgn] of [['z', 1], ['z', -1]] as const) { // corbel rows, front/back
+    for (let x = -3.1; x <= 3.1; x += 0.62) box(g, x, TOP + 0.14, sgn * 3.38, 0.3, 0.3, 0.34, stone)
+    void ax
+  }
+  for (const sgn of [1, -1]) { // corbel rows, sides
+    for (let z = -3.1; z <= 3.1; z += 0.62) box(g, sgn * 3.38, TOP + 0.14, z, 0.34, 0.3, 0.3, stone)
+  }
+  for (const sz of [-1, 1]) box(g, 0, TOP + 0.44, sz * 3.44, 7.28, 0.32, 0.3, ashlar(7.3, 0.4)) // parapet base band
+  for (const sx of [-1, 1]) box(g, sx * 3.44, TOP + 0.44, 0, 0.3, 0.32, 7.0, ashlar(7, 0.4))
+  merlonRow(g, ashlar(0.6, 0.8), -3.1, 3.44, 3.1, 3.44, TOP + 0.6) // crenels, all four edges
+  merlonRow(g, ashlar(0.6, 0.8), -3.1, -3.44, 3.1, -3.44, TOP + 0.6)
+  merlonRow(g, ashlar(0.6, 0.8), -3.44, -3.1, -3.44, 3.1, TOP + 0.6)
+  merlonRow(g, ashlar(0.6, 0.8), 3.44, -3.1, 3.44, 3.1, TOP + 0.6)
+  box(g, 0, TOP - 0.04, 0, 6.9, 0.18, 6.9, ashlar(6.9, 6.9)) // the stone deck slab
+  // real bartizan drum radius ~0.34-0.42m — use the true circumference for
+  // texFor tiling so these turrets don't show oversized stone vs. flat walls
+  const bartR = 0.4, bartCirc = 2 * Math.PI * bartR
+  for (const ex of [-1, 1]) for (const ez of [-1, 1]) { // corner BARTIZANS
+    const bx = ex * 3.3, bz = ez * 3.3
+    cyl(g, bx, TOP - 0.1, bz, 0.34, 0.22, 0.5, 8, stone) // corbelled foot
+    cyl(g, bx, TOP + 0.62, bz, 0.42, 0.36, 1.0, 8, ashlar(bartCirc, 1))
+    cone(g, bx, TOP + 1.54, bz, 0.5, 0.85, 8, slate) // slate cone
+    sphere(g, bx, TOP + 2.02, bz, 0.06, gold(), 6, 5)
+  }
+  // the BELVEDERE: four posts and a pyramidal slate cap, open to the wind
+  for (const ex of [-1, 1]) for (const ez of [-1, 1]) {
+    box(g, ex * 1.2, TOP + 0.75, ez * 1.2, 0.14, 1.7, 0.14, dark)
+  }
+  for (const sz of [-1, 1]) box(g, 0, TOP + 1.52, sz * 1.2, 2.6, 0.12, 0.12, carve) // head beams
+  for (const sx of [-1, 1]) box(g, sx * 1.2, TOP + 1.52, 0, 0.12, 0.12, 2.6, carve)
+  hipRoof(g, 0, TOP + 1.6, 0, 3.3, 3.3, 1.25, slate)
+  sphere(g, 0, TOP + 2.95, 0, 0.1, gold(), 8, 6)
+  cyl(g, 0, TOP + 3.35, 0, 0.022, 0.022, 0.8, 6, tex('iron-forge', 1, 2))
+  plane(g, 0.4, TOP + 3.55, 0, 0.75, 0.4, cut('pennant-castle')) // pennon over the deck
+
+  // ═══ INTERIOR — the same two-storey hall contract, west grand stair ═══
+  flatPatch(g, 0, FLOOR, 0, 6.28, 6.28, texFor('parquet-noble', 6.28, 6.28, 1.6)) // parquet
+  box(g, 0.66, F2 - 0.08, 0, 5.02, 0.16, 6.68, dark) // second-floor slab (west well open)
+  box(g, -2.51, F2 - 0.08, -2.66, 1.4, 0.16, 1.16, dark) // stair-head landing
+  flatPatch(g, 0.66, F2 + 0.007, 0, 4.9, 6.28, texFor('parquet-noble', 4.9, 6.28, 1.6))
+  flatPatch(g, -2.49, F2 + 0.007, -2.64, 1.26, 1.04, texFor('parquet-noble', 1.3, 1.05, 1.6))
+  for (const bz of [-2.1, 0, 2.1]) box(g, 0.66, F2 - 0.21, bz, 4.9, 0.12, 0.16, dark) // ceiling beams
+  flatPatch(g, 0, CEIL, 0, 6.28, 6.28, texFor('plaster-noble', 6.28, 6.28, 3.2), false) // upper ceiling
+  // wainscot + cap + plaster (front parted at the door)
+  // corner ends overrun 0.12 into the perpendicular wall (anti-sliver rule)
+  innerFace(g, 'z', -3.18, 1, -3.3, 3.3, FLOOR, F2 - 0.16, wain, plasIn, carve) // back
+  // boundary is doorHW(0.7)+0.07=0.77 — 0.88 left an ~0.11 m gap of bare
+  // plaster between the door's reveal lining and the wainscot
+  innerFace(g, 'z', 3.18, -1, -3.3, -0.77, FLOOR, F2 - 0.16, wain, plasIn, carve) // front W
+  innerFace(g, 'z', 3.18, -1, 0.77, 3.3, FLOOR, F2 - 0.16, wain, plasIn, carve) // front E
+  innerFace(g, 'x', -3.18, 1, -3.3, 3.3, FLOOR, F2 - 0.16, wain, plasIn, carve) // west
+  innerFace(g, 'x', 3.18, -1, -3.3, 3.3, FLOOR, F2 - 0.16, wain, plasIn, carve) // east
+  box(g, 0, (doorH + 0.05 + F2 - 0.16) / 2, 3.15, 1.56, F2 - 0.21 - doorH, 0.07, plasIn) // over the door
+  innerFace(g, 'z', -3.18, 1, -3.3, 3.3, F2, CEIL, wain, plasIn, dark, false)
+  innerFace(g, 'z', 3.18, -1, -3.3, 3.3, F2, CEIL, wain, plasIn, dark, false)
+  innerFace(g, 'x', -3.18, 1, -3.3, 3.3, F2, CEIL, wain, plasIn, dark, false)
+  innerFace(g, 'x', 3.18, -1, -3.3, 3.3, F2, CEIL, wain, plasIn, dark, false)
+  // grand stair up the west wall + gallery railing along the well
+  grandStair(g, stX0, stX1, stZBot, stZTop, FLOOR, F2, 1, carve, 13)
+  galleryRail(g, 'z', -1.72, stZTop, 3.18, F2, carve)
+  // (no built-in fireplace/chimney — hearths, beds and lights are placeable props)
+  flatPatch(g, 0.66, FLOOR + 0.012, 0.4, 2.8, 2.2, texFor('carpet-noble', 2.8, 2.2, 1.4))
+  flatPatch(g, 0.66, F2 + 0.019, -0.3, 2.8, 2.2, texFor('carpet-red', 2.8, 2.2, 1.4))
+  chandelier(g, 0.66, F2 - 0.16, 0, 0.95)
+  chandelier(g, 0.66, CEIL, 0, 1.05)
+  const poolG = lightPool(g, 0.6, 0.3, 2.0, 0xffc878, 0.2)
+  poolG.position.y = 0.07
+  const poolU = lightPool(g, 0.66, 0.2, 2.0, 0xffc878, 0.2)
+  poolU.position.y = F2 + 0.03
+  // every exterior window mirrored on the interior face
+  const pairIn = (x: number, y: number, z: number, ry: number): void => {
+    const off = 0.36
+    const c = Math.cos(ry), s = Math.sin(ry)
+    putWindow(g, x + c * off, y, z - s * off, ry, 0.45, 1.05)
+    putWindow(g, x - c * off, y, z + s * off, ry, 0.45, 1.05)
+  }
+  for (const sx of [-1.7, 1.7]) { pairIn(sx, 4.35, 3.16, Math.PI); pairIn(sx, 6.55, 3.16, Math.PI) } // front
+  for (const sx of [-1.7, 1.7]) { pairIn(sx, 4.35, -3.16, 0); pairIn(sx, 6.55, -3.16, 0) } // rear
+  for (const sz of [-1.7, 1.7]) {
+    pairIn(-3.16, 4.35, sz, Math.PI / 2); pairIn(-3.16, 6.55, sz, Math.PI / 2)
+    pairIn(3.16, 4.35, sz, -Math.PI / 2); pairIn(3.16, 6.55, sz, -Math.PI / 2)
+  }
+  for (const sx of [-1.9, 1.9]) putWindow(g, sx, 1.9, 3.16, Math.PI, 0.6, 0.85) // ground front
+  for (const sx of [-1.9, 1.9]) putWindow(g, sx, 1.9, -3.16, 0, 0.6, 0.85) // ground rear
+  for (const sz of [-1.9, 1.9]) {
+    putWindow(g, -3.16, 1.9, sz, Math.PI / 2, 0.6, 0.85)
+    putWindow(g, 3.16, 1.9, sz, -Math.PI / 2, 0.6, 0.85)
+  }
+  return g
+}
+
+/** The placement layout of Rich House F — same `FH` constants as the mesh. */
+const richHouseFParts = (ox: number, oz: number, rot: number): { surfaces: WalkSurface[]; colliders: Aabb[]; door?: PropDoorSpec } => {
+  const { F2, FLOOR, doorH, stX0, stX1, stZTop, stZBot } = FH
+  const B = (x0: number, z0: number, x1: number, z1: number, y0?: number, y1?: number): Aabb => rBox(x0, z0, x1, z1, ox, oz, rot, y0, y1)
+  const colliders: Aabb[] = [
+    B(-3.62, -3.62, 3.62, -3.18), // back wall (quoins included)
+    B(-3.62, -3.5, -3.18, 3.5), // west wall
+    B(3.18, -3.5, 3.62, 3.5), // east wall
+    B(-3.62, 3.18, -0.7, 3.62), // front pier W
+    B(0.7, 3.18, 3.62, 3.62), // front pier E
+    B(-0.7, 3.18, 0.7, 3.62, doorH, 7.9), // over-door header
+    B(-1.93, stZTop, -1.79, stZBot, 0, 4.4), // stair balustrade (seals the well)
+    B(-1.93, stZBot, -1.79, 3.18, F2, 4.4), // gallery rail over the stair approach
+    B(stX0, stZTop, -1.79, -0.9, 0, 1.4) // under-stair spandrel (top ≥0.4 m under the ramp at first contact)
+  ]
+  const local: WalkSurface[] = [
+    { x0: -3.18, z0: -3.18, x1: 3.18, z1: 3.18, yAt0: FLOOR, yAt1: FLOOR, axis: 'x' }, // ground floor
+    { x0: stX0, z0: stZTop, x1: stX1, z1: stZBot, yAt0: F2, yAt1: FLOOR, axis: 'z' }, // stair ramp
+    { x0: stX1, z0: -3.18, x1: 3.18, z1: 3.18, yAt0: F2, yAt1: F2, axis: 'x' }, // second floor
+    { x0: stX0, z0: -3.18, x1: stX1, z1: stZTop, yAt0: F2, yAt1: F2, axis: 'x' } // stair-head landing
+  ]
+  const [dx, dz] = rp2(0, 3.75, ox, oz, rot)
+  return {
+    colliders,
+    surfaces: local.map((s) => rotSurface(s, ox, oz, rot)),
+    door: {
+      x: dx, z: dz,
+      aabb: B(-0.77, 3.1, 0.77, 3.6, 0, doorH + 0.05),
+      hinges: [{ name: 'leafL', openRot: 1.8 }, { name: 'leafR', openRot: -1.8 }],
+      label: 'Rich House (Griffin)', lockable: true
     }
   }
 }
@@ -1478,13 +1938,18 @@ const buildCastle = (): THREE.Group => {
   for (const bx of [-14, -9, -4, 4, 9, 14]) arrowSlit(g, bx, 4.5, -HD - wallT / 2 - SK, Math.PI)
 
   // ── corner towers with conical roofs + pennants ──
+  // real drum radius ~2.3-2.5m (see the cyl() calls below) — use the true
+  // circumference for texFor tiling so the round tower's stone blocks read at
+  // the SAME size as the flat curtain wall right next to it (was hardcoded 8/9)
+  const towerR = 2.4
+  const towerCirc = 2 * Math.PI * towerR
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const tx = sx * HW, tz = sz * HD
-    cyl(g, tx, 0.7, tz, 2.5, 2.85, 1.4, 12, ash(8, 1.4)) // battered foot
-    cyl(g, tx, 4.8, tz, 2.3, 2.5, 8.4, 12, stone(9, 8.6))
-    cyl(g, tx, 3.24, tz, 2.44, 2.44, 0.18, 12, ash(9, 0.3)) // string ring
-    cyl(g, tx, 6.44, tz, 2.44, 2.44, 0.18, 12, ash(9, 0.3))
-    cyl(g, tx, 9.28, tz, 2.62, 2.36, 0.62, 12, stone(9, 0.7)) // corbelled crown
+    cyl(g, tx, 0.7, tz, 2.5, 2.85, 1.4, 12, ash(towerCirc, 1.4)) // battered foot
+    cyl(g, tx, 4.8, tz, 2.3, 2.5, 8.4, 12, stone(towerCirc, 8.6))
+    cyl(g, tx, 3.24, tz, 2.44, 2.44, 0.18, 12, ash(towerCirc, 0.3)) // string ring
+    cyl(g, tx, 6.44, tz, 2.44, 2.44, 0.18, 12, ash(towerCirc, 0.3))
+    cyl(g, tx, 9.28, tz, 2.62, 2.36, 0.62, 12, stone(towerCirc, 0.7)) // corbelled crown
     // machicolation dentils under the crown — dark WARM stone, not pure black:
     // pitch-black cubes silhouette as floating blobs against the pale drum/sky
     for (let i = 0; i < 10; i++) {
@@ -1740,10 +2205,16 @@ const buildCastle = (): THREE.Group => {
       box(g, cx, top + 0.001, zc, w * 0.55, 0.014, depth + 0.04, texFor('carpet-throne', 0.9, 0.5, 0.6)) // runner
     }
   }
+  // the WEST lane's visible geometry starts EAST of the partition wall's east
+  // face (8.14) — SX0 (7.8) sits inside the wall, and treads built from it
+  // poked their 5 cm marble nosings out of the THRONE-ROOM face as a climbing
+  // dashed line. The walk surfaces keep using SX0 (the wall collider already
+  // stops the player); only the meshes are clamped.
+  const SWVIS = 8.2
   flightB(SE0, SX1, SZ1, 0.07, SZ0, LAND1, true) // ground → landing 1 (east lane)
-  flightB(SX0, SW0, SZ0, LAND1, SZ1, KF2, true) // landing 1 → floor 2 (west lane)
+  flightB(SWVIS, SW0, SZ0, LAND1, SZ1, KF2, true) // landing 1 → floor 2 (west lane)
   flightB(SE0, SX1, SZ1, KF2, SZ0, LAND2, false) // floor 2 → landing 2
-  flightB(SX0, SW0, SZ0, LAND2, SZ1, KF3, false) // landing 2 → floor 3
+  flightB(SWVIS, SW0, SZ0, LAND2, SZ1, KF3, false) // landing 2 → floor 3
   // the stair SPINE — a marble wall between the lanes, carved cap, gilt newels
   box(g, (SW0 + SE0) / 2, 4.4, (SZ0 + SZ1) / 2, SE0 - SW0, 8.8, SZ1 - SZ0, marble(6.6, 8.8))
   box(g, (SW0 + SE0) / 2, 8.86, (SZ0 + SZ1) / 2, 0.34, 0.12, SZ1 - SZ0 + 0.1, carveC) // cap rail
@@ -2069,6 +2540,8 @@ export const RICH_PROPS: G2Prop[] = [
   { id: 'richHouseB', name: 'Rich House (Moon)', usage: 'A noble villa with corner tower, balcony and a galleried hall.', kind: 'decor', category: 'houses', footprint: 4.6, structural: true, build: buildRichHouseB, parts: richHouseBParts },
   { id: 'richHouseC', name: 'Rich House (Star)', usage: 'A wide patrician hall behind a three-arch loggia, crowned by a star gable with a round oculus.', kind: 'decor', category: 'houses', footprint: 5.0, structural: true, build: buildRichHouseC, parts: richHouseCParts },
   { id: 'richHouseD', name: 'Rich House (Lily)', usage: 'A tall merchant palais: stepped scroll gable, roof hoist and a marble portal.', kind: 'decor', category: 'houses', footprint: 4.6, structural: true, build: buildRichHouseD, parts: richHouseDParts },
+  { id: 'richHouseE', name: 'Rich House (Rose)', usage: 'A twin-gable house with a covered timber gallery across the whole facade.', kind: 'decor', category: 'houses', footprint: 4.8, structural: true, build: buildRichHouseE, parts: richHouseEParts },
+  { id: 'richHouseF', name: 'Rich House (Griffin)', usage: 'A patrician stone tower-house: crenellated crown, corner bartizans, rooftop belvedere.', kind: 'decor', category: 'houses', footprint: 4.0, structural: true, build: buildRichHouseF, parts: richHouseFParts },
   { id: 'castle', name: 'Castle', usage: 'A battlemented castle: gatehouse, towers and keep.', kind: 'decor', category: 'houses', footprint: 22, build: buildCastle },
   { id: 'woodenRowHouse', name: 'Wooden Row House', usage: 'A timber lean-to for bailey folk — set its tall back against a wall.', kind: 'decor', category: 'houses', footprint: 3.0, build: buildWoodenRowHouse },
   { id: 'fountainNoble', name: 'Noble Fountain', usage: 'A tiered marble fountain crowned in gold.', kind: 'decor', category: 'outdoor', footprint: 2.8, build: buildFountainNoble },

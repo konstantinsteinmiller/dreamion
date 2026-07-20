@@ -1,4 +1,5 @@
 import type { NpcSpot } from '@/dream/dreamisWorld'
+import type { DamageType } from '@/game/defs/ItemDef'
 
 /**
  * NPC combat loadouts — every townsperson is armed according to their station.
@@ -28,7 +29,19 @@ export interface NpcLoadout {
    *  and block are applied in usePlayerCombat.damagePlayer). */
   damage: number
   hp: number
+  /** Flat fallback armor (still read by anything not yet on the typed-resist
+   *  path — see `resist` below, which is what actually resolves damage now). */
   armor: number
+  /** Per-damage-type protection derived from `armor` — a 'humanoid'-family
+   *  split (same weighting `DungeonScene.vue`'s `RESIST_WEIGHT.humanoid` uses
+   *  for monster armor): armor best-fits `strike` (mail/leather turns blades
+   *  best), blunt/pierce are proportionally softer, magic is 0 (mundane gear,
+   *  no ward). */
+  resist: Record<DamageType, number>
+  /** The damage type THIS npc's own attacks deal — resolved against the
+   *  PLAYER's `totalResist` in `damagePlayer`. Every blade tier (dagger/short/
+   *  war sword/battle axe) is `strike`; archers are `pierce`. */
+  dmgType: DamageType
   tacticId: NpcTacticId
   /** An ARCHER — carries a bow, holds at range and looses arrows instead of
    *  closing to melee. Some of the militia (deterministic per id) are archers. */
@@ -92,6 +105,14 @@ export const npcLoadout = (kind: NpcSpot['kind'], id: string): NpcLoadout => {
   const damage = ranged
     ? 8 + Math.floor(dexterity / 6)
     : tier.hit + Math.floor(strength / 14) + Math.floor(level / 6)
+  // humanoid split: armor best-fits strike (0.7 weight); blunt (0.4) and
+  // pierce (0.5) scale proportionally down from that baseline, magic stays 0
+  const resist: Record<DamageType, number> = {
+    blunt: Math.round(p.armor * (0.4 / 0.7)),
+    strike: p.armor,
+    pierce: Math.round(p.armor * (0.5 / 0.7)),
+    magic: 0
+  }
   return {
     level,
     strength,
@@ -100,6 +121,8 @@ export const npcLoadout = (kind: NpcSpot['kind'], id: string): NpcLoadout => {
     damage,
     hp: band(id, ':hp', p.hp[0], p.hp[1]),
     armor: p.armor,
+    resist,
+    dmgType: ranged ? 'pierce' : 'strike',
     tacticId: p.tactic,
     ranged
   }

@@ -17,6 +17,8 @@ const houseA = RICH_PROPS.find((p) => p.id === 'richHouseA')!
 const houseB = RICH_PROPS.find((p) => p.id === 'richHouseB')!
 const houseC = RICH_PROPS.find((p) => p.id === 'richHouseC')!
 const houseD = RICH_PROPS.find((p) => p.id === 'richHouseD')!
+const houseE = RICH_PROPS.find((p) => p.id === 'richHouseE')!
+const houseF = RICH_PROPS.find((p) => p.id === 'richHouseF')!
 
 /** Does any collider block a standing player (feet y0=0, head 1.8) at (x,z)? */
 const blockedAt = (colliders: Aabb[], x: number, z: number, feetY = 0): boolean =>
@@ -27,8 +29,8 @@ const blockedAt = (colliders: Aabb[], x: number, z: number, feetY = 0): boolean 
   })
 
 describe('rich houses are structural placements with a full layout', () => {
-  it('all four houses declare parts() and an openable, lockable door', () => {
-    for (const h of [houseA, houseB, houseC, houseD]) {
+  it('all six houses declare parts() and an openable, lockable door', () => {
+    for (const h of [houseA, houseB, houseC, houseD, houseE, houseF]) {
       expect(h.structural).toBe(true)
       const parts = h.parts!(0, 0, 0)
       expect(parts.colliders.length).toBeGreaterThan(8)
@@ -124,6 +126,44 @@ describe('rich houses are structural placements with a full layout', () => {
     expect(blockedAt(C, -1.81, -3.3, 3.3)).toBe(false) // landing→gallery passage
   })
 
+  it('house E: centre doorway open, walls block, east stair climbs to the gallery', () => {
+    const parts = houseE.parts!(0, 0, 0)
+    const C = parts.colliders
+    expect(blockedAt(C, 0, 3.65)).toBe(false) // the doorway
+    expect(blockedAt(C, 2, 3.65)).toBe(true) // front pier E
+    expect(blockedAt(C, -2, 3.65)).toBe(true) // front pier W
+    expect(blockedAt(C, 0, -3.65)).toBe(true) // back wall
+    expect(blockedAt(C, 4.3, 0)).toBe(true) // east wall
+    expect(surfaceHeightAt(parts.surfaces, 0, 0, 0.1)).toBeCloseTo(0.05, 2)
+    const mid = surfaceHeightAt(parts.surfaces, 3.4, -0.04, 1.8) // stair mid-run
+    expect(mid).toBeGreaterThan(1.2)
+    expect(mid).toBeLessThan(2.2)
+    expect(surfaceHeightAt(parts.surfaces, 3.4, -2.7, 3.2)).toBeCloseTo(3.3, 2) // landing
+    expect(surfaceHeightAt(parts.surfaces, -1.5, 0, 3.2)).toBeCloseTo(3.3, 2) // gallery floor
+    expect(ceilingHeightAt(parts.surfaces, -1.5, 0, 0.05)).toBeCloseTo(3.3, 2)
+    expect(blockedAt(C, 2.64, 0)).toBe(true) // stair balustrade seals the well
+    expect(blockedAt(C, 2.64, -2.7, 3.3)).toBe(false) // landing→gallery passage
+  })
+
+  it('house F: portal open, tower walls block, west stair climbs to the gallery', () => {
+    const parts = houseF.parts!(0, 0, 0)
+    const C = parts.colliders
+    expect(blockedAt(C, 0, 3.4)).toBe(false) // the doorway
+    expect(blockedAt(C, 2, 3.4)).toBe(true) // front pier E
+    expect(blockedAt(C, -2, 3.4)).toBe(true) // front pier W
+    expect(blockedAt(C, 0, -3.4)).toBe(true) // back wall
+    expect(blockedAt(C, 3.4, 0)).toBe(true) // east wall
+    expect(surfaceHeightAt(parts.surfaces, 0.5, 0, 0.1)).toBeCloseTo(0.05, 2)
+    const mid = surfaceHeightAt(parts.surfaces, -2.5, -0.2, 1.8) // stair mid-run
+    expect(mid).toBeGreaterThan(1.2)
+    expect(mid).toBeLessThan(2.2)
+    expect(surfaceHeightAt(parts.surfaces, -2.5, -2.8, 3.2)).toBeCloseTo(3.3, 2) // landing
+    expect(surfaceHeightAt(parts.surfaces, 0.5, 0, 3.2)).toBeCloseTo(3.3, 2) // second floor
+    expect(ceilingHeightAt(parts.surfaces, 0.5, 0, 0.05)).toBeCloseTo(3.3, 2)
+    expect(blockedAt(C, -1.86, 0)).toBe(true) // stair balustrade seals the well
+    expect(blockedAt(C, -1.86, -2.8, 3.3)).toBe(false) // landing→gallery passage
+  })
+
   it('rotating a placement carries the door and the floors with it', () => {
     const rot = Math.PI / 2
     const parts = houseA.parts!(10, -20, rot)
@@ -138,7 +178,7 @@ describe('rich houses are structural placements with a full layout', () => {
   })
 
   it('the built meshes carry the named door hinge pivots', () => {
-    for (const h of [houseA, houseB, houseC, houseD]) {
+    for (const h of [houseA, houseB, houseC, houseD, houseE, houseF]) {
       const node = h.build()
       const names: string[] = []
       node.traverse((o) => { if (o.userData.doorHinge) names.push(o.userData.doorHinge as string) })

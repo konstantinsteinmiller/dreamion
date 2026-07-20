@@ -84,6 +84,8 @@ export const DE_NAMES: Record<string, string> = {
   richHouseB: 'Stadtvilla (Mond)',
   richHouseC: 'Loggienhaus (Stern)',
   richHouseD: 'Kaufmannspalais (Lilie)',
+  richHouseE: 'Doppelgiebelhaus (Rose)',
+  richHouseF: 'Geschlechterturm (Greif)',
   castle: 'Burg',
   woodenRowHouse: 'Hölzernes Reihenhaus',
   fountainNoble: 'Edler Brunnen',

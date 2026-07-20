@@ -83,6 +83,22 @@ export const sellCart = ref<Record<string, number>>({})
 
 const valueOf = (id: string): number => itemDef(id)?.value ?? 0
 
+/**
+ * SELL RATE — what a merchant actually pays the player for an item (G2's
+ * Verkaufswert). Every NORMAL item sells at a fifth of its face value, floored,
+ * with a 1-gold minimum so nothing sellable is literally worthless:
+ *     sell = max(1, floor(value / 5))
+ * Buying stays at full face `value` (the barter markup). Deliberately stingy so
+ * the player can't get rich dumping raw loot — real gold comes from PROCESSING
+ * (smithing/armouring, alchemy, trophy hunting), where each craft step multiplies
+ * value before the /5 bites. (woodStem 10 → 2 sold raw; split to 20 sticks,
+ * fletch to arrows at value 5 → 1 each, i.e. 20 gold of arrows from one stem.)
+ */
+export const sellUnitValue = (id: string): number => {
+  const v = valueOf(id)
+  return v > 0 ? Math.max(1, Math.floor(v / 5)) : 0
+}
+
 /** Live merchant stock minus what's already in the buy cart. */
 export const merchantOffer = computed<InvEntry[]>(() => {
   const id = tradeMerchantId.value
@@ -105,7 +121,7 @@ export const buyValue = computed(() =>
   Object.entries(buyCart.value).reduce((sum, [id, n]) => sum + valueOf(id) * n, 0)
 )
 export const sellValue = computed(() =>
-  Object.entries(sellCart.value).reduce((sum, [id, n]) => sum + valueOf(id) * n, 0)
+  Object.entries(sellCart.value).reduce((sum, [id, n]) => sum + sellUnitValue(id) * n, 0)
 )
 /** Positive = player pays this much gold; negative = player receives. */
 export const tradeBalance = computed(() => buyValue.value - sellValue.value)

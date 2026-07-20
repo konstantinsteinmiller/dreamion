@@ -21,7 +21,10 @@ describe('STATION_PROP_KINDS (editor-placed crafting stations)', () => {
     woodworkBench: 'woodwork',
     tanningRack: 'tanningRack',
     writingTable: 'scrollDesk',
-    orrery: 'runeShrine'
+    orrery: 'runeShrine',
+    // the crystal ball backs the SPELL-CREATION panel station (spellcraft.ts),
+    // not a recipe list — a second deliberate 'decor' exception like the orrery
+    crystalBall: 'spellCrystal'
   }
 
   it('maps exactly the expected station props to their kinds (no more, no less)', () => {
@@ -32,14 +35,18 @@ describe('STATION_PROP_KINDS (editor-placed crafting stations)', () => {
     for (const propId of Object.keys(STATION_PROP_KINDS)) {
       const prop = ALL_G2_PROPS.find((p) => p.id === propId)
       expect(prop, `prop "${propId}" must exist in ALL_G2_PROPS`).toBeDefined()
-      // the orrery is the deliberate exception: a 'decor' showpiece whose
-      // placed form is the RUNE SHRINE station (runecraft.ts)
-      if (propId !== 'orrery') expect(['crafting', 'kitchen']).toContain(prop!.category)
+      // the orrery and the crystal ball are the deliberate exceptions: 'decor'
+      // showpieces whose placed forms are the RUNE SHRINE (runecraft.ts) and
+      // the SPELL-CREATION station (systems/spellcraft.ts)
+      if (propId !== 'orrery' && propId !== 'crystalBall') expect(['crafting', 'kitchen']).toContain(prop!.category)
     }
   })
 
   it('every mapped kind actually backs at least one recipe', () => {
     for (const kind of Object.values(STATION_PROP_KINDS)) {
+      // 'spellCrystal' opens the SpellCraftPanel (custom spell composition),
+      // not a recipe CraftPanel — it is the one recipe-less station by design
+      if (kind === 'spellCrystal') continue
       expect(recipesForStation(kind).length, `station "${kind}" has no recipes`).toBeGreaterThan(0)
     }
   })

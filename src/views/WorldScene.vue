@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import * as THREE from 'three'
+import { cutoutMaterial } from '@/dream/textures'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -16,8 +17,10 @@ import { prependBaseUrl } from '@/utils/function'
 import { detailAssetSuffix } from '@/use/useDetailLevel'
 // game systems
 import { registerInteractable, unregisterInteractable, clearInteractables, getInteractable, type Interactable } from '@/game/interactables'
+import MinigameHost from '@/components/game/MinigameHost.vue'
+import { minigamesEnabled, openPicker, minigameActive } from '@/game/systems/minigames'
 import { playerStats } from '@/game/stats'
-import { effectiveStat, equipped, equipItem } from '@/game/systems/equipment'
+import { effectiveStat, equipped, equipItem, unequipItem } from '@/game/systems/equipment'
 import { tickBuffs, speedMultiplier, clearBuffs } from '@/game/systems/buffs'
 import { goldCount, addGold, addItem, countOf, inventory, removeItem } from '@/game/systems/inventory'
 import { grantLp } from '@/game/systems/progression'
@@ -31,12 +34,16 @@ import { itemDef } from '@/game/data/items'
 import { tickFires, clearFires } from '@/dream/fireMesh'
 import { tickPortals, clearPortals } from '@/dream/portalMesh'
 import { sleepUntil } from '@/game/systems/crafting'
-import { spawnForage, forageItemId } from '@/game/systems/forage'
+import { spawnForage, forageItemId, spawnDrop } from '@/game/systems/forage'
+import { isForageAvailable } from '@/game/systems/forageState'
 import type { StationKind } from '@/game/data/recipes'
 import CraftPanel from '@/components/game/CraftPanel.vue'
+import SpellCraftPanel from '@/components/game/SpellCraftPanel.vue'
+import { spellcraftEnabled } from '@/game/systems/spellcraft'
 import SleepOverlay from '@/components/game/SleepOverlay.vue'
 import { createPlayerCombat, type PlayerCombat, type ProjectileSpawn } from '@/game/usePlayerCombat'
-import { allTargets, applyHit, type HitOutcome } from '@/game/combat/targets'
+import { allTargets, applyHit, resistOf, isLethalType, type HitOutcome } from '@/game/combat/targets'
+import type { DamageType } from '@/game/defs/ItemDef'
 import { rangedDamage, spellDamage } from '@/game/systems/combat'
 import { spellDef } from '@/game/data/spells'
 import { fightManager, TACTICS } from '@/game/ai/fightManager'
@@ -64,7 +71,8 @@ import InnPanel from '@/components/game/InnPanel.vue'
 import { validateWorld, makeColliderOverlay } from '@/dream/validateWorld'
 import { separateBodies } from '@/game/ai/separation'
 import { witnesses } from '@/game/systems/crime'
-import { townWanted, townFine, chargeRaisedArms, chargeTownKill, payTownFine, witnessMurder, isMurderWitness, murderUnpaid, forgetMurderWitness } from '@/game/systems/townArms'
+import { townWanted, townFine, chargeRaisedArms, chargeTownKill, payTownFine, witnessMurder, isMurderWitness, murderUnpaid, forgetMurderWitness, onTownFinePaid } from '@/game/systems/townArms'
+import { isTownNpcDead, markTownNpcDead } from '@/game/systems/townDead'
 import { npcLoadout, type NpcLoadout } from '@/game/ai/npcCombat'
 import { BOW_MS, BOW_RELEASE } from '@/dream/bowAnim'
 import { buildSpellMesh, orientSpell } from '@/dream/spellVfx'
@@ -299,6 +307,16 @@ const weaponIconSrc = computed(() => {
   return icon ? prependBaseUrl(`/images/dream/item-${icon}${detailAssetSuffix.value}.png`) : ''
 })
 const weaponMode = computed(() => combatRef.value?.mode ?? 'none')
+// top-screen flash of the spell name on drawing/switching a spell (1.5 s)
+const readiedSpellName = ref('')
+let readiedTimer = 0
+const flashSpellName = (spellId: string): void => {
+  const s = spellDef(spellId)
+  readiedSpellName.value = s ? t(`dream.spells.${s.nameKey}`) : ''
+  if (readiedTimer) window.clearTimeout(readiedTimer)
+  readiedTimer = window.setTimeout(() => { readiedSpellName.value = '' }, 1500)
+}
+const offSpellReadied = gameEvents.on('spell:readied', ({ spellId }) => flashSpellName(spellId))
 /** The lumber axe is up: chopping borrows the melee viewmodel + avatar slots for
  *  the swing, since a tool is never `equipped` and so never `weaponDrawn`. The
  *  exact mirror of DungeonScene's `pickDrawn`. */
@@ -349,7 +367,7 @@ const reactTarget = (id: string, outcome: HitOutcome): void => {
 // ─── projectiles (arrows + spell bolts) ──────────────────────────────────────
 // `vsPlayer` arrows are loosed by enemy ARCHERS and carry `dmg` to the hero on
 // impact (the player's own shots scan the NPC targets instead).
-interface Proj { mesh: THREE.Object3D; vx: number; vy: number; vz: number; gravity: number; life: number; trackId?: string; payload: ProjectileSpawn['payload']; vsPlayer?: boolean; dmg?: number }
+interface Proj { mesh: THREE.Object3D; vx: number; vy: number; vz: number; gravity: number; life: number; trackId?: string; payload: ProjectileSpawn['payload']; vsPlayer?: boolean; dmg?: number; hitType?: DamageType }
 const projectiles: Proj[] = []
 const buildProjMesh = (s: ProjectileSpawn): THREE.Object3D => {
   const g = new THREE.Group()
@@ -383,6 +401,9 @@ const shootArrowAtPlayer = (id: string): void => {
   if (!a || !engine || !world) return
   agentSprites?.shoot(id)
   const dmg = npcLoadouts.get(id)?.damage ?? 8
+  // a subdue archer's arrow can only KO (non-lethal type); a murder-witness's
+  // flies to kill — mirrors the melee gating in engageFighter/playerHitType
+  const hitType: DamageType = fightManager.get(id)?.damageType ?? 'pierce'
   window.setTimeout(() => {
     if (!engine || !world || getTarget(id)?.state !== 'alive') return
     const p = engine.player
@@ -393,7 +414,7 @@ const shootArrowAtPlayer = (id: string): void => {
     const mesh = buildProjMesh({ kind: 'arrow' } as ProjectileSpawn)
     mesh.position.set(a.x, fromY, a.z)
     world.group.add(mesh)
-    projectiles.push({ mesh, vx: (dx / d) * speed, vy: (dy / d) * speed, vz: (dz / d) * speed, gravity: 2, life: 3, payload: { type: 'arrow', weaponDamage: dmg }, vsPlayer: true, dmg })
+    projectiles.push({ mesh, vx: (dx / d) * speed, vy: (dy / d) * speed, vz: (dz / d) * speed, gravity: 2, life: 3, payload: { type: 'arrow', weaponDamage: dmg }, vsPlayer: true, dmg, hitType })
     playSound('clash-2', 0.03, 1.5)
   }, BOW_MS * BOW_RELEASE)
 }
@@ -430,7 +451,7 @@ const updateProjectiles = (dt: number): void => {
       if (p) {
         const dx = p.x - pr.mesh.position.x, dy = p.y + 1.1 - pr.mesh.position.y, dz = p.z - pr.mesh.position.z
         if (dx * dx + dy * dy + dz * dz <= 0.55) {
-          combat?.damagePlayer(pr.dmg ?? 8) // routed through block/armor
+          combat?.damagePlayer(pr.dmg ?? 8, pr.hitType ?? 'pierce') // block/resist; type gates lethality (subdue archer → non-lethal)
           playSound('clash-1', 0.04, 0.7)
           removeProjectile(i)
         }
@@ -442,9 +463,12 @@ const updateProjectiles = (dt: number): void => {
       const dx = target.x - pr.mesh.position.x, dy = 0.9 - pr.mesh.position.y, dz = target.z - pr.mesh.position.z
       if (dx * dx + dy * dy + dz * dz > 0.5) continue
       let dmg = 0
-      if (pr.payload.type === 'arrow') dmg = rangedDamage(effectiveStat('dexterity'), pr.payload.weaponDamage, target.armor).damage
-      else { const sp = spellDef(pr.payload.spellId); if (sp) dmg = spellDamage(sp.damage, target.elementalArmor?.[sp.element] ?? 0).damage }
-      const outcome = applyHit(target, dmg, false)
+      const projType: DamageType = pr.payload.type === 'arrow' ? 'pierce' : 'magic'
+      if (pr.payload.type === 'arrow') dmg = rangedDamage(effectiveStat('dexterity'), pr.payload.weaponDamage, resistOf(target, 'pierce')).damage
+      else { const sp = spellDef(pr.payload.spellId); if (sp) dmg = spellDamage(sp.damage, resistOf(target, 'magic')).damage }
+      // arrow (pierce) & spell (magic) are lethal types → a killing blow KILLS
+      // the NPC outright rather than knocking out (see targets.ts#isLethalType)
+      const outcome = applyHit(target, dmg, false, undefined, projType)
       reactTarget(target.id, outcome)
       toast(`-${dmg}${outcome === 'dead' ? ' ✝' : ''}`)
       playSound('clash-1', 0.03, pr.payload.type === 'spell' ? 1.5 : 1.1)
@@ -487,8 +511,9 @@ const angryNpcs = new Set<string>()
 // true while the current mob means to KILL (and rob) the player, not merely beat
 // him unconscious — set by a witnessed murder, cleared when the mob stands down
 let mobLethal = false
-const WARN2_AT = 3 // draw + close in + last warning
-const ATTACK_AT = 5 // blades out for real
+const WARN2_AT = 3 // 2nd warning ("...or it will hurt — a lot!") + draw + close in
+const ATTACK_AT = 8 // grace over (3 s + 5 s): rally the quarter + blades out to subdue
+const HELP_RADIUS = 20 // how far the alarm carries to same-guild NPCs when the mob rallies
 // how far a hunter chases before it gives up and heads home (like a dungeon
 // monster's leash). Relentless while the blood-price is UNPAID; short once the
 // fine is settled — a paid-off murderer is attacked on sight but not pursued.
@@ -502,7 +527,7 @@ const foreignSeers = (px: number, pz: number, loud = true): NpcAgent[] => {
     const g = npcGuild.get(a.id)
     if (!g || g === PLAYER_GUILD) continue
     const tg = getTarget(a.id)
-    if (!tg || tg.state === 'dead') continue
+    if (!tg || tg.state === 'dead' || tg.state === 'ko') continue // a downed/dead NPC neither sees nor fights
     if (witnesses(a.x, a.z, a.yaw, px, pz, { loud })) out.push(a)
   }
   return out
@@ -518,6 +543,17 @@ const nearestAngry = (px: number, pz: number): NpcAgent | null => {
   return best
 }
 
+/** The damage TYPE an NPC lands on the player, gated by mob intent (the rule:
+ *  only a murder-witness may kill; a subdue mob only ever knocks out). A lethal
+ *  engager strikes to kill (pierce); a subdue engager is forced to a NON-lethal
+ *  type — a bowman "switches weapons" to a strike rather than an arrow — so its
+ *  finishing blow can only ever KO (see targets.ts#isLethalType, damagePlayer). */
+const playerHitType = (id: string, lethal: boolean): DamageType => {
+  if (lethal) return 'pierce'
+  const raw = npcLoadouts.get(id)?.dmgType
+  return raw && !isLethalType(raw) ? raw : 'strike'
+}
+
 /** Draw a townsperson into the mob against the player. `hold` menaces without
  *  landing blows (the militia's warning stage); `lethal` marks the whole mob as
  *  out for blood. Idempotent — re-calling only updates the hold flag. */
@@ -530,12 +566,15 @@ const engageFighter = (id: string, hold: boolean, lethal: boolean): void => {
   angryNpcs.add(id)
   const lo = npcLoadouts.get(id)
   const existing = fightManager.get(id)
-  if (existing) { existing.hold = hold; return }
+  // ESCALATION: a subdue fighter that turns lethal switches to a killing (pierce)
+  // attack; lethality never downgrades once a fight has turned to murder.
+  if (existing) { existing.hold = hold; if (lethal) existing.damageType = playerHitType(id, true); return }
   fightManager.add({
     agent: a,
     targetId: id,
     tactic: TACTICS[lo?.tacticId ?? 'fighter'] ?? TACTICS.fighter!,
     damage: lo?.damage ?? 12,
+    damageType: playerHitType(id, lethal),
     enemy: 'player',
     side: 'b',
     hold,
@@ -543,6 +582,22 @@ const engageFighter = (id: string, hold: boolean, lethal: boolean): void => {
     shootRange: lo?.ranged ? 20 : undefined
   })
   agentSprites?.setWeaponDrawn(id, true) // draw the blade / raise the bow as they engage
+}
+
+/** Grace expired: the confronting NPC(s) raise the alarm and same-guild townsfolk
+ *  in the near quarter rush in to help subdue the armed intruder (non-lethal). */
+const callForHelp = (): void => {
+  if (!engine) return
+  const p = engine.player
+  const guilds = new Set([...angryNpcs].map((id) => npcGuild.get(id)).filter((g): g is string => !!g))
+  for (const a of npcAgents) {
+    if (angryNpcs.has(a.id)) continue
+    const g = npcGuild.get(a.id)
+    if (!g || !guilds.has(g)) continue // only the intruder's-witness guild answers
+    const tg = getTarget(a.id)
+    if (!tg || tg.state === 'dead') continue
+    if (Math.hypot(a.x - p.x, a.z - p.z) <= HELP_RADIUS) engageFighter(a.id, false, false)
+  }
 }
 
 /** Break one NPC off the mob (calmed / leashed home / died). */
@@ -575,6 +630,14 @@ const registerAssault = (victimId: string): void => {
   for (const a of foreignSeers(p.x, p.z)) engageFighter(a.id, false, false)
 }
 
+// The barracks officer is the fine-COLLECTOR: he books the crime and reminds you
+// to pay, but he never joins the crime-witness manhunt (a mob member who hunts you
+// on sight forever makes his own fine impossible to pay). So he is exempt from the
+// murder-witness / lethal-hunt engagement and never recorded as a witness — he
+// always drops crime-aggro once the player flees or changes worlds. (Attacking him
+// DIRECTLY still triggers self-defence via registerAssault — that's not this.)
+const BARRACKS_OFFICER_ID = 'barracks-officer'
+
 const tickJustice = (dt: number): void => {
   if (!engine || !combat) return
   const p = engine.player
@@ -592,11 +655,12 @@ const tickJustice = (dt: number): void => {
   //    hunts the murderer to kill (and rob) him ──
   if (murderUnpaid.value) {
     calmTimer = 0
-    for (const a of seers) engageFighter(a.id, false, true)
+    for (const a of seers) if (a.id !== BARRACKS_OFFICER_ID) engageFighter(a.id, false, true)
   } else {
     // fine paid (or no murder): only sworn witnesses still come, on SIGHT — and
-    // they give up quickly (short leash) once he is out of view
-    for (const a of seers) if (isMurderWitness(a.id)) engageFighter(a.id, false, true)
+    // they give up quickly (short leash) once he is out of view. The barracks
+    // officer never joins this — you must be able to walk up and pay him.
+    for (const a of seers) if (a.id !== BARRACKS_OFFICER_ID && isMurderWitness(a.id)) engageFighter(a.id, false, true)
   }
 
   // ── raised-arms escalation (armed among foreigners, no violence yet) ──
@@ -612,13 +676,14 @@ const tickJustice = (dt: number): void => {
       const w = nearestAngry(p.x, p.z)
       if (w) emitBark(w.id, 'weaponWarn1', w.x, 1.9, w.z)
     }
-    if (armsStage < 2 && armsTimer >= WARN2_AT) { // last warning, draw + close in
+    if (armsStage < 2 && armsTimer >= WARN2_AT) { // 2nd warning, draw + close in (still holding)
       armsStage = 2
-      chargeRaisedArms()
       for (const a of seers) { engageFighter(a.id, true, false); emitBark(a.id, 'weaponWarn2', a.x, 1.9, a.z) }
     }
-    if (armsStage < 3 && armsTimer >= ATTACK_AT) { // blades out (subdue)
+    if (armsStage < 3 && armsTimer >= ATTACK_AT) { // grace over: rally the quarter + blades out
       armsStage = 3
+      chargeRaisedArms() // fine only bites NOW — sheathing during the grace is free
+      callForHelp() // same-guild townsfolk nearby rush in to help subdue
       for (const id of angryNpcs) fightManager.setHold(id, false)
     }
   }
@@ -645,6 +710,7 @@ const tickJustice = (dt: number): void => {
 
 const handleNpcDeath = (id: string): void => {
   disengage(id, false) // it's a corpse now — no routine to resume
+  markTownNpcDead(id) // persist: it must not respawn alive on the next (hot-)reload
   forgetMurderWitness(id)
   if (!engine || !npcGuild.get(id)) return // unguilded kill = no town crime
   const p = engine.player
@@ -654,6 +720,7 @@ const handleNpcDeath = (id: string): void => {
   mobLethal = true
   let cried = false
   for (const a of seers) {
+    if (a.id === BARRACKS_OFFICER_ID) continue // he books the fine; he doesn't hunt (see BARRACKS_OFFICER_ID)
     witnessMurder(a.id)
     engageFighter(a.id, false, true)
     if (!cried) cried = emitBark(a.id, 'murderCall', a.x, 1.9, a.z) // one witness rallies the rest
@@ -677,17 +744,70 @@ const robPlayer = (): number => {
 /** Player HP hit 0. A subdue mob just knocks him out; a murder mob kills AND
  *  robs him. Either way he comes to at the town spawn and the live mob stands
  *  down (any unpaid fine — and the witnesses' grudge — still stand). */
-const handlePlayerDefeat = (): void => {
-  const lethal = mobLethal
-  if (lethal) {
+const handlePlayerDefeat = (lethal: boolean): void => {
+  // the finishing blow's type is authoritative (pierce/magic = a kill); the
+  // mob-wide intent flag is the fallback for any typeless legacy caller
+  if (lethal || mobLethal) {
+    // MURDER mob: cut down + robbed → wake full at the town spawn.
     const goldTaken = robPlayer()
     toast(t('dream.town.murderedRobbed', { n: goldTaken }))
-  } else {
-    toast(t('dream.town.knockedOut'))
+    playerStats.value.hp = effectiveStat('hpMax')
+    if (engine && world) { engine.player.x = world.spawn.x; engine.player.z = world.spawn.z }
+    resetTownAnger()
+    return
   }
-  playerStats.value.hp = effectiveStat('hpMax')
-  if (engine && world) { engine.player.x = world.spawn.x; engine.player.z = world.spawn.z }
+  // SUBDUE mob: knocked out, NOT killed. Drop the melee weapon, collapse onto the
+  // back (a first-person fall), lie clutching for ~6 s, then come to with 1 HP —
+  // in place, no respawn. The mob stands down while he's down.
+  toast(t('dream.town.knockedOut'))
+  const meleeId = equipped.value.melee
+  if (meleeId && engine) {
+    const def = itemDef(meleeId)
+    const kx = engine.player.x, kz = engine.player.z
+    unequipItem(meleeId)
+    removeItem(meleeId, 1)
+    spawnDrop(engine, meleeId, `item-${def?.icon ?? 'sword-short'}`, kx, kz, {
+      label: () => t(`dream.items.${def?.nameKey ?? ''}`),
+      prompt: () => `[E] ${t('dream.actions.pickUp')}`
+    })
+    toast(t('dream.town.weaponDropped', { name: t(`dream.items.${def?.nameKey ?? ''}`) }))
+  }
   resetTownAnger()
+  playerKoCollapse()
+}
+
+/** First-person knockout: lock input, tip the view back (you're flat on your
+ *  back staring up), hold ~6 s with a faint pained sway, then rise — coming to
+ *  with 1 HP. Uses the camera pitch (`player.pitch`) so it needs no engine rig. */
+let playerKoTimer = 0
+const playerKoCollapse = (): void => {
+  if (!engine) return
+  playSvm('SVM_KNOCKED_OUT') // a ~2 s pained whine — "Aargh…"
+  const p = engine.player
+  const base = p.pitch
+  const UP = 1.45 // flat on your back, face to the sky
+  const FALL = 500, HOLD = 6000, RISE = 500
+  engine.lockControls(FALL + HOLD + RISE + 200)
+  const smooth = (k: number): number => k * k * (3 - 2 * k)
+  const t0 = performance.now()
+  let revived = false
+  const step = (): void => {
+    const el = performance.now() - t0
+    if (el < FALL) {
+      p.pitch = base + (UP - base) * smooth(el / FALL)
+    } else if (el < FALL + HOLD) {
+      p.pitch = UP + Math.sin(el * 0.003) * 0.03 // faint pained sway while down
+    } else if (el < FALL + HOLD + RISE) {
+      if (!revived) { revived = true; playerStats.value.hp = 1 } // comes to with 1 HP
+      p.pitch = UP + (base - UP) * smooth((el - FALL - HOLD) / RISE)
+    } else {
+      p.pitch = base
+      if (!revived) playerStats.value.hp = 1
+      return
+    }
+    playerKoTimer = requestAnimationFrame(step)
+  }
+  playerKoTimer = requestAnimationFrame(step)
 }
 /** Fallback for a barracks officer with no dialogue authored — normally the fine
  *  is settled inside DIA_BARRACKS_OFFICER (see the interact handler). */
@@ -703,6 +823,12 @@ const payFineAtBarracks = (): void => {
 // only thing that ends the absolute anger, so this belongs on the fine itself
 // rather than at each pay site.
 watch(townWanted, (wanted) => { if (!wanted) resetTownAnger() })
+// …and the instant the fine is paid, stand the mob down SYNCHRONOUSLY (the watch
+// above flushes on a microtask, one tickJustice frame too late — a witness could
+// land a blow the moment the barracks dialogue closes). onTownFinePaid fires
+// inside payTownFine itself. Also drop the murder-hunt intent so tickJustice's
+// `cause` can't re-engage this frame.
+const offFinePaid = onTownFinePaid(() => { mobLethal = false; resetTownAnger() })
 
 // day/night overlay (same model as the gauntlet)
 const darkness = computed(() => {
@@ -748,7 +874,14 @@ const BED_CLAIM_R = 1.5
 const applyAgentVisual = (id: string, state: TargetState): void => {
   const a = agentManager.get(id)
   if (!a) return
-  if (state === 'dead') {
+  if (state === 'ko') {
+    // KNOCKED OUT (not killed): freeze + drop out of the mob, tip onto the back,
+    // clutch the stomach for 6 s, then stand back up with 1 HP (see standUpNpc).
+    a.clearQueue()
+    a.setState(getAiState('ZS_MonsterSleep')!) // no routine / no perception while down
+    disengage(id, false)
+    agentSprites?.startKnockout(id, 6000, () => standUpNpc(id))
+  } else if (state === 'dead') {
     a.routine = []
     a.clearQueue()
     a.setState(getAiState('ZS_MonsterSleep')!) // freeze it — no routine, no perception
@@ -756,7 +889,39 @@ const applyAgentVisual = (id: string, state: TargetState): void => {
     // and climb onto any bed they died next to; a body must just fall flat.
     agentSprites?.setDead(id)
     agentSprites?.setTint(id, 0x555555)
+    spawnBlood(a.x, a.z, a.yaw) // a killed humanoid bleeds — dead for good
   }
+}
+
+/** A knocked-out NPC comes to: back on its feet with 1 HP (never dead from a KO)
+ *  and back to its routine. If it was FINISHED off while down (state now 'dead'),
+ *  the stand-up is abandoned — a killing blow is permanent. */
+const standUpNpc = (id: string): void => {
+  const tg = getTarget(id)
+  if (!tg || tg.state === 'dead') return
+  tg.hp = 1
+  tg.state = 'alive'
+  agentManager.get(id)?.applyRoutine(getAiState, clockHour.value, true)
+}
+
+/** Blood decals under a slain humanoid: a spreading pool beneath the head (on the
+ *  ground) and a spatter on the up-facing chest/stomach — so a body that bled is
+ *  visibly dead-for-good, unlike a knocked-out one that gets up. */
+const bloodDecals: THREE.Mesh[] = []
+const spawnBlood = (x: number, z: number, yaw: number): void => {
+  if (!world) return
+  const decal = (tex: string, ox: number, oz: number, size: number, y: number): void => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), cutoutMaterial(tex, { doubleSide: true }))
+    m.rotation.x = -Math.PI / 2
+    m.rotation.z = Math.random() * Math.PI
+    m.position.set(x + ox, y, z + oz)
+    world!.group.add(m)
+    bloodDecals.push(m)
+  }
+  // the head fell BEHIND the facing direction; the pool seeps there on the ground
+  decal('blood-pool', Math.sin(yaw) * 0.55, Math.cos(yaw) * 0.55, 1.5, 0.03)
+  // the chest/stomach spatter sits ON the up-facing supine body (lifted slightly)
+  decal('blood-splat', -Math.sin(yaw) * 0.2, -Math.cos(yaw) * 0.2, 0.85, 0.12)
 }
 
 /**
@@ -795,6 +960,10 @@ const containerTarget = ref<string | null>(null)
 // spawn ONE town NPC (agent + sprite + interactable + fightable target). Used
 // by the initial `populate` loop and by scripted world-startup spawns.
 const spawnTownNpc = (spot: NpcSpot): string => {
+  // an NPC the player killed in a previous life of the scene stays dead — don't
+  // resurrect it on (hot-)reload. Skipping the living spawn is what keeps a slain
+  // townsperson from popping back up and (with a fine on the books) re-attacking.
+  if (isTownNpcDead(spot.id)) return spot.id
   {
     const agent = new NpcAgent({ id: spot.id, x: spot.x, z: spot.z, waynet: world!.waynet, species: 'human', routine: spot.routine, y: spot.y })
     agent.colliders = world!.colliders // slide along walls, don't clip through them
@@ -845,11 +1014,20 @@ const spawnTownNpc = (spot: NpcSpot): string => {
               // him. Only an officer with no dialogue authored falls back to the
               // bare pay-on-interact, so he can never go mute.
               if (isOfficer && !spot.dialogue) { payFineAtBarracks(); return }
-              // ordinary guards point a wanted player to the barracks officer
+              // ordinary guards: a drawn blade or an open fine is barked down
+              // first (no chatting to an armed/wanted man); otherwise every guard
+              // opens the SAME shared conversation (DIA_TOWN_GUARD, npcId
+              // 'town-guard') — money / work / news, under this guard's own name.
               if (isGuard) {
                 if (armed.value) { emitBark(spot.id, 'weaponWarn1', agent.x, 1.9, agent.z); toast(t('dream.town.sheatheFirst')); return }
                 if (townWanted.value) { emitBark(spot.id, 'payFineFirst', agent.x, 1.9, agent.z); toast(t('dream.town.guardFine', { n: townFine.value })); return }
-                emitBark(spot.id, 'greet', agent.x, 1.9, agent.z); return
+                if (document.pointerLockElement) document.exitPointerLock()
+                talkingAgent = agent
+                agent.clearQueue()
+                agent.setState(getAiState('ZS_Talk')!)
+                agent.yaw = Math.atan2(-(engine!.player.x - agent.x), -(engine!.player.z - agent.z))
+                startDialogue({ npcId: 'town-guard', npcName: spot.name })
+                return
               }
               // townsfolk refuse to deal with a drawn weapon or an unpaid fine
               if (armed.value) { emitBark(spot.id, guild === 'militia' ? 'weaponWarn1' : 'weaponsDown', agent.x, 1.9, agent.z); toast(t('dream.town.sheatheFirst')); return }
@@ -888,7 +1066,7 @@ const spawnTownNpc = (spot: NpcSpot): string => {
     // every townsperson is fightable (HP/armor scale with their station via the
     // combat loadout); prisoners aren't
     if (loadout) {
-      registerTarget({ id: spot.id, x: spot.x, z: spot.z, hpMax: loadout.hp, hp: loadout.hp, armor: loadout.armor, isHuman: true, state: 'alive', onStateChange: (s) => { applyAgentVisual(spot.id, s); if (s === 'dead') handleNpcDeath(spot.id) } })
+      registerTarget({ id: spot.id, x: spot.x, z: spot.z, hpMax: loadout.hp, hp: loadout.hp, armor: loadout.armor, resist: loadout.resist, isHuman: true, state: 'alive', onStateChange: (s) => { applyAgentVisual(spot.id, s); if (s === 'dead') handleNpcDeath(spot.id) } })
     }
   }
   return spot.id
@@ -1057,7 +1235,7 @@ const populate = (w: DreamisWorld): void => {
       onInteract: () => {
         if (doorLockedForPlayer(dr)) {
           // same entry rule as the dungeon's pickable chests: no picks, no panel
-          if (countOf('lockpick') < 1) { toast(t('dream.mobsi.noLockpicks')); return }
+          if (countOf('lockpick') < 1) { toast(t('dream.mobsi.noLockpicks')); playSvm('SVM_DOOR_LOCKED'); return }
           lockpickDoor = dr
           lockpickPlacedId = null
           lockpickSequence.value = doorLockSequence(dr.id)
@@ -1094,12 +1272,19 @@ const populate = (w: DreamisWorld): void => {
   // panel scoped to that station's kind
   for (const st of w.stations) {
     registerInteractable({
-      id: st.id, kind: 'mobsi', x: st.x, z: st.z, labelY: 1.2, radius: 2.2,
+      // st.y: an upper-floor station (the mage tower's spell crystal, deck y
+      // 9.5) must carry its height or the focus prompt leaks to the ground lab
+      id: st.id, kind: 'mobsi', x: st.x, z: st.z, y: st.y ?? 0, labelY: 1.2, radius: 2.2,
       focusName: () => t(st.nameKey),
-      // the rune shrine names its verb ("[E] Create rune"); every other
-      // station keeps the generic interact prompt
-      prompt: () => `[E] ${(st.kind as StationKind) === 'runeShrine' ? t('dream.craft.createRune') : t('dream.actions.interact')}`,
+      // the rune shrine and the spell crystal name their verbs ("[E] Create
+      // rune" / "[E] Create spell"); every other station keeps the generic
+      // interact prompt
+      prompt: () => `[E] ${st.kind === 'runeShrine' ? t('dream.craft.createRune') : st.kind === 'spellCrystal' ? t('dream.spellcraft.create') : t('dream.actions.interact')}`,
       onInteract: () => {
+        // the SPELL CRYSTAL routes through the same `craft:open` gate the
+        // placed crystal ball uses (feature flag + spellcraft-skill toast →
+        // SpellCraftPanel), so both entry paths behave identically
+        if (st.kind === 'spellCrystal') { gameEvents.emit('craft:open', { kind: 'spellCrystal' }); return }
         craftStation.value = st.kind
         craftStationName.value = t(st.nameKey)
         showCraft.value = true
@@ -1142,16 +1327,23 @@ const populate = (w: DreamisWorld): void => {
     })
   }
 
-  // forageable herbs + mushrooms growing in the wooded outskirts
-  if (engine) for (const f of w.forage) spawnForage(engine, f.kind, f.x, f.z, {
-    label: () => t(`dream.items.${itemDef(forageItemId(f.kind))?.nameKey ?? ''}`),
-    prompt: () => `[E] ${t('dream.actions.pickUp')}`
+  // forageable herbs + mushrooms growing in the wooded outskirts — picked
+  // spots stay gone (and regrow on schedule) across reloads, see forageState.ts
+  if (engine) w.forage.forEach((f, i) => {
+    const id = `${WORLD_ID}-forage-${i}`
+    if (!isForageAvailable(id)) return
+    spawnForage(engine!, id, f.kind, f.x, f.z, {
+      label: () => t(`dream.items.${itemDef(forageItemId(f.kind))?.nameKey ?? ''}`),
+      prompt: () => `[E] ${t('dream.actions.pickUp')}`
+    })
   })
 }
 // ─── cooking + sleeping panels ───────────────────────────────────────────────
 const showCraft = ref(false)
 const craftStation = ref<StationKind | null>(null)
 const craftStationName = ref('')
+// SPELL CREATION panel (the crystal-ball station) — see SpellCraftPanel.vue
+const showSpellCraft = ref(false)
 const showGuild = ref(false)
 // as the player roams AWAY from the guild notice board (>50 m), swap a few
 // non-accepted bounties so genuinely new quests await when they return
@@ -1382,8 +1574,26 @@ const anyPanelOpen = computed(() =>
   showInventory.value || showSheet.value || showJournal.value || showSettings.value || showMap.value || showBook.value ||
   dialogueActive.value || tradeActive.value || chapterCard.value.visible || !!poiInput.value || showContainer.value ||
   showCraft.value || showSleep.value || showGuild.value || showInn.value || showTrainer.value || showLockpick.value ||
-  showHousePanel.value || showBookPicker.value || showChestEditor.value
+  showHousePanel.value || showBookPicker.value || showChestEditor.value || showSpellCraft.value ||
+  minigameActive.value
 )
+// register the [E] on every placed Arcade Machine (gated by the feature flag) —
+// pressing it frees the pointer + opens the game chooser. Called after
+// restorePlacements so saved cabinets are wired on load.
+const registerArcades = (): void => {
+  if (!minigamesEnabled) return
+  for (const p of placedProps()) {
+    if (p.propId !== 'arcadeMachine') continue
+    registerInteractable({
+      id: `arcade-${p.id}`,
+      kind: 'prop', x: p.x, z: p.z, y: p.y, labelY: 1.4, radius: 2.4,
+      enabled: () => !editorMode.value,
+      focusName: () => t('dream.minigames.title'),
+      prompt: () => `[E] ${t('dream.minigames.play')}`,
+      onInteract: () => { if (editorMode.value) return; if (document.pointerLockElement) document.exitPointerLock(); openPicker() }
+    })
+  }
+}
 // using a map item in the inventory opens its overlay
 const offMapOpen = gameEvents.on('map:open', ({ mapId }) => openMapById(mapId))
 // using a book/scroll item opens the reader
@@ -1416,6 +1626,13 @@ const offTrainerLearned = gameEvents.on('trainer:learned', ({ id, what, recipeId
   if (recipeId?.startsWith('runecraft') && !knowsDia(`DIA_${id.toUpperCase()}_RUNELEARN`)) {
     showTrainer.value = false
     startDialogue({ npcId: id, npcName: TRAINERS[id]?.name ?? id })
+    return
+  }
+  // Rykar's spell-shaping hand-off: buying the `spellcraft` talent re-opens him
+  // so DIA_RYKAR_SPELLCRAFT_LEARN runs immediately (same pattern as Haynold)
+  if (id === 'rykar' && what === 'spellcraft') {
+    showTrainer.value = false
+    startDialogue({ npcId: 'rykar', npcName: TRAINERS.rykar?.name ?? 'Rykar' })
   }
 })
 // a summon spell conjures a fighting ally (one at a time — recasting replaces
@@ -1434,13 +1651,70 @@ const offSummon = gameEvents.on('spell:summon', ({ summonId, duration, x, z }) =
   })
 })
 // an editor-placed crafting station opens the CraftPanel scoped to its kind —
-// same panel the hard-built `w.stations` open, just reached via the event bus
+// same panel the hard-built `w.stations` open, just reached via the event bus.
+// The SPELL-CRYSTAL station is special: it opens the SpellCraftPanel instead,
+// gated on the feature flag and the learned `spellcraft` skill (untaught
+// players get a hint toast — the mages teach it).
 const offCraft = gameEvents.on('craft:open', ({ kind }) => {
+  if (kind === 'spellCrystal') {
+    if (!spellcraftEnabled()) return
+    if ((playerStats.value.skills.spellcraft ?? 0) < 1) { toast(t('dream.spellcraft.noIdea')); return }
+    if (document.pointerLockElement) document.exitPointerLock()
+    showSpellCraft.value = true
+    return
+  }
   if (document.pointerLockElement) document.exitPointerLock()
   craftStation.value = kind
   craftStationName.value = t(`dream.craft.${kind}`)
   showCraft.value = true
 })
+// ── spellcraft TEST MODE narration ───────────────────────────────────────────
+// usePlayerCombat owns the actual free-cast window: it subscribes to
+// `spellcraft:test` itself (startSpellTest/stopSpellTest — 20 s, no mana, no
+// item, then the previous selection returns). The scene only NARRATES it: a
+// "readied" toast now, a "test over" toast when the window lapses.
+const SPELL_TEST_MS = 20000 // mirrors usePlayerCombat's test window
+let testToastTimer = 0
+const clearSpellTestToast = (): void => {
+  if (testToastTimer) { window.clearTimeout(testToastTimer); testToastTimer = 0 }
+}
+const offSpellTest = gameEvents.on('spellcraft:test', () => {
+  if (!spellcraftEnabled()) return
+  clearSpellTestToast()
+  toast(t('dream.spellcraft.testStart'))
+  testToastTimer = window.setTimeout(() => { testToastTimer = 0; toast(t('dream.spellcraft.testOver')) }, SPELL_TEST_MS)
+})
+// ── spellcraft LIGHT ORB: a glowing companion light while a light spell runs ─
+let lightOrb: { group: THREE.Group; light: THREE.PointLight; mat: THREE.MeshBasicMaterial; geo: THREE.SphereGeometry; until: number } | null = null
+const removeLightOrb = (): void => {
+  if (!lightOrb) return
+  world?.group.remove(lightOrb.group)
+  lightOrb.geo.dispose()
+  lightOrb.mat.dispose()
+  lightOrb = null
+}
+const offLightOrb = gameEvents.on('spellcraft:lightorb', ({ duration, color }) => {
+  if (!spellcraftEnabled() || !world || !engine) return
+  removeLightOrb() // recasting replaces the orb
+  const geo = new THREE.SphereGeometry(0.09, 10, 8)
+  const mat = new THREE.MeshBasicMaterial({ color })
+  const group = new THREE.Group()
+  group.add(new THREE.Mesh(geo, mat))
+  const light = new THREE.PointLight(color, 1.6, 14)
+  group.add(light)
+  group.position.set(engine.player.x, 2.1, engine.player.z)
+  world.group.add(group)
+  lightOrb = { group, light, mat, geo, until: performance.now() + duration * 1000 }
+})
+const orbTarget = new THREE.Vector3()
+const tickLightOrb = (): void => {
+  if (!lightOrb || !engine) return
+  if (performance.now() > lightOrb.until) { removeLightOrb(); return }
+  // soft-follow the player at head height (a trailing lerp reads as a familiar)
+  orbTarget.set(engine.player.x, 2.1, engine.player.z)
+  lightOrb.group.position.lerp(orbTarget, 0.12)
+  lightOrb.light.intensity = 1.4 + Math.sin(performance.now() * 0.004) * 0.3
+}
 // sleeping in an editor-placed bed (no owner → no trespass grumble; the town
 // beds in `world.beds` open the same overlay via their own interactable above)
 const offBedSleep = gameEvents.on('bed:sleep', () => {
@@ -1492,6 +1766,7 @@ const closeEscTopPanel = (): boolean => {
   if (showGuild.value) { showGuild.value = false; return true }
   if (showInn.value) { showInn.value = false; return true }
   if (showSleep.value) { showSleep.value = false; return true }
+  if (showSpellCraft.value) { showSpellCraft.value = false; return true }
   if (showCraft.value) { showCraft.value = false; return true }
   if (showInventory.value) { showInventory.value = false; return true }
   if (showSheet.value) { showSheet.value = false; return true }
@@ -1591,11 +1866,33 @@ watch(dialogueActive, (active) => {
   if (!active && talkingAgent) { talkingAgent.applyRoutine(getAiState, clockHour.value, true); talkingAgent = null }
 })
 
+// DEV-only: remember the player's live position ACROSS a hot-reload so testing
+// across town isn't reset to the harbour spawn on every code edit. Session-scoped
+// (per-tab, cleared when the tab closes) so it never leaks into the real save.
+const DEV_RESUME_KEY = 'dream_dev_resume_world'
+interface DevResume { x: number; z: number; yaw: number }
+const readDevResumePos = (): DevResume | null => {
+  try {
+    const raw = sessionStorage.getItem(DEV_RESUME_KEY)
+    if (!raw) return null
+    const p = JSON.parse(raw) as DevResume
+    return typeof p?.x === 'number' && typeof p?.z === 'number' && typeof p?.yaw === 'number' ? p : null
+  } catch { return null }
+}
+const saveDevResumePos = (): void => {
+  if (!import.meta.env.DEV || !engine) return
+  try {
+    const p = engine.player
+    sessionStorage.setItem(DEV_RESUME_KEY, JSON.stringify({ x: p.x, z: p.z, yaw: p.yaw }))
+  } catch { /* storage full / unavailable — non-fatal */ }
+}
+
 onMounted(() => {
   const canvas = canvasRef.value
   if (!canvas) return
   // Gothic-2 Khorinis day theme, converted to a seamless quiet loop.
   startAmbientMusic('town')
+  if (import.meta.env.DEV) window.addEventListener('beforeunload', saveDevResumePos)
   engine = new DreamEngine(canvas, [], {
     onShardCollected: () => {},
     onNpcNear: () => {},
@@ -1631,6 +1928,7 @@ onMounted(() => {
       if (summonAlly) { summonAlly.tick(dt); if (summonAlly.done) summonAlly = null }
       tickDoors()
       tickBarks()
+      tickLightOrb() // the spellcraft light-orb follows the player while it lasts
       tickHerald(dt) // the fountain herald preaches about the evil in the dungeon
       tickBoardRefresh() // roam >50 m from the notice board → new quests appear
       if (world?.waterTexture) { world.waterTexture.offset.x = performance.now() * 0.00002 }
@@ -1640,6 +1938,10 @@ onMounted(() => {
     onFocusScreen
   }, buildDreamisWorld)
   world = engine.getWorld() as DreamisWorld
+  // entering the world (a fresh session or returning from the dungeon) always
+  // clears any crime-aggro the barracks officer holds, so his fine is payable —
+  // he is the collector, never a lifelong on-sight hunter (see BARRACKS_OFFICER_ID)
+  forgetMurderWitness(BARRACKS_OFFICER_ID)
   if (import.meta.env.DEV) validateWorld('world', world.colliders)
   colliderOverlay = makeColliderOverlay(world.colliders)
   colliderOverlay.visible = showColliders.value
@@ -1668,7 +1970,7 @@ onMounted(() => {
   fightManager.clear()
   fightManager.init({
     playerPos: () => ({ x: engine?.player.x ?? 0, z: engine?.player.z ?? 0 }),
-    damagePlayer: (raw) => combat?.damagePlayer(raw),
+    damagePlayer: (raw, damageType) => combat?.damagePlayer(raw, damageType),
     playerAttacking: () => combatRef.value?.attacking ?? false,
     onFighterAttack: (id) => agentSprites?.react(id, 'attack'),
     onFighterShoot: (id) => shootArrowAtPlayer(id),
@@ -1685,11 +1987,19 @@ onMounted(() => {
   for (const poi of poisForWorld(WORLD_ID)) addPoiMarker(poi) // restore saved markers
   // spawn the player: normally at the harbour dock, but just in front of the
   // town's dungeon portal when returning up from the dungeon (one-shot flag)
+  const devResume = import.meta.env.DEV ? readDevResumePos() : null
   if (sessionStorage.getItem('dreamReturnFromDungeon')) {
     sessionStorage.removeItem('dreamReturnFromDungeon')
     engine.player.x = world.dungeonPortal.x
     engine.player.z = world.dungeonPortal.z + 2.5
     engine.player.yaw = 0 // face away from the portal, into the plaza
+  } else if (devResume) {
+    // DEV: a hot-reload (a .vue edit reloads the page) used to yank the player
+    // back to the harbour spawn every time — maddening while testing something
+    // across town. Resume the last live position instead (session-scoped, dev-only).
+    engine.player.x = devResume.x
+    engine.player.z = devResume.z
+    engine.player.yaw = devResume.yaw
   } else {
     engine.player.x = world.spawn.x
     engine.player.z = world.spawn.z
@@ -1744,10 +2054,15 @@ onMounted(() => {
   })
   setBedText(() => t('dream.craft.sleep')) // i18n "[E] Sleep" for placed beds
   setChestText(() => t('dream.actions.open')) // i18n "[E] Open" for placed chests
-  setStationText((kind) => (kind === 'runeShrine' ? t('dream.craft.createRune') : null)) // i18n "[E] Create rune" for a placed orrery
+  setStationText((kind) => ( // i18n "[E] Create rune" / "[E] Create spell" for a placed orrery / crystal ball
+    kind === 'runeShrine' ? t('dream.craft.createRune')
+    : kind === 'spellCrystal' && spellcraftEnabled() ? t('dream.spellcraft.create')
+    : null
+  ))
   setHousingChestText(() => t('dream.actions.open')) // …and housing-placed chests
   registerSceneDefaults('world', WORLD_FURNISH_VERSION, WORLD_PLACEMENTS) // ship interiors pre-furnished (movable)
   restorePlacements() // re-spawn saved + seed the default tavern furniture
+  registerArcades() // wire [E] on any placed Arcade Machine (feature-flagged)
   // ── housing: link signs to houses, name furniture (i18n), spawn owned homes ──
   bindHousing(engine)
   setFurnitureNamer((propId) => t(`dream.housing.furniture.${FURNITURE.find((f) => f.propId === propId)?.nameKey ?? propId}`))
@@ -1784,6 +2099,8 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  saveDevResumePos() // SPA nav away — remember where we were (dev-only, no-op in prod)
+  if (import.meta.env.DEV) window.removeEventListener('beforeunload', saveDevResumePos)
   stopGameplay()
   stopAmbientMusic()
   clearBuffs() // a timed buff must not survive the scene that granted it
@@ -1792,6 +2109,7 @@ onUnmounted(() => {
   if (axeCooldownTimer) clearTimeout(axeCooldownTimer)
   cheatDispose?.()
   editorDispose?.()
+  offFinePaid()
   clearEditor()
   setHouseSignResolver(null)
   clearHousing()
@@ -1816,6 +2134,9 @@ onUnmounted(() => {
   clearSvm()
   closeTrade()
   offTravel()
+  offSpellReadied()
+  if (readiedTimer) clearTimeout(readiedTimer)
+  if (playerKoTimer) cancelAnimationFrame(playerKoTimer)
   offMonsterSleep()
   offGuild()
   offMapOpen()
@@ -1823,6 +2144,10 @@ onUnmounted(() => {
   offTrainer()
   offTrainerLearned()
   offCraft()
+  clearSpellTestToast()
+  offSpellTest()
+  removeLightOrb()
+  offLightOrb()
   offBedSleep()
   offChestOpen()
   setBedText(null)
@@ -1904,6 +2229,10 @@ onUnmounted(() => {
           div.dg-rune-ring(v-if="charging" :style="{ background: `conic-gradient(#ffe27a ${chargeProgress * 360}deg, rgba(18,14,8,0.6) 0deg)` }")
           img.dg-rune-img(v-if="weaponIconSrc" :src="weaponIconSrc" alt="")
 
+      //- spell drawn/switched: flash the spell name top-centre for 1.5 s
+      Transition(name="dream-fade")
+        div.dg-spellname.absolute.left-0.right-0.text-center.pointer-events-none(v-if="readiedSpellName" style="top:calc(3.2rem + env(safe-area-inset-top,0px))") {{ readiedSpellName }}
+
       //- off-hand torch viewmodel (left hand) when a torch is lit
       div.torch-vm(v-if="torchDrawn && !thirdPersonView")
         div.torch-stick
@@ -1929,6 +2258,8 @@ onUnmounted(() => {
     ChestEditorModal(:open="showChestEditor" :initial="chestEditorInitial" @update="onChestLoot" @close="showChestEditor = false")
     LockpickPanel(:open="showLockpick" :sequence="lockpickSequence" @close="showLockpick = false" @unlocked="onDoorPicked" @feedback="toast")
     CraftPanel(:open="showCraft" :station="craftStation" :station-name="craftStationName" @close="showCraft = false" @crafted="lootToast")
+    SpellCraftPanel(:open="showSpellCraft" @close="showSpellCraft = false" @feedback="toast")
+    MinigameHost(v-if="minigamesEnabled")
     GuildBoardPanel(:open="showGuild" @close="showGuild = false" @challenge="onGuildChallenge")
     InnPanel(:open="showInn" @close="showInn = false" @night="onInnRest(false)" @pass="onInnRest(true)")
     SleepOverlay(:open="showSleep" @close="showSleep = false" @sleep="onSleep")
@@ -2083,6 +2414,13 @@ onUnmounted(() => {
   filter: drop-shadow(0 0 4px rgba(140,180,255,0.8))
 .dg-casting .dg-rune-img
   animation: dg-rune-pulse 0.5s ease-in-out infinite alternate
+//- top-centre spell-name flash (1.5 s) shown when a spell is drawn/switched
+.dg-spellname
+  font-size: 1.35rem
+  font-weight: 700
+  letter-spacing: 0.08em
+  color: #cfe3ff
+  text-shadow: 0 0 14px rgba(106,200,255,0.6), 0 2px 0 #06121f, 0 0 3px #000
 @keyframes dg-cast-idle
   0%, 100%
     transform: translate(0,0) rotate(0deg)

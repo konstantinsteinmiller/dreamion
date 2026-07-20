@@ -62,6 +62,7 @@ export default {
       'capReached': 'Ұстазың енді ештеңе үйрете алмайды.'
     },
     'talents': {
+      'spellcraft': 'Сиқыр қалыптастыру',
       'circle': 'Сиқыр шеңбері',
       'sneak': 'Жасырын жүру',
       'acrobatics': 'Акробатика',
@@ -81,6 +82,7 @@ export default {
       'town': {
         'merchant1': 'Бірдеңе аласың ба, әлде сөремді бөгеп тұрсың ба?',
         'smith1': 'Тезірек — темір күтпейді. Не керек?',
+        'bjoern1': 'Болат, сап немесе тетіва — соғатын, кесетін, атылатын нәрсенің бәрі бар. Қара.',
         'citizen1': 'Мен сені танымаймын. Бөгде адамдарсыз да жұмысым жетеді.',
         'citizen2': 'Өзің біл.',
         'guard1': 'Жүре бер. Қалада онсыз да қаңғыбас жетіп жатыр.',
@@ -299,10 +301,15 @@ export default {
       'themeVolcano': 'Кальдера',
       'themeGlacier': 'Мұзды бос дала',
       'themeSwamp': 'The Rotting Mire',
+      'themeHighlands': 'Циклоп қыраты',
+      'themeBloomhollow': 'Қуыс Гүлдену',
       'deepest': 'Әзірге бұл ең терең қабат.',
       'burning': 'Жанып жатырсың! Лавадан кет!',
       'freezing': 'Тоңып барасың! Мұздан кет!',
       'trapped': 'Snared in the bog!',
+      'gatesFall': 'Темір қақпалар гүрсілдеп түсті — шығар жол жоқ!',
+      'bossEncounter': 'Босс пайда болды!',
+      'bossDoorOpen': 'Тас тасқа үйкеліп тұр — арена сыртындағы жасырын есік гүрілдеп ашылды!',
       'struggle': 'Struggle free! — mash W A S D',
       'freed': 'You wrench free of the mud.',
       'monCrawler': 'Үңгір жорғалаушысы',
@@ -330,6 +337,7 @@ export default {
       'monSwamprat': 'Swamp Rat',
       'monHarpy': 'Mire Harpy',
       'monSwampGolem': 'Bog Golem',
+      'monCyclops': 'Циклоп',
       'monGoblin': 'Гоблин',
       'monGnome': 'Үңгір гномы',
       'monMolerat': 'Көртышқан',
@@ -337,6 +345,16 @@ export default {
       'monThornyBear': 'Тікенді аю',
       'monShadowBear': 'Көлеңке аю',
       'monDragonfly': 'Алып инелік',
+      'monDireWolf': 'Ұлы Қасқыр',
+      'monGoblinWarrior': 'Гоблин Жауынгері',
+      'monGoblinElite': 'Гоблин Көсемі',
+      'monOrcScout': 'Орк Барлаушысы',
+      'monOrcShaman': 'Орк Шамандары',
+      'monSporeCrawler': 'Споралы Жорғалаушы',
+      'monSporeBat': 'Спора Жарқанаты',
+      'monGasbagFungus': 'Газ Қалтасы Саңырауқұлағы',
+      'monMyconiteKnight': 'Миконит Рыцары',
+      'monFungalMatriarch': 'Саңырауқұлақ Патшайымы',
       'poiShrine': 'Ежелгі ғибадатхана',
       'poiRuin': 'Қираған доға',
       'poiSpring': 'Мөлдір бұлақ',
@@ -470,7 +488,7 @@ export default {
       'lang_en': 'English',
       'lang_de': 'Deutsch',
       'readSpeed': 'Read speed',
-      'readSpeedNote': 'Characters per second for the dialogue typewriter and auto-advance (default 26).',
+      'readSpeedNote': 'Characters per second for the dialogue typewriter and auto-advance (default 15).',
       'other': 'Басқа',
       'exit': 'Шығу',
       'back': 'Артқа',
@@ -522,6 +540,8 @@ export default {
       'value': 'Құны',
       'requires': 'Қажет',
       'twoHanded': 'Екі қолды',
+      'dmgBlunt': 'Соққы', 'dmgStrike': 'Кесу', 'dmgPierce': 'Түйреу', 'dmgMagic': 'Магия',
+      'resistBlunt': 'Соққыға төзімділік', 'resistStrike': 'Кесуге төзімділік', 'resistPierce': 'Түйреуге төзімділік', 'resistMagic': 'Магияға төзімділік',
       'str': 'Күш',
       'dex': 'Ептілік',
       'maxHp': 'Макс. өмір',
@@ -532,8 +552,9 @@ export default {
       }
     },
     'items': {
-      'dagger': 'Қанжар', 'swordShort': 'Қысқа семсер', 'swordWar': 'Соғыс семсері', 'axeBattle': 'Айбалта',
-      'bowShort': 'Қысқа садақ', 'crossbowLight': 'Жеңіл арбалет', 'arrow': 'Жебе', 'crackedArrow': 'Сынған жебе', 'bolt': 'Болт',
+      'dagger': 'Қанжар', 'swordShort': 'Қысқа семсер', 'swordLong': 'Ұзын семсер', 'swordWar': 'Соғыс семсері', 'axeBattle': 'Айбалта', 'axeHand': 'Қол балта', 'axeWar': 'Үлкен айбалта', 'hammerWar': 'Соғыс Балғасы',
+      'clubWood': 'Ағаш дүмбілез', 'mace': 'Шоқпар', 'morningStar': 'Моргенштерн', 'lanceIron': 'Темір найза', 'lanceDragonslayer': 'Айдаһаркескіш найза',
+      'bowShort': 'Қысқа садақ', 'bowLong': 'Ұзын садақ', 'crossbowLight': 'Жеңіл арбалет', 'crossbowHeavy': 'Ауыр арбалет', 'arrow': 'Жебе', 'crackedArrow': 'Сынған жебе', 'bolt': 'Болт',
       'armorLeather': 'Былғары сауыт', 'armorGuard': 'Күзетші сауыты',
       'armorLeatherLight': 'Жеңіл былғары сауыт', 'armorLeatherMedium': 'Орташа былғары сауыт',
       'armorLeatherHeavy': 'Ауыр былғары сауыт',
@@ -579,6 +600,7 @@ export default {
       'elixirMana': 'Мана эликсирі'
     },
     'craft': {
+      'spellCrystal': 'Хрусталь шар',
       'writeScrollFireball': 'Отты шар шиыршығын жазу',
       'woodwork': 'Ұсталық верстак',
       'splitSticks': 'Таяқша жару', 'fletchBolts': 'Оқ жасау', 'fletchArrows': 'Жебе жасау', 'carveLockpicks': 'Құлып ашқыш жасау',
@@ -612,6 +634,37 @@ export default {
       'brewElixirDex': 'Ептілік эликсирін айдау',
       'brewElixirHp': 'Өмір эликсирін айдау',
       'brewElixirMana': 'Мана эликсирін айдау'
+    },
+    'spellcraft': {
+      'title': 'Сиқыр жасау',
+      'create': 'Сиқыр құру',
+      'range': 'Қашықтық', 'duration': 'Ұзақтығы', 'name': 'Атауы', 'namePh': 'Сиқырыңа ат қой…', 'unnamed': 'Атаусыз сиқыр',
+      'empty': 'Сиқыр қалыптастыру үшін кемінде бір әсер рунасын орнат.',
+      'manaCost': 'Мана шығыны: {n}',
+      'tierLine': 'Күш мана қорыңмен бірге өседі (қазір: {n} → {tier})',
+      'tipMagnitude': 'Өз деңгейіңдегі күш: {n}',
+      'tier': { 'weak': 'Әлсіз', 'normal': 'Қалыпты', 'strong': 'Күшті', 'exceptional': 'Ерекше', 'godlike': 'Құдайдай' },
+      'runeName': {
+        'effectFire': 'От рунасы', 'effectIce': 'Мұз рунасы', 'effectLightning': 'Найзағай рунасы',
+        'effectHeal': 'Емдеу рунасы', 'effectMana': 'Мана рунасы', 'effectLight': 'Жарық рунасы'
+      },
+      'fx': {
+        'effectFire': 'От зақымы {n}', 'effectIce': 'Мұз зақымы {n}', 'effectLightning': 'Найзағай зақымы {n}',
+        'effectHeal': '{n} емдейді', 'effectMana': '{n} мана қалпына келтіреді', 'effectLight': '{n} с жарық'
+      },
+      'tip': {
+        'effectFire': 'Ыстық от оғын лақтырады.',
+        'effectIce': 'Өткір аяз сынығын атады.',
+        'effectLightning': 'Сытырлаған найзағай доғасымен соғады.',
+        'effectHeal': 'Сиқыршының жарақаттарын жазады.',
+        'effectMana': 'Сиқыршының манасын баяу толтырады.',
+        'effectLight': 'Сиқыршыға еріп жүретін жарқыраған шар шақырады.'
+      },
+      'test': 'Сиқырды сынау', 'saveScroll': 'Шиыршық ретінде сақтау', 'saveRune': 'Руна ретінде сақтау',
+      'savedScroll': 'Шиыршық жазылды: {name}', 'savedRune': 'Руна ойылды: {name}',
+      'testStart': 'Сынақ сиқыры дайын — жиырма секунд еркін сиқырлау.',
+      'testOver': 'Сынақ сиқыры сөніп барады.',
+      'noIdea': 'Сиқыр қалай жасалатынын білмейсің — мүмкін сиқыршылар үйретер.'
     },
     'mining': {
       'veinIron': 'Темір кен тамыры', 'veinGold': 'Алтын кен тамыры', 'veinStone': 'Тас тамыры',

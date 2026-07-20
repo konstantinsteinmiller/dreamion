@@ -333,11 +333,6 @@ export const SPELLS: Readonly<Record<string, SpellDef>> = {
   }
 }
 
-/** Hotkey order (Digit4..Digit7 — G2's rune hotbar). Fixed at 4 slots by the
- *  key mapping in usePlayerCombat; the other spells are readied by using their
- *  rune from the inventory (requestSpellSelect). */
-export const SPELL_HOTBAR: ReadonlyArray<string> = ['fireBolt', 'iceBolt', 'fireball', 'fireStorm']
-
 /** Every spell id, grouped by teaching tree (fire → ice → lightning → light →
  *  summoning). Used by the gauntlet test loadout + the trade/craft ordering. */
 export const SPELL_TREES: Readonly<Record<SpellCategory, string[]>> = {
@@ -353,7 +348,25 @@ export const ALL_SPELL_IDS: ReadonlyArray<string> = [
   ...SPELL_TREES.fire, ...SPELL_TREES.ice, ...SPELL_TREES.lightning, ...SPELL_TREES.light, ...SPELL_TREES.summoning
 ]
 
-export const spellDef = (id: string): SpellDef | undefined => SPELLS[id]
+// ─── Dynamic spell registry (custom spellcraft — systems/spellcraft.ts) ─────
+// Player-composed spells register synthesized SpellDefs here so EVERY existing
+// lookup path (combat selection, scene projectile-impact damage, spellVfx)
+// resolves them without knowing they are dynamic. Static SPELLS always win on
+// id collision. No-op unless something registers (feature-flagged upstream).
+const DYNAMIC_SPELLS = new Map<string, SpellDef>()
+
+export const registerDynamicSpell = (def: SpellDef): void => {
+  DYNAMIC_SPELLS.set(def.id, def)
+}
+
+export const unregisterDynamicSpell = (id: string): void => {
+  DYNAMIC_SPELLS.delete(id)
+}
+
+/** Every registered dynamic (custom) spell def. */
+export const dynamicSpells = (): SpellDef[] => [...DYNAMIC_SPELLS.values()]
+
+export const spellDef = (id: string): SpellDef | undefined => SPELLS[id] ?? DYNAMIC_SPELLS.get(id)
 
 /**
  * Mana cost of casting a spell FROM A SCROLL — a fraction of the rune cost,

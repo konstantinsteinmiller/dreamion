@@ -49,6 +49,8 @@ export const G2_CLOCK_KEY = 'g2_clock'
 export const G2_INVENTORY_KEY = 'g2_inventory'
 // Equipment slots { melee, ranged, armor, ring1, ring2, amulet } → item id.
 export const G2_EQUIPMENT_KEY = 'g2_equipment'
+// Rune/scroll spell hotbar: [itemId|null] × 7 (number keys 4..0) (systems/spellbook.ts).
+export const G2_SPELL_SLOTS_KEY = 'g2_spell_slots'
 // MOBSI states (chests/doors): id → { unlocked, open, loot } (systems/mobsi.ts).
 export const G2_MOBSI_KEY = 'g2_mobsi'
 // Ore-vein states: id → { hits, remaining } (systems/mining.ts). A worked or
@@ -57,6 +59,9 @@ export const G2_MINING_KEY = 'g2_mining'
 // Choppable-tree states: id → { hits, remaining } (systems/lumber.ts). Mining's
 // twin — a tree the player felled stays a stump across reloads.
 export const G2_LUMBER_KEY = 'g2_lumber'
+// Foraged-plant states: id → { pickedDay } (systems/forageState.ts). A picked
+// herb/mushroom stays gone until `pickedDay + FORAGE_REGROW_DAYS` has passed.
+export const G2_FORAGE_KEY = 'g2_forage'
 // Books the player has finished reading at least once: string[] of bookIds
 // (systems/booksRead.ts). Drives the ONE-TIME first-read XP bonus — a book only
 // ever pays out the first time it is opened, whether from a bookstand or the
@@ -97,6 +102,9 @@ export const DREAM_EDITOR_SEED_KEY = 'dream_editor_seed'
 export const DREAM_EDITOR_CONTAINERS_KEY = 'dream_editor_containers'
 // Per-NPC appearance variant index (assigned once on first sighting).
 export const DREAM_NPC_LOOKS_KEY = 'dream_npc_looks'
+// Ids of town NPCs the player has KILLED — persisted so a slain NPC stays a
+// corpse across a reload instead of respawning alive (systems/townDead.ts).
+export const DREAM_NPC_DEAD_KEY = 'dream_npc_dead'
 // Deepest dungeon floor reached (the Scroll of Return teleports there).
 export const DREAM_DUNGEON_KEY = 'dream_dungeon_deepest'
 // Per-world startup bookkeeping (systems/worldStartup.ts): { visits: Record<

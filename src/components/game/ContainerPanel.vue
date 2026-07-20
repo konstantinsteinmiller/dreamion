@@ -15,7 +15,7 @@ import useSounds from '@/use/useSound'
  * stack. Gold is never storable. This is real personal storage: it only
  * relocates owned items, never conjures any (that is the LevelEditor's job).
  */
-const props = defineProps<{ open: boolean; mobsiId: string | null; titleKey?: string }>()
+const props = defineProps<{ open: boolean; mobsiId: string | null; titleKey?: string; lootOnly?: boolean }>()
 const emit = defineEmits<{ close: []; taken: [text: string] }>()
 
 const { t } = useI18n()
@@ -61,10 +61,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
     div.fixed.inset-0.flex.items-center.justify-center.p-4(v-if="open" class="z-[104] bg-black/50" @click="emit('close')")
       div.ct-panel.flex.flex-col.gap-2.px-4.py-3(class="w-full max-w-2xl" @click.stop)
         div.ct-title {{ t(titleKey || 'dream.mobsi.chest') }}
-        div.ct-cols
+        div.ct-cols(:class="{ 'ct-cols-single': lootOnly }")
           //- CHEST side (withdraw)
           div.ct-col
-            div.ct-col-head {{ t('dream.mobsi.chest') }}
+            div.ct-col-head {{ t(lootOnly ? 'dream.dungeon.plunder' : 'dream.mobsi.chest') }}
             div.ct-list
               div.ct-text.opacity-60.text-center.py-3(v-if="chest.length === 0") {{ t('dream.mobsi.empty') }}
               div.ct-row(v-for="e in chest" :key="e.id")
@@ -73,8 +73,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
                   span.opacity-70(v-if="e.count > 1")  ×{{ e.count }}
                 button.ct-btn(@click="withdraw(e.id, amount($event))") {{ t('dream.mobsi.take') }}
                 button.ct-btn.ct-mini(:title="t('dream.mobsi.takeAll')" @click="withdraw(e.id, e.count)") ⏏
-          //- INVENTORY side (deposit)
-          div.ct-col
+          //- INVENTORY side (deposit) — hidden for loot-only containers (monster
+          //- corpses: you plunder them, you can't stash your gear IN a corpse that
+          //- will decay away when you leave the floor)
+          div.ct-col(v-if="!lootOnly")
             div.ct-col-head {{ t('dream.mobsi.yourBag') }}
             div.ct-list
               div.ct-text.opacity-60.text-center.py-3(v-if="bag.length === 0") {{ t('dream.mobsi.empty') }}
@@ -85,7 +87,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
                 button.ct-btn(@click="deposit(e.id, amount($event))") {{ t('dream.mobsi.store') }}
                 button.ct-btn.ct-mini(:title="t('dream.mobsi.storeAll')" @click="deposit(e.id, e.count)") ⤓
         div.flex.items-center.justify-between.gap-2.mt-1
-          span.ct-hint {{ t('dream.mobsi.transferHint') }}
+          span.ct-hint(v-if="!lootOnly") {{ t('dream.mobsi.transferHint') }}
+          span.ct-hint(v-else)
           div.flex.gap-2
             button.ct-btn(v-if="chest.length" @click="takeAll") {{ t('dream.mobsi.takeAll') }}
             button.ct-btn(@click="emit('close')") {{ t('close') }}
@@ -109,6 +112,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
   display: grid
   grid-template-columns: 1fr 1fr
   gap: 0.8rem
+.ct-cols-single
+  grid-template-columns: 1fr
 
 .ct-col
   display: flex

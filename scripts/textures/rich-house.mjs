@@ -480,6 +480,67 @@ const emblemLily = (img, S, rnd) => {
   }
 }
 
+// House E: a gold-and-blush rose on wine red
+const emblemRose = (img, S, rnd) => {
+  const gold = hex('#e0b53f')
+  const blush = hex('#e8b8c0')
+  const cx = 10 * S, cy = 13 * S, r = 4 * S
+  // five outer petals — triangles fanned around the heart
+  for (let k = 0; k < 5; k++) {
+    const a = (k / 5) * Math.PI * 2 - Math.PI / 2
+    const px = cx + Math.cos(a) * r * 0.8, py = cy + Math.sin(a) * r * 0.8
+    const b1 = a + Math.PI * 0.55, b2 = a - Math.PI * 0.55
+    img.tri(px, py, cx + Math.cos(b1) * r * 0.35, cy + Math.sin(b1) * r * 0.35, cx + Math.cos(b2) * r * 0.35, cy + Math.sin(b2) * r * 0.35, shade(gold, 0.95 + (k % 2) * 0.1))
+  }
+  // the blush heart — a filled circle with a darker whorl
+  for (let dy = -r * 0.45; dy <= r * 0.45; dy++) for (let dx = -r * 0.45; dx <= r * 0.45; dx++) {
+    if (dx * dx + dy * dy > r * r * 0.2) continue
+    img.set(cx + dx, cy + dy, shade(blush, 1 + (-dx - dy) / (r * 2.5)))
+  }
+  if (S >= 2) { // whorl spiral + sepal points below
+    for (let t = 0; t < 8; t++) {
+      const a = t * 0.9, rr = 0.5 * S + t * 0.22 * S
+      img.set(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, shade(blush, 0.72))
+    }
+    img.tri(cx, cy + r * 1.35, cx - 0.9 * S, cy + r * 0.6, cx + 0.9 * S, cy + r * 0.6, shade(gold, 0.8))
+  }
+  if (S >= 4) { // dew glint + petal edge lights
+    img.set(cx - S, cy - S, hex('#fff4d8'))
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2 - Math.PI / 2
+      img.set(cx + Math.cos(a) * r * 0.95, cy + Math.sin(a) * r * 0.95, hex('#f6d878'))
+    }
+  }
+}
+
+// House F: a silver griffin head (beak, ear, eye) on steel blue
+const emblemGriffin = (img, S, rnd) => {
+  const silver = hex('#ccd4de')
+  const cx = 10 * S, cy = 13 * S
+  // neck + skull mass — a leftward-facing head
+  for (let dy = -2.6 * S; dy <= 3.4 * S; dy++) for (let dx = -1.8 * S; dx <= 2.2 * S; dx++) {
+    const d = (dx * dx) / (2.0 * S * 2.0 * S) + (dy * dy) / (3.0 * S * 3.0 * S)
+    if (d > 1) continue
+    img.set(cx + dx, cy + dy, shade(silver, 1 + (-dx - dy) / (6 * S)))
+  }
+  // the hooked BEAK — two triangles making the curve, pointing left-down
+  img.tri(cx - 4.6 * S, cy - 0.2 * S, cx - 1.4 * S, cy - 1.6 * S, cx - 1.4 * S, cy + 0.6 * S, shade(silver, 1.08))
+  img.tri(cx - 4.6 * S, cy - 0.2 * S, cx - 3.0 * S, cy + 1.2 * S, cx - 1.6 * S, cy + 0.4 * S, shade(silver, 0.85))
+  // the tufted EAR
+  img.tri(cx + 1.2 * S, cy - 4.6 * S, cx + 0.2 * S, cy - 2.0 * S, cx + 2.2 * S, cy - 2.2 * S, silver)
+  if (S >= 2) { // the EYE + beak nostril line
+    img.set(cx - 0.6 * S, cy - 1.2 * S, hex('#1f2a38'))
+    img.set(cx - 0.6 * S + 1, cy - 1.2 * S, hex('#1f2a38'))
+    for (let t = 0; t < 3; t++) img.set(cx - (2.2 + t * 0.5) * S, cy - 0.6 * S + t, shade(silver, 0.7))
+  }
+  if (S >= 4) { // feathered neck hatching + eye glint
+    for (let t = 0; t < 6; t++) {
+      img.set(cx + 0.4 * S + (t % 3) * 0.6 * S, cy + 1.2 * S + t * 0.35 * S, shade(silver, 0.78))
+    }
+    img.set(cx - 0.6 * S, cy - 1.4 * S, hex('#f0f4fa'))
+  }
+}
+
 // ── 10. marble-white — veined polished marble (fountain, balustrades) ──
 const drawMarble = (S) => {
   const rnd = mulberry32(7710)
@@ -516,6 +577,7 @@ export const textures = [
   { name: 'plaster-noble-b', wrap: true, draw: drawPlaster(7703, '#c6cdb4'), authored4x: true },
   { name: 'plaster-noble-c', wrap: true, draw: drawPlaster(7716, '#d9c3ae'), authored4x: true },
   { name: 'plaster-noble-d', wrap: true, draw: drawPlaster(7717, '#c3cbd8'), authored4x: true },
+  { name: 'plaster-noble-e', wrap: true, draw: drawPlaster(7720, '#e2cba6'), authored4x: true },
   { name: 'timber-carved', wrap: true, draw: drawTimberCarved, authored4x: true },
   { name: 'roof-slate', wrap: true, draw: drawSlate, authored4x: true },
   { name: 'glass-leaded', wrap: true, draw: drawLeadedGlass, authored4x: true },
@@ -524,5 +586,7 @@ export const textures = [
   { name: 'banner-noble-b', wrap: false, draw: drawBanner(7709, '#243a6e', '#b8c0cc', emblemMoon), authored4x: true },
   { name: 'banner-noble-c', wrap: false, draw: drawBanner(7718, '#2e5638', '#caa23a', emblemStar), authored4x: true },
   { name: 'banner-noble-d', wrap: false, draw: drawBanner(7719, '#592a52', '#c9ccd6', emblemLily), authored4x: true },
+  { name: 'banner-noble-e', wrap: false, draw: drawBanner(7721, '#7a2440', '#caa23a', emblemRose), authored4x: true },
+  { name: 'banner-noble-f', wrap: false, draw: drawBanner(7722, '#1f2a38', '#b8c0cc', emblemGriffin), authored4x: true },
   { name: 'marble-white', wrap: true, draw: drawMarble, authored4x: true }
 ]

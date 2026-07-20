@@ -70,7 +70,7 @@ export const MUSIC_TRACK_KEY = 'spinner_user_music_track'
 // AND the no-voice auto-advance time. Default ~26 c/s; the player may set it
 // 13–60. Changing it from the default drops the extra reading slack (see below).
 export const READ_SPEED_KEY = 'spinner_user_read_speed'
-export const DEFAULT_READ_SPEED = 26
+export const DEFAULT_READ_SPEED = 15
 export const MIN_READ_SPEED = 13
 export const MAX_READ_SPEED = 60
 

@@ -17,6 +17,7 @@ import {
   activeMerchantGold,
   merchantBroke,
   isSellable,
+  sellUnitValue,
   addToBuy,
   removeFromBuy,
   addToSell,
@@ -97,7 +98,7 @@ const doConfirm = (): void => {
                 img.tr-icon(:src="iconSrc(e.id)" :alt="nameOf(e.id)")
                 span.tr-row-name {{ nameOf(e.id) }}
                   span.opacity-60(v-if="e.count > 1")  ×{{ e.count }}
-                span.tr-row-val {{ isSellable(e.id) ? valueOf(e.id) : '—' }}
+                span.tr-row-val {{ isSellable(e.id) ? sellUnitValue(e.id) : '—' }}
 
         //- carts (what's being exchanged)
         div.grid.grid-cols-2.gap-2.px-3.pt-1

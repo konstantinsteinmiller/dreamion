@@ -62,6 +62,7 @@ export default {
       'capReached': 'لا يستطيع معلمك تعليمك المزيد.'
     },
     'talents': {
+      'spellcraft': 'تشكيل التعاويذ',
       'circle': 'دائرة السحر',
       'sneak': 'التسلل',
       'acrobatics': 'البهلوانية',
@@ -81,6 +82,7 @@ export default {
       'town': {
         'merchant1': 'أتشتري شيئًا أم تسدّ طريق بسطتي فحسب؟',
         'smith1': 'أسرع — الحديد لا ينتظر. ماذا تريد؟',
+        'bjoern1': 'فولاذ أو مقبض أو وتر — كل ما يضرب أو يقطع أو يرمي، لديّ. ألق نظرة.',
         'citizen1': 'لا أعرفك. وعندي من العمل ما يكفي دون الغرباء.',
         'citizen2': 'كما تشاء.',
         'guard1': 'تحرّك. في البلدة ما يكفي من الأوباش أصلًا.',
@@ -299,10 +301,15 @@ export default {
       'themeVolcano': 'الفوهة البركانية',
       'themeGlacier': 'الأرض المتجمدة',
       'themeSwamp': 'The Rotting Mire',
+      'themeHighlands': 'مرتفعات السيكلوب',
+      'themeBloomhollow': 'الزهرة الجوفاء',
       'deepest': 'هذا أعمق طابق حاليًا.',
       'burning': 'أنت تحترق! ابتعد عن الحمم!',
       'freezing': 'أنت تتجمد! ابتعد عن الجليد!',
       'trapped': 'Snared in the bog!',
+      'gatesFall': 'تهوي البوابات الحديدية بقوة — لا مخرج!',
+      'bossEncounter': 'ظهر الزعيم!',
+      'bossDoorOpen': 'يصرّ الحجر على الحجر — باب خفي خلف الحلبة ينفتح بدويّ!',
       'struggle': 'Struggle free! — mash W A S D',
       'freed': 'You wrench free of the mud.',
       'monCrawler': 'زاحف الكهف',
@@ -330,6 +337,7 @@ export default {
       'monSwamprat': 'Swamp Rat',
       'monHarpy': 'Mire Harpy',
       'monSwampGolem': 'Bog Golem',
+      'monCyclops': 'سيكلوب',
       'monGoblin': 'غوبلن',
       'monGnome': 'قزم الكهف',
       'monMolerat': 'جرذ الخلد',
@@ -337,6 +345,16 @@ export default {
       'monThornyBear': 'دب شائك',
       'monShadowBear': 'دب الظل',
       'monDragonfly': 'يعسوب عملاق',
+      'monDireWolf': 'ذئب رهيب',
+      'monGoblinWarrior': 'محارب غوبلن',
+      'monGoblinElite': 'زعيم الغوبلن',
+      'monOrcScout': 'كشاف الأورك',
+      'monOrcShaman': 'شامان الأورك',
+      'monSporeCrawler': 'زاحف الأبواغ',
+      'monSporeBat': 'خفاش الأبواغ',
+      'monGasbagFungus': 'فطر كيس الغاز',
+      'monMyconiteKnight': 'فارس الفطريات',
+      'monFungalMatriarch': 'ملكة الفطريات',
       'poiShrine': 'مزار قديم',
       'poiRuin': 'قوس متهدم',
       'poiSpring': 'نبع صافٍ',
@@ -470,7 +488,7 @@ export default {
       'lang_en': 'English',
       'lang_de': 'Deutsch',
       'readSpeed': 'Read speed',
-      'readSpeedNote': 'Characters per second for the dialogue typewriter and auto-advance (default 26).',
+      'readSpeedNote': 'Characters per second for the dialogue typewriter and auto-advance (default 15).',
       'other': 'أخرى',
       'exit': 'خروج',
       'back': 'رجوع',
@@ -522,6 +540,8 @@ export default {
       'value': 'القيمة',
       'requires': 'يتطلب',
       'twoHanded': 'بيدين',
+      'dmgBlunt': 'سحق', 'dmgStrike': 'قطع', 'dmgPierce': 'طعن', 'dmgMagic': 'سحر',
+      'resistBlunt': 'مقاومة السحق', 'resistStrike': 'مقاومة القطع', 'resistPierce': 'مقاومة الطعن', 'resistMagic': 'مقاومة السحر',
       'str': 'القوة',
       'dex': 'الرشاقة',
       'maxHp': 'أقصى صحة',
@@ -532,8 +552,9 @@ export default {
       }
     },
     'items': {
-      'dagger': 'خنجر', 'swordShort': 'سيف قصير', 'swordWar': 'سيف حرب', 'axeBattle': 'فأس معركة',
-      'bowShort': 'قوس قصير', 'crossbowLight': 'قوس نشاب خفيف', 'arrow': 'سهم', 'crackedArrow': 'سهم متصدع', 'bolt': 'نبلة',
+      'dagger': 'خنجر', 'swordShort': 'سيف قصير', 'swordLong': 'سيف طويل', 'swordWar': 'سيف حرب', 'axeBattle': 'فأس معركة', 'axeHand': 'فأس يدوية', 'axeWar': 'فأس حرب كبيرة', 'hammerWar': 'مطرقة الحرب',
+      'clubWood': 'هراوة خشبية', 'mace': 'صولجان', 'morningStar': 'نجمة الصباح', 'lanceIron': 'رمح حديدي', 'lanceDragonslayer': 'رمح قاتل التنانين',
+      'bowShort': 'قوس قصير', 'bowLong': 'قوس طويل', 'crossbowLight': 'قوس نشاب خفيف', 'crossbowHeavy': 'قوس نشاب ثقيل', 'arrow': 'سهم', 'crackedArrow': 'سهم متصدع', 'bolt': 'نبلة',
       'armorLeather': 'درع جلدي', 'armorGuard': 'درع الحارس',
       'armorLeatherLight': 'درع جلدي خفيف', 'armorLeatherMedium': 'درع جلدي متوسط',
       'armorLeatherHeavy': 'درع جلدي ثقيل',
@@ -579,6 +600,7 @@ export default {
       'elixirMana': 'إكسير المانا'
     },
     'craft': {
+      'spellCrystal': 'كرة بلورية',
       'writeScrollFireball': 'اكتب لفيفة كرة النار',
       'woodwork': 'طاولة نجارة',
       'splitSticks': 'شق العصي', 'fletchBolts': 'صنع سهام القوس', 'fletchArrows': 'صنع السهام', 'carveLockpicks': 'صنع أدوات فتح الأقفال',
@@ -612,6 +634,37 @@ export default {
       'brewElixirDex': 'قطّر إكسير الرشاقة',
       'brewElixirHp': 'قطّر إكسير الحياة',
       'brewElixirMana': 'قطّر إكسير المانا'
+    },
+    'spellcraft': {
+      'title': 'صنع التعاويذ',
+      'create': 'اصنع تعويذة',
+      'range': 'المدى', 'duration': 'المدة', 'name': 'الاسم', 'namePh': 'سمِّ تعويذتك…', 'unnamed': 'تعويذة بلا اسم',
+      'empty': 'ركّب رونية تأثير واحدة على الأقل لتشكيل تعويذة.',
+      'manaCost': 'كلفة المانا: {n}',
+      'tierLine': 'تنمو القوة مع مخزون المانا لديك (حاليًا: {n} → {tier})',
+      'tipMagnitude': 'القوة في مرتبتك: {n}',
+      'tier': { 'weak': 'ضعيفة', 'normal': 'عادية', 'strong': 'قوية', 'exceptional': 'استثنائية', 'godlike': 'إلهية' },
+      'runeName': {
+        'effectFire': 'رونية النار', 'effectIce': 'رونية الجليد', 'effectLightning': 'رونية البرق',
+        'effectHeal': 'رونية الشفاء', 'effectMana': 'رونية المانا', 'effectLight': 'رونية الضوء'
+      },
+      'fx': {
+        'effectFire': 'ضرر ناري {n}', 'effectIce': 'ضرر جليدي {n}', 'effectLightning': 'ضرر برقي {n}',
+        'effectHeal': 'يشفي {n}', 'effectMana': 'يستعيد {n} من المانا', 'effectLight': 'ضوء لمدة {n} ث'
+      },
+      'tip': {
+        'effectFire': 'يقذف سهمًا من نار لافحة.',
+        'effectIce': 'يطلق شظية من صقيع لاذع.',
+        'effectLightning': 'يضرب بقوس برق مزمجر.',
+        'effectHeal': 'يضمّد جراح الساحر.',
+        'effectMana': 'يجدّد مانا الساحر ببطء.',
+        'effectLight': 'يستحضر كرة متوهجة تتبع الساحر.'
+      },
+      'test': 'جرّب التعويذة', 'saveScroll': 'احفظ كلفافة', 'saveRune': 'احفظ كرونية',
+      'savedScroll': 'كُتبت اللفافة: {name}', 'savedRune': 'نُقشت الرونية: {name}',
+      'testStart': 'التعويذة التجريبية جاهزة — عشرون ثانية من الإلقاء الحر.',
+      'testOver': 'تتلاشى التعويذة التجريبية.',
+      'noIdea': 'لا تعرف كيف تُشكّل التعاويذ — قد يعلّمك السحرة.'
     },
     'mining': {
       'veinIron': 'عرق خام الحديد', 'veinGold': 'عرق خام الذهب', 'veinStone': 'عرق حجري',

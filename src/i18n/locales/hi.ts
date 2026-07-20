@@ -62,6 +62,7 @@ export default {
       'capReached': 'गुरु अब और नहीं सिखा सकते।'
     },
     'talents': {
+      'spellcraft': 'मंत्र गढ़ाई',
       'circle': 'जादू-चक्र',
       'sneak': 'छिपकर चलना',
       'acrobatics': 'कलाबाज़ी',
@@ -81,6 +82,7 @@ export default {
       'town': {
         'merchant1': 'कुछ खरीदोगे, या बस मेरी दुकान का रास्ता रोकोगे?',
         'smith1': 'जल्दी बोलो — लोहा इंतज़ार नहीं करता। क्या चाहिए?',
+        'bjoern1': 'इस्पात, बेंट या डोरी — जो वार करे, काटे या फेंके, वह मेरे पास है। देख लो।',
         'citizen1': 'मैं तुम्हें नहीं जानता। और परदेसियों के बिना ही मेरे पास काम बहुत है।',
         'citizen2': 'जैसी तुम्हारी मर्ज़ी।',
         'guard1': 'चलते रहो। शहर में आवारा पहले से बहुत हैं।',
@@ -299,10 +301,15 @@ export default {
       'themeVolcano': 'ज्वालामुखी क्रेटर',
       'themeGlacier': 'जमी हुई बंजर भूमि',
       'themeSwamp': 'The Rotting Mire',
+      'themeHighlands': 'साइक्लोप्स के पहाड़ी प्रदेश',
+      'themeBloomhollow': 'खोखला पुष्प',
       'deepest': 'फिलहाल यही सबसे गहरा तल है।',
       'burning': 'जल रहे हो! लावा से हटो!',
       'freezing': 'जम रहे हो! बर्फ़ से हटो!',
       'trapped': 'Snared in the bog!',
+      'gatesFall': 'लोहे के फाटक धड़ाम से गिरते हैं — निकलने का कोई रास्ता नहीं!',
+      'bossEncounter': 'बॉस प्रकट हुआ!',
+      'bossDoorOpen': 'पत्थर पर पत्थर घिसता है — अखाड़े के पार एक गुप्त द्वार गड़गड़ाहट के साथ खुलता है!',
       'struggle': 'Struggle free! — mash W A S D',
       'freed': 'You wrench free of the mud.',
       'monCrawler': 'गुफा रेंगक',
@@ -330,6 +337,7 @@ export default {
       'monSwamprat': 'Swamp Rat',
       'monHarpy': 'Mire Harpy',
       'monSwampGolem': 'Bog Golem',
+      'monCyclops': 'साइक्लोप्स',
       'monGoblin': 'गोबलिन',
       'monGnome': 'गुफा बौना',
       'monMolerat': 'छछूंदर चूहा',
@@ -337,6 +345,16 @@ export default {
       'monThornyBear': 'कँटीला भालू',
       'monShadowBear': 'छाया भालू',
       'monDragonfly': 'विशाल व्याध पतंग',
+      'monDireWolf': 'भीषण भेड़िया',
+      'monGoblinWarrior': 'गॉब्लिन योद्धा',
+      'monGoblinElite': 'गॉब्लिन सरदार',
+      'monOrcScout': 'ऑर्क स्काउट',
+      'monOrcShaman': 'ऑर्क शामान',
+      'monSporeCrawler': 'बीजाणु रेंगू',
+      'monSporeBat': 'बीजाणु चमगादड़',
+      'monGasbagFungus': 'गैसथैली कवक',
+      'monMyconiteKnight': 'माइकोनाइट योद्धा',
+      'monFungalMatriarch': 'कवक साम्राज्ञी',
       'poiShrine': 'पुराना मंदिर',
       'poiRuin': 'खंडहर मेहराब',
       'poiSpring': 'स्वच्छ झरना',
@@ -470,7 +488,7 @@ export default {
       'lang_en': 'English',
       'lang_de': 'Deutsch',
       'readSpeed': 'Read speed',
-      'readSpeedNote': 'Characters per second for the dialogue typewriter and auto-advance (default 26).',
+      'readSpeedNote': 'Characters per second for the dialogue typewriter and auto-advance (default 15).',
       'other': 'अन्य',
       'exit': 'बाहर निकलें',
       'back': 'वापस',
@@ -522,6 +540,8 @@ export default {
       'value': 'मूल्य',
       'requires': 'आवश्यक',
       'twoHanded': 'दो-हाथ वाला',
+      'dmgBlunt': 'कुंद', 'dmgStrike': 'काट', 'dmgPierce': 'भेदन', 'dmgMagic': 'जादू',
+      'resistBlunt': 'कुंद प्रतिरोध', 'resistStrike': 'काट प्रतिरोध', 'resistPierce': 'भेदन प्रतिरोध', 'resistMagic': 'जादू प्रतिरोध',
       'str': 'शक्ति',
       'dex': 'दक्षता',
       'maxHp': 'अधिकतम HP',
@@ -532,8 +552,9 @@ export default {
       }
     },
     'items': {
-      'dagger': 'कटार', 'swordShort': 'छोटी तलवार', 'swordWar': 'युद्ध तलवार', 'axeBattle': 'युद्ध कुल्हाड़ी',
-      'bowShort': 'छोटा धनुष', 'crossbowLight': 'हल्का क्रॉसबो', 'arrow': 'तीर', 'crackedArrow': 'टूटा तीर', 'bolt': 'बोल्ट',
+      'dagger': 'कटार', 'swordShort': 'छोटी तलवार', 'swordLong': 'लंबी तलवार', 'swordWar': 'युद्ध तलवार', 'axeBattle': 'युद्ध कुल्हाड़ी', 'axeHand': 'हाथ की कुल्हाड़ी', 'axeWar': 'बड़ी युद्ध कुल्हाड़ी', 'hammerWar': 'युद्ध हथौड़ा',
+      'clubWood': 'लकड़ी का डंडा', 'mace': 'गदा', 'morningStar': 'कांटेदार गदा', 'lanceIron': 'लोहे का भाला', 'lanceDragonslayer': 'ड्रैगनस्लेयर भाला',
+      'bowShort': 'छोटा धनुष', 'bowLong': 'लंबा धनुष', 'crossbowLight': 'हल्का क्रॉसबो', 'crossbowHeavy': 'भारी क्रॉसबो', 'arrow': 'तीर', 'crackedArrow': 'टूटा तीर', 'bolt': 'बोल्ट',
       'armorLeather': 'चमड़े का कवच', 'armorGuard': 'रक्षक कवच',
       'armorLeatherLight': 'हल्का चमड़े का कवच', 'armorLeatherMedium': 'मध्यम चमड़े का कवच',
       'armorLeatherHeavy': 'भारी चमड़े का कवच',
@@ -579,6 +600,7 @@ export default {
       'elixirMana': 'मन का अमृत'
     },
     'craft': {
+      'spellCrystal': 'स्फटिक गोला',
       'writeScrollFireball': 'आग का गोला स्क्रॉल लिखें',
       'woodwork': 'काष्ठकला बेंच',
       'splitSticks': 'छड़ें चीरें', 'fletchBolts': 'बोल्ट बनाएँ', 'fletchArrows': 'तीर बनाएँ', 'carveLockpicks': 'ताला-तोड़क तराशें',
@@ -612,6 +634,37 @@ export default {
       'brewElixirDex': 'फुर्ती का अमृत आसवित करें',
       'brewElixirHp': 'जीवन का अमृत आसवित करें',
       'brewElixirMana': 'मन का अमृत आसवित करें'
+    },
+    'spellcraft': {
+      'title': 'मंत्र निर्माण',
+      'create': 'मंत्र बनाओ',
+      'range': 'दूरी', 'duration': 'अवधि', 'name': 'नाम', 'namePh': 'अपने मंत्र का नाम रखो…', 'unnamed': 'बेनाम मंत्र',
+      'empty': 'मंत्र गढ़ने के लिए कम से कम एक प्रभाव रून जड़ो।',
+      'manaCost': 'माना लागत: {n}',
+      'tierLine': 'शक्ति तुम्हारे माना भंडार के साथ बढ़ती है (वर्तमान: {n} → {tier})',
+      'tipMagnitude': 'तुम्हारे स्तर पर शक्ति: {n}',
+      'tier': { 'weak': 'कमज़ोर', 'normal': 'सामान्य', 'strong': 'प्रबल', 'exceptional': 'असाधारण', 'godlike': 'दिव्य' },
+      'runeName': {
+        'effectFire': 'अग्नि रून', 'effectIce': 'हिम रून', 'effectLightning': 'विद्युत रून',
+        'effectHeal': 'उपचार रून', 'effectMana': 'माना रून', 'effectLight': 'प्रकाश रून'
+      },
+      'fx': {
+        'effectFire': 'अग्नि क्षति {n}', 'effectIce': 'हिम क्षति {n}', 'effectLightning': 'विद्युत क्षति {n}',
+        'effectHeal': '{n} उपचार', 'effectMana': '{n} माना बहाल', 'effectLight': '{n} सेकंड प्रकाश'
+      },
+      'tip': {
+        'effectFire': 'दहकती आग का बाण फेंकता है।',
+        'effectIce': 'चुभती ठंड की किरच छोड़ता है।',
+        'effectLightning': 'कड़कती बिजली की धार से प्रहार करता है।',
+        'effectHeal': 'जादूगर के घाव भरता है।',
+        'effectMana': 'जादूगर का माना धीरे-धीरे भरता है।',
+        'effectLight': 'एक चमकता गोला बुलाता है जो जादूगर के पीछे चलता है।'
+      },
+      'test': 'मंत्र आज़माओ', 'saveScroll': 'स्क्रॉल के रूप में सहेजो', 'saveRune': 'रून के रूप में सहेजो',
+      'savedScroll': 'स्क्रॉल लिखा गया: {name}', 'savedRune': 'रून उकेरा गया: {name}',
+      'testStart': 'परीक्षण मंत्र तैयार — बीस सेकंड मुक्त जादू।',
+      'testOver': 'परीक्षण मंत्र मिट जाता है।',
+      'noIdea': 'तुम्हें मंत्र गढ़ना नहीं आता — शायद जादूगर सिखा दें।'
     },
     'mining': {
       'veinIron': 'लोहे की अयस्क शिरा', 'veinGold': 'सोने की अयस्क शिरा', 'veinStone': 'पत्थर की शिरा',

@@ -62,6 +62,7 @@ export default {
       'capReached': '스승에게 더 배울 것이 없다.'
     },
     'talents': {
+      'spellcraft': '주문 빚기',
       'circle': '마법 서클',
       'sneak': '은신',
       'acrobatics': '곡예',
@@ -81,6 +82,7 @@ export default {
       'town': {
         'merchant1': '살 거요, 아니면 좌판이나 막고 서 있을 거요?',
         'smith1': '빨리 말해 — 쇠는 기다려주지 않아. 뭐가 필요하지?',
+        'bjoern1': '강철이든 자루든 시위든 — 휘두르고 베고 쏘는 것이라면 다 있소. 한번 보시오.',
         'citizen1': '당신을 모르오. 낯선 자까지 상대할 만큼 한가하지 않소.',
         'citizen2': '마음대로 하시오.',
         'guard1': '지나가시오. 마을엔 잡배가 이미 넘쳐나니까.',
@@ -299,10 +301,15 @@ export default {
       'themeVolcano': '칼데라',
       'themeGlacier': '얼어붙은 황무지',
       'themeSwamp': 'The Rotting Mire',
+      'themeHighlands': '키클롭스 고원',
+      'themeBloomhollow': '텅 빈 개화지',
       'deepest': '지금은 이것이 가장 깊은 층이다.',
       'burning': '불타고 있다! 용암에서 벗어나라!',
       'freezing': '얼어붙는다! 얼음에서 벗어나라!',
       'trapped': 'Snared in the bog!',
+      'gatesFall': '철문이 굉음과 함께 떨어졌다 — 빠져나갈 길이 없다!',
+      'bossEncounter': '보스 등장!',
+      'bossDoorOpen': '돌이 갈리는 소리 — 투기장 너머 숨겨진 문이 우르릉거리며 열린다!',
       'struggle': 'Struggle free! — mash W A S D',
       'freed': 'You wrench free of the mud.',
       'monCrawler': '동굴 기어다니는 것',
@@ -330,6 +337,7 @@ export default {
       'monSwamprat': 'Swamp Rat',
       'monHarpy': 'Mire Harpy',
       'monSwampGolem': 'Bog Golem',
+      'monCyclops': '키클롭스',
       'monGoblin': '고블린',
       'monGnome': '동굴 노움',
       'monMolerat': '두더지쥐',
@@ -337,6 +345,16 @@ export default {
       'monThornyBear': '가시 곰',
       'monShadowBear': '그림자 곰',
       'monDragonfly': '거대 잠자리',
+      'monDireWolf': '다이어울프',
+      'monGoblinWarrior': '고블린 전사',
+      'monGoblinElite': '고블린 족장',
+      'monOrcScout': '오크 정찰병',
+      'monOrcShaman': '오크 주술사',
+      'monSporeCrawler': '포자 기어벌레',
+      'monSporeBat': '포자박쥐',
+      'monGasbagFungus': '가스주머니 버섯',
+      'monMyconiteKnight': '마이코나이트 기사',
+      'monFungalMatriarch': '균류 여왕',
       'poiShrine': '오래된 사당',
       'poiRuin': '무너진 아치',
       'poiSpring': '맑은 샘',
@@ -470,7 +488,7 @@ export default {
       'lang_en': 'English',
       'lang_de': 'Deutsch',
       'readSpeed': 'Read speed',
-      'readSpeedNote': 'Characters per second for the dialogue typewriter and auto-advance (default 26).',
+      'readSpeedNote': 'Characters per second for the dialogue typewriter and auto-advance (default 15).',
       'other': '기타',
       'exit': '게임 종료',
       'back': '뒤로',
@@ -522,6 +540,8 @@ export default {
       'value': '가치',
       'requires': '필요',
       'twoHanded': '양손',
+      'dmgBlunt': '타격', 'dmgStrike': '베기', 'dmgPierce': '찌르기', 'dmgMagic': '마법',
+      'resistBlunt': '타격 저항', 'resistStrike': '베기 저항', 'resistPierce': '찌르기 저항', 'resistMagic': '마법 저항',
       'str': '힘',
       'dex': '민첩',
       'maxHp': '최대 HP',
@@ -532,8 +552,9 @@ export default {
       }
     },
     'items': {
-      'dagger': '단검', 'swordShort': '짧은 검', 'swordWar': '전쟁 검', 'axeBattle': '전투 도끼',
-      'bowShort': '짧은 활', 'crossbowLight': '경량 석궁', 'arrow': '화살', 'crackedArrow': '부러진 화살', 'bolt': '볼트',
+      'dagger': '단검', 'swordShort': '짧은 검', 'swordLong': '롱소드', 'swordWar': '전쟁 검', 'axeBattle': '전투 도끼', 'axeHand': '핸드액스', 'axeWar': '워액스', 'hammerWar': '전쟁 망치',
+      'clubWood': '나무 곤봉', 'mace': '메이스', 'morningStar': '모닝스타', 'lanceIron': '철제 랜스', 'lanceDragonslayer': '드래곤슬레이어 랜스',
+      'bowShort': '짧은 활', 'bowLong': '롱보우', 'crossbowLight': '경량 석궁', 'crossbowHeavy': '중형 석궁', 'arrow': '화살', 'crackedArrow': '부러진 화살', 'bolt': '볼트',
       'armorLeather': '가죽 갑옷', 'armorGuard': '경비병 갑옷',
       'armorLeatherLight': '경량 가죽 갑옷', 'armorLeatherMedium': '중형 가죽 갑옷',
       'armorLeatherHeavy': '중장 가죽 갑옷',
@@ -579,6 +600,7 @@ export default {
       'elixirMana': '마나의 엘릭서'
     },
     'craft': {
+      'spellCrystal': '수정 구슬',
       'writeScrollFireball': '화염구 주문서 작성',
       'woodwork': '목공 작업대',
       'splitSticks': '막대기 쪼개기', 'fletchBolts': '볼트 제작', 'fletchArrows': '화살 제작', 'carveLockpicks': '자물쇠 따개 깎기',
@@ -612,6 +634,37 @@ export default {
       'brewElixirDex': '민첩의 엘릭서 증류',
       'brewElixirHp': '생명의 엘릭서 증류',
       'brewElixirMana': '마나의 엘릭서 증류'
+    },
+    'spellcraft': {
+      'title': '주문 제작',
+      'create': '주문 만들기',
+      'range': '사거리', 'duration': '지속 시간', 'name': '이름', 'namePh': '주문의 이름을 지어라…', 'unnamed': '이름 없는 주문',
+      'empty': '주문을 빚으려면 효과 룬을 하나 이상 끼워 넣어라.',
+      'manaCost': '마나 소모: {n}',
+      'tierLine': '힘은 마나 총량과 함께 자란다 (현재: {n} → {tier})',
+      'tipMagnitude': '현재 등급에서의 위력: {n}',
+      'tier': { 'weak': '미약함', 'normal': '보통', 'strong': '강력함', 'exceptional': '비범함', 'godlike': '신적임' },
+      'runeName': {
+        'effectFire': '불의 룬', 'effectIce': '얼음의 룬', 'effectLightning': '번개의 룬',
+        'effectHeal': '치유의 룬', 'effectMana': '마나의 룬', 'effectLight': '빛의 룬'
+      },
+      'fx': {
+        'effectFire': '화염 피해 {n}', 'effectIce': '냉기 피해 {n}', 'effectLightning': '번개 피해 {n}',
+        'effectHeal': '{n} 치유', 'effectMana': '마나 {n} 회복', 'effectLight': '{n}초 동안 빛'
+      },
+      'tip': {
+        'effectFire': '타오르는 불화살을 내던진다.',
+        'effectIce': '살을 에는 서리 조각을 쏘아 보낸다.',
+        'effectLightning': '파지직거리는 번개 줄기로 내리친다.',
+        'effectHeal': '시전자의 상처를 아물게 한다.',
+        'effectMana': '시전자의 마나를 서서히 채운다.',
+        'effectLight': '시전자를 따라다니는 빛나는 구슬을 불러낸다.'
+      },
+      'test': '주문 시험', 'saveScroll': '두루마리로 저장', 'saveRune': '룬으로 저장',
+      'savedScroll': '두루마리에 새겼다: {name}', 'savedRune': '룬에 새겼다: {name}',
+      'testStart': '시험 주문 준비 완료 — 20초간 자유 시전.',
+      'testOver': '시험 주문이 사그라든다.',
+      'noIdea': '주문을 빚는 법을 전혀 모른다 — 마법사들이 가르쳐 줄지도 모른다.'
     },
     'mining': {
       'veinIron': '철 광맥', 'veinGold': '금 광맥', 'veinStone': '암석 광맥',

@@ -584,12 +584,15 @@ export class DreamEngine {
     this.lookDy = 0
     this.player.update(dt, this.gatherInput(), this.world.colliders, this.world.bounds, this.world.climbZones ?? [], this.world.surfaces ?? [])
 
-    // focus: nearest enabled interactable in the view cone
+    // focus: nearest enabled interactable in the view cone. Re-run the callback
+    // every frame the focus is non-null (not just when the id changes) — the
+    // label/prompt are live closures (door open/close state, i18n readiness),
+    // so caching them only at focus-acquire time could freeze a stale or
+    // untranslated string on screen until the player looks away and back.
     const focus = findFocus(this.player.x, this.player.z, this.player.yaw, this.player.y)
-    if (focus?.id !== this.focus?.id) {
-      this.focus = focus
-      this.callbacks.onFocusChange?.(focus)
-    }
+    const hadFocus = !!this.focus
+    this.focus = focus
+    if (focus || hadFocus) this.callbacks.onFocusChange?.(focus)
 
     // water scroll
     if (this.world.waterTexture) {

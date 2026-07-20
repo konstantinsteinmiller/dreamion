@@ -13,6 +13,7 @@ import {
   tradeBalance,
   canConfirm,
   confirmTrade,
+  sellUnitValue,
   merchantOffer,
   restockMerchant,
   __resetMerchants
@@ -48,20 +49,29 @@ describe('trade value balance', () => {
     expect(confirmTrade()).toBe(false)
   })
 
-  it('selling credits value and can offset a purchase', () => {
+  it('sells at the 1/5 rate: max(1, floor(value/5)), 1-gold floor', () => {
+    // buying is at full face value; selling only pays a fifth back
+    expect(sellUnitValue('ringStr')).toBe(Math.floor(val('ringStr') / 5)) // 250 → 50
+    expect(sellUnitValue('woodStem')).toBe(2) // value 10 → 2
+    expect(sellUnitValue('arrow')).toBe(1) // value 5 → floor 1
+    expect(sellUnitValue('woodStick')).toBe(1) // value 1 → the 1-gold floor
+    expect(sellUnitValue('crackedArrow')).toBe(0) // value 0 → worthless, unsellable
+  })
+
+  it('selling credits the sell-rate value and can offset a purchase', () => {
     addGold(0)
-    addItem('ringStr') // value 250
+    addItem('ringStr') // value 250 → sells for floor(250/5) = 50
     startTrade('edgar', 'Edgar')
     addToSell('ringStr', 1)
-    addToBuy('potionHp', 2) // 50
-    expect(sellValue.value).toBe(val('ringStr'))
-    // balance = 50 − 250 = −200 → player receives 200
-    expect(tradeBalance.value).toBe(2 * val('potionHp') - val('ringStr'))
+    addToBuy('potionHp', 1) // 25 (bought at full value)
+    expect(sellValue.value).toBe(sellUnitValue('ringStr')) // 50, NOT the full 250
+    // balance = 25 − 50 = −25 → player receives 25
+    expect(tradeBalance.value).toBe(val('potionHp') - sellUnitValue('ringStr'))
     expect(canConfirm.value).toBe(true)
     expect(confirmTrade()).toBe(true)
-    expect(countOf('potionHp')).toBe(2)
+    expect(countOf('potionHp')).toBe(1)
     expect(countOf('ringStr')).toBe(0)
-    expect(goldCount.value).toBe(val('ringStr') - 2 * val('potionHp')) // +200
+    expect(goldCount.value).toBe(sellUnitValue('ringStr') - val('potionHp')) // +25
   })
 
   it('confirm moves items both ways and settles gold exactly', () => {

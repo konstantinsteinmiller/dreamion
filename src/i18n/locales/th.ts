@@ -62,6 +62,7 @@ export default {
       'capReached': 'ครูของคุณสอนอะไรเพิ่มไม่ได้แล้ว'
     },
     'talents': {
+      'spellcraft': 'การขึ้นรูปคาถา',
       'circle': 'วงเวท',
       'sneak': 'ย่องเบา',
       'acrobatics': 'กายกรรม',
@@ -81,6 +82,7 @@ export default {
       'town': {
         'merchant1': 'จะซื้อของ หรือแค่มายืนขวางแผงข้า?',
         'smith1': 'ว่ามาเร็ว ๆ — เหล็กไม่รอใคร ต้องการอะไร?',
+        'bjoern1': 'เหล็ก ด้าม หรือสาย — ถ้าฟัน แทง หรือยิงได้ ข้ามีหมด ลองดูสิ',
         'citizen1': 'ข้าไม่รู้จักเจ้า และงานข้าก็มากพออยู่แล้วโดยไม่ต้องมีคนแปลกหน้า',
         'citizen2': 'ตามใจ',
         'guard1': 'เดินต่อไป ในเมืองมีพวกจรจัดมากพอแล้ว',
@@ -299,10 +301,15 @@ export default {
       'themeVolcano': 'ปากปล่องภูเขาไฟ',
       'themeGlacier': 'ดินแดนเยือกแข็ง',
       'themeSwamp': 'The Rotting Mire',
+      'themeHighlands': 'ที่ราบสูงไซคลอปส์',
+      'themeBloomhollow': 'ดงบุปผาโพรง',
       'deepest': 'ตอนนี้นี่คือชั้นที่ลึกที่สุด',
       'burning': 'กำลังไหม้! ออกจากลาวา!',
       'freezing': 'หนาวจนแข็ง! ออกจากน้ำแข็งเดี๋ยวนี้!',
       'trapped': 'Snared in the bog!',
+      'gatesFall': 'ประตูเหล็กตกลงมาดังสนั่น — ไม่มีทางออก!',
+      'bossEncounter': 'บอสปรากฏตัว!',
+      'bossDoorOpen': 'เสียงหินบดกัน — ประตูลับหลังสังเวียนเปิดออกดังกึกก้อง!',
       'struggle': 'Struggle free! — mash W A S D',
       'freed': 'You wrench free of the mud.',
       'monCrawler': 'สัตว์คลานถ้ำ',
@@ -330,6 +337,7 @@ export default {
       'monSwamprat': 'Swamp Rat',
       'monHarpy': 'Mire Harpy',
       'monSwampGolem': 'Bog Golem',
+      'monCyclops': 'ไซคลอปส์',
       'monGoblin': 'ก็อบลิน',
       'monGnome': 'โนมถ้ำ',
       'monMolerat': 'หนูตุ่น',
@@ -337,6 +345,16 @@ export default {
       'monThornyBear': 'หมีหนาม',
       'monShadowBear': 'หมีเงา',
       'monDragonfly': 'แมลงปอยักษ์',
+      'monDireWolf': 'หมาป่าอสูร',
+      'monGoblinWarrior': 'นักรบก็อบลิน',
+      'monGoblinElite': 'หัวหน้าก็อบลิน',
+      'monOrcScout': 'หน่วยลาดตระเวนออร์ค',
+      'monOrcShaman': 'หมอผีออร์ค',
+      'monSporeCrawler': 'สัตว์คลานสปอร์',
+      'monSporeBat': 'ค้างคาวสปอร์',
+      'monGasbagFungus': 'เชื้อราถุงแก๊ส',
+      'monMyconiteKnight': 'อัศวินไมโคไนต์',
+      'monFungalMatriarch': 'ราชินีเชื้อรา',
       'poiShrine': 'ศาลเก่า',
       'poiRuin': 'ซุ้มปรักหักพัง',
       'poiSpring': 'น้ำพุใส',
@@ -470,7 +488,7 @@ export default {
       'lang_en': 'English',
       'lang_de': 'Deutsch',
       'readSpeed': 'Read speed',
-      'readSpeedNote': 'Characters per second for the dialogue typewriter and auto-advance (default 26).',
+      'readSpeedNote': 'Characters per second for the dialogue typewriter and auto-advance (default 15).',
       'other': 'อื่น ๆ',
       'exit': 'ออกจากเกม',
       'back': 'กลับ',
@@ -522,6 +540,8 @@ export default {
       'value': 'มูลค่า',
       'requires': 'ต้องการ',
       'twoHanded': 'สองมือ',
+      'dmgBlunt': 'กระแทก', 'dmgStrike': 'ฟัน', 'dmgPierce': 'แทง', 'dmgMagic': 'เวทมนตร์',
+      'resistBlunt': 'ต้านทานกระแทก', 'resistStrike': 'ต้านทานฟัน', 'resistPierce': 'ต้านทานแทง', 'resistMagic': 'ต้านทานเวทมนตร์',
       'str': 'พลัง',
       'dex': 'ความคล่องแคล่ว',
       'maxHp': 'HP สูงสุด',
@@ -532,8 +552,9 @@ export default {
       }
     },
     'items': {
-      'dagger': 'กริช', 'swordShort': 'ดาบสั้น', 'swordWar': 'ดาบสงคราม', 'axeBattle': 'ขวานรบ',
-      'bowShort': 'ธนูสั้น', 'crossbowLight': 'หน้าไม้เบา', 'arrow': 'ลูกธนู', 'crackedArrow': 'ลูกศรร้าว', 'bolt': 'ลูกหน้าไม้',
+      'dagger': 'กริช', 'swordShort': 'ดาบสั้น', 'swordLong': 'ดาบยาว', 'swordWar': 'ดาบสงคราม', 'axeBattle': 'ขวานรบ', 'axeHand': 'ขวานมือ', 'axeWar': 'ขวานสงครามใหญ่', 'hammerWar': 'ค้อนสงคราม',
+      'clubWood': 'กระบองไม้', 'mace': 'กระบองเหล็ก', 'morningStar': 'มอร์นิ่งสตาร์', 'lanceIron': 'หอกเหล็ก', 'lanceDragonslayer': 'หอกสังหารมังกร',
+      'bowShort': 'ธนูสั้น', 'bowLong': 'ธนูยาว', 'crossbowLight': 'หน้าไม้เบา', 'crossbowHeavy': 'หน้าไม้หนัก', 'arrow': 'ลูกธนู', 'crackedArrow': 'ลูกศรร้าว', 'bolt': 'ลูกหน้าไม้',
       'armorLeather': 'เกราะหนัง', 'armorGuard': 'เกราะทหารยาม',
       'armorLeatherLight': 'เกราะหนังเบา', 'armorLeatherMedium': 'เกราะหนังปานกลาง',
       'armorLeatherHeavy': 'เกราะหนังหนัก',
@@ -579,6 +600,7 @@ export default {
       'elixirMana': 'ยาอมฤตมานา'
     },
     'craft': {
+      'spellCrystal': 'ลูกแก้ววิเศษ',
       'writeScrollFireball': 'เขียนม้วนลูกไฟ',
       'woodwork': 'โต๊ะงานไม้',
       'splitSticks': 'ผ่าไม้เป็นแท่ง', 'fletchBolts': 'ทำลูกหน้าไม้', 'fletchArrows': 'ทำลูกธนู', 'carveLockpicks': 'เหลาเหล็กงัดกุญแจ',
@@ -612,6 +634,37 @@ export default {
       'brewElixirDex': 'กลั่นยาอมฤตความว่องไว',
       'brewElixirHp': 'กลั่นยาอมฤตชีวิต',
       'brewElixirMana': 'กลั่นยาอมฤตมานา'
+    },
+    'spellcraft': {
+      'title': 'การสร้างคาถา',
+      'create': 'สร้างคาถา',
+      'range': 'ระยะ', 'duration': 'ระยะเวลา', 'name': 'ชื่อ', 'namePh': 'ตั้งชื่อคาถาของคุณ…', 'unnamed': 'คาถาไร้ชื่อ',
+      'empty': 'ฝังรูนเอฟเฟกต์อย่างน้อยหนึ่งอันเพื่อขึ้นรูปคาถา',
+      'manaCost': 'ค่ามานา: {n}',
+      'tierLine': 'พลังจะเติบโตตามมานาของคุณ (ปัจจุบัน: {n} → {tier})',
+      'tipMagnitude': 'พลัง ณ ขั้นของคุณ: {n}',
+      'tier': { 'weak': 'อ่อนแอ', 'normal': 'ปกติ', 'strong': 'แข็งแกร่ง', 'exceptional': 'พิเศษยิ่ง', 'godlike': 'ดุจเทพ' },
+      'runeName': {
+        'effectFire': 'รูนไฟ', 'effectIce': 'รูนน้ำแข็ง', 'effectLightning': 'รูนสายฟ้า',
+        'effectHeal': 'รูนรักษา', 'effectMana': 'รูนมานา', 'effectLight': 'รูนแสง'
+      },
+      'fx': {
+        'effectFire': 'ความเสียหายไฟ {n}', 'effectIce': 'ความเสียหายน้ำแข็ง {n}', 'effectLightning': 'ความเสียหายสายฟ้า {n}',
+        'effectHeal': 'รักษา {n}', 'effectMana': 'ฟื้นฟูมานา {n}', 'effectLight': 'แสงสว่างนาน {n} วิ'
+      },
+      'tip': {
+        'effectFire': 'ขว้างลูกศรเพลิงอันแผดเผา',
+        'effectIce': 'ยิงเศษน้ำแข็งอันเหน็บหนาว',
+        'effectLightning': 'ฟาดด้วยสายฟ้าอันแตกเปรี๊ยะ',
+        'effectHeal': 'สมานบาดแผลของผู้ร่าย',
+        'effectMana': 'ค่อย ๆ ฟื้นฟูมานาของผู้ร่าย',
+        'effectLight': 'อัญเชิญดวงแสงเรืองรองที่ติดตามผู้ร่าย'
+      },
+      'test': 'ทดสอบคาถา', 'saveScroll': 'บันทึกเป็นม้วนคัมภีร์', 'saveRune': 'บันทึกเป็นรูน',
+      'savedScroll': 'จารม้วนคัมภีร์แล้ว: {name}', 'savedRune': 'สลักรูนแล้ว: {name}',
+      'testStart': 'คาถาทดสอบพร้อมแล้ว — ร่ายได้อย่างอิสระยี่สิบวินาที',
+      'testOver': 'คาถาทดสอบเลือนหายไป',
+      'noIdea': 'คุณไม่รู้เลยว่าจะขึ้นรูปคาถาอย่างไร — เหล่าจอมเวทอาจสอนคุณได้'
     },
     'mining': {
       'veinIron': 'สายแร่เหล็ก', 'veinGold': 'สายแร่ทอง', 'veinStone': 'สายหิน',

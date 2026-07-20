@@ -62,6 +62,7 @@ export default {
       'capReached': 'Je leermeester kan je niets meer leren.'
     },
     'talents': {
+      'spellcraft': 'Spreukvorming',
       'circle': 'Magische cirkel',
       'sneak': 'Sluipen',
       'acrobatics': 'Acrobatiek',
@@ -81,6 +82,7 @@ export default {
       'town': {
         'merchant1': 'Koop je wat, of sta je alleen mijn kraam in de weg?',
         'smith1': 'Snel — het ijzer wacht niet. Wat moet je?',
+        'bjoern1': 'Staal, schacht of snaar — als het slaat, snijdt of schiet, heb ik het. Kijk maar rond.',
         'citizen1': 'Ik ken je niet. En ik heb werk genoeg zonder vreemden.',
         'citizen2': 'Zoals je wilt.',
         'guard1': 'Doorlopen. We hebben al genoeg gespuis in de stad.',
@@ -299,10 +301,15 @@ export default {
       'themeVolcano': 'De Caldera',
       'themeGlacier': 'De Bevroren Wildernis',
       'themeSwamp': 'Het Rottende Moeras',
+      'themeHighlands': 'De Cycloop-hooglanden',
+      'themeBloomhollow': 'De Holle Bloei',
       'deepest': 'Dit is voorlopig de diepste verdieping.',
       'burning': 'Je verbrandt! Weg van de lava!',
       'freezing': 'Je bevriest! Weg van het ijs!',
       'trapped': 'Vast in het moeras!',
+      'gatesFall': 'IJzeren hekken storten neer – er is geen uitweg!',
+      'bossEncounter': 'Baas verschijnt!',
+      'bossDoorOpen': 'Steen schuurt over steen – een verborgen deur achter de arena rommelt open!',
       'struggle': 'Worstel je los! — ram W A S D',
       'freed': 'Je rukt je los uit de modder.',
       'monCrawler': 'Grotkruiper',
@@ -330,6 +337,7 @@ export default {
       'monSwamprat': 'Moerasrat',
       'monHarpy': 'Moerasharpij',
       'monSwampGolem': 'Moerasgolem',
+      'monCyclops': 'Cycloop',
       'monGoblin': 'Goblin',
       'monGnome': 'Grotkabouter',
       'monMolerat': 'Molrat',
@@ -337,6 +345,16 @@ export default {
       'monThornyBear': 'Doornbeer',
       'monShadowBear': 'Schaduwbeer',
       'monDragonfly': 'Reuzenlibel',
+      'monDireWolf': 'Verschrikkelijke Wolf',
+      'monGoblinWarrior': 'Goblin Krijger',
+      'monGoblinElite': 'Goblin Opperhoofd',
+      'monOrcScout': 'Ork Verkenner',
+      'monOrcShaman': 'Ork Sjamaan',
+      'monSporeCrawler': 'Sporenkruiper',
+      'monSporeBat': 'Sporenvleermuis',
+      'monGasbagFungus': 'Gaszak-Zwam',
+      'monMyconiteKnight': 'Myconiet-Ridder',
+      'monFungalMatriarch': 'Schimmelmatriarch',
       'poiShrine': 'Oud heiligdom',
       'poiRuin': 'Vervallen boog',
       'poiSpring': 'Heldere bron',
@@ -470,7 +488,7 @@ export default {
       'lang_en': 'English',
       'lang_de': 'Deutsch',
       'readSpeed': 'Leessnelheid',
-      'readSpeedNote': 'Tekens per seconde voor het typemachine-effect en automatisch doorgaan (standaard 26).',
+      'readSpeedNote': 'Tekens per seconde voor het typemachine-effect en automatisch doorgaan (standaard 15).',
       'other': 'Overig',
       'exit': 'Afsluiten',
       'back': 'Terug',
@@ -522,6 +540,8 @@ export default {
       'value': 'Waarde',
       'requires': 'Vereist',
       'twoHanded': 'Tweehandig',
+      'dmgBlunt': 'Stomp', 'dmgStrike': 'Snijdend', 'dmgPierce': 'Doordringend', 'dmgMagic': 'Magie',
+      'resistBlunt': 'Stomp-weerstand', 'resistStrike': 'Snij-weerstand', 'resistPierce': 'Doordr.-weerstand', 'resistMagic': 'Magie-weerstand',
       'str': 'Kracht',
       'dex': 'Behendigheid',
       'maxHp': 'Max. HP',
@@ -532,8 +552,9 @@ export default {
       }
     },
     'items': {
-      'dagger': 'Dolk', 'swordShort': 'Kort zwaard', 'swordWar': 'Oorlogszwaard', 'axeBattle': 'Strijdbijl',
-      'bowShort': 'Korte boog', 'crossbowLight': 'Lichte kruisboog', 'arrow': 'Pijl', 'crackedArrow': 'Gebroken pijl', 'bolt': 'Bout',
+      'dagger': 'Dolk', 'swordShort': 'Kort zwaard', 'swordLong': 'Lang zwaard', 'swordWar': 'Oorlogszwaard', 'axeBattle': 'Strijdbijl', 'axeHand': 'Handbijl', 'axeWar': 'Oorlogsbijl', 'hammerWar': 'Oorlogshamer',
+      'clubWood': 'Houten knuppel', 'mace': 'Strijdknots', 'morningStar': 'Morgenster', 'lanceIron': 'IJzeren lans', 'lanceDragonslayer': 'Drakendoder-lans',
+      'bowShort': 'Korte boog', 'bowLong': 'Lange boog', 'crossbowLight': 'Lichte kruisboog', 'crossbowHeavy': 'Zware kruisboog', 'arrow': 'Pijl', 'crackedArrow': 'Gebroken pijl', 'bolt': 'Bout',
       'armorLeather': 'Leren harnas', 'armorGuard': 'Wachterharnas',
       'armorLeatherLight': 'Licht leren harnas', 'armorLeatherMedium': 'Middelzwaar leren harnas',
       'armorLeatherHeavy': 'Zwaar leren harnas',
@@ -579,6 +600,7 @@ export default {
       'elixirMana': 'Elixer van mana'
     },
     'craft': {
+      'spellCrystal': 'Kristallen bol',
       'writeScrollFireball': 'Schrijf een vuurbal-perkament',
       'woodwork': 'Houtbewerkingsbank',
       'splitSticks': 'Stokken splijten', 'fletchBolts': 'Bouten maken', 'fletchArrows': 'Pijlen maken', 'carveLockpicks': 'Lopers snijden',
@@ -612,6 +634,37 @@ export default {
       'brewElixirDex': 'Elixer van behendigheid distilleren',
       'brewElixirHp': 'Elixer van leven distilleren',
       'brewElixirMana': 'Elixer van mana distilleren'
+    },
+    'spellcraft': {
+      'title': 'Spreuken scheppen',
+      'create': 'Spreuk maken',
+      'range': 'Bereik', 'duration': 'Duur', 'name': 'Naam', 'namePh': 'Geef je spreuk een naam…', 'unnamed': 'Naamloze spreuk',
+      'empty': 'Plaats minstens één effectrune om een spreuk te vormen.',
+      'manaCost': 'Manakosten: {n}',
+      'tierLine': 'De kracht groeit met je manavoorraad (huidig: {n} → {tier})',
+      'tipMagnitude': 'Kracht op jouw niveau: {n}',
+      'tier': { 'weak': 'Zwak', 'normal': 'Normaal', 'strong': 'Sterk', 'exceptional': 'Uitzonderlijk', 'godlike': 'Goddelijk' },
+      'runeName': {
+        'effectFire': 'Vuurrune', 'effectIce': 'IJsrune', 'effectLightning': 'Bliksemrune',
+        'effectHeal': 'Geneesrune', 'effectMana': 'Manarune', 'effectLight': 'Lichtrune'
+      },
+      'fx': {
+        'effectFire': 'Vuurschade {n}', 'effectIce': 'IJsschade {n}', 'effectLightning': 'Bliksemschade {n}',
+        'effectHeal': 'Geneest {n}', 'effectMana': 'Herstelt {n} mana', 'effectLight': 'Licht gedurende {n} s'
+      },
+      'tip': {
+        'effectFire': 'Slingert een pijl van verzengend vuur.',
+        'effectIce': 'Lanceert een scherf van bijtende vorst.',
+        'effectLightning': 'Treft met een knetterende bliksemboog.',
+        'effectHeal': 'Heelt de wonden van de spreukzegger.',
+        'effectMana': 'Vult langzaam de mana van de spreukzegger aan.',
+        'effectLight': 'Roept een gloeiende bol op die de spreukzegger volgt.'
+      },
+      'test': 'Spreuk testen', 'saveScroll': 'Opslaan als perkamentrol', 'saveRune': 'Opslaan als rune',
+      'savedScroll': 'Perkamentrol beschreven: {name}', 'savedRune': 'Rune gegraveerd: {name}',
+      'testStart': 'Testspreuk gereed — twintig seconden vrij toveren.',
+      'testOver': 'De testspreuk vervaagt.',
+      'noIdea': 'Je hebt geen idee hoe je spreuken vormt — de magiërs kunnen het je misschien leren.'
     },
     'mining': {
       'veinIron': 'IJzerader', 'veinGold': 'Goudader', 'veinStone': 'Steenader',

@@ -16,7 +16,7 @@ import {
   unequipItem,
   equippedSlotOf,
   effectiveStat,
-  totalProtection,
+  totalResist,
   clearEquipment,
   equipped
 } from '@/game/systems/equipment'
@@ -96,10 +96,12 @@ describe('equipment', () => {
     expect(equipped.value.ring2).toBe('ringDex')
   })
 
-  it('exposes armor protection for the P3 damage pipeline', () => {
+  it('exposes per-damage-type armor resist for the P3 damage pipeline', () => {
     addItem('armorGuard')
     equipItem('armorGuard')
-    expect(totalProtection.value).toBe(40)
+    // blunt 10 + strike 18 + pierce 12 (magic 0) — same total (40) as the old
+    // flat `protection`, now split across the 4 damage types (defs/ItemDef.ts)
+    expect(totalResist.value).toEqual({ blunt: 10, strike: 18, pierce: 12, magic: 0 })
   })
 })
 

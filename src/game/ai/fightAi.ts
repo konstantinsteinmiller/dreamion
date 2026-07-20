@@ -14,7 +14,7 @@ import type { NpcAgent } from './agent'
  *   P4 far     — ranged / magic (monsters have no far move → close)
  */
 
-export type FightMove = 'attack' | 'whirl' | 'parry' | 'strafe' | 'wait' | 'close'
+export type FightMove = 'attack' | 'whirl' | 'parry' | 'strafe' | 'wait' | 'close' | 'flank'
 
 export interface FightTactic {
   id: string
@@ -27,27 +27,40 @@ export const TACTIC_ROOKIE: FightTactic = {
   id: 'rookie',
   moves: ['wait', 'wait', 'parry', 'parry', 'strafe', 'attack']
 }
-// Fighter: balanced.
+// Fighter: balanced, but commits to the attack more than it dithers.
 export const TACTIC_FIGHTER: FightTactic = {
   id: 'fighter',
-  moves: ['attack', 'attack', 'parry', 'strafe', 'wait']
+  moves: ['attack', 'attack', 'attack', 'parry', 'strafe', 'wait']
 }
 // Master: aggressive — attacks + whirl combos, seldom idles.
 export const TACTIC_MASTER: FightTactic = {
   id: 'master',
   moves: ['attack', 'attack', 'attack', 'whirl', 'strafe', 'parry']
 }
-// Wolf: darting predator — attack + reposition, no parry.
+// Wolf: darting predator — mostly lunges in to bite, with the occasional
+// reposition (no parry). Weighted toward ATTACK so a lone wolf/mole-rat stands
+// and fights instead of endlessly circling just out of reach.
 export const TACTIC_WOLF: FightTactic = {
   id: 'wolf',
-  moves: ['attack', 'attack', 'strafe', 'strafe', 'wait']
+  moves: ['attack', 'attack', 'attack', 'strafe', 'wait']
+}
+// Flanker: the goblin family's signature tactic — heavily biased toward
+// COMMITTED circling (see the `flank` move in fightManager's
+// executeContinuous, which orbits the target at melee range from a fixed
+// side instead of `strafe`'s alternating dither) so it works its way to the
+// target's back/flank before it attacks, landing hits from an angle the
+// player isn't braced for. No `parry` — goblins don't hold ground.
+export const TACTIC_FLANKER: FightTactic = {
+  id: 'flanker',
+  moves: ['flank', 'flank', 'flank', 'attack', 'attack', 'flank']
 }
 
 export const TACTICS: Record<string, FightTactic> = {
   rookie: TACTIC_ROOKIE,
   fighter: TACTIC_FIGHTER,
   master: TACTIC_MASTER,
-  wolf: TACTIC_WOLF
+  wolf: TACTIC_WOLF,
+  flanker: TACTIC_FLANKER
 }
 
 export interface DecisionContext {
@@ -105,9 +118,14 @@ export const newFighterVars = (): FighterVars => ({
   moveTimer: 0,
   decisionTimer: 0,
   currentMove: 'wait',
-  counts: { attack: 0, whirl: 0, parry: 0, strafe: 0, wait: 0, close: 0 }
+  counts: { attack: 0, whirl: 0, parry: 0, strafe: 0, wait: 0, close: 0, flank: 0 }
 })
 
-/** Convenience: reach for an agent's species/weapon (metres). */
+/** Convenience: reach for an agent's species/weapon (metres). Bumped ~35%
+ *  over the original 1.7/2.2/1.5 — monsters were forced to close in far
+ *  tighter than the player's own weapon range, which read as unfairly
+ *  cautious next to how quickly the player can chain swings. The dash-lunge
+ *  visual (agentSprites.ts) was extended to match, so the longer reach still
+ *  reads as the creature LEAPING in to hit, not hitting from an odd distance. */
 export const fighterReach = (agent: NpcAgent): number =>
-  agent.species === 'human' ? 1.7 : agent.species === 'beast' ? 2.2 : 1.5
+  agent.species === 'human' ? 2.3 : agent.species === 'beast' ? 3.0 : 2.0

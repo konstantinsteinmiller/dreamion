@@ -44,6 +44,31 @@ export default {
       'spellUnknown': 'You do not know this spell.',
       'manaWell': 'Mana Well'
     },
+    'minigames': {
+      'title': 'Arcade',
+      'play': 'Play',
+      'common': {
+        'close': 'Close',
+        'newGame': 'New Game',
+        'restart': 'Restart',
+        'youWin': 'You win!',
+        'gameOver': 'Game Over',
+        'score': 'Score',
+        'moves': 'Moves'
+      },
+      'stones': {
+        'title': 'Runestones',
+        'howto': 'Tap a stone to flip it and its neighbours — clear them all.'
+      },
+      'monster2048': {
+        'title': 'Monster Merge',
+        'howto': 'Slide to merge matching monsters into fiercer ones.'
+      },
+      'match3': {
+        'title': 'Gem Match',
+        'howto': 'Swap gems to line up three or more of a kind.'
+      }
+    },
     'spells': {
       'fireBolt': 'Fire Bolt',
       'iceBolt': 'Ice Bolt',
@@ -77,6 +102,7 @@ export default {
       'capReached': 'Your teacher cannot teach you more.'
     },
     'talents': {
+      'spellcraft': 'Spell Shaping',
       'circle': 'Magic Circle',
       'sneak': 'Sneak',
       'acrobatics': 'Acrobatics',
@@ -96,6 +122,7 @@ export default {
       'town': {
         'merchant1': 'You buying something, or just blocking my stall?',
         'smith1': 'Make it quick — the iron won\'t wait. What do you need?',
+        'bjoern1': 'Steel, haft or string — if it swings, draws or throws, I\'ve got it. Have a look.',
         'citizen1': 'I don\'t know you. And I\'ve got work enough without strangers.',
         'citizen2': 'Suit yourself.',
         'guard1': 'Keep moving. We\'ve got enough riff-raff in town already.',
@@ -342,10 +369,15 @@ export default {
       'themeVolcano': 'The Caldera',
       'themeGlacier': 'The Frozen Waste',
       'themeSwamp': 'The Rotting Mire',
+      'themeHighlands': 'The Cyclops Highlands',
+      'themeBloomhollow': 'The Hollow Bloom',
       'deepest': 'This is the deepest floor for now.',
       'burning': 'Burning! Get off the lava!',
       'freezing': 'Freezing! Get off the ice!',
       'trapped': 'Snared in the bog!',
+      'gatesFall': 'Iron gates crash down — there is no way out!',
+      'bossEncounter': 'Boss encountered!',
+      'bossDoorOpen': 'Stone grinds on stone — a hidden door beyond the arena rumbles open!',
       'struggle': 'Struggle free! — mash W A S D',
       'freed': 'You wrench free of the mud.',
       'monCrawler': 'Cave Crawler',
@@ -373,6 +405,7 @@ export default {
       'monSwamprat': 'Swamp Rat',
       'monHarpy': 'Mire Harpy',
       'monSwampGolem': 'Bog Golem',
+      'monCyclops': 'Cyclops',
       'monGoblin': 'Goblin',
       'monGnome': 'Cave Gnome',
       'monMolerat': 'Molerat',
@@ -380,11 +413,25 @@ export default {
       'monThornyBear': 'Thorny Bear',
       'monShadowBear': 'Shadow Bear',
       'monDragonfly': 'Giant Dragonfly',
+      'monDireWolf': 'Dire Wolf',
+      'monGoblinWarrior': 'Goblin Warrior',
+      'monGoblinElite': 'Goblin Chieftain',
+      'monOrcScout': 'Orc Scout',
+      'monOrcShaman': 'Orc Shaman',
+      'monSporeCrawler': 'Spore Crawler',
+      'monSporeBat': 'Spore Bat',
+      'monGasbagFungus': 'Gasbag Fungus',
+      'monMyconiteKnight': 'Myconite Knight',
+      'monFungalMatriarch': 'Fungal Matriarch',
       'poiShrine': 'Old Shrine',
       'poiRuin': 'Ruined Arch',
       'poiSpring': 'Clear Spring',
       'poiCamp': 'Hunters\' Camp',
       'poiOak': 'The Great Oak',
+      'poiBanditCamp': 'Bandit Camp',
+      'cage': 'Cage', 'hostageName': 'Frightened Girl',
+      'cageUnlock': 'Unlock the cage', 'cageLockedNoKey': 'Locked — the bandits have the key', 'cageOpened': 'The cage door swings open.', 'cageNeedKey': 'You need the cage key.',
+      'hostageQuest': 'The Caged Girl', 'hostageStart': 'Bandits have caged a young girl in their forest camp. Cut them down, take the key, and set her free.', 'hostageDone': 'I freed the girl from the bandits\' cage. She is making her own way home.',
       'plunder': 'Plunder'
     },
     'guild': {
@@ -480,6 +527,7 @@ export default {
       'fineNoGold': 'You need {n} gold to pay the fine.',
       'guardFine': 'You owe {n} gold — report to the barracks officer.',
       'knockedOut': 'Beaten senseless. You come to some time later.',
+      'weaponDropped': 'They knocked your {name} from your grip — grab it off the ground before it walks.',
       'murderedRobbed': 'They cut you down and stripped you clean — {n} gold gone.',
       'stove': 'Cooking Stove',
       'cook': 'Cook',
@@ -515,7 +563,7 @@ export default {
       'lang_en': 'English',
       'lang_de': 'Deutsch',
       'readSpeed': 'Read speed',
-      'readSpeedNote': 'Characters per second for the dialogue typewriter and auto-advance (default 26).',
+      'readSpeedNote': 'Characters per second for the dialogue typewriter and auto-advance (default 15).',
       'other': 'Other',
       'exit': 'Exit game',
       'back': 'Back',
@@ -543,8 +591,8 @@ export default {
     },
     'svm': {
       'weaponsDown': 'Put that weapon away!',
-      'weaponWarn1': 'What are you doing? Put your weapon away!',
-      'weaponWarn2': 'This is my last warning — no weapons here!',
+      'weaponWarn1': 'What are you doing? No weapons in here!',
+      'weaponWarn2': 'Remove your weapon, or it will hurt — a lot!',
       'payFineFirst': 'Pay your fine at the barracks first.',
       'trespass': 'You are not welcome here — leave!',
       'theft': 'Thief! Hands off what is not yours!',
@@ -568,18 +616,26 @@ export default {
       'value': 'Value',
       'requires': 'Requires',
       'twoHanded': 'Two-handed',
+      'dmgBlunt': 'Blunt', 'dmgStrike': 'Strike', 'dmgPierce': 'Pierce', 'dmgMagic': 'Magic',
+      'resistBlunt': 'Blunt Resist', 'resistStrike': 'Strike Resist', 'resistPierce': 'Pierce Resist', 'resistMagic': 'Magic Resist',
       'str': 'Strength',
       'dex': 'Dexterity',
       'maxHp': 'Max. HP',
       'maxMana': 'Max. Mana',
+      'mana': 'Mana',
+      'circle': 'Circle',
+      'scrollCast': 'Scroll — no circle needed',
+      'hotbarFull': 'Spell hotbar full (keys 4–0). Unassign one first.',
+      'boundKey': 'Bound to key {key}',
       'categories': {
         'melee': 'Melee', 'ranged': 'Ranged', 'ammo': 'Ammo', 'armor': 'Armor', 'rune': 'Runes',
         'magic': 'Magic', 'potion': 'Potions', 'food': 'Food', 'docs': 'Documents', 'misc': 'Misc'
       }
     },
     'items': {
-      'dagger': 'Dagger', 'swordShort': 'Short Sword', 'swordWar': 'War Sword', 'axeBattle': 'Battle Axe',
-      'bowShort': 'Short Bow', 'crossbowLight': 'Light Crossbow', 'arrow': 'Arrow', 'crackedArrow': 'Cracked arrow', 'bolt': 'Bolt',
+      'dagger': 'Dagger', 'swordShort': 'Short Sword', 'swordLong': 'Longsword', 'swordWar': 'War Sword', 'axeBattle': 'Battle Axe', 'axeHand': 'Hand Axe', 'axeWar': 'War Axe', 'hammerWar': 'War Hammer',
+      'clubWood': 'Wooden Club', 'mace': 'Mace', 'morningStar': 'Morning Star', 'lanceIron': 'Iron Lance', 'lanceDragonslayer': 'Dragonslayer Lance',
+      'bowShort': 'Short Bow', 'bowLong': 'Long Bow', 'crossbowLight': 'Light Crossbow', 'crossbowHeavy': 'Heavy Crossbow', 'arrow': 'Arrow', 'crackedArrow': 'Cracked arrow', 'bolt': 'Bolt',
       'armorLeather': 'Leather Armor', 'armorGuard': 'Guard Armor',
       'armorLeatherLight': 'Light Leather Armor', 'armorLeatherMedium': 'Medium Leather Armor',
       'armorLeatherHeavy': 'Heavy Leather Armor',
@@ -603,7 +659,7 @@ export default {
       'mapFloor4': 'Map — The Crypt', 'mapFloor5': 'Map — The Abyss', 'mapFloor6': 'Map — The Fungal Deep',
       'mapFloor7': 'Map — The Volcano', 'mapFloor8': 'Map — The Frozen Waste', 'mapFloor9': 'Map — The Rotting Mire',
       'bookFounding': 'The Founding of Dreamis', 'bookDescents': 'On the Nine Descents', 'noticeBounty': 'Militia Notice',
-      'keyRusty': 'Rusty Key', 'keyAbyssVault': 'Abyssal Vault Key', 'keyGlacierVault': 'Glacier Vault Key', 'lockpick': 'Lockpick', 'torch': 'Torch', 'gold': 'Gold Coins',
+      'keyRusty': 'Rusty Key', 'keyAbyssVault': 'Abyssal Vault Key', 'keyGlacierVault': 'Glacier Vault Key', 'cageKey': 'Cage Key', 'lockpick': 'Lockpick', 'torch': 'Torch', 'gold': 'Gold Coins',
       'rawSteel': 'Raw Steel', 'heatedSteel': 'Heated Steel', 'roughBlade': 'Rough Blade',
       'herb': 'Meadow Herb', 'flask': 'Empty Flask', 'stew': 'Hearty Stew',
       'pickaxe': 'Pickaxe', 'ironOre': 'Iron Ore', 'goldOre': 'Gold Ore', 'stoneChunk': 'Stone Chunk',
@@ -628,6 +684,7 @@ export default {
       'elixirMana': 'Elixir of Mana'
     },
     'craft': {
+      'spellCrystal': 'Crystal Ball',
       'writeScrollFireball': 'Write a fireball scroll',
       'woodwork': 'Woodworking Bench',
       'splitSticks': 'Split sticks', 'fletchBolts': 'Fletch bolts', 'fletchArrows': 'Fletch arrows', 'carveLockpicks': 'Carve lockpicks',
@@ -662,6 +719,37 @@ export default {
       'brewElixirDex': 'Distil an elixir of dexterity',
       'brewElixirHp': 'Distil an elixir of life',
       'brewElixirMana': 'Distil an elixir of mana'
+    },
+    'spellcraft': {
+      'title': 'Spell Creation',
+      'create': 'Create spell',
+      'range': 'Range', 'duration': 'Duration', 'name': 'Name', 'namePh': 'Name your spell…', 'unnamed': 'Unnamed spell',
+      'empty': 'Socket at least one effect rune to shape a spell.',
+      'manaCost': 'Mana cost: {n}',
+      'tierLine': 'Power grows with your mana pool (current: {n} → {tier})',
+      'tipMagnitude': 'Power at your tier: {n}',
+      'tier': { 'weak': 'Weak', 'normal': 'Normal', 'strong': 'Strong', 'exceptional': 'Exceptional', 'godlike': 'Godlike' },
+      'runeName': {
+        'effectFire': 'Fire Rune', 'effectIce': 'Ice Rune', 'effectLightning': 'Lightning Rune',
+        'effectHeal': 'Healing Rune', 'effectMana': 'Mana Rune', 'effectLight': 'Light Rune'
+      },
+      'fx': {
+        'effectFire': 'Fire damage {n}', 'effectIce': 'Ice damage {n}', 'effectLightning': 'Lightning damage {n}',
+        'effectHeal': 'Heals {n}', 'effectMana': 'Restores {n} mana', 'effectLight': 'Light for {n} s'
+      },
+      'tip': {
+        'effectFire': 'Hurls a bolt of searing fire.',
+        'effectIce': 'Launches a shard of biting frost.',
+        'effectLightning': 'Strikes with a crackling arc of lightning.',
+        'effectHeal': 'Mends the caster\'s wounds.',
+        'effectMana': 'Slowly replenishes the caster\'s mana.',
+        'effectLight': 'Conjures a glowing orb that follows the caster.'
+      },
+      'test': 'Test spell', 'saveScroll': 'Save as Scroll', 'saveRune': 'Save as Rune',
+      'savedScroll': 'Scroll inscribed: {name}', 'savedRune': 'Rune engraved: {name}',
+      'testStart': 'Test cast readied — twenty seconds of free casting.',
+      'testOver': 'The test spell fades.',
+      'noIdea': 'You have no idea how to shape spells — the mages might teach you.'
     },
     'mining': {
       'veinIron': 'Iron Ore Vein', 'veinGold': 'Gold Ore Vein', 'veinStone': 'Stone Vein',

@@ -5,7 +5,9 @@ import { reloadEquipment } from './equipment'
 import { reloadMobsi } from './mobsi'
 import { reloadMining } from './mining'
 import { reloadLumber } from './lumber'
+import { reloadForage } from './forageState'
 import { reloadCookbook } from './cookbook'
+import { reloadCustomSpells } from './spellcraft'
 import { reloadDialogueStore } from './dialogue'
 import { reloadMerchants } from './trade'
 import { reloadCrime } from './crime'
@@ -30,7 +32,11 @@ export const reloadAllGameSystems = (): void => {
   reloadMobsi()
   reloadMining()
   reloadLumber()
+  reloadForage()
   reloadCookbook()
+  // AFTER inventory + cookbook: re-registers dynamic custom-spell items/recipes
+  // and re-reads the inventory so custom runes/scrolls survive the reload
+  reloadCustomSpells()
   reloadDialogueStore()
   reloadMerchants()
   reloadCrime()

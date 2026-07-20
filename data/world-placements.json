@@ -1,6 +1,6 @@
 {
   "world": {
-    "version": 21,
+    "version": 23,
     "added": [
       {
         "propId": "bookshelf",
@@ -33,6 +33,48 @@
         "rot": 4.71238898038469,
         "y": 0,
         "seedId": "ed-noticeboard-1"
+      },
+      {
+        "propId": "plankTable",
+        "x": 74,
+        "z": -6.4,
+        "rot": 0,
+        "seedId": "fh-table"
+      },
+      {
+        "propId": "chair",
+        "x": 72.8,
+        "z": -6.4,
+        "rot": 1.5707963267948966,
+        "seedId": "fh-ch1"
+      },
+      {
+        "propId": "chair",
+        "x": 75.2,
+        "z": -6.4,
+        "rot": -1.5707963267948966,
+        "seedId": "fh-ch2"
+      },
+      {
+        "propId": "bookshelf",
+        "x": 67.6,
+        "z": -6.5,
+        "rot": 1.5707963267948966,
+        "seedId": "fh-shelf"
+      },
+      {
+        "propId": "barrel",
+        "x": 69,
+        "z": -9,
+        "rot": 0,
+        "seedId": "fh-barrel"
+      },
+      {
+        "propId": "crate",
+        "x": 70.6,
+        "z": -9,
+        "rot": 0,
+        "seedId": "fh-crate"
       },
       {
         "propId": "houseSmall",
@@ -276,7 +318,7 @@
       },
       {
         "propId": "richHouseA",
-        "x": 57.6,
+        "x": 56.75500270797353,
         "z": -20.77799465845891,
         "rot": 3.141592653589793,
         "y": 6,
@@ -284,14 +326,83 @@
       },
       {
         "propId": "richHouseB",
-        "x": 67.5,
+        "x": 65.83425838961081,
         "z": -21.12311810178278,
         "rot": 3.141592653589793,
         "y": 6,
         "seedId": "ed-richhouseb-1"
+      },
+      {
+        "propId": "chest",
+        "x": -31.995590328449715,
+        "z": -31.66947228539008,
+        "rot": 6.283185307179586,
+        "y": 0,
+        "seedId": "ed-chest-3"
+      },
+      {
+        "propId": "chest",
+        "x": 69,
+        "z": -4.7,
+        "rot": 0,
+        "seedId": "ct-chest-8",
+        "loot": [
+          {
+            "id": "arrow",
+            "count": 3
+          },
+          {
+            "id": "herb",
+            "count": 1
+          },
+          {
+            "id": "apple",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "propId": "richHouseD",
+        "x": 56.50918278244279,
+        "z": -65.87813227213273,
+        "rot": 0,
+        "y": 6,
+        "seedId": "ed-richhoused-1"
+      },
+      {
+        "propId": "woodenRowHouse",
+        "x": 70.04710249033997,
+        "z": -31.279909975801164,
+        "rot": 3.141592653589793,
+        "y": 6,
+        "seedId": "ed-woodenrowhouse-1"
+      },
+      {
+        "propId": "richHouseF",
+        "x": 68.77401042202348,
+        "z": -56.850388711527884,
+        "rot": 6.283185307179586,
+        "y": 6,
+        "seedId": "ed-richhousef-1"
+      },
+      {
+        "propId": "richHouseC",
+        "x": 69.23827075562828,
+        "z": -39.844466589968675,
+        "rot": 9.512044423369094,
+        "y": 6,
+        "seedId": "ed-richhousec-1"
       }
     ],
     "moved": [
+      {
+        "propId": "chairSimple",
+        "x": -29.874460307079723,
+        "z": -56.96250715615685,
+        "rot": 4.991641660703783,
+        "seedId": "mt-2-chair",
+        "y": 3
+      },
       {
         "propId": "fireplace",
         "x": 3.7616871411638635,

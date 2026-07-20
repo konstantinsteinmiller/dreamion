@@ -125,25 +125,21 @@ describe('seeded placements do not penetrate the world', () => {
 
   /**
    * Same bug class as the forage plants, one layer up: a station is a hand-typed
-   * coordinate too. Most stations are SUPPOSED to be indoors (the forge is in
-   * the smithy, the alchemy bench in the lab), so "inside a building" is only a
-   * bug for the one station specified as outdoor work — the woodcutter's bench
-   * in the farmhouse yard, whose whole point is that it is out where the stems
-   * are. That property is one character away from being lost silently.
+   * coordinate too. The woodcutter's bench is the one station specified as OUTDOOR
+   * work (its whole point is being out where the stems are). The farmstead it once
+   * stood in was removed and its site is now under the extended rich plateau, so
+   * the bench must be genuinely outdoors AND clear of the plateau footprint.
    */
-  it('the woodworking bench stands outside the farmhouse, and reachable', () => {
+  it('the woodworking bench stands outdoors, clear of buildings and the plateau', () => {
     const bench = world.stations.find((s) => s.kind === 'woodwork')
     expect(bench).toBeDefined()
-    // the farmhouse: centre (72,-6), 10 × 8 → x[67,77] · z[-10,-2]
-    const fh = world.buildingRects.find((b) => Math.abs(b.x - 72) < 0.01 && Math.abs(b.z + 6) < 0.01)
-    expect(fh).toBeDefined()
-    // a clear metre of standing room between the cottage's south wall and the
-    // player's spot at the bench — not merely "not overlapping"
-    expect(bench!.z).toBeGreaterThan(fh!.z + fh!.d / 2 + 1)
-    // and it is genuinely OUT of the footprint, not just past one wall
+    // not inside any building footprint
     const inside = world.buildingRects.some((b) =>
       Math.abs(bench!.x - b.x) < b.w / 2 && Math.abs(bench!.z - b.z) < b.d / 2)
     expect(inside).toBe(false)
+    // and not buried under the rich plateau (x 52..106 · z −72..−1)
+    const underPlateau = bench!.x > 52 && bench!.x < 106 && bench!.z > -72 && bench!.z < -1
+    expect(underPlateau).toBe(false)
   })
 
   /**

@@ -22,7 +22,7 @@ const defs: ItemDef[] = [
     value: 5, // ItMw_1h_Vlk_Dagger
     icon: 'dagger',
     damage: 5,
-    damageType: 'edge',
+    damageType: 'strike',
     range: 50,
     equipKind: 'melee',
     cond: { attr: 'strength', value: 5 }
@@ -34,7 +34,7 @@ const defs: ItemDef[] = [
     value: 250, // Militia short sword (Damage_ShortSword1)
     icon: 'sword-short',
     damage: 20,
-    damageType: 'edge',
+    damageType: 'strike',
     range: 50,
     equipKind: 'melee',
     cond: { attr: 'strength', value: 10 }
@@ -46,10 +46,23 @@ const defs: ItemDef[] = [
     value: 900,
     icon: 'sword-war',
     damage: 40,
-    damageType: 'edge',
+    damageType: 'strike',
     range: 70,
     equipKind: 'melee',
     cond: { attr: 'strength', value: 40 }
+  },
+  // fills the str-10 → str-40 gap between swordShort and swordWar
+  {
+    id: 'swordLong',
+    nameKey: 'swordLong',
+    category: 'melee',
+    value: 480,
+    icon: 'sword-long',
+    damage: 28,
+    damageType: 'strike',
+    range: 60,
+    equipKind: 'melee',
+    cond: { attr: 'strength', value: 20 }
   },
   {
     id: 'axeBattle',
@@ -58,11 +71,125 @@ const defs: ItemDef[] = [
     value: 1200,
     icon: 'axe-battle',
     damage: 55,
-    damageType: 'edge',
+    damageType: 'strike',
     range: 80,
     twoHanded: true,
     equipKind: 'melee',
     cond: { attr: 'strength', value: 50 }
+  },
+  // a lighter one-handed hand-axe — the axe family's entry-level tier
+  {
+    id: 'axeHand',
+    nameKey: 'axeHand',
+    category: 'melee',
+    value: 380,
+    icon: 'axe-hand',
+    damage: 30,
+    damageType: 'strike',
+    range: 55,
+    equipKind: 'melee',
+    cond: { attr: 'strength', value: 20 }
+  },
+  // a bigger two-handed war axe above axeBattle
+  {
+    id: 'axeWar',
+    nameKey: 'axeWar',
+    category: 'melee',
+    value: 1450,
+    icon: 'axe-war',
+    damage: 62,
+    damageType: 'strike',
+    range: 75,
+    twoHanded: true,
+    equipKind: 'melee',
+    cond: { attr: 'strength', value: 55 }
+  },
+  // a BLUNT weapon — hammers/maces are the odd one out among the player's
+  // melee options (every other weapon here is bladed/`strike`): strongest
+  // against sturdy/undead/construct enemies (see MonsterFamily in
+  // DungeonScene.vue), weakest against lightly-armored humanoids.
+  {
+    id: 'hammerWar',
+    nameKey: 'hammerWar',
+    category: 'melee',
+    value: 950,
+    icon: 'hammer-war',
+    damage: 46,
+    damageType: 'blunt',
+    range: 60, // stubbier reach than a war sword — you trade range for the crush
+    twoHanded: true,
+    equipKind: 'melee',
+    cond: { attr: 'strength', value: 45 }
+  },
+  // the cheapest starter blunt weapon — a crude knotted wooden club
+  {
+    id: 'clubWood',
+    nameKey: 'clubWood',
+    category: 'melee',
+    value: 40,
+    icon: 'club-wood',
+    damage: 12,
+    damageType: 'blunt',
+    range: 45,
+    equipKind: 'melee',
+    cond: { attr: 'strength', value: 8 }
+  },
+  // one-handed flanged steel mace
+  {
+    id: 'mace',
+    nameKey: 'mace',
+    category: 'melee',
+    value: 520,
+    icon: 'mace',
+    damage: 32,
+    damageType: 'blunt',
+    range: 55,
+    equipKind: 'melee',
+    cond: { attr: 'strength', value: 25 }
+  },
+  // one-handed rigid spiked mace head (a "morgenstern" club, not a swinging
+  // chain-flail)
+  {
+    id: 'morningStar',
+    nameKey: 'morningStar',
+    category: 'melee',
+    value: 780,
+    icon: 'morning-star',
+    damage: 38,
+    damageType: 'blunt',
+    range: 55,
+    equipKind: 'melee',
+    cond: { attr: 'strength', value: 35 }
+  },
+  // a brand new PIERCE melee family — long iron-tipped lances, much longer
+  // `range` than any sword, reflecting real reach
+  {
+    id: 'lanceIron',
+    nameKey: 'lanceIron',
+    category: 'melee',
+    value: 1100,
+    icon: 'lance-iron',
+    damage: 44,
+    damageType: 'pierce',
+    range: 100,
+    twoHanded: true,
+    equipKind: 'melee',
+    cond: { attr: 'strength', value: 38 }
+  },
+  // THE LEGENDARY WEAPON — an ornate cruciform lance head, gold filigree
+  // binding, a ruby gem at the head's base
+  {
+    id: 'lanceDragonslayer',
+    nameKey: 'lanceDragonslayer',
+    category: 'melee',
+    value: 6000,
+    icon: 'lance-dragonslayer',
+    damage: 95,
+    damageType: 'pierce',
+    range: 110,
+    twoHanded: true,
+    equipKind: 'melee',
+    cond: { attr: 'strength', value: 65 }
   },
   // ── ranged (ITEM_KAT_FF) ───────────────────────────────────────────────
   {
@@ -72,9 +199,22 @@ const defs: ItemDef[] = [
     value: 100, // Value_Kurzbogen
     icon: 'bow-short',
     damage: 15, // Damage_Kurzbogen
-    damageType: 'point',
+    damageType: 'pierce',
     equipKind: 'ranged',
     cond: { attr: 'dexterity', value: 10 }, // Condition_Kurzbogen
+    usesAmmo: 'arrow'
+  },
+  // a taller, more powerful bow above bowShort
+  {
+    id: 'bowLong',
+    nameKey: 'bowLong',
+    category: 'ranged',
+    value: 520,
+    icon: 'bow-long',
+    damage: 30,
+    damageType: 'pierce',
+    equipKind: 'ranged',
+    cond: { attr: 'dexterity', value: 25 },
     usesAmmo: 'arrow'
   },
   {
@@ -84,9 +224,22 @@ const defs: ItemDef[] = [
     value: 450,
     icon: 'crossbow-light',
     damage: 45,
-    damageType: 'point',
+    damageType: 'pierce',
     equipKind: 'ranged',
     cond: { attr: 'strength', value: 30 }, // G2 crossbows gate on STR
+    usesAmmo: 'bolt'
+  },
+  // a heavier tier above crossbowLight
+  {
+    id: 'crossbowHeavy',
+    nameKey: 'crossbowHeavy',
+    category: 'ranged',
+    value: 1600,
+    icon: 'crossbow-heavy',
+    damage: 72,
+    damageType: 'pierce',
+    equipKind: 'ranged',
+    cond: { attr: 'strength', value: 48 },
     usesAmmo: 'bolt'
   },
   // ── ammo (ITEM_KAT_MUN) ────────────────────────────────────────────────
@@ -94,10 +247,10 @@ const defs: ItemDef[] = [
     id: 'arrow',
     nameKey: 'arrow',
     category: 'ammo',
-    value: 2,
+    value: 5,
     icon: 'arrow',
     stackable: true,
-    damageType: 'point'
+    damageType: 'pierce'
   },
   {
     // recovered from a cracked shaft — worthless to sell, but the arrowhead +
@@ -116,16 +269,22 @@ const defs: ItemDef[] = [
     value: 3,
     icon: 'bolt',
     stackable: true,
-    damageType: 'point'
+    damageType: 'pierce'
   },
   // ── armor (ITEM_KAT_ARMOR) ─────────────────────────────────────────────
+  // Every armor's total protection is split across the 4 damage types
+  // instead of one flat number: leather-family pieces turn blades best
+  // (0.5), do alright against arrows (0.35), and barely blunt a hammer's
+  // blow (0.15) — mundane hide/leather grants 0 ward against magic. `armorGuard`
+  // (metal-studded) is more balanced, trading some strike resist for real
+  // blunt resist. See `DamageType` in `defs/ItemDef.ts` for the schema.
   {
     id: 'armorLeather',
     nameKey: 'armorLeather',
     category: 'armor',
     value: 350,
     icon: 'armor-leather',
-    protection: 15, // IT_Armor.d low tier
+    resist: { blunt: 2, strike: 8, pierce: 5, magic: 0 }, // IT_Armor.d low tier (total 15)
     equipKind: 'armor'
   },
   {
@@ -134,7 +293,7 @@ const defs: ItemDef[] = [
     category: 'armor',
     value: 1600,
     icon: 'armor-guard',
-    protection: 40, // IT_Armor.d mid tier
+    resist: { blunt: 10, strike: 18, pierce: 12, magic: 0 }, // IT_Armor.d mid tier (total 40)
     equipKind: 'armor'
   },
   // ── crafted leather armour: the armorCraft chain (light → medium → heavy).
@@ -146,7 +305,7 @@ const defs: ItemDef[] = [
     category: 'armor',
     value: 220,
     icon: 'armor-leather-light',
-    protection: 18,
+    resist: { blunt: 3, strike: 9, pierce: 6, magic: 0 }, // total 18
     equipKind: 'armor'
   },
   {
@@ -155,7 +314,7 @@ const defs: ItemDef[] = [
     category: 'armor',
     value: 480,
     icon: 'armor-leather-medium',
-    protection: 28,
+    resist: { blunt: 4, strike: 14, pierce: 10, magic: 0 }, // total 28
     equipKind: 'armor'
   },
   {
@@ -164,7 +323,7 @@ const defs: ItemDef[] = [
     category: 'armor',
     value: 900,
     icon: 'armor-leather-heavy',
-    protection: 38,
+    resist: { blunt: 6, strike: 19, pierce: 13, magic: 0 }, // total 38
     equipKind: 'armor'
   },
   // ── runes & scrolls (ITEM_KAT_RUNE) ────────────────────────────────────
@@ -181,7 +340,7 @@ const defs: ItemDef[] = [
     nameKey: 'scrollFire',
     category: 'rune',
     value: 80,
-    icon: 'scroll-fire',
+    icon: 'scroll-firebolt',
     stackable: true
   },
   {
@@ -211,7 +370,7 @@ const defs: ItemDef[] = [
     nameKey: 'scrollFireStorm',
     category: 'rune',
     value: 300,
-    icon: 'scroll-fireball',
+    icon: 'scroll-firestorm',
     stackable: true
   },
   // ── rune-magic expansion: one crafted rune per new spell ───────────────
@@ -553,6 +712,15 @@ const defs: ItemDef[] = [
     icon: 'key-rusty'
   },
   {
+    // Floor 3 bandit-cage key — carried by the camp's ringleader (a keyDrop).
+    // Opens the hostage's cage. Worthless to sell — it's a quest key.
+    id: 'cageKey',
+    nameKey: 'cageKey',
+    category: 'misc',
+    value: 1,
+    icon: 'key-rusty'
+  },
+  {
     id: 'lockpick',
     nameKey: 'lockpick',
     category: 'misc',
@@ -623,12 +791,14 @@ const defs: ItemDef[] = [
     icon: 'lumber-axe'
   },
   {
-    // What a tree gives up per chop. Priced between stoneChunk (2) and ironOre
-    // (8): bulkier than either and the sole input of the woodworking bench.
+    // What a tree gives up per chop and the sole input of the woodworking bench.
+    // Value 10: the highest-value raw gather, so PROCESSING it into sticks →
+    // arrows/bolts (each sold at the 1-gold floor) is where the profit is, not
+    // dumping raw stems on a trader (10/5 = 2 gold each).
     id: 'woodStem',
     nameKey: 'woodStem',
     category: 'misc',
-    value: 5,
+    value: 10,
     icon: 'wood-stem',
     stackable: true
   },
@@ -908,9 +1078,10 @@ const defs: ItemDef[] = [
 const RUNE_ICON: Record<SpellElement, string> = {
   fire: 'rune-fire', ice: 'rune-ice', magic: 'rune-fire'
 }
-const SCROLL_ICON: Record<SpellElement, string> = {
-  fire: 'scroll-fire', ice: 'scroll-fire', magic: 'scroll-fire'
-}
+/** Each spell scroll has its OWN icon (a parchment inked with that spell's glyph
+ *  — see scripts/textures/scroll-icons.mjs), so a held/hotbarred scroll names the
+ *  spell AND reads as a scroll (not a rune). `item-scroll-<spellId lowercased>`. */
+const scrollIconFor = (spellId: string): string => `scroll-${spellId.toLowerCase()}`
 const generatedSpellItems = (): ItemDef[] => {
   const have = new Set(defs.map((d) => d.id))
   const out: ItemDef[] = []
@@ -920,7 +1091,7 @@ const generatedSpellItems = (): ItemDef[] => {
       have.add(s.runeItem)
     }
     if (s.scrollItem && !have.has(s.scrollItem)) {
-      out.push({ id: s.scrollItem, nameKey: s.scrollItem, category: 'rune', value: 50 + s.circle * 40, icon: SCROLL_ICON[s.element], stackable: true })
+      out.push({ id: s.scrollItem, nameKey: s.scrollItem, category: 'rune', value: 50 + s.circle * 40, icon: scrollIconFor(s.id), stackable: true })
       have.add(s.scrollItem)
     }
   }
@@ -948,7 +1119,22 @@ export const ITEMS: Readonly<Record<string, ItemDef>> = Object.fromEntries(
   [...defs, ...generatedSpellItems(), ...bagItems()].map((d) => [d.id, d])
 )
 
-export const itemDef = (id: string): ItemDef | undefined => ITEMS[id]
+// ─── Dynamic item registry (custom spellcraft — systems/spellcraft.ts) ──────
+// Runtime-created items (custom-spell runes/scrolls) register here so
+// `itemDef` resolves them everywhere (inventory validation, icons, trading).
+// Static ITEMS always win on id collision. Re-registered from the persisted
+// custom-spell list at module init so save/load survives a reload.
+const DYNAMIC_ITEMS = new Map<string, ItemDef>()
+
+export const registerDynamicItem = (def: ItemDef): void => {
+  DYNAMIC_ITEMS.set(def.id, def)
+}
+
+export const unregisterDynamicItem = (id: string): void => {
+  DYNAMIC_ITEMS.delete(id)
+}
+
+export const itemDef = (id: string): ItemDef | undefined => ITEMS[id] ?? DYNAMIC_ITEMS.get(id)
 
 /** The one special currency item (G2: ItMi_Gold). */
 export const GOLD_ID = 'gold'

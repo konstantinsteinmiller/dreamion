@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import type { DamageType } from '../defs/ItemDef'
 
 /**
  * Combat targets — the damage-receiving side of P3 (training dummies, the
@@ -17,17 +18,32 @@ export interface CombatTarget {
   z: number
   hpMax: number
   hp: number
+  /** Flat fallback protection — the single-number armor every human NPC /
+   *  gauntlet dummy / summoned ally has always used. Still resolved for any
+   *  damage type `resist` doesn't cover. */
   armor: number
   /** Humans KO at 0 HP; non-humans (dummies, monsters) die outright. */
   isHuman?: boolean
-  /** Elemental protections (design doc: spells check the matching one). */
-  elementalArmor?: Partial<Record<'fire' | 'ice' | 'magic', number>>
+  /**
+   * Per-damage-type protection (blunt/strike/pierce/magic) — set by
+   * monsters (`DungeonScene.vue`'s `MONSTER` table derives it from each
+   * kind's `family`) so a thick-hided beast shrugs off an arrow differently
+   * than a hammer. Overrides `armor` for whichever type it defines; falls
+   * back to `armor` for the rest — see `resistOf`. Replaces the old
+   * element-keyed `elementalArmor` (fire/ice/lightning all collapse into the
+   * single `magic` key now, per the 4-type schema in `defs/ItemDef.ts`).
+   */
+  resist?: Partial<Record<DamageType, number>>
   /** Chance [0..1] to parry an incoming hit (sparring partner). */
   parryChance?: number
   state: TargetState
   onDamaged?: (damage: number, crit: boolean, target: CombatTarget) => void
   onStateChange?: (state: TargetState, target: CombatTarget) => void
 }
+
+/** Resolve a target's protection against ONE damage type: its typed `resist`
+ *  entry if set, else the flat `armor` fallback every target already has. */
+export const resistOf = (target: CombatTarget, type: DamageType): number => target.resist?.[type] ?? target.armor
 
 const registry = new Map<string, CombatTarget>()
 /** Bumped on every combat mutation so HUD bars can re-read reactively. */
@@ -50,11 +66,28 @@ export const clearTargets = (): void => {
 
 export type HitOutcome = 'parried' | 'hit' | 'ko' | 'dead' | 'ignored'
 
-/** Apply a resolved damage number to a target (G2 KO/kill semantics). */
-export const applyHit = (target: CombatTarget, damage: number, crit: boolean, rng: () => number = Math.random): HitOutcome => {
+/** Damage types that KILL outright on the finishing blow instead of merely
+ *  knocking a human out: a pierce wound (arrow/spear) or a magic bolt is
+ *  lethal, a blunt/strike blow only downs. Feeds the "only a lethal attack can
+ *  murder; everything else knocks out" rule (see `applyHit` + `damagePlayer`). */
+export const isLethalType = (type?: DamageType): boolean => type === 'pierce' || type === 'magic'
+
+/**
+ * Apply a resolved damage number to a target (G2 KO/kill semantics).
+ * `damageType` decides the FINISHING blow: a human dropped to 0 HP by a lethal
+ * type (pierce/magic) dies outright; by a non-lethal type (blunt/strike) is
+ * only knocked out and can be finished with a second hit. Non-humans always die.
+ */
+export const applyHit = (
+  target: CombatTarget,
+  damage: number,
+  crit: boolean,
+  rng: () => number = Math.random,
+  damageType?: DamageType
+): HitOutcome => {
   if (target.state === 'dead') return 'ignored'
   if (target.state === 'ko') {
-    // killing blow on a downed human
+    // any blow on a downed human is the killing blow
     target.state = 'dead'
     target.hp = 0
     combatVersion.value++
@@ -69,7 +102,9 @@ export const applyHit = (target: CombatTarget, damage: number, crit: boolean, rn
   combatVersion.value++
   target.onDamaged?.(damage, crit, target)
   if (target.hp <= 0) {
-    target.state = target.isHuman ? 'ko' : 'dead'
+    // humans KO at 0 HP — UNLESS the finishing blow was a lethal type, which
+    // kills outright (an arrow through the heart doesn't just stun)
+    target.state = target.isHuman && !isLethalType(damageType) ? 'ko' : 'dead'
     target.onStateChange?.(target.state, target)
     return target.state === 'ko' ? 'ko' : 'dead'
   }

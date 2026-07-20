@@ -105,8 +105,11 @@ export const TOWN_DIALOGUES: DialogueDef[] = [
   ...guildReceptionist,
   ...trader('town-merchant', 'town.merchant1'),
   ...trader('town-smith', 'town.smith1'),
+  ...trader('town-bjoern', 'town.bjoern1'),
   ...chatter('town-citizen', 'town.citizen1', 'town.citizen2'),
-  ...chatter('town-guard', 'town.guard1', 'town.guard2'),
+  // NOTE: guards ('town-guard') now use the hand-authored DIA_TOWN_GUARD
+  // (money / work / news, G2-voiced) registered via NPC_DIALOGS — not this
+  // generic two-line chatter, which would double up under the same npcId.
   ...chatter('town-noble', 'town.noble1', 'town.noble2'),
   ...chatter('town-mayor', 'town.mayor1', 'town.mayor2')
 ]

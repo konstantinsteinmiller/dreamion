@@ -37,7 +37,24 @@ export const registerTranslator = (
   fn: (key: string, params?: Record<string, unknown>) => string
 ): void => { translator = fn }
 export const gt = (key: string, params?: Record<string, unknown>): string =>
-  (translator ? translator(key, params) : key)
+  (translator ? translator(key, params) : resolveDynamicMessage(key) ?? key)
+
+/**
+ * Runtime-registered message overrides for DYNAMIC content that has no locale
+ * entry — e.g. a player-composed custom spell's item name (`dream.items.
+ * custom_<slug>_<n>` → the name the player typed). `main.ts` wires this into
+ * vue-i18n's `missing` handler, so a registered key resolves in EVERY locale
+ * (it is player content, not translatable copy); unregistered keys keep the
+ * normal missing-key behavior.
+ */
+const dynamicMessages = new Map<string, string>()
+export const registerDynamicMessage = (key: string, text: string): void => {
+  dynamicMessages.set(key, text)
+}
+export const unregisterDynamicMessage = (key: string): void => {
+  dynamicMessages.delete(key)
+}
+export const resolveDynamicMessage = (key: string): string | undefined => dynamicMessages.get(key)
 
 export const isSupportedLocale = (code: string | null | undefined): code is string =>
   !!code && LANGUAGES.includes(code)

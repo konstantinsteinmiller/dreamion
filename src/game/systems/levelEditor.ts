@@ -158,7 +158,12 @@ export const STATION_PROP_KINDS: Record<string, StationKind> = {
   writingTable: 'scrollDesk',
   // the brass ORRERY is the RUNE SHRINE's body — the one 'decor'-category
   // showpiece that backs a station (rune recipes, data/recipes/runecraft.ts)
-  orrery: 'runeShrine'
+  orrery: 'runeShrine',
+  // the CRYSTAL BALL backs the experimental SPELL-CREATION station: outside
+  // editor mode its [E] emits `craft:open` kind 'spellCrystal' and the scene
+  // opens the SpellCraftPanel (NOT the recipe CraftPanel) — see
+  // systems/spellcraft.ts + components/game/SpellCraftPanel.vue.
+  crystalBall: 'spellCrystal'
 }
 /** Runtime state of a placement's openable door (see `PropDoorSpec`). */
 interface PlacedDoor { doorId: string; iid: string; spec: PropDoorSpec; setOpen: (o: boolean) => void }

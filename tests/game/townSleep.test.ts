@@ -27,7 +27,11 @@ describe('town sleep routines', () => {
     // away (06–14). His whole routine holds ONE freepoint on one floor, so the
     // night shift never migrates him — the town's single lawful exception to
     // the 22:00 rule (G2 likewise keeps a handful of night owls).
-    const NOCTURNAL = new Set(['zyron'])
+    // Rykar, the spell-shaper on the same deck, is CLOCKLESS by obsession: he
+    // works 6–14 and again 20–2, napping only when the figures blur (14–20) —
+    // an experimenter's schedule, deliberately out of step with the town.
+    // Like Zyron his whole routine holds one freepoint on one floor.
+    const NOCTURNAL = new Set(['zyron', 'rykar'])
     const awake: string[] = []
     for (const spot of world.npcSpots) {
       if (spot.kind === 'guard') continue // the watch holds station around the clock

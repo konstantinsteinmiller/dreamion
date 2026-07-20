@@ -200,6 +200,47 @@ export const MERCHANTS: Readonly<Record<string, MerchantDef>> = {
       { id: 'bread', count: 4 },
       { id: 'herb', count: 6 }
     ]
+  },
+  /**
+   * Bjoern — the WEAPONS specialist. Where Smith Gorlan forges the basics and
+   * the Armourer covers protection, Bjoern's stall is the one-stop shop for
+   * the whole melee/ranged ladder: every STR/DEX tier across every damage
+   * type (strike/blunt/pierce), so the player always has a weapon to grow
+   * into. He buys no armour, potions or food — arms only. `lanceDragonslayer`
+   * is the one legendary item in his stock (single unit, priced accordingly —
+   * a landmark purchase, not a casual one).
+   */
+  bjoern: {
+    id: 'bjoern',
+    nameKey: 'bjoern',
+    gold: 2200,
+    wontBuy: ['armor', 'potion', 'food', 'rune', 'magic'],
+    stock: [
+      // strike — the full sword ladder
+      { id: 'dagger', count: 3 },
+      { id: 'swordShort', count: 2 },
+      { id: 'swordLong', count: 2 },
+      { id: 'swordWar', count: 1 },
+      // strike — axes
+      { id: 'axeHand', count: 2 },
+      { id: 'axeBattle', count: 1 },
+      { id: 'axeWar', count: 1 },
+      // blunt — clubs/maces/hammers
+      { id: 'clubWood', count: 3 },
+      { id: 'mace', count: 2 },
+      { id: 'morningStar', count: 1 },
+      { id: 'hammerWar', count: 1 },
+      // pierce — lances, the new reach family (+ the one legendary)
+      { id: 'lanceIron', count: 1 },
+      { id: 'lanceDragonslayer', count: 1 },
+      // pierce — bows/crossbows + ammo
+      { id: 'bowShort', count: 2 },
+      { id: 'bowLong', count: 1 },
+      { id: 'crossbowLight', count: 1 },
+      { id: 'crossbowHeavy', count: 1 },
+      { id: 'arrow', count: 120 },
+      { id: 'bolt', count: 80 }
+    ]
   }
 }
 

@@ -3,6 +3,7 @@ import { cutoutMaterial } from '@/dream/textures'
 import type { DreamEngine } from '@/dream/engine'
 import { registerInteractable, unregisterInteractable } from '@/game/interactables'
 import { addItem } from './inventory'
+import { pickForage } from './forageState'
 
 /**
  * Forageable plants — mushrooms and herbs that stand in the world as part of
@@ -44,10 +45,16 @@ export const forageItemId = (kind: ForageKind): string => DEF[kind].item
 
 let seq = 0
 
-/** Plant a pickupable forage sprite at (x,z). Returns nothing — teardown is
- *  automatic on pickup (the scene clears remaining interactables on unmount). */
+/** Plant a pickupable forage sprite at (x,z). `id` must be STABLE across
+ *  reloads (e.g. `${worldKey}-forage-${index}`, matching the world builder's
+ *  deterministic build order) — it's the key `pickForage`/`isForageAvailable`
+ *  persist under, so a picked spot stays gone (and regrows on schedule)
+ *  instead of respawning fresh every time the world rebuilds. Returns
+ *  nothing — teardown is automatic on pickup (the scene clears remaining
+ *  interactables on unmount). */
 export const spawnForage = (
   engine: DreamEngine,
+  id: string,
   kind: ForageKind,
   x: number,
   z: number,
@@ -67,9 +74,8 @@ export const spawnForage = (
   }
   world.group.add(grp)
 
-  const uid = `forage-${kind}-${++seq}`
   registerInteractable({
-    id: uid,
+    id,
     kind: 'item',
     x,
     z,
@@ -79,6 +85,53 @@ export const spawnForage = (
     onInteract: () => {
       engine.lockControls(400) // pickup beat
       addItem(d.item, 1)
+      pickForage(id) // starts the regrow timer — stays picked across reloads until it elapses
+      world.group.remove(grp)
+      grp.traverse((o) => { const mm = o as THREE.Mesh; if (mm.geometry) mm.geometry.dispose() })
+      unregisterInteractable(id)
+    }
+  })
+}
+
+/** Drop a pickupable ITEM into the world — e.g. a melee weapon knocked out of a
+ *  subdued player's grip. A crossed-plane of the item's icon lying on the ground
+ *  with an [E] pickup that returns `itemId` to the bag. `iconTex` is the item's
+ *  texture name (`item-<icon>`). */
+export const spawnDrop = (
+  engine: DreamEngine,
+  itemId: string,
+  iconTex: string,
+  x: number,
+  z: number,
+  opts: { label: () => string; prompt: () => string }
+): void => {
+  const world = engine.getWorld()
+  const grp = new THREE.Group()
+  grp.position.set(x, 0.06, z)
+  grp.rotation.y = Math.random() * Math.PI
+  // laid FLAT on the ground (a dropped weapon isn't standing up)
+  const W = 0.72
+  for (const r of [0, Math.PI / 2]) {
+    const geo = new THREE.PlaneGeometry(W, W)
+    const m = new THREE.Mesh(geo, cutoutMaterial(iconTex, { doubleSide: true }))
+    m.rotation.x = -Math.PI / 2
+    m.rotation.z = r
+    grp.add(m)
+  }
+  world.group.add(grp)
+  const uid = `drop-${itemId}-${++seq}`
+  registerInteractable({
+    id: uid,
+    kind: 'item',
+    x,
+    z,
+    labelY: 0.4,
+    radius: 2.2,
+    focusName: opts.label,
+    prompt: opts.prompt,
+    onInteract: () => {
+      engine.lockControls(400)
+      addItem(itemId, 1)
       world.group.remove(grp)
       grp.traverse((o) => { const mm = o as THREE.Mesh; if (mm.geometry) mm.geometry.dispose() })
       unregisterInteractable(uid)

@@ -182,15 +182,8 @@ const ESTATE_E: Placement[] = [
   p('bookshelf', 18.2, -31.6, faceCenter(18.2, -31.6, 22, -34), 'ee-shelf')
 ]
 
-// ── Farmhouse (east farmland, at (72,-6)): work table + shelf + storage ──
-const FARMHOUSE: Placement[] = [
-  p('plankTable', 74, -6.4, S, 'fh-table'),
-  p('chair', 72.8, -6.4, E, 'fh-ch1'),
-  p('chair', 75.2, -6.4, W, 'fh-ch2'),
-  p('bookshelf', 67.6, -6.5, faceCenter(67.6, -6.5, 72, -6), 'fh-shelf'),
-  p('barrel', 69, -9, S, 'fh-barrel'),
-  p('crate', 70.6, -9, S, 'fh-crate')
-]
+// (the Farmhouse furniture was removed with the farmstead — its site now sits
+//  UNDER the extended rich plateau.)
 
 // ── ADVENTURERS' GUILD HALL (14,-48): a grand two-storey hall. GROUND: a long
 //    bar (the receptionist stands behind it), the quest board on the west wall,
@@ -472,7 +465,7 @@ const CONTAINERS: Placement[] = [
   { propId: 'chest', x: -12.8, z: -41.6, rot: S, seedId: 'ct-chest-5', loot: [{ id: 'torch', count: 1 }, { id: 'potionHp', count: 1 }, { id: 'herb', count: 1 }] },
   { propId: 'chest', x: -30.6, z: -33, rot: S, seedId: 'ct-chest-6', loot: [{ id: 'apple', count: 2 }, { id: 'potionHp', count: 1 }] },
   { propId: 'chest', x: 22.6, z: -35, rot: S, seedId: 'ct-chest-7', loot: [{ id: 'torch', count: 1 }, { id: 'bread', count: 1 }] },
-  { propId: 'chest', x: 69, z: -4.7, rot: S, seedId: 'ct-chest-8', loot: [{ id: 'arrow', count: 3 }, { id: 'herb', count: 1 }, { id: 'apple', count: 2 }] },
+  // (ct-chest-8 stood in the Farmhouse, removed with the farmstead)
   { propId: 'barrel', x: 24, z: 17, rot: S, seedId: 'ct-barrel-9', loot: [{ id: 'torch', count: 1 }, { id: 'gold', count: 33 }, { id: 'apple', count: 1 }] },
   { propId: 'barrel', x: -18.5, z: -9, rot: S, seedId: 'ct-barrel-10', loot: [{ id: 'stew', count: 1 }] },
   { propId: 'barrel', x: -18.5, z: 1.5, rot: S, seedId: 'ct-barrel-11', loot: [{ id: 'apple', count: 1 }] },
@@ -499,7 +492,7 @@ const CASTLE_TORCHES: Placement[] = castleTorchSpots(CASTLE_X, CASTLE_Y, CASTLE_
 
 export const WORLD_PLACEMENTS_BASE: Placement[] = [
   ...TAVERN, ...BARRACKS, ...TRADER, ...MAYOR, ...SMITHY, ...ARMOURY,
-  ...ALCHEMIST, ...COURT, ...FINEGOODS, ...ESTATE_W, ...ESTATE_E, ...FARMHOUSE, ...GUILD, ...HUNTER,
+  ...ALCHEMIST, ...COURT, ...FINEGOODS, ...ESTATE_W, ...ESTATE_E, ...GUILD, ...HUNTER,
   ...MAGE_TOWER_PLACEMENTS, ...STREETLAMPS, ...STREET, ...CONTAINERS, ...CASTLE_TORCHES
 ]
 

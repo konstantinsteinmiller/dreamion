@@ -82,6 +82,16 @@ export const forgetMurderWitness = (id: string): void => {
   persist()
 }
 
+/** Listeners fired SYNCHRONOUSLY the instant the fine is settled, so the scene
+ *  can stand the mob down in the same call rather than waiting for a reactive
+ *  `watch(townWanted)` microtask — which could lag one `tickJustice` frame behind
+ *  and let a witness land a hit right after payment. */
+const finePaidListeners = new Set<() => void>()
+export const onTownFinePaid = (fn: () => void): (() => void) => {
+  finePaidListeners.add(fn)
+  return () => finePaidListeners.delete(fn)
+}
+
 export type PayArmsResult = { ok: true; paid: number } | { ok: false; reason: 'noFine' | 'noGold' }
 
 /** Can the fine be settled right now? The same rule `payTownFine` enforces, but
@@ -91,16 +101,20 @@ export type PayArmsResult = { ok: true; paid: number } | { ok: false; reason: 'n
  *  `gold >= fine` at the call site) leaves `payTownFine` the single authority. */
 export const canPayTownFine = (): boolean => townArms.value.fine > 0 && goldCount.value >= townArms.value.fine
 
-/** Settle up at the barracks — clears the fine and the absolute anger. */
+/** Settle up at the barracks — clears the fine, the anger AND the grudge. */
 export const payTownFine = (): PayArmsResult => {
   const fine = townArms.value.fine
   if (fine <= 0) return { ok: false, reason: 'noFine' }
   if (goldCount.value < fine) return { ok: false, reason: 'noGold' }
   addGold(-fine)
-  // clear the debt + the active-mob cause, but KEEP the witness set: paying
-  // calls off the hunt, it does not buy back a face the town saw kill.
-  townArms.value = { ...townArms.value, fine: 0, kills: 0 }
+  // Settling at the barracks wipes the slate: the debt, the active mob's cause,
+  // AND the witness grudge. (Previously witnesses kept attacking on sight forever
+  // even after the fine was paid — a stray civilian who once saw a kill would
+  // hunt the player down long after he'd squared it with the law. Paying his
+  // dues absolves him; the town lets it go.)
+  townArms.value = { ...townArms.value, fine: 0, kills: 0, murderWitnesses: [] }
   persist()
+  finePaidListeners.forEach((fn) => fn()) // stand the mob down NOW, not next tick
   return { ok: true, paid: fine }
 }
 

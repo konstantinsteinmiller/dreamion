@@ -62,6 +62,7 @@ export default {
       'capReached': 'Ustoz senga boshqa hech narsa oʻrgata olmaydi.'
     },
     'talents': {
+      'spellcraft': 'Afsun shakllantirish',
       'circle': 'Sehr doirasi',
       'sneak': 'Pisib yurish',
       'acrobatics': 'Akrobatika',
@@ -81,6 +82,7 @@ export default {
       'town': {
         'merchant1': 'Biror narsa olasanmi, yo rastamni to‘sib turibsanmi?',
         'smith1': 'Tez bo‘l — temir kutmaydi. Nima kerak?',
+        'bjoern1': 'Po’lat, dasta yoki tor — uradigan, kesadigan yoki otadigan narsaning hammasi bor. Ko’rib chiq.',
         'citizen1': 'Seni tanimayman. Begonalarsiz ham ishim boshimdan oshib yotibdi.',
         'citizen2': 'O‘zing bilasan.',
         'guard1': 'Yura ber. Shaharda daydilar shundoq ham yetarli.',
@@ -299,10 +301,15 @@ export default {
       'themeVolcano': 'Kaldera',
       'themeGlacier': 'Muzlagan sahro',
       'themeSwamp': 'The Rotting Mire',
+      'themeHighlands': 'Siklop togʻliklari',
+      'themeBloomhollow': 'Kovak Gullash',
       'deepest': 'Hozircha bu eng chuqur qavat.',
       'burning': 'Yonyapsan! Lavadan chiq!',
       'freezing': 'Muzlab qolyapsan! Muzdan chiq!',
       'trapped': 'Snared in the bog!',
+      'gatesFall': 'Temir darvozalar gumburlab tushdi — chiqish yoʻli yoʻq!',
+      'bossEncounter': 'Boss paydo boʻldi!',
+      'bossDoorOpen': 'Tosh toshga ishqalanadi — arena ortidagi yashirin eshik gumburlab ochildi!',
       'struggle': 'Struggle free! — mash W A S D',
       'freed': 'You wrench free of the mud.',
       'monCrawler': 'Gʻor sudraluvchisi',
@@ -330,6 +337,7 @@ export default {
       'monSwamprat': 'Swamp Rat',
       'monHarpy': 'Mire Harpy',
       'monSwampGolem': 'Bog Golem',
+      'monCyclops': 'Siklop',
       'monGoblin': 'G\'oblin',
       'monGnome': 'G\'or gnomi',
       'monMolerat': 'Ko\'rsichqon',
@@ -337,6 +345,16 @@ export default {
       'monThornyBear': 'Tikanli ayiq',
       'monShadowBear': 'Soya ayiq',
       'monDragonfly': 'Ulkan ninachi',
+      'monDireWolf': 'Vahshiy Bo’ri',
+      'monGoblinWarrior': 'Gobelin Jangchi',
+      'monGoblinElite': 'Gobelin Sardori',
+      'monOrcScout': 'Ork Razvedkachi',
+      'monOrcShaman': 'Ork Shamani',
+      'monSporeCrawler': 'Spora O’rmalovchi',
+      'monSporeBat': 'Spora Ko’rshapalak',
+      'monGasbagFungus': 'Gaz Xaltali Qo’ziqorin',
+      'monMyconiteKnight': 'Mikonit Ritsari',
+      'monFungalMatriarch': 'Qo’ziqorin Malikasi',
       'poiShrine': 'Qadimiy ziyoratgoh',
       'poiRuin': 'Vayrona ravoq',
       'poiSpring': 'Tiniq buloq',
@@ -470,7 +488,7 @@ export default {
       'lang_en': 'English',
       'lang_de': 'Deutsch',
       'readSpeed': 'Read speed',
-      'readSpeedNote': 'Characters per second for the dialogue typewriter and auto-advance (default 26).',
+      'readSpeedNote': 'Characters per second for the dialogue typewriter and auto-advance (default 15).',
       'other': 'Boshqa',
       'exit': 'Chiqish',
       'back': 'Orqaga',
@@ -522,6 +540,8 @@ export default {
       'value': 'Qiymat',
       'requires': 'Talab',
       'twoHanded': 'Ikki qoʻllik',
+      'dmgBlunt': 'Zarba', 'dmgStrike': 'Kesish', 'dmgPierce': 'Sanchish', 'dmgMagic': 'Sehr',
+      'resistBlunt': 'Zarbaga chidamlilik', 'resistStrike': 'Kesishga chidamlilik', 'resistPierce': 'Sanchishga chidamlilik', 'resistMagic': 'Sehrga chidamlilik',
       'str': 'Kuch',
       'dex': 'Chaqqonlik',
       'maxHp': 'Maks. jon',
@@ -532,8 +552,9 @@ export default {
       }
     },
     'items': {
-      'dagger': 'Xanjar', 'swordShort': 'Kalta qilich', 'swordWar': 'Jang qilichi', 'axeBattle': 'Jang boltasi',
-      'bowShort': 'Kalta kamon', 'crossbowLight': 'Yengil arbalet', 'arrow': 'Oʻq', 'crackedArrow': 'Siniq oʻq', 'bolt': 'Arbalet oʻqi',
+      'dagger': 'Xanjar', 'swordShort': 'Kalta qilich', 'swordLong': 'Uzun qilich', 'swordWar': 'Jang qilichi', 'axeBattle': 'Jang boltasi', 'axeHand': 'Qo’l boltasi', 'axeWar': 'Katta jang boltasi', 'hammerWar': 'Urush Bolg’asi',
+      'clubWood': 'Yog’och gurzi', 'mace': 'Gurzi', 'morningStar': 'Tikanli gurzi', 'lanceIron': 'Temir nayza', 'lanceDragonslayer': 'Ajdarkush nayzasi',
+      'bowShort': 'Kalta kamon', 'bowLong': 'Uzun kamon', 'crossbowLight': 'Yengil arbalet', 'crossbowHeavy': 'Og’ir arbalet', 'arrow': 'Oʻq', 'crackedArrow': 'Siniq oʻq', 'bolt': 'Arbalet oʻqi',
       'armorLeather': 'Teri sovut', 'armorGuard': 'Soqchi sovuti',
       'armorLeatherLight': 'Yengil teri sovut', 'armorLeatherMedium': 'Oʻrtacha teri sovut',
       'armorLeatherHeavy': 'Ogʻir teri sovut',
@@ -579,6 +600,7 @@ export default {
       'elixirMana': 'Mana eliksiri'
     },
     'craft': {
+      'spellCrystal': 'Billur shar',
       'writeScrollFireball': 'Olovli shar varagʻini yozish',
       'woodwork': 'Duradgorlik dastgohi',
       'splitSticks': 'Tayoqcha yorish', 'fletchBolts': 'Kamon oʻqi yasash', 'fletchArrows': 'Oʻq yasash', 'carveLockpicks': 'Qulf ochgich yoʻnish',
@@ -612,6 +634,37 @@ export default {
       'brewElixirDex': 'Chaqqonlik eliksirini haydash',
       'brewElixirHp': 'Hayot eliksirini haydash',
       'brewElixirMana': 'Mana eliksirini haydash'
+    },
+    'spellcraft': {
+      'title': 'Afsun yaratish',
+      'create': 'Afsun yasash',
+      'range': 'Masofa', 'duration': 'Davomiyligi', 'name': 'Nomi', 'namePh': 'Afsuningga nom ber…', 'unnamed': 'Nomsiz afsun',
+      'empty': 'Afsun shakllantirish uchun kamida bitta ta\'sir runasini o\'rnat.',
+      'manaCost': 'Mana sarfi: {n}',
+      'tierLine': 'Kuch mana zaxirang bilan birga o\'sadi (hozir: {n} → {tier})',
+      'tipMagnitude': 'Sening darajangdagi kuch: {n}',
+      'tier': { 'weak': 'Kuchsiz', 'normal': 'Oddiy', 'strong': 'Kuchli', 'exceptional': 'Favqulodda', 'godlike': 'Ilohiy' },
+      'runeName': {
+        'effectFire': 'Olov runasi', 'effectIce': 'Muz runasi', 'effectLightning': 'Chaqmoq runasi',
+        'effectHeal': 'Shifo runasi', 'effectMana': 'Mana runasi', 'effectLight': 'Nur runasi'
+      },
+      'fx': {
+        'effectFire': 'Olov zarari {n}', 'effectIce': 'Muz zarari {n}', 'effectLightning': 'Chaqmoq zarari {n}',
+        'effectHeal': '{n} shifo beradi', 'effectMana': '{n} mana tiklaydi', 'effectLight': '{n} soniya nur'
+      },
+      'tip': {
+        'effectFire': 'Kuydiruvchi olov o\'qini otadi.',
+        'effectIce': 'Achchiq ayoz parchasini uchiradi.',
+        'effectLightning': 'Chirsillagan chaqmoq yoyi bilan uradi.',
+        'effectHeal': 'Afsungarning yaralarini davolaydi.',
+        'effectMana': 'Afsungarning manasini sekin tiklaydi.',
+        'effectLight': 'Afsungarga ergashuvchi yorug\' shar chaqiradi.'
+      },
+      'test': 'Afsunni sinash', 'saveScroll': 'O\'ram sifatida saqlash', 'saveRune': 'Runa sifatida saqlash',
+      'savedScroll': 'O\'ram bitildi: {name}', 'savedRune': 'Runa o\'yildi: {name}',
+      'testStart': 'Sinov afsuni tayyor — yigirma soniya erkin sehrgarlik.',
+      'testOver': 'Sinov afsuni so\'nadi.',
+      'noIdea': 'Afsunlarni qanday shakllantirishni bilmaysan — sehrgarlar o\'rgatishi mumkin.'
     },
     'mining': {
       'veinIron': 'Temir rudasi tomiri', 'veinGold': 'Oltin rudasi tomiri', 'veinStone': 'Tosh tomiri',

@@ -131,13 +131,19 @@ export const TRAINERS: Record<string, TrainerInfo> = {
   // ── the five rune mages — each teaches the runecraft recipes of one school
   //    (recipe ids live in data/recipes/runecraft.ts). Every offer is gated by
   //    the spell's own magic circle: no learning a craft you cannot cast.
+  //
+  //    Every tower teacher ALSO trains manaMax (cap 120, matching Konstantin's
+  //    own ceiling at the guild) — the whole circle draws on the same well, so
+  //    any of them can deepen it. Haynold is the one exception: he is the
+  //    tower's SCRIBE, not a rune mage, and teaches scrollwriting only.
   serpentis: {
     id: 'serpentis',
     name: 'Serpentis',
     offers: [
       { kind: 'recipe', recipeId: 'runecraftFireBolt', cost: 3, minCircle: 1 },
       { kind: 'recipe', recipeId: 'runecraftFireball', cost: 6, minCircle: 3 },
-      { kind: 'recipe', recipeId: 'runecraftFireStorm', cost: 8, minCircle: 4 }
+      { kind: 'recipe', recipeId: 'runecraftFireStorm', cost: 8, minCircle: 4 },
+      { kind: 'attribute', what: 'manaMax', cap: 120 }
     ]
   },
   vylan: {
@@ -145,7 +151,8 @@ export const TRAINERS: Record<string, TrainerInfo> = {
     name: 'Vylan',
     offers: [
       { kind: 'recipe', recipeId: 'runecraftIceBolt', cost: 4, minCircle: 2 },
-      { kind: 'recipe', recipeId: 'runecraftIceLance', cost: 6, minCircle: 3 }
+      { kind: 'recipe', recipeId: 'runecraftIceLance', cost: 6, minCircle: 3 },
+      { kind: 'attribute', what: 'manaMax', cap: 120 }
     ]
   },
   zyron: {
@@ -153,7 +160,8 @@ export const TRAINERS: Record<string, TrainerInfo> = {
     name: 'Zyron',
     offers: [
       { kind: 'recipe', recipeId: 'runecraftZap', cost: 3, minCircle: 1 },
-      { kind: 'recipe', recipeId: 'runecraftThunderbolt', cost: 7, minCircle: 4 }
+      { kind: 'recipe', recipeId: 'runecraftThunderbolt', cost: 7, minCircle: 4 },
+      { kind: 'attribute', what: 'manaMax', cap: 120 }
     ]
   },
   aetheris: {
@@ -161,7 +169,8 @@ export const TRAINERS: Record<string, TrainerInfo> = {
     name: 'Aetheris',
     offers: [
       { kind: 'recipe', recipeId: 'runecraftSummonWolf', cost: 5, minCircle: 2 },
-      { kind: 'recipe', recipeId: 'runecraftSummonIceGolem', cost: 8, minCircle: 5 }
+      { kind: 'recipe', recipeId: 'runecraftSummonIceGolem', cost: 8, minCircle: 5 },
+      { kind: 'attribute', what: 'manaMax', cap: 120 }
     ]
   },
   fontradis: {
@@ -169,7 +178,21 @@ export const TRAINERS: Record<string, TrainerInfo> = {
     name: 'Fontradis',
     offers: [
       { kind: 'recipe', recipeId: 'runecraftHealLight', cost: 3, minCircle: 1 },
-      { kind: 'recipe', recipeId: 'runecraftHeal', cost: 6, minCircle: 4 }
+      { kind: 'recipe', recipeId: 'runecraftHeal', cost: 6, minCircle: 4 },
+      { kind: 'attribute', what: 'manaMax', cap: 120 }
+    ]
+  },
+  // Rykar — the tower's SPELL-SHAPER (top deck): teaches the one experimental
+  // `spellcraft` talent, the gate on composing custom spells at his crystal
+  // ball. His DIA teaching topics only appear when the feature flag is on
+  // (VITE_OBLIVION_SPELL_CREATION — see systems/spellcraft.ts), so this offer
+  // is unreachable while the experiment is off.
+  rykar: {
+    id: 'rykar',
+    name: 'Rykar',
+    offers: [
+      { kind: 'talent', what: 'spellcraft', cost: 5, maxTier: 1 },
+      { kind: 'attribute', what: 'manaMax', cap: 120 }
     ]
   }
 }

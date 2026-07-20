@@ -36,6 +36,31 @@ export default {
       'spellUnknown': 'Diesen Zauber kennst du nicht.',
       'manaWell': 'Manaquelle'
     },
+    'minigames': {
+      'title': 'Spielhalle',
+      'play': 'Spielen',
+      'common': {
+        'close': 'Schließen',
+        'newGame': 'Neues Spiel',
+        'restart': 'Neustart',
+        'youWin': 'Gewonnen!',
+        'gameOver': 'Vorbei',
+        'score': 'Punkte',
+        'moves': 'Züge'
+      },
+      'stones': {
+        'title': 'Runensteine',
+        'howto': 'Tippe einen Stein an — er und seine Nachbarn kippen. Räume alle ab.'
+      },
+      'monster2048': {
+        'title': 'Monster-Fusion',
+        'howto': 'Schiebe gleiche Monster zusammen zu stärkeren.'
+      },
+      'match3': {
+        'title': 'Edelstein-Reihe',
+        'howto': 'Tausche Steine, um drei oder mehr gleiche zu bilden.'
+      }
+    },
     'spells': {
       'fireBolt': 'Feuerpfeil',
       'iceBolt': 'Eispfeil',
@@ -69,6 +94,7 @@ export default {
       'capReached': 'Dein Lehrer kann dir nichts mehr beibringen.'
     },
     'talents': {
+      'spellcraft': 'Zauberformung',
       'circle': 'Magierkreis',
       'sneak': 'Schleichen',
       'acrobatics': 'Akrobatik',
@@ -88,6 +114,7 @@ export default {
       'town': {
         'merchant1': 'Kaufst du was, oder stehst du bloß im Weg?',
         'smith1': 'Mach schnell — das Eisen wartet nicht. Was willst du?',
+        'bjoern1': 'Stahl, Schaft oder Sehne — was schwingt, sticht oder schießt, das hab ich. Sieh dich um.',
         'citizen1': 'Ich kenn dich nicht. Und ich hab genug zu tun — auch ohne Fremde.',
         'citizen2': 'Wie du meinst.',
         'guard1': 'Geh weiter. Wir haben schon genug Gesindel in der Stadt.',
@@ -306,10 +333,15 @@ export default {
       'themeVolcano': 'Der Krater',
       'themeGlacier': 'Die Frostöde',
       'themeSwamp': 'Der Faulende Sumpf',
+      'themeHighlands': 'Das Zyklopen-Hochland',
+      'themeBloomhollow': 'Die Hohlblüte',
       'deepest': 'Dies ist vorerst die tiefste Ebene.',
       'burning': 'Es brennt! Runter von der Lava!',
       'freezing': 'Du erfrierst! Runter vom Eis!',
       'trapped': 'Im Sumpf gefangen!',
+      'gatesFall': 'Eiserne Gitter krachen herab – es gibt kein Entkommen!',
+      'bossEncounter': 'Boss erscheint!',
+      'bossDoorOpen': 'Stein knirscht auf Stein – jenseits der Arena öffnet sich grollend ein verborgenes Tor!',
       'struggle': 'Kämpf dich frei! — hämmere W A S D',
       'freed': 'Du reißt dich aus dem Schlamm.',
       'monCrawler': 'Höhlenkriecher',
@@ -337,6 +369,7 @@ export default {
       'monSwamprat': 'Sumpfratte',
       'monHarpy': 'Sumpfharpyie',
       'monSwampGolem': 'Sumpfgolem',
+      'monCyclops': 'Zyklop',
       'monGoblin': 'Goblin',
       'monGnome': 'Höhlengnom',
       'monMolerat': 'Maulwurfsratte',
@@ -344,11 +377,25 @@ export default {
       'monThornyBear': 'Dornbär',
       'monShadowBear': 'Schattenbär',
       'monDragonfly': 'Riesenlibelle',
+      'monDireWolf': 'Schreckenswolf',
+      'monGoblinWarrior': 'Goblin-Krieger',
+      'monGoblinElite': 'Goblin-Häuptling',
+      'monOrcScout': 'Ork-Späher',
+      'monOrcShaman': 'Ork-Schamane',
+      'monSporeCrawler': 'Sporenkriecher',
+      'monSporeBat': 'Sporenfledermaus',
+      'monGasbagFungus': 'Gasblasenpilz',
+      'monMyconiteKnight': 'Myconit-Ritter',
+      'monFungalMatriarch': 'Pilzmatriarchin',
       'poiShrine': 'Alter Schrein',
       'poiRuin': 'Zerfallener Bogen',
       'poiSpring': 'Klare Quelle',
       'poiCamp': 'Jägerlager',
       'poiOak': 'Die Große Eiche',
+      'poiBanditCamp': 'Banditenlager',
+      'cage': 'Käfig', 'hostageName': 'Verängstigtes Mädchen',
+      'cageUnlock': 'Käfig aufschließen', 'cageLockedNoKey': 'Verschlossen — die Banditen haben den Schlüssel', 'cageOpened': 'Die Käfigtür schwingt auf.', 'cageNeedKey': 'Du brauchst den Käfigschlüssel.',
+      'hostageQuest': 'Das gefangene Mädchen', 'hostageStart': 'Banditen halten ein junges Mädchen in ihrem Waldlager gefangen. Streck sie nieder, nimm den Schlüssel und befrei sie.', 'hostageDone': 'Ich habe das Mädchen aus dem Käfig der Banditen befreit. Sie findet allein nach Hause.',
       'plunder': 'Plündern'
     },
     'guild': {
@@ -439,6 +486,7 @@ export default {
       'gateOpen': 'Tor öffnen',
       'guardFine': 'Du schuldest {n} Gold — melde dich beim Kasernenoffizier.',
       'knockedOut': 'Bewusstlos geprügelt. Irgendwann kommst du wieder zu dir.',
+      'weaponDropped': 'Sie schlagen dir {name} aus der Hand — heb es vom Boden auf, bevor es verschwindet.',
       'murderedRobbed': 'Sie strecken dich nieder und plündern dich aus — {n} Gold sind weg.',
       'stove': 'Kochstelle',
       'cook': 'Kochen',
@@ -479,7 +527,7 @@ export default {
       'lang_en': 'English',
       'lang_de': 'Deutsch',
       'readSpeed': 'Lesetempo',
-      'readSpeedNote': 'Zeichen pro Sekunde für den Dialog-Schreibmaschineneffekt und den automatischen Weiterlauf (Standard 26).',
+      'readSpeedNote': 'Zeichen pro Sekunde für den Dialog-Schreibmaschineneffekt und den automatischen Weiterlauf (Standard 15).',
       'other': 'Sonstiges',
       'exit': 'Spiel verlassen',
       'back': 'Zurück',
@@ -507,8 +555,8 @@ export default {
     },
     'svm': {
       'weaponsDown': 'Steck die Waffe weg!',
-      'weaponWarn1': 'Was tust du da? Steck deine Waffe weg!',
-      'weaponWarn2': 'Das ist meine letzte Warnung — hier keine Waffen!',
+      'weaponWarn1': 'Was tust du da? Hier keine Waffen!',
+      'weaponWarn2': 'Nimm deine Waffe weg, sonst tut es weh — sehr!',
       'payFineFirst': 'Zahl zuerst deine Strafe in der Kaserne.',
       'trespass': 'Du bist hier nicht willkommen — verschwinde!',
       'theft': 'Dieb! Finger weg von fremdem Gut!',
@@ -532,18 +580,26 @@ export default {
       'value': 'Wert',
       'requires': 'Benötigt',
       'twoHanded': 'Zweihändig',
+      'dmgBlunt': 'Wucht', 'dmgStrike': 'Hieb', 'dmgPierce': 'Stich', 'dmgMagic': 'Magie',
+      'resistBlunt': 'Wucht-Resistenz', 'resistStrike': 'Hieb-Resistenz', 'resistPierce': 'Stich-Resistenz', 'resistMagic': 'Magie-Resistenz',
       'str': 'Stärke',
       'dex': 'Geschick',
       'maxHp': 'Max. Leben',
       'maxMana': 'Max. Mana',
+      'mana': 'Mana',
+      'circle': 'Zirkel',
+      'scrollCast': 'Schriftrolle — kein Zirkel nötig',
+      'hotbarFull': 'Zauberleiste voll (Tasten 4–0). Zuerst einen entfernen.',
+      'boundKey': 'Taste {key} zugewiesen',
       'categories': {
         'melee': 'Nahkampf', 'ranged': 'Fernkampf', 'ammo': 'Munition', 'armor': 'Rüstung', 'rune': 'Runen',
         'magic': 'Magie', 'potion': 'Tränke', 'food': 'Nahrung', 'docs': 'Dokumente', 'misc': 'Sonstiges'
       }
     },
     'items': {
-      'dagger': 'Dolch', 'swordShort': 'Kurzschwert', 'swordWar': 'Kriegsschwert', 'axeBattle': 'Streitaxt',
-      'bowShort': 'Kurzbogen', 'crossbowLight': 'Leichte Armbrust', 'arrow': 'Pfeil', 'crackedArrow': 'Zerbrochener Pfeil', 'bolt': 'Bolzen',
+      'dagger': 'Dolch', 'swordShort': 'Kurzschwert', 'swordLong': 'Langschwert', 'swordWar': 'Kriegsschwert', 'axeBattle': 'Streitaxt', 'axeHand': 'Handaxt', 'axeWar': 'Kriegsaxt', 'hammerWar': 'Kriegshammer',
+      'clubWood': 'Holzknüppel', 'mace': 'Streitkolben', 'morningStar': 'Morgenstern', 'lanceIron': 'Eiserne Lanze', 'lanceDragonslayer': 'Drachentöter-Lanze',
+      'bowShort': 'Kurzbogen', 'bowLong': 'Langbogen', 'crossbowLight': 'Leichte Armbrust', 'crossbowHeavy': 'Schwere Armbrust', 'arrow': 'Pfeil', 'crackedArrow': 'Zerbrochener Pfeil', 'bolt': 'Bolzen',
       'armorLeather': 'Lederrüstung', 'armorGuard': 'Gardistenrüstung',
       'armorLeatherLight': 'Leichte Lederrüstung', 'armorLeatherMedium': 'Mittlere Lederrüstung',
       'armorLeatherHeavy': 'Schwere Lederrüstung',
@@ -565,7 +621,7 @@ export default {
       'mapFloor1': 'Karte — Die Höhlen', 'mapFloor2': 'Karte — Der Berg', 'mapFloor3': 'Karte — Der Wald', 'mapFloor4': 'Karte — Die Gruft', 'mapFloor5': 'Karte — Der Abgrund', 'mapFloor6': 'Karte — Die Pilztiefe', 'mapFloor7': 'Karte — Der Vulkan', 'mapFloor8': 'Karte — Die Frostöde', 'mapFloor9': 'Karte — Der Faulsumpf', 'bookFounding': 'Die Gründung von Dreamis', 'bookDescents': 'Über die Neun Abstiege', 'noticeBounty': 'Miliz-Aushang',
       'map': 'Karte des Traumlands', 'tabletDex': 'Uralte Steintafel',
       'keyRusty': 'Rostiger Schlüssel', 'lockpick': 'Dietrich', 'torch': 'Fackel', 'gold': 'Goldmünzen',
-      'keyAbyssVault': 'Schlüssel zum Abgrund-Gewölbe', 'keyGlacierVault': 'Schlüssel zum Gletscher-Gewölbe',
+      'keyAbyssVault': 'Schlüssel zum Abgrund-Gewölbe', 'keyGlacierVault': 'Schlüssel zum Gletscher-Gewölbe', 'cageKey': 'Käfigschlüssel',
       'rawSteel': 'Rohstahl', 'heatedSteel': 'Erhitzter Stahl', 'roughBlade': 'Rohe Klinge',
       'herb': 'Wiesenkraut', 'flask': 'Leere Phiole', 'stew': 'Deftiger Eintopf',
       'pickaxe': 'Spitzhacke', 'ironOre': 'Eisenerz', 'goldOre': 'Golderz', 'stoneChunk': 'Steinbrocken',
@@ -590,6 +646,7 @@ export default {
       'elixirMana': 'Elixier des Manas'
     },
     'craft': {
+      'spellCrystal': 'Kristallkugel',
       'writeScrollFireball': 'Feuerball-Schriftrolle schreiben',
       'woodwork': 'Holzwerkbank',
       'splitSticks': 'Stäbe spalten', 'fletchBolts': 'Bolzen fertigen', 'fletchArrows': 'Pfeile fertigen', 'carveLockpicks': 'Dietriche fertigen',
@@ -623,6 +680,37 @@ export default {
       'brewElixirDex': 'Elixier der Geschicklichkeit destillieren',
       'brewElixirHp': 'Elixier des Lebens destillieren',
       'brewElixirMana': 'Elixier des Manas destillieren'
+    },
+    'spellcraft': {
+      'title': 'Zaubererschaffung',
+      'create': 'Zauber erschaffen',
+      'range': 'Reichweite', 'duration': 'Dauer', 'name': 'Name', 'namePh': 'Benenne deinen Zauber…', 'unnamed': 'Unbenannter Zauber',
+      'empty': 'Setze mindestens eine Effektrune ein, um einen Zauber zu formen.',
+      'manaCost': 'Manakosten: {n}',
+      'tierLine': 'Die Macht wächst mit deinem Manavorrat (aktuell: {n} → {tier})',
+      'tipMagnitude': 'Macht auf deiner Stufe: {n}',
+      'tier': { 'weak': 'Schwach', 'normal': 'Normal', 'strong': 'Stark', 'exceptional': 'Außergewöhnlich', 'godlike': 'Göttlich' },
+      'runeName': {
+        'effectFire': 'Feuerrune', 'effectIce': 'Eisrune', 'effectLightning': 'Blitzrune',
+        'effectHeal': 'Heilrune', 'effectMana': 'Manarune', 'effectLight': 'Lichtrune'
+      },
+      'fx': {
+        'effectFire': 'Feuerschaden {n}', 'effectIce': 'Eisschaden {n}', 'effectLightning': 'Blitzschaden {n}',
+        'effectHeal': 'Heilt {n}', 'effectMana': 'Stellt {n} Mana wieder her', 'effectLight': 'Licht für {n} s'
+      },
+      'tip': {
+        'effectFire': 'Schleudert einen Pfeil sengenden Feuers.',
+        'effectIce': 'Verschießt einen Splitter beißenden Frosts.',
+        'effectLightning': 'Trifft mit einem knisternden Blitzbogen.',
+        'effectHeal': 'Heilt die Wunden des Zaubernden.',
+        'effectMana': 'Füllt langsam das Mana des Zaubernden auf.',
+        'effectLight': 'Beschwört eine leuchtende Kugel, die dem Zaubernden folgt.'
+      },
+      'test': 'Zauber testen', 'saveScroll': 'Als Schriftrolle speichern', 'saveRune': 'Als Rune speichern',
+      'savedScroll': 'Schriftrolle beschrieben: {name}', 'savedRune': 'Rune graviert: {name}',
+      'testStart': 'Testzauber bereit — zwanzig Sekunden freies Zaubern.',
+      'testOver': 'Der Testzauber verblasst.',
+      'noIdea': 'Du hast keine Ahnung, wie man Zauber formt — die Magier könnten es dich lehren.'
     },
     'mining': {
       'veinIron': 'Eisenerzader', 'veinGold': 'Golderzader', 'veinStone': 'Steinader',

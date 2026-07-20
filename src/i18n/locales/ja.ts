@@ -62,6 +62,7 @@ export default {
       'capReached': '師匠から学べることはもうない。'
     },
     'talents': {
+      'spellcraft': '魔法形成',
       'circle': '魔法円',
       'sneak': '忍び足',
       'acrobatics': 'アクロバット',
@@ -81,6 +82,7 @@ export default {
       'town': {
         'merchant1': '買うのか？それとも店先をふさいでるだけか？',
         'smith1': '手短にしろ——鉄は待っちゃくれない。何が要る？',
+        'bjoern1': '鋼でも柄でも弦でも——振るう、斬る、放つ、何でも揃ってるぞ。見ていくといい。',
         'citizen1': 'あんたのことは知らないね。よそ者にかまってる暇はないんだ。',
         'citizen2': 'そうかい。',
         'guard1': 'さっさと行け。町にはならず者がもう十分いるんだ。',
@@ -299,10 +301,15 @@ export default {
       'themeVolcano': '火口',
       'themeGlacier': '凍てつく荒野',
       'themeSwamp': 'The Rotting Mire',
+      'themeHighlands': 'サイクロプス高地',
+      'themeBloomhollow': '虚ろの花園',
       'deepest': '今のところ最深階だ。',
       'burning': '燃えている！溶岩から離れろ！',
       'freezing': '凍える！氷から離れろ！',
       'trapped': 'Snared in the bog!',
+      'gatesFall': '鉄の門が轟音とともに落ちた――逃げ場はない！',
+      'bossEncounter': 'ボス出現！',
+      'bossDoorOpen': '石が軋む――闘技場の奥に隠された扉が轟音とともに開いた！',
       'struggle': 'Struggle free! — mash W A S D',
       'freed': 'You wrench free of the mud.',
       'monCrawler': '洞窟の這うもの',
@@ -330,6 +337,7 @@ export default {
       'monSwamprat': 'Swamp Rat',
       'monHarpy': 'Mire Harpy',
       'monSwampGolem': 'Bog Golem',
+      'monCyclops': 'サイクロプス',
       'monGoblin': 'ゴブリン',
       'monGnome': '洞窟ノーム',
       'monMolerat': 'モグラネズミ',
@@ -337,6 +345,16 @@ export default {
       'monThornyBear': '棘熊',
       'monShadowBear': '影熊',
       'monDragonfly': '巨大トンボ',
+      'monDireWolf': 'ダイアウルフ',
+      'monGoblinWarrior': 'ゴブリンウォリアー',
+      'monGoblinElite': 'ゴブリンチーフ',
+      'monOrcScout': 'オークスカウト',
+      'monOrcShaman': 'オークシャーマン',
+      'monSporeCrawler': '胞子這い虫',
+      'monSporeBat': '胞子コウモリ',
+      'monGasbagFungus': 'ガス袋キノコ',
+      'monMyconiteKnight': '菌騎士',
+      'monFungalMatriarch': '菌類の女王',
       'poiShrine': '古い祠',
       'poiRuin': '崩れた門',
       'poiSpring': '澄んだ泉',
@@ -470,7 +488,7 @@ export default {
       'lang_en': 'English',
       'lang_de': 'Deutsch',
       'readSpeed': 'Read speed',
-      'readSpeedNote': 'Characters per second for the dialogue typewriter and auto-advance (default 26).',
+      'readSpeedNote': 'Characters per second for the dialogue typewriter and auto-advance (default 15).',
       'other': 'その他',
       'exit': 'ゲーム終了',
       'back': '戻る',
@@ -522,6 +540,8 @@ export default {
       'value': '価値',
       'requires': '必要',
       'twoHanded': '両手持ち',
+      'dmgBlunt': '打撃', 'dmgStrike': '斬撃', 'dmgPierce': '刺突', 'dmgMagic': '魔法',
+      'resistBlunt': '打撃耐性', 'resistStrike': '斬撃耐性', 'resistPierce': '刺突耐性', 'resistMagic': '魔法耐性',
       'str': '力',
       'dex': '器用さ',
       'maxHp': '最大HP',
@@ -532,8 +552,9 @@ export default {
       }
     },
     'items': {
-      'dagger': '短剣', 'swordShort': 'ショートソード', 'swordWar': 'ウォーソード', 'axeBattle': 'バトルアックス',
-      'bowShort': 'ショートボウ', 'crossbowLight': '軽クロスボウ', 'arrow': '矢', 'crackedArrow': '折れた矢', 'bolt': 'ボルト',
+      'dagger': '短剣', 'swordShort': 'ショートソード', 'swordLong': 'ロングソード', 'swordWar': 'ウォーソード', 'axeBattle': 'バトルアックス', 'axeHand': 'ハンドアックス', 'axeWar': 'ウォーアックス', 'hammerWar': 'ウォーハンマー',
+      'clubWood': '木製の棍棒', 'mace': 'メイス', 'morningStar': 'モーニングスター', 'lanceIron': '鉄のランス', 'lanceDragonslayer': 'ドラゴンスレイヤーランス',
+      'bowShort': 'ショートボウ', 'bowLong': 'ロングボウ', 'crossbowLight': '軽クロスボウ', 'crossbowHeavy': '重クロスボウ', 'arrow': '矢', 'crackedArrow': '折れた矢', 'bolt': 'ボルト',
       'armorLeather': '革の鎧', 'armorGuard': '衛兵の鎧',
       'armorLeatherLight': '軽革の鎧', 'armorLeatherMedium': '中革の鎧',
       'armorLeatherHeavy': '重革の鎧',
@@ -579,6 +600,7 @@ export default {
       'elixirMana': 'マナのエリクサー'
     },
     'craft': {
+      'spellCrystal': '水晶玉',
       'writeScrollFireball': 'ファイアボールの巻物を書く',
       'woodwork': '木工作業台',
       'splitSticks': '棒を割る', 'fletchBolts': 'ボルトを作る', 'fletchArrows': '矢を作る', 'carveLockpicks': 'ロックピックを削る',
@@ -612,6 +634,37 @@ export default {
       'brewElixirDex': '敏捷のエリクサーを蒸留',
       'brewElixirHp': '生命のエリクサーを蒸留',
       'brewElixirMana': 'マナのエリクサーを蒸留'
+    },
+    'spellcraft': {
+      'title': '魔法作成',
+      'create': '魔法を作る',
+      'range': '射程', 'duration': '持続時間', 'name': '名前', 'namePh': '魔法に名前を付ける…', 'unnamed': '名もなき魔法',
+      'empty': '魔法を形作るには、効果のルーンを少なくとも1つはめ込むこと。',
+      'manaCost': 'マナ消費：{n}',
+      'tierLine': '威力はマナの器とともに高まる(現在：{n} → {tier})',
+      'tipMagnitude': 'いまの位階での威力：{n}',
+      'tier': { 'weak': '微弱', 'normal': '並', 'strong': '強力', 'exceptional': '傑出', 'godlike': '神域' },
+      'runeName': {
+        'effectFire': '火のルーン', 'effectIce': '氷のルーン', 'effectLightning': '雷のルーン',
+        'effectHeal': '治癒のルーン', 'effectMana': 'マナのルーン', 'effectLight': '光のルーン'
+      },
+      'fx': {
+        'effectFire': '火炎ダメージ {n}', 'effectIce': '氷結ダメージ {n}', 'effectLightning': '雷撃ダメージ {n}',
+        'effectHeal': '{n} 回復', 'effectMana': 'マナを {n} 回復', 'effectLight': '{n} 秒間の光'
+      },
+      'tip': {
+        'effectFire': '灼熱の火の矢を放つ。',
+        'effectIce': '刺すような霜の欠片を撃ち出す。',
+        'effectLightning': 'ほとばしる稲妻の弧で打つ。',
+        'effectHeal': '術者の傷を癒やす。',
+        'effectMana': '術者のマナをゆっくりと満たす。',
+        'effectLight': '術者に付き従う光の玉を呼び出す。'
+      },
+      'test': '試し撃ち', 'saveScroll': '巻物として保存', 'saveRune': 'ルーンとして保存',
+      'savedScroll': '巻物を記した：{name}', 'savedRune': 'ルーンを刻んだ：{name}',
+      'testStart': '試し撃ちの準備完了 — 20秒間自由に唱えられる。',
+      'testOver': '試しの魔法が消えていく。',
+      'noIdea': '魔法の形作り方など見当もつかない — 魔術師なら教えてくれるかもしれない。'
     },
     'mining': {
       'veinIron': '鉄の鉱脈', 'veinGold': '金の鉱脈', 'veinStone': '石の鉱脈',

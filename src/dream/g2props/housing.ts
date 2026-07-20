@@ -1,8 +1,7 @@
 import * as THREE from 'three'
-import { type G2Prop, flat, tex, texD, grp, box, cyl, cone, plane, sphere } from './kit'
+import { type G2Prop, type PropDoorSpec, flat, tex, texD, texFor, grp, box, cyl, cone, plane, sphere } from './kit'
 import type { Aabb, WalkSurface } from '@/dream/worldKit'
 import { SKIN } from '@/dream/worldKit'
-import { registerInteractable, unregisterInteractable } from '@/game/interactables'
 import { gt } from '@/i18n'
 
 /**
@@ -20,10 +19,13 @@ import { gt } from '@/i18n'
  * furniture editor confines placement to is derived from `HOUSE_DIMS` (see
  * `interiorBounds`), the very same numbers the shell is built from.
  *
- * Every house's front door is a WORKING [E] interactable (see `wireHouseDoor`):
- * it self-registers on first render (once its placement transform is live) so
- * the level editor never has to know houses have doors, swings INWARD into the
- * room, and swaps a doorway blocker in/out of the live world colliders.
+ * Every house's front door is a WORKING [E] interactable (see `doorSpecFor`):
+ * each house's `parts()` returns a `PropDoorSpec` alongside its walls/surfaces,
+ * so `spawnPlacement`/`wireDoor` (levelEditor.ts) — the SAME proven door system
+ * the six Rich Houses use — wires it EAGERLY at spawn time: swings the leaf
+ * INWARD into the room and swaps a doorway blocker in/out of the live world
+ * colliders. No lazy `onBeforeRender` boot, no fragile `window.__dreamEngine`
+ * lookup.
  *
  * Reinterpreted from memory of Gothic-2 town houses — never the original assets.
  */
@@ -47,12 +49,28 @@ export const HOUSE_DIMS: Record<string, HouseDim> = {
   houseMiddle: { hw: 3.6, hd: 3.2, wall: 0.28, wallH: 3.2, doorW: 1.4 },
   // the villa is a grand TWO-STOREY manor — ~2× the middle house in each plan
   // dimension (≈4× floor area) and tall enough for two full storeys.
-  houseVilla: { hw: 7.4, hd: 6.4, wall: 0.34, wallH: 7.0, doorW: 1.9 }
+  // doorW is wide (a proper double door): the raised shell is reached by climbing
+  // a broad ~6m grand staircase onto an equally broad landing (see `villaLayout`'s
+  // `flightOuter`/`landHalfX`), and a merely house-sized 1.9m door gap there was an
+  // invisible-wall trap — anyone who didn't climb dead-center hit a solid front-wall
+  // pier right beside the (visibly open) door and bounced off it, reading as "can't
+  // get in". 3.2 m keeps solid piers each side while giving a forgiving margin.
+  houseVilla: { hw: 7.4, hd: 6.4, wall: 0.34, wallH: 7.0, doorW: 3.2 }
 }
 
 /** The villa's upper-floor height (walk surface for the second storey + the top
- *  of its ramp). Exported so the walk-surface parts and the mesh agree. */
+ *  of its ramp). Exported so the walk-surface parts and the mesh agree.
+ *  NOTE: this is a LOCAL height inside the raised shell — the world gallery floor
+ *  sits at `VILLA_LIFT + VILLA_MID_Y`. */
 export const VILLA_MID_Y = 3.5
+
+/** The baroque manor is a RAISED building: its whole shell (ground floor, gallery,
+ *  towers, side rooms, balconies, stair) is built inside one subgroup translated
+ *  +VILLA_LIFT in y, standing on a solid ashlar foundation plinth (0…VILLA_LIFT).
+ *  The grand exterior double-flight staircase climbs the plinth from the ground
+ *  (0) up to the raised front door (VILLA_LIFT). Exported so surfaces/colliders,
+ *  built OUTSIDE the raised subgroup, can add the same lift. */
+export const VILLA_LIFT = 1.5
 
 /** Cardinal front normal (rounded) for a placement yaw — +z at rot 0. Houses are
  *  meant to be placed on the cardinals; this keeps the wall colliders honest. */
@@ -119,113 +137,35 @@ const wallColliders = (cx: number, cz: number, rot: number, d: HouseDim, y0: num
 
 // ── working front door ─────────────────────────────────────────────────────────
 
-/** The level-editor's reactive editor-mode flag, resolved LAZILY (never a static
- *  import) so the housing prop module doesn't create a circular import with
- *  levelEditor → g2props/index → housing (which would TDZ-crash HOUSING_PROPS,
- *  and drag the whole editor graph into the lightweight rotSurface unit test).
- *  While unresolved (a microtask at boot, or in tests) it reads as "not editing",
- *  which is the safe default. */
-let editorFlag: { value: boolean } | null = null
-const inEditor = (): boolean => editorFlag?.value === true
-const resolveEditorFlag = (): void => {
-  if (editorFlag) return
-  void import('@/game/systems/levelEditor')
-    .then((m) => { editorFlag = m.editorMode })
-    .catch(() => { /* editor not present (e.g. unit test) — stay non-editing */ })
-}
+/** Local door-opening height for a house shell — shared by the mesh (`buildShell`)
+ *  and the door spec (`doorSpecFor`) so the two can never drift apart. */
+const doorHeightFor = (d: HouseDim): number => Math.min(2.2, d.wallH - 0.4)
 
-let doorSeq = 0
-
-/**
- * Wire a placed house's closed front-door leaf as a working [E] interactable.
- * Runs its world-space setup on FIRST RENDER — when the level editor's placement
- * transform (`node.position`/`rotation`) is already applied and `matrixWorld` is
- * live — so it stays entirely self-contained inside the prop build. Pressing E
- * swings the leaf INWARD (openRot > 0 rotates the +x free edge toward −z, the
- * interior), toggles a doorway blocker in the live world colliders (closed ⇒
- * blocked, open ⇒ passable), and everything unregisters when the house node is
- * removed from the scene.
- */
-const wireHouseDoor = (
-  root: THREE.Object3D, hinge: THREE.Object3D, leaf: THREE.Mesh,
-  d: HouseDim, doorH: number, openRot: number
-): void => {
-  const id = `housedoor-${++doorSeq}`
+/** Build the front door's `PropDoorSpec` for a placed house — the doorway
+ *  blocker AABB (world space, matching `wallColliders`' door gap exactly) plus
+ *  the single hinge pivot `buildShell` names 'leaf'. Built with the SAME
+ *  rotated-local-box math (`rotAabb`) the Rich Houses use for their doors, so
+ *  this rides the proven `wireDoor` in `levelEditor.ts` (wired EAGERLY at spawn
+ *  time from `spawnPlacement`) instead of the old bespoke `wireHouseDoor`, which
+ *  lazily fetched the live collider array off the DEV-only `window.__dreamEngine`
+ *  global on first render and could silently never wire at all if that global
+ *  wasn't assigned yet.
+ *  `liftY` is the world-y the door sits at: 0 for the small/middle house, and
+ *  `VILLA_LIFT` for the raised manor, whose shell (and door hinge) live inside
+ *  the `raised` subgroup translated +VILLA_LIFT — `rotAabb` has no matrixWorld to
+ *  read the lift from, so it must be passed in explicitly. */
+const doorSpecFor = (d: HouseDim, ox: number, oz: number, rot: number, liftY: number): PropDoorSpec => {
+  const doorH = doorHeightFor(d)
   const zFace = d.hd - d.wall / 2 // door plane (front wall centreline), local
-  let booted = false
-  let open = false
-  let animId = 0
-  let blocker: Aabb | null = null
-  let colliders: Aabb[] | null = null
-
-  const worldPoint = (lx: number, ly: number, lz: number): THREE.Vector3 =>
-    new THREE.Vector3(lx, ly, lz).applyMatrix4(root.matrixWorld)
-
-  // doorway blocker in world space — the local box corners transformed, then
-  // min/max'd (exact for the cardinal placements houses snap to).
-  const doorwayAabb = (): Aabb => {
-    const g = d.doorW / 2 + 0.04, th = d.wall
-    const pts = [
-      worldPoint(-g, 0, zFace - th / 2), worldPoint(g, 0, zFace - th / 2),
-      worldPoint(-g, 0, zFace + th / 2), worldPoint(g, 0, zFace + th / 2)
-    ]
-    const xs = pts.map((p) => p.x), zs = pts.map((p) => p.z)
-    const y0 = worldPoint(0, 0, zFace).y
-    return {
-      x0: Math.min(...xs), z0: Math.min(...zs), x1: Math.max(...xs), z1: Math.max(...zs),
-      y0, y1: y0 + doorH + 0.1
-    }
+  const g = d.doorW / 2 + 0.04, th = d.wall
+  const aabb = rotAabb({ x0: -g, z0: zFace - th / 2, x1: g, z1: zFace + th / 2, y0: liftY, y1: liftY + doorH + 0.1 }, ox, oz, rot)
+  return {
+    x: (aabb.x0 + aabb.x1) / 2, z: (aabb.z0 + aabb.z1) / 2,
+    aabb,
+    hinges: [{ name: 'leaf', openRot: 1.72 }], // ~99°, swung INWARD (−z)
+    label: gt('dream.mobsi.door')
+    // NOT lockable: a player-bought house never joined the town's night curfew.
   }
-
-  const applyBlock = (blocked: boolean): void => {
-    if (!colliders || !blocker) return
-    const i = colliders.indexOf(blocker)
-    if (!blocked && i >= 0) colliders.splice(i, 1)
-    else if (blocked && i < 0) colliders.push(blocker)
-  }
-
-  const setOpen = (v: boolean): void => {
-    open = v
-    applyBlock(!v)
-    const from = hinge.rotation.y
-    const to = v ? openRot : 0
-    if (animId) cancelAnimationFrame(animId)
-    const t0 = performance.now(), dur = 260
-    const tick = (now: number): void => {
-      const k = Math.min(1, (now - t0) / dur)
-      const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2 // easeInOut
-      hinge.rotation.y = from + (to - from) * e
-      animId = k < 1 ? requestAnimationFrame(tick) : 0
-    }
-    animId = requestAnimationFrame(tick)
-  }
-
-  const boot = (): void => {
-    if (booted) return
-    booted = true
-    resolveEditorFlag()
-    const eng = (window as unknown as { __dreamEngine?: { getWorld?: () => { colliders: Aabb[] } } }).__dreamEngine
-    colliders = eng?.getWorld?.()?.colliders ?? null
-    blocker = doorwayAabb()
-    applyBlock(true) // houses start with the door SHUT (and blocking)
-    const p = worldPoint(0, 0, zFace)
-    registerInteractable({
-      id, kind: 'prop', x: p.x, z: p.z, y: p.y, labelY: doorH * 0.6, radius: 2.6,
-      enabled: () => !inEditor(),
-      focusName: () => gt('dream.mobsi.door'),
-      prompt: () => `[E] ${gt(open ? 'dream.town.doorClose' : 'dream.town.doorOpen')}`,
-      onInteract: () => { if (!inEditor()) setOpen(!open) }
-    })
-  }
-
-  // onBeforeRender fires only for a rendered (visible) mesh, once the scene's
-  // world matrices are up to date — the moment the placement transform is real.
-  leaf.onBeforeRender = () => { boot() }
-  root.addEventListener('removed', () => {
-    if (animId) cancelAnimationFrame(animId)
-    applyBlock(false)
-    unregisterInteractable(id)
-  })
 }
 
 /** A crafted, panelled door leaf hung on a hinge group (closed, filling the
@@ -270,11 +210,17 @@ const buildDoorLeaf = (
 interface WinSpec { scale: number; sides: 1 | 2; front: boolean; ornate: boolean }
 const GRAND_WIN: WinSpec = { scale: 1, sides: 2, front: true, ornate: true }
 
+/** A doorway column carved into BOTH side (±x) walls of a shell: a z-slice
+ *  (z0…z1, local) left open across one or more vertical `bands` (y ranges, local
+ *  to the shell floor). The villa uses it for the hall→side-room doorway (a
+ *  ground band) stacked under a balcony doorway (a gallery-height band). */
+interface SideOpening { z0: number; z1: number; bands: Array<{ y0: number; y1: number }> }
+
 /** One wall as a textured box; `openFront` splits the +z wall around the door. */
 const buildShell = (
   g: THREE.Object3D, d: HouseDim,
-  wallTex: THREE.Material, floorTex: THREE.Material, roofTex: THREE.Material, trimTex: THREE.Material,
-  winSpec: WinSpec = GRAND_WIN
+  wallTex: (w: number, h: number) => THREE.Material, floorTex: THREE.Material, roofTex: THREE.Material, trimTex: THREE.Material,
+  winSpec: WinSpec = GRAND_WIN, sideOpenings: SideOpening[] = []
 ): void => {
   const { hw, hd, wall: t, wallH: h, doorW } = d
   // floor slab — sunk so its BOTTOM sits below the terrain (bottom at −0.1),
@@ -284,16 +230,41 @@ const buildShell = (
   // back wall (-z), full width; side walls (±x) tuck BETWEEN the front/back walls
   // (depth (hd−t)·2) so no side-wall face is coplanar with a back/front-wall face
   // — the old full-depth side walls double-walled the corners and z-fought.
-  box(g, 0, h / 2, -hd + t / 2, hw * 2, h, t, wallTex)
-  box(g, -hw + t / 2, h / 2, 0, t, h, (hd - t) * 2, wallTex)
-  box(g, hw - t / 2, h / 2, 0, t, h, (hd - t) * 2, wallTex)
+  // Every wall box below gets its OWN world-sized material (`wallTex(w,h)`, the
+  // real width×height of THAT box) — a single fixed-repeat material shared across
+  // walls of different real sizes was the "amateur builder" mismatched-stone bug.
+  box(g, 0, h / 2, -hd + t / 2, hw * 2, h, t, wallTex(hw * 2, h))
+  // side (±x) walls — carved around any `sideOpenings` (doorways) so the mesh
+  // matches the collider gaps; solid single box when there are none.
+  const buildSideWall = (sx: number): void => {
+    const xc = sx * (hw - t / 2)
+    const zLo = -(hd - t), zHi = hd - t
+    if (!sideOpenings.length) { box(g, xc, h / 2, 0, t, h, (hd - t) * 2, wallTex((hd - t) * 2, h)); return }
+    const cols = [...sideOpenings].sort((a, b) => a.z0 - b.z0)
+    let cursor = zLo
+    for (const c of cols) {
+      if (c.z0 - cursor > 0.02) box(g, xc, h / 2, (cursor + c.z0) / 2, t, h, c.z0 - cursor, wallTex(c.z0 - cursor, h))
+      // fill the column everywhere EXCEPT the open bands (solid sill/spandrel/lintel)
+      const gaps = [...c.bands].sort((a, b) => a.y0 - b.y0)
+      let ycur = 0
+      for (const gb of gaps) {
+        if (gb.y0 - ycur > 0.02) box(g, xc, (ycur + gb.y0) / 2, (c.z0 + c.z1) / 2, t, gb.y0 - ycur, c.z1 - c.z0, wallTex(c.z1 - c.z0, gb.y0 - ycur))
+        ycur = gb.y1
+      }
+      if (h - ycur > 0.02) box(g, xc, (ycur + h) / 2, (c.z0 + c.z1) / 2, t, h - ycur, c.z1 - c.z0, wallTex(c.z1 - c.z0, h - ycur))
+      cursor = c.z1
+    }
+    if (zHi - cursor > 0.02) box(g, xc, h / 2, (cursor + zHi) / 2, t, h, zHi - cursor, wallTex(zHi - cursor, h))
+  }
+  buildSideWall(-1)
+  buildSideWall(1)
   // front wall (+z) — two piers either side of the door + a lintel above it
   const gap = doorW / 2
   const pierW = hw - gap
-  box(g, -(gap + pierW / 2), h / 2, hd - t / 2, pierW, h, t, wallTex)
-  box(g, gap + pierW / 2, h / 2, hd - t / 2, pierW, h, t, wallTex)
-  const doorH = Math.min(2.2, h - 0.4)
-  box(g, 0, (doorH + h) / 2, hd - t / 2, doorW, h - doorH, t, wallTex) // lintel
+  box(g, -(gap + pierW / 2), h / 2, hd - t / 2, pierW, h, t, wallTex(pierW, h))
+  box(g, gap + pierW / 2, h / 2, hd - t / 2, pierW, h, t, wallTex(pierW, h))
+  const doorH = doorHeightFor(d)
+  box(g, 0, (doorH + h) / 2, hd - t / 2, doorW, h - doorH, t, wallTex(doorW, h - doorH)) // lintel
   // door frame trim
   box(g, -gap, doorH / 2, hd - t / 2, 0.08, doorH, t + 0.02, trimTex)
   box(g, gap, doorH / 2, hd - t / 2, 0.08, doorH, t + 0.02, trimTex)
@@ -343,7 +314,11 @@ const buildShell = (
     g.add(win)
   }
   const sideZ = winSpec.sides === 2 ? [-hd * 0.45, hd * 0.45] : [0]
+  // skip a side window that would clash with a carved doorway column
+  const clashes = (z: number): boolean =>
+    sideOpenings.some((o) => z > o.z0 - 0.7 && z < o.z1 + 0.7)
   for (const z of sideZ) {
+    if (clashes(z)) continue
     windowOn(-hw + t / 2, z, 'x', -t / 2) // proud of the west outer face
     windowOn(hw - t / 2, z, 'x', t / 2) // proud of the east outer face
   }
@@ -352,16 +327,17 @@ const buildShell = (
     windowOn(gap + pierW / 2, hd - t / 2, 'z', t / 2)
   }
 
-  // a crafted DOOR leaf, hung CLOSED in the opening on a named hinge; `wireHouseDoor`
-  // turns it into a working [E] interactable that swings it inward.
+  // a crafted DOOR leaf, hung CLOSED in the opening on a named hinge ('leaf');
+  // `structuralHouse`'s `parts()` builds the matching `PropDoorSpec` (see
+  // `doorSpecFor`) that `spawnPlacement`/`wireDoor` (levelEditor.ts) wires into a
+  // working [E] interactable that swings it inward.
   {
     const hinge = grp()
     hinge.name = 'houseDoorHinge'
     hinge.userData.doorHinge = 'leaf'
     hinge.position.set(-doorW / 2 + 0.03, 0, hd - t / 2) // hinged at the left jamb
-    const leaf = buildDoorLeaf(hinge, doorW, doorH)
+    buildDoorLeaf(hinge, doorW, doorH)
     g.add(hinge)
-    wireHouseDoor(g, hinge, leaf, d, doorH, 1.72) // ~99°, swung INWARD (−z)
   }
 
   // pitched GABLE roof — ONE triangular prism spanning the width, so the sloped
@@ -381,16 +357,24 @@ const buildShell = (
 
 const buildHouseSmall = (): THREE.Group => {
   const g = grp()
+  // brick density chosen to read close to the old fixed tex('brick-firebox',3,2)
+  // (tuned against the ~5.2×2.8 front wall) — but now DERIVED per wall box, so
+  // the front/back wall and the narrower side walls show the SAME brick size.
+  const brick = (w: number, h: number): THREE.Material => texFor('brick-firebox', w, h, 1.6)
   // modest windows like the artisan/professional houses: one small, simple pane
   // per side wall, none on the front — not the grand 6-light casements.
-  buildShell(g, HOUSE_DIMS.houseSmall!, tex('brick-firebox', 3, 2), tex('wood-plank', 4, 4), tex('roof-shingle', 4, 3), tex('wood-dark'),
+  buildShell(g, HOUSE_DIMS.houseSmall!, brick, tex('wood-plank', 4, 4), tex('roof-shingle', 4, 3), tex('wood-dark'),
     { scale: 0.5, sides: 1, front: false, ornate: false })
   return g
 }
 const buildHouseMiddle = (): THREE.Group => {
   const g = grp()
+  // same fix as houseSmall: one wall-stone density for every wall box instead of
+  // a single fixed tex('wall-stone',4,3) reused across the ~7.2m front and the
+  // ~5.8m side walls (which showed visibly different stone scales).
+  const wallStone = (w: number, h: number): THREE.Material => texFor('wall-stone', w, h, 1.4)
   // a middle house: a couple of tidy windows per side, no front-pier windows
-  buildShell(g, HOUSE_DIMS.houseMiddle!, tex('wall-stone', 4, 3), tex('wood-plank', 5, 5), tex('roof-shingle', 5, 3), tex('wood-dark'),
+  buildShell(g, HOUSE_DIMS.houseMiddle!, wallStone, tex('wood-plank', 5, 5), tex('roof-shingle', 5, 3), tex('wood-dark'),
     { scale: 0.7, sides: 2, front: false, ornate: false })
   return g
 }
@@ -403,36 +387,57 @@ const buildHouseMiddle = (): THREE.Group => {
 const villaLayout = () => {
   const d = HOUSE_DIMS.houseVilla!
   const { hw, hd, wall: t } = d
-  const midY = VILLA_MID_Y
+  const midY = VILLA_MID_Y // LOCAL gallery height (world = lift + midY)
+  const lift = VILLA_LIFT // raised ground-floor height
   const ix0 = -hw + t, ix1 = hw - t
+  const iz0 = -hd + t, iz1 = hd - t
   const RUNUP = 2.5 // clear floor at the stair base — also keeps the run clear of
   // the front-right corner TOWER's interior intrusion (its solid inner quarter
   // reaches to z ≈ hd−1.9; the base at hd−t−RUNUP must sit further back than that)
   const slabZ1 = -0.8 // gallery front edge — a double-height hall opens in front
   const slabZ0 = -hd + t
-  const rampHalfW = 1.15 // a grander, wider staircase
+  const rampHalfW = 1.15 // a grander, wider interior staircase
   const rampX = hw - t - rampHalfW // hard against the right wall
   const rampZ0 = slabZ1 // top end (meets the gallery slab, y = midY)
-  const rampZ1 = hd - t - RUNUP // bottom end (front floor, y = 0)
+  const rampZ1 = hd - t - RUNUP // bottom end (front floor, y = 0 local)
   // ── round corner TOWERS bulging out of the two front (+z) corners ──
   const towerR = 2.0
   const towerBody = 9.4 // masonry body top (above the eaves at 7, below the ridge)
   const towerCx = hw - 0.6, towerCz = hd - 0.6 // straddle the +z corners
-  // ── left annex WING off the −x side (back half), two rooms, +z archway entry ──
-  const wingProj = 3.6
-  const wingX0 = -hw - wingProj // outer (west) face
-  const wingX1 = -hw // butts the main −x wall (which seals it from the hall)
-  const wingZ0 = -hd // aligned with the main back wall
-  const wingZ1 = -0.6 // front wall (carries the archway)
-  const wingH = 3.8
-  const wingArchW = 2.2
-  const wingArchCx = (wingX0 + wingX1) / 2
-  const wingPartZ = -3.6 // internal partition → front + back rooms
-  const wingDoorW = 1.4
+  // ── SIDE ROOMS: a single-storey, flat-roofed suite projecting off EACH side
+  //    (±x), back half, entered by a doorway carved in that side wall FROM THE
+  //    HALL. Balconies sit above them on the gallery level. ──
+  const roomProj = 2.6 // how far each side room projects outward in x
+  const roomWallT = 0.3
+  const roomH = 2.9 // LOCAL wall height (flat roof clears below the gallery slab)
+  const roomZ0 = -hd // aligned with the main back wall
+  const roomZ1 = -1.0 // front wall (back half only — front is towers/stairs)
+  // shared side doorway: a ground band (hall→room) stacked under a gallery band
+  // (gallery→balcony), carved in BOTH side walls at this z-column.
+  const sideDoorZc = -4.0
+  const sideDoorW = 1.5
+  const roomDoorH = 2.2 // LOCAL: ground doorway head
+  const balDoorH = 2.2 // LOCAL: balcony doorway head (sill at midY)
+  // ── BALCONIES on the gallery level, one each side, over the side rooms ──
+  const balProj = 2.3 // projects a touch less than the room below it
+  const balCz = sideDoorZc // centred on the balcony door
+  const balHalfZ = 1.2
+  const railH = 1.05
+  // ── grand exterior DOUBLE-FLIGHT staircase (front +z), ground → raised door ──
+  const perronFront = hd + 0.6 // front edge of the raised terrace (flights begin)
+  const stairRun = 4.6
+  const stairBottomZ = perronFront + stairRun // ground end of the flights
+  const flightInner = 0.75 // central solid core half-width
+  const flightOuter = 3.1 // outer stringer of each flight
+  const landHalfX = 3.2 // half-width of the top landing / perron
+  // ── FOUNDATION plinth ──
+  const plinthMargin = 0.4
   return {
-    d, hw, hd, t, midY, ix0, ix1, slabZ0, slabZ1, rampHalfW, rampX, rampZ0, rampZ1,
+    d, hw, hd, t, midY, lift, ix0, ix1, iz0, iz1, slabZ0, slabZ1, rampHalfW, rampX, rampZ0, rampZ1,
     towerR, towerBody, towerCx, towerCz,
-    wingProj, wingX0, wingX1, wingZ0, wingZ1, wingH, wingArchW, wingArchCx, wingPartZ, wingDoorW
+    roomProj, roomWallT, roomH, roomZ0, roomZ1, sideDoorZc, sideDoorW, roomDoorH, balDoorH,
+    balProj, balCz, balHalfZ, railH,
+    perronFront, stairRun, stairBottomZ, flightInner, flightOuter, landHalfX, plinthMargin
   }
 }
 
@@ -449,77 +454,216 @@ const rotAabb = (b: LBox, ox: number, oz: number, rot: number): Aabb => {
   return { x0: ox + wcx - whx, z0: oz + wcz - whz, x1: ox + wcx + whx, z1: oz + wcz + whz, y0: b.y0, y1: b.y1, wall: b.wall }
 }
 
-/** The villa's EXTRA colliders (local frame, front +z) beyond the perimeter walls
- *  that `wallColliders` already emits: the two solid corner towers, the annex
- *  wing's enclosing walls (with archway + inner-door gaps), and — the crucial
- *  fall protection — the upper gallery's open-edge balustrade + the staircase's
- *  closed-string side wall. Every raised open edge gets a chest-high collider so
- *  the player cannot walk off the second storey. */
+/** ALL of the raised manor's colliders (local frame, front +z). Because the villa
+ *  opts out of the generic `wallColliders` (its side walls carry doorways), this
+ *  emits the full perimeter too: the solid foundation plinth (0…lift), every
+ *  raised perimeter wall (front piers, back wall, side walls split around the
+ *  ground+balcony doorways), the two solid corner towers, the enclosed side
+ *  rooms, the balconies with chest-high rails, the exterior stair's solid cheeks
+ *  + central core, and the fall-protecting gallery/interior-stair edges. Wall Y
+ *  ranges are WORLD y — the shell is lifted, so everything raised carries +lift. */
 const villaLocalColliders = (): LBox[] => {
   const L = villaLayout()
-  const { t, midY, ix0 } = L
-  const railTop = midY + 1.15
+  const { t, midY, lift, hw, hd, ix0 } = L
+  const wallH = L.d.wallH
+  const y0 = lift, y1 = lift + wallH // world span of the raised perimeter walls
+  const galleryY = lift + midY // world gallery floor
+  const railTop = galleryY + L.railH
   const out: LBox[] = []
-  // gallery front-edge balustrade (from the −x wall across to the stair opening)
-  out.push({ x0: ix0, z0: L.slabZ1 - 0.09, x1: L.rampX - L.rampHalfW, z1: L.slabZ1 + 0.11, y0: midY, y1: railTop })
-  // staircase closed-string side wall (−x side of the run) — full height, so the
-  // player can never step off the open side at any point of the climb
-  out.push({ x0: L.rampX - L.rampHalfW - 0.16, z0: L.rampZ0 - 0.1, x1: L.rampX - L.rampHalfW - 0.02, z1: L.rampZ1 + 0.25, y0: 0, y1: railTop })
-  // two solid round towers (over-square inscribed box; the cylinder overhangs it)
-  const th = L.towerR - 0.14
-  for (const sx of [-1, 1]) out.push({ x0: sx * L.towerCx - th, z0: L.towerCz - th, x1: sx * L.towerCx + th, z1: L.towerCz + th, wall: true })
-  // annex wing enclosure
-  const w = L
-  out.push({ x0: w.wingX0, z0: w.wingZ0, x1: w.wingX0 + t, z1: w.wingZ1, y0: 0, y1: w.wingH, wall: true }) // west wall
-  out.push({ x0: w.wingX0, z0: w.wingZ0, x1: w.wingX1, z1: w.wingZ0 + t, y0: 0, y1: w.wingH, wall: true }) // back wall
-  const aL = w.wingArchCx - w.wingArchW / 2, aR = w.wingArchCx + w.wingArchW / 2
-  out.push({ x0: w.wingX0, z0: w.wingZ1 - t, x1: aL, z1: w.wingZ1, y0: 0, y1: w.wingH, wall: true }) // front wall, left of arch
-  out.push({ x0: aR, z0: w.wingZ1 - t, x1: w.wingX1, z1: w.wingZ1, y0: 0, y1: w.wingH, wall: true }) // front wall, right of arch
-  const dL = w.wingArchCx - w.wingDoorW / 2, dR = w.wingArchCx + w.wingDoorW / 2
-  out.push({ x0: w.wingX0 + t, z0: w.wingPartZ - t / 2, x1: dL, z1: w.wingPartZ + t / 2, y0: 0, y1: w.wingH, wall: true }) // partition, left of door
-  out.push({ x0: dR, z0: w.wingPartZ - t / 2, x1: w.wingX1, z1: w.wingPartZ + t / 2, y0: 0, y1: w.wingH, wall: true }) // partition, right of door
+  // ── FOUNDATION plinth (solid, 0…lift): main block + a block under each side
+  //    room. y1 = lift so it stops blocking once the player has climbed onto it. ──
+  const m = L.plinthMargin
+  // front face pulled back to the front-wall line (hd) — NOT out to the perron —
+  // so its 1.5-high top never walls off the last exterior stair tread (the player
+  // reaches 1.5 on the landing, which overlaps the flight top, before this block).
+  out.push({ x0: -hw - m, z0: -hd - m, x1: hw + m, z1: hd, y0: 0, y1: lift, wall: true })
+  for (const sx of [-1, 1]) {
+    const ox = sx * (hw + L.roomProj)
+    out.push({ x0: Math.min(sx * hw, ox) - 0.3, z0: L.roomZ0 - 0.3, x1: Math.max(sx * hw, ox), z1: L.roomZ1 + 0.3, y0: 0, y1: lift, wall: true })
+  }
+  // ── raised perimeter walls ──
+  // back wall (−z)
+  out.push({ x0: -hw, z0: -hd, x1: hw, z1: -hd + t, y0, y1, wall: true })
+  // front wall (+z) — two piers either side of the door gap (the leaf's own
+  // blocker AABB, from `doorSpecFor`, plugs the gap while the door is closed)
+  const dg = L.d.doorW / 2
+  out.push({ x0: -hw, z0: hd - t, x1: -dg, z1: hd, y0, y1, wall: true })
+  out.push({ x0: dg, z0: hd - t, x1: hw, z1: hd, y0, y1, wall: true })
+  // side (±x) walls, split around the shared ground+balcony doorway column
+  const dc0 = L.sideDoorZc - L.sideDoorW / 2, dc1 = L.sideDoorZc + L.sideDoorW / 2
+  const roomHeadY = lift + L.roomDoorH // world head of the ground doorway
+  const balSill = galleryY, balHead = galleryY + L.balDoorH
+  for (const sx of [-1, 1]) {
+    const xa = sx > 0 ? hw - t : -hw, xb = sx > 0 ? hw : -hw + t
+    const xw0 = Math.min(xa, xb), xw1 = Math.max(xa, xb)
+    // back segment + front segment (full height)
+    out.push({ x0: xw0, z0: -hd, x1: xw1, z1: dc0, y0, y1, wall: true })
+    out.push({ x0: xw0, z0: dc1, x1: xw1, z1: hd, y0, y1, wall: true })
+    // door column: sill spandrel between the ground door head and the balcony sill
+    out.push({ x0: xw0, z0: dc0, x1: xw1, z1: dc1, y0: roomHeadY, y1: balSill, wall: true })
+    // door column: lintel above the balcony door up to the wall top
+    out.push({ x0: xw0, z0: dc0, x1: xw1, z1: dc1, y0: balHead, y1, wall: true })
+  }
+  // ── two round towers, carried on an interior ARCHWAY: only their OUTER walls
+  //    (the +z face and the outward-x face) block — the interior corner is left
+  //    open so the player can walk under the arch to the stairs. ──
+  const th = L.towerR - 0.14, wallT2 = 0.95
+  for (const sx of [-1, 1]) {
+    const xc = sx * L.towerCx, bx0 = xc - th, bx1 = xc + th
+    const bz0 = L.towerCz - th, bz1 = L.towerCz + th
+    // outward-x wall slab (far side away from the hall)
+    const xw0 = sx > 0 ? bx1 - wallT2 : bx0, xw1 = sx > 0 ? bx1 : bx0 + wallT2
+    out.push({ x0: xw0, z0: bz0, x1: xw1, z1: bz1, wall: true })
+    // +z (front) wall slab
+    out.push({ x0: bx0, z0: bz1 - wallT2, x1: bx1, z1: bz1, wall: true })
+  }
+  // ── enclosed SIDE ROOMS (outer + back + front walls; inner = the shared side
+  //    wall with the doorway). Raised: y0=lift…y0+roomH. ──
+  const rt = L.roomWallT, rY1 = lift + L.roomH
+  for (const sx of [-1, 1]) {
+    const inner = sx * hw, outer = sx * (hw + L.roomProj)
+    const ox0 = Math.min(inner, outer), ox1 = Math.max(inner, outer)
+    const outX = sx > 0 ? outer - rt : outer
+    out.push({ x0: outX, z0: L.roomZ0, x1: outX + rt, z1: L.roomZ1, y0: lift, y1: rY1, wall: true }) // outer wall
+    out.push({ x0: ox0, z0: L.roomZ0, x1: ox1, z1: L.roomZ0 + rt, y0: lift, y1: rY1, wall: true }) // back wall
+    out.push({ x0: ox0, z0: L.roomZ1 - rt, x1: ox1, z1: L.roomZ1, y0: lift, y1: rY1, wall: true }) // front wall
+  }
+  // ── BALCONIES: chest-high rail colliders on the three open edges (inner edge is
+  //    the wall). Raised to the gallery floor. ──
+  for (const sx of [-1, 1]) {
+    const inner = sx * hw, outer = sx * (hw + L.balProj)
+    const ox0 = Math.min(inner, outer), ox1 = Math.max(inner, outer)
+    const bz0 = L.balCz - L.balHalfZ, bz1 = L.balCz + L.balHalfZ
+    const edgeX = sx > 0 ? outer - 0.12 : outer
+    out.push({ x0: edgeX, z0: bz0, x1: edgeX + 0.12, z1: bz1, y0: galleryY, y1: railTop, wall: true }) // outer edge
+    out.push({ x0: ox0, z0: bz0, x1: ox1, z1: bz0 + 0.12, y0: galleryY, y1: railTop, wall: true }) // −z end
+    out.push({ x0: ox0, z0: bz1 - 0.12, x1: ox1, z1: bz1, y0: galleryY, y1: railTop, wall: true }) // +z end
+  }
+  // ── exterior single-flight stair: outer cheek walls (chest-high) so the player
+  //    can't step off the flanks. ──
+  for (const sx of [-1, 1]) {
+    const xo = sx * L.flightOuter
+    out.push({ x0: Math.min(xo, xo - sx * 0.22), z0: L.perronFront - 0.2, x1: Math.max(xo, xo - sx * 0.22), z1: L.stairBottomZ + 0.25, y0: 0, y1: lift + 1.0, wall: true })
+  }
+  // ── fall protection on the raised interior ──
+  // gallery front-edge balustrade (from the −x wall across to the interior stair)
+  out.push({ x0: ix0, z0: L.slabZ1 - 0.09, x1: L.rampX - L.rampHalfW, z1: L.slabZ1 + 0.11, y0: galleryY, y1: railTop })
+  // interior staircase closed-string side wall (−x side of the run)
+  out.push({ x0: L.rampX - L.rampHalfW - 0.16, z0: L.rampZ0 - 0.1, x1: L.rampX - L.rampHalfW - 0.02, z1: L.rampZ1 + 0.25, y0: lift, y1: railTop })
   return out
 }
 
-/** The villa's walkable surfaces (LOCAL frame): the flat upper floor + the sloped
- *  stair (the visual steps sit on this single slope). `structuralHouse` rotates
- *  these onto the placement. */
+/** The manor's walkable surfaces (LOCAL frame, WORLD y — the shell is raised so
+ *  every interior/gallery height carries +lift, and there is a fresh set from the
+ *  ground up: the exterior double-flight ramps 0→lift, the entrance landing, the
+ *  raised ground floor + both side-room floors at lift, the interior stair
+ *  lift→gallery, the gallery, and both balconies at gallery height). */
 const villaSurfaces = (): WalkSurface[] => {
   const L = villaLayout()
-  return [
-    { x0: L.ix0, z0: L.slabZ0, x1: L.ix1, z1: L.slabZ1, yAt0: L.midY, yAt1: L.midY, axis: 'x' },
-    { x0: L.rampX - L.rampHalfW, z0: L.rampZ0, x1: L.rampX + L.rampHalfW, z1: L.rampZ1, yAt0: L.midY, yAt1: 0, axis: 'z' }
+  const lift = L.lift, galleryY = lift + L.midY
+  const out: WalkSurface[] = [
+    // raised ground floor (whole interior footprint)
+    { x0: L.ix0, z0: L.iz0, x1: L.ix1, z1: L.iz1, yAt0: lift, yAt1: lift, axis: 'x' },
+    // gallery (back portion)
+    { x0: L.ix0, z0: L.slabZ0, x1: L.ix1, z1: L.slabZ1, yAt0: galleryY, yAt1: galleryY, axis: 'x' },
+    // interior stair: gallery → raised floor
+    { x0: L.rampX - L.rampHalfW, z0: L.rampZ0, x1: L.rampX + L.rampHalfW, z1: L.rampZ1, yAt0: galleryY, yAt1: lift, axis: 'z' },
+    // entrance landing / perron at the raised door — extends FORWARD past the
+    // perron front so it overlaps the flight tops (a seamless 1.5 step-off)
+    { x0: -L.landHalfX, z0: L.hd - L.t, x1: L.landHalfX, z1: L.perronFront + 0.4, yAt0: lift, yAt1: lift, axis: 'x' }
   ]
+  // exterior single broad flight (bottom at ground, top at the perron)
+  out.push({ x0: -L.flightOuter + 0.2, z0: L.perronFront, x1: L.flightOuter - 0.2, z1: L.stairBottomZ, yAt0: lift, yAt1: 0, axis: 'z' })
+  // side-room floors (extend inward to the hall edge so the doorway has no gap)
+  for (const sx of [-1, 1]) {
+    const outer = sx * (L.hw + L.roomProj), edge = sx > 0 ? L.ix1 : L.ix0
+    out.push({ x0: Math.min(outer + L.roomWallT, edge), z0: L.roomZ0 + L.roomWallT, x1: Math.max(outer - L.roomWallT, edge), z1: L.roomZ1 - L.roomWallT, yAt0: lift, yAt1: lift, axis: 'x' })
+  }
+  // balcony floors (extend inward to the gallery edge)
+  for (const sx of [-1, 1]) {
+    const inset = sx * (L.hw + L.balProj) - sx * 0.15, edge = sx > 0 ? L.ix1 : L.ix0
+    const bz0 = L.balCz - L.balHalfZ + 0.15, bz1 = L.balCz + L.balHalfZ - 0.15
+    out.push({ x0: Math.min(inset, edge), z0: bz0, x1: Math.max(inset, edge), z1: bz1, yAt0: galleryY, yAt1: galleryY, axis: 'x' })
+  }
+  return out
 }
 
 /** A tasteful balustrade run along an open floor edge: newel posts, a bottom
- *  rail, a capped top rail and evenly-spaced balusters — all pushed slightly
- *  proud (+z) of the slab edge so nothing z-fights the slab face. */
+ *  rail, a capped top rail and evenly-spaced turned vase balusters — all pushed
+ *  slightly proud of the slab edge so nothing z-fights the slab face. Runs along
+ *  `axis` from a0→a1 at the fixed perpendicular coord; `out` (±1) is the proud
+ *  direction of that perpendicular. */
 const buildBalustrade = (
-  g: THREE.Object3D, x0: number, x1: number, z: number, y: number,
-  railTex: THREE.Material, stoneTex: THREE.Material
+  g: THREE.Object3D, axis: 'x' | 'z', a0: number, a1: number, fixed: number, y: number,
+  railTex: THREE.Material, stoneTex: THREE.Material, out = 1
 ): void => {
-  const len = x1 - x0
+  const len = a1 - a0
   if (len <= 0.4) return
-  const cx = (x0 + x1) / 2
+  const mid = (a0 + a1) / 2
   const postH = 1.02
-  const zr = z + 0.06 // proud of the slab front face
-  box(g, cx, y + 0.09, zr, len, 0.1, 0.11, railTex) // moulded bottom rail
-  box(g, cx, y + postH, zr, len, 0.1, 0.16, railTex) // capped top rail
-  box(g, cx, y + postH + 0.07, zr, len, 0.05, 0.2, stoneTex) // stone coping over the cap
-  // square carved newel posts with a ball finial at each end
-  for (const px of [x0 + 0.09, x1 - 0.09]) {
-    box(g, px, y + postH / 2, zr, 0.17, postH, 0.17, railTex)
-    box(g, px, y + postH + 0.02, zr, 0.2, 0.08, 0.2, railTex) // cap
-    sphere(g, px, y + postH + 0.14, zr, 0.09, flat(0xc9a23a), 8, 6) // gilt finial
+  const f = fixed + 0.06 * out // proud of the slab face
+  const rbox = (ac: number, alen: number, cy: number, sy: number, thin: number, mat: THREE.Material): void => {
+    if (axis === 'x') box(g, ac, cy, f, alen, sy, thin, mat)
+    else box(g, f, cy, ac, thin, sy, alen, mat)
   }
-  // turned vase balusters (stacked cylinders + a belly bulge)
+  const rsphere = (ac: number, cy: number, r: number, mat: THREE.Material): void => {
+    if (axis === 'x') sphere(g, ac, cy, f, r, mat, 8, 6)
+    else sphere(g, f, cy, ac, r, mat, 8, 6)
+  }
+  const rcyl = (ac: number, cy: number, rt: number, rb: number, hh: number, mat: THREE.Material): void => {
+    if (axis === 'x') cyl(g, ac, cy, f, rt, rb, hh, 8, mat)
+    else cyl(g, f, cy, ac, rt, rb, hh, 8, mat)
+  }
+  rbox(mid, len, y + 0.09, 0.1, 0.11, railTex) // moulded bottom rail
+  rbox(mid, len, y + postH, 0.1, 0.16, railTex) // capped top rail
+  rbox(mid, len, y + postH + 0.07, 0.05, 0.2, stoneTex) // stone coping over the cap
+  for (const pa of [a0 + 0.09, a1 - 0.09]) { // carved newel posts + ball finials
+    rbox(pa, 0.17, y + postH / 2, postH, 0.17, railTex)
+    rbox(pa, 0.2, y + postH + 0.02, 0.08, 0.2, railTex) // cap
+    rsphere(pa, y + postH + 0.14, 0.09, flat(0xc9a23a)) // gilt finial
+  }
   const spacing = 0.28
   const n = Math.max(2, Math.round(len / spacing))
   for (let i = 1; i < n; i++) {
-    const px = x0 + (len * i) / n
-    cyl(g, px, y + postH * 0.5, zr, 0.045, 0.055, postH - 0.16, 8, railTex)
-    sphere(g, px, y + postH * 0.42, zr, 0.07, railTex, 8, 6) // belly
+    const pa = a0 + (len * i) / n
+    rcyl(pa, y + postH * 0.5, 0.045, 0.055, postH - 0.16, railTex)
+    rsphere(pa, y + postH * 0.42, 0.07, railTex) // belly
+  }
+}
+
+/** A RAKED (sloped) open stair balustrade — the same turned-baluster
+ *  vocabulary as `buildBalustrade` (newel posts + gilt finials, a moulded
+ *  bottom rail, a capped top rail with stone coping, vase balusters between),
+ *  just built along an incline instead of level ground. Replaces what used to
+ *  be a single solid slab tilted to the stair's angle: from below it read as
+ *  an oversized ramp jutting into the sky, not a rail you could see through.
+ *  Built in LOCAL unrotated space along +z (length `slope`, centred on the
+ *  origin) then the whole group is rotated by `-ang` about its own midpoint —
+ *  the same rotation the treads' own slope math already uses, so the rail
+ *  always lines up with the steps exactly. */
+const buildRakedStairRail = (
+  g: THREE.Object3D, cheekX: number, midZ: number, slope: number, ang: number,
+  railTex: THREE.Material, capTex: THREE.Material
+): void => {
+  const rail = grp()
+  rail.position.set(cheekX, 0, midZ)
+  rail.rotation.x = -ang
+  g.add(rail)
+  const postH = 1.0, half = slope / 2
+  box(rail, 0, 0.09, 0, 0.1, 0.1, slope, railTex) // moulded bottom rail, following the rake
+  box(rail, 0, postH, 0, 0.1, 0.16, slope, railTex) // capped top rail
+  box(rail, 0, postH + 0.07, 0, 0.05, 0.2, slope + 0.1, capTex) // stone coping over the cap
+  for (const pz of [-half + 0.09, half - 0.09]) { // newel posts + gilt finials at both ends
+    box(rail, 0, postH / 2, pz, postH, 0.17, 0.17, railTex)
+    box(rail, 0, postH + 0.02, pz, 0.08, 0.2, 0.2, railTex)
+    sphere(rail, 0, postH + 0.14, pz, 0.09, flat(0xc9a23a), 8, 6)
+  }
+  const spacing = 0.28
+  const n = Math.max(2, Math.round(slope / spacing))
+  for (let i = 1; i < n; i++) {
+    const pz = -half + (slope * i) / n
+    cyl(rail, 0, postH * 0.5, pz, 0.045, 0.055, postH - 0.16, 8, railTex)
+    sphere(rail, 0, postH * 0.42, pz, 0.07, railTex, 8, 6)
   }
 }
 
@@ -588,25 +732,60 @@ const buildStaircase = (
  *  copper conical roof, a gilt finial, and tall leaded slit windows on its two
  *  outward faces (+z and the outward x, `outX`). */
 const buildVillaTower = (
-  g: THREE.Object3D, cx: number, cz: number, R: number, bodyTop: number, outX: number,
-  wallTex: THREE.Material, coneTex: THREE.Material, ringTex: THREE.Material
+  g: THREE.Object3D, cx: number, cz: number, R: number, top: number, outX: number,
+  wallTex: THREE.Material, coneTex: THREE.Material, ringTex: THREE.Material,
+  hallArch?: { floorY: number; head: number }
 ): void => {
-  cyl(g, cx, bodyTop / 2, cz, R, R + 0.06, bodyTop, 20, wallTex) // masonry drum (slight batter)
+  // `top` is the WORLD y of the eaves line; the drum rises from GRADE (y=0) up to
+  // it, so the tower visibly reaches the ground floor (built in world space, not
+  // the raised subgroup).
+  const SEG = 20
+  // A partial-cylinder band [y0..y1] swept over `thetaLength` from `thetaStart`
+  // (THREE's theta uses x=r·sinθ, z=r·cosθ — the SAME convention as the windows).
+  const drumBand = (y0: number, y1: number, thetaStart: number, thetaLength: number, m: THREE.Material): void => {
+    const geo = new THREE.CylinderGeometry(R, R, y1 - y0, SEG, 1, false, thetaStart, thetaLength)
+    const mesh = new THREE.Mesh(geo, m)
+    mesh.position.set(cx, (y0 + y1) / 2, cz)
+    g.add(mesh)
+  }
+  if (hallArch) {
+    // ARCHWAY: the drum's interior-facing lower band is left OPEN (a stone alcove
+    // carried on the tower above), so the round tower no longer blocks the path
+    // into the hall/stairs. The opening faces the building interior (toward the
+    // origin), hidden from outside by the manor itself; the full solid drum above
+    // the arch head is carried across the opening (its capped underside = the
+    // flat arch soffit). Below the hall floor the drum stays fully solid.
+    const hd = Math.atan2(-cx, -cz) // direction from the tower toward the interior
+    const openHalf = 0.95 // ~109° opening
+    const solidStart = hd + openHalf, solidLen = Math.PI * 2 - openHalf * 2
+    const y0 = hallArch.floorY, y1 = hallArch.floorY + hallArch.head
+    const wallD = (wallTex as THREE.MeshBasicMaterial).clone(); wallD.side = THREE.DoubleSide // alcove shows its concave face
+    drumBand(0, y0, 0, Math.PI * 2, wallTex) // solid base band (inside the plinth)
+    drumBand(y0, y1, solidStart, solidLen, wallD) // open alcove band (C-shaped arc)
+    drumBand(y1, top, 0, Math.PI * 2, wallTex) // solid drum above the arch head
+    // an arched surround ring picking out the opening head, set proud of the drum
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.09, R + 0.09, 0.34, SEG, 1, true, hd - openHalf, openHalf * 2), ringTex)
+    ring.position.set(cx, y1, cz)
+    g.add(ring)
+  } else {
+    cyl(g, cx, top / 2, cz, R, R + 0.06, top, 20, wallTex) // masonry drum (slight batter), grade→eaves
+  }
   // corbelled string course — BOTH radii clearly proud of the drum so it reads as
   // a projecting band, never coplanar with the drum surface (that z-fought)
-  cyl(g, cx, bodyTop - 0.55, cz, R + 0.18, R + 0.1, 0.34, 20, ringTex)
-  cyl(g, cx, bodyTop - 0.05, cz, R + 0.16, R + 0.16, 0.16, 20, ringTex) // eaves ring
+  cyl(g, cx, top - 0.55, cz, R + 0.18, R + 0.1, 0.34, 20, ringTex)
+  cyl(g, cx, top - 0.05, cz, R + 0.16, R + 0.16, 0.16, 20, ringTex) // eaves ring
   const coneH = 3.6
-  cone(g, cx, bodyTop + coneH / 2, cz, R + 0.3, coneH, 20, coneTex) // copper cone
-  cyl(g, cx, bodyTop + coneH + 0.14, cz, 0.045, 0.055, 0.34, 8, ringTex) // finial spike
-  sphere(g, cx, bodyTop + coneH + 0.36, cz, 0.12, flat(0xc9a23a), 10, 8) // gilt ball
+  cone(g, cx, top + coneH / 2, cz, R + 0.3, coneH, 28, coneTex) // copper cone (smoother silhouette)
+  cyl(g, cx, top + coneH + 0.14, cz, 0.045, 0.055, 0.34, 8, ringTex) // finial spike
+  sphere(g, cx, top + coneH + 0.36, cz, 0.12, flat(0xc9a23a), 10, 8) // gilt ball
   const glass = texD('glass-leaded', 1, 2)
   const frame = tex('timber-carved', 1, 2)
   // a tall leaded slit as a small GROUP rotated to face outward along `a` and set
   // well PROUD of the drum, so nothing sits on (or clips through) the curved
-  // surface — the old axis-aligned bars floated off the round wall.
+  // surface — the old axis-aligned bars floated off the round wall. Windows climb
+  // the full drum height (skipping the plinth band so none open into the base).
   const slit = (a: number): void => {
-    for (const wy of [2.6, 5.0, 7.4]) {
+    for (let wy = 2.8; wy < top - 1.3; wy += 2.4) {
       const win = grp()
       plane(win, 0, 0, 0.03, 0.36, 1.05, glass) // pane, proud
       for (const sx of [-0.24, 0.24]) box(win, sx, 0, 0.05, 0.07, 1.16, 0.07, frame) // jambs
@@ -621,52 +800,131 @@ const buildVillaTower = (
   slit(outX >= 0 ? Math.PI / 2 : -Math.PI / 2) // facing outward along x
 }
 
-/** The left annex wing: a two-room single-storey block on the −x side, entered
- *  through a +z archway, roofed with a slate gable, leaded windows on the west
- *  wall. Its enclosing colliders come from `villaLocalColliders`. */
-const buildVillaWing = (
+/** The FOUNDATION plinth the raised manor stands on: a rusticated-ashlar base
+ *  (bottom sunk below grade, top at `lift`) with a bold moulded plinth cornice.
+ *  Built in WORLD space (NOT the raised subgroup). */
+const buildFoundation = (
   g: THREE.Object3D, L: ReturnType<typeof villaLayout>,
-  wallTex: THREE.Material, roofTex: THREE.Material, trimTex: THREE.Material, floorTex: THREE.Material
+  ashlarTex: (w: number, h: number) => THREE.Material, capTex: (w: number, h: number) => THREE.Material
 ): void => {
-  const { wingX0, wingX1, wingZ0, wingZ1, wingH, t, wingArchCx, wingArchW, wingPartZ, wingDoorW } = L
-  const wcx = (wingX0 + wingX1) / 2, wlen = wingX1 - wingX0
-  const wcz = (wingZ0 + wingZ1) / 2, wdep = wingZ1 - wingZ0
-  box(g, wcx, 0, wcz, wlen, 0.2, wdep, floorTex) // floor slab (sunk; top at 0.1, bottom below ground)
-  box(g, wingX0 + t / 2, wingH / 2, wcz, t, wingH, wdep, wallTex) // west wall
-  box(g, wcx, wingH / 2, wingZ0 + t / 2, wlen, wingH, t, wallTex) // back wall
-  // front (+z) wall split around the archway + lintel
-  const archH = 2.7
-  const gapL = wingArchCx - wingArchW / 2, gapR = wingArchCx + wingArchW / 2
-  box(g, (wingX0 + gapL) / 2, wingH / 2, wingZ1 - t / 2, gapL - wingX0, wingH, t, wallTex)
-  box(g, (gapR + wingX1) / 2, wingH / 2, wingZ1 - t / 2, wingX1 - gapR, wingH, t, wallTex)
-  box(g, wingArchCx, (archH + wingH) / 2, wingZ1 - t / 2, wingArchW, wingH - archH, t, wallTex)
-  box(g, wingArchCx, archH, wingZ1 - t / 2, wingArchW + 0.24, 0.14, t + 0.05, trimTex) // arch trim
-  // internal partition with a doorway
-  const pdL = wingArchCx - wingDoorW / 2, pdR = wingArchCx + wingDoorW / 2
-  const pdoorH = 2.2
-  const pLw = pdL - (wingX0 + t), pRw = wingX1 - pdR
-  if (pLw > 0.05) box(g, (wingX0 + t + pdL) / 2, wingH / 2, wingPartZ, pLw, wingH, t, wallTex)
-  if (pRw > 0.05) box(g, (pdR + wingX1) / 2, wingH / 2, wingPartZ, pRw, wingH, t, wallTex)
-  box(g, wingArchCx, (pdoorH + wingH) / 2, wingPartZ, wingDoorW, wingH - pdoorH, t, wallTex) // partition lintel
-  // slate gable roof, ridge running along z (the wing's long axis)
-  const over = 0.35, roofH = 1.3, half = wlen / 2
-  const sh = new THREE.Shape()
-  sh.moveTo(-(half + over), 0); sh.lineTo(half + over, 0); sh.lineTo(0, roofH); sh.closePath()
-  const rgeo = new THREE.ExtrudeGeometry(sh, { depth: wdep + over * 2, bevelEnabled: false })
-  rgeo.translate(0, 0, -(wdep / 2 + over))
-  const roof = new THREE.Mesh(rgeo, roofTex)
-  roof.position.set(wcx, wingH, wcz)
-  g.add(roof)
-  box(g, wcx, wingH + roofH + 0.02, wcz, 0.18, 0.14, wdep + over * 2, trimTex) // ridge beam
-  // a leaded window in each room, on the west wall
-  const glass = texD('glass-leaded', 2, 2)
-  const frame = tex('timber-carved', 1, 1)
-  for (const wz of [(wingZ0 + wingPartZ) / 2, (wingPartZ + wingZ1) / 2]) {
-    // proud of the OUTER (west) face (−x), never sunk into the wall solid
-    plane(g, wingX0 - 0.06, 1.7, wz, 1.4, 1.5, glass, -Math.PI / 2)
-    for (const dz of [-0.8, 0.8]) box(g, wingX0 - 0.05, 1.7, wz + dz, 0.1, 1.7, 0.08, frame)
-    box(g, wingX0 - 0.05, 2.5, wz, 0.1, 0.1, 1.7, frame)
+  const { hw, hd, lift, plinthMargin: m } = L
+  // each plinth block (the big main block AND the two smaller side-room blocks)
+  // gets its OWN world-sized material — a single fixed-repeat material shared
+  // between them mismatched the stone scale between the main plinth and the
+  // side-room plinths (the "plinth trim" part of the amateur-builder bug).
+  const plinth = (x0: number, x1: number, z0: number, z1: number): void => {
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, dd = z1 - z0
+    box(g, cx, (lift - 0.2) / 2, cz, w, lift + 0.2, dd, ashlarTex(w, lift + 0.2)) // body (bottom −0.2 below grade)
+    box(g, cx, lift - 0.09, cz, w + 0.24, 0.2, dd + 0.24, capTex(w + 0.24, dd + 0.24)) // moulded plinth cornice at the top
   }
+  plinth(-hw - m, hw + m, -hd - m, L.perronFront) // main block (front extends to the perron)
+  for (const sx of [-1, 1]) { // a block under each side room
+    const ox = sx * (hw + L.roomProj)
+    plinth(Math.min(sx * hw, ox) - 0.3, Math.max(sx * hw, ox), L.roomZ0 - 0.3, L.roomZ1 + 0.3)
+  }
+}
+
+/** The grand BAROQUE exterior staircase: ONE broad, symmetric straight flight of
+ *  moulded stone treads rising from the ground to the raised entrance landing,
+ *  flanked by closed-string cheek walls with coping + ball finials, and a
+ *  balustraded landing at the door. Built in WORLD space, standing in front of the
+ *  plinth. The player ascends the single ramp WalkSurface from `villaSurfaces`. */
+const buildGrandStair = (
+  g: THREE.Object3D, L: ReturnType<typeof villaLayout>,
+  treadTex: THREE.Material, sideTex: (w: number, h: number) => THREE.Material, capTex: THREE.Material
+): void => {
+  const { lift, perronFront, stairBottomZ, flightOuter } = L
+  const run = stairBottomZ - perronFront, rise = lift, halfW = flightOuter
+  const slope = Math.hypot(run, rise), ang = Math.atan2(rise, run)
+  const midZ = (perronFront + stairBottomZ) / 2
+  // SOLID stacked step blocks: each step is a full box from grade (y=0) to its top,
+  // running from its exposed nose back into the perron. Successive steps sit ON the
+  // back of the one below (never coplanar), so the flight reads unambiguously as
+  // stairs and there are NO thin overlapping treads to z-fight. A proud bull-nose
+  // rod picks out each nose. Plain cut-stone tread texture — the busy marble read
+  // as a flat checkerboard, not steps.
+  const N = Math.max(8, Math.round(rise / 0.17))
+  const going = run / N, stepH = rise / N
+  for (let i = 0; i < N; i++) {
+    const topY = (i + 1) * stepH
+    const frontZ = stairBottomZ - i * going // this step's exposed nose
+    const cz = (perronFront + frontZ) / 2, dz = frontZ - perronFront
+    // each block gets its OWN world-sized material: with one shared 4×1 tile
+    // the stacked blocks showed sheared brick strata that read as floating
+    // slats over dark joints, not steps. Density-matched stone reads solid.
+    box(g, 0, topY / 2, cz, halfW * 2, topY, dz, texFor('villa-ashlar', halfW * 2, Math.max(0.34, topY), 1.9))
+    const bn = cyl(g, 0, topY - 0.03, frontZ - 0.03, 0.05, 0.05, halfW * 2 - 0.04, 10, capTex) // proud nosing
+    bn.rotation.z = Math.PI / 2
+  }
+  // OPEN raked stair balustrade each side, following the incline — see
+  // `buildRakedStairRail`. This used to be a solid tilted slab (a "closed-
+  // string cheek wall"): from below its huge raked face read as an oversized
+  // ramp jutting into the sky, not a rail. A real open rail — bottom/top rail,
+  // vase balusters, newel posts with finials at both ends — reads correctly
+  // from every angle and lets you see the steps (and the town) through it.
+  for (const sx of [-1, 1]) {
+    const cheekX = sx * (flightOuter - 0.11)
+    buildRakedStairRail(g, cheekX, midZ, slope + 0.2, ang, sideTex(0.12, 1.0), capTex)
+  }
+  // balustraded landing edges flanking the door approach (on the perron top)
+  for (const sx of [-1, 1]) {
+    buildBalustrade(g, 'z', L.hd - L.t + 0.1, perronFront - 0.1, sx * L.landHalfX, lift, treadTex, capTex, sx)
+  }
+}
+
+/** A single-storey, flat-roofed SIDE ROOM projecting off one side (±x), back half,
+ *  entered through the doorway carved in the shared side wall (see buildShell's
+ *  sideOpenings). Walls / floor / flat roof + cornice + a leaded window on the
+ *  outer face. Enclosing colliders come from `villaLocalColliders`. Built inside
+ *  the raised subgroup (local y). */
+const buildSideRoom = (
+  g: THREE.Object3D, L: ReturnType<typeof villaLayout>, sx: number,
+  wallTex: (w: number, h: number) => THREE.Material, roofTex: THREE.Material, trimTex: THREE.Material, floorTex: THREE.Material
+): void => {
+  const rt = L.roomWallT, H = L.roomH
+  const inner = sx * L.hw, outer = sx * (L.hw + L.roomProj)
+  const cx = (inner + outer) / 2, len = Math.abs(outer - inner)
+  const cz = (L.roomZ0 + L.roomZ1) / 2, dep = L.roomZ1 - L.roomZ0
+  box(g, cx, 0, cz, len, 0.2, dep, floorTex) // floor slab (top at 0.1)
+  // outer wall (dep×H) vs back/front walls (len×H) are DIFFERENT real sizes — each
+  // gets its own world-sized material so the little side-room reads the same
+  // ashlar scale as the main shell, not a fixed repeat mismatched between its
+  // own faces.
+  box(g, outer - sx * rt / 2, H / 2, cz, rt, H, dep, wallTex(dep, H)) // outer wall
+  box(g, cx, H / 2, L.roomZ0 + rt / 2, len, H, rt, wallTex(len, H)) // back wall
+  box(g, cx, H / 2, L.roomZ1 - rt / 2, len, H, rt, wallTex(len, H)) // front wall
+  box(g, cx, H + 0.08, cz, len + 0.3, 0.16, dep + 0.3, roofTex) // flat roof slab
+  box(g, cx, H - 0.05, cz, len + 0.36, 0.14, dep + 0.36, trimTex) // moulded cornice band
+  box(g, cx, H + 0.2, cz, len + 0.2, 0.16, dep + 0.2, trimTex) // parapet
+  // a leaded window on the outer face, well proud of the masonry
+  const glass = texD('glass-leaded', 2, 2), frame = tex('timber-carved', 1, 1)
+  const wx = outer - sx * 0.06
+  plane(g, wx, 1.55, cz, 1.5, 1.6, glass, sx > 0 ? Math.PI / 2 : -Math.PI / 2)
+  for (const dz of [-0.82, 0.82]) box(g, outer - sx * 0.05, 1.55, cz + dz, 0.1, 1.75, 0.1, frame)
+  box(g, outer - sx * 0.05, 2.42, cz, 0.1, 0.12, 1.8, frame)
+  box(g, outer - sx * 0.05, 0.68, cz, 0.1, 0.12, 1.8, frame)
+}
+
+/** A projecting second-floor BALCONY off one side (±x) at the gallery level,
+ *  reached through the balcony doorway. A stone slab + a chest-high balustrade on
+ *  the three open edges (the inner edge is the wall). Built inside the raised
+ *  subgroup (local y = midY = gallery). */
+const buildVillaBalcony = (
+  g: THREE.Object3D, L: ReturnType<typeof villaLayout>, sx: number,
+  slabTex: THREE.Material, railTex: THREE.Material, stoneTex: THREE.Material
+): void => {
+  const y = L.midY // local gallery height
+  const inner = sx * L.hw, outer = sx * (L.hw + L.balProj)
+  const cx = (inner + outer) / 2, len = Math.abs(outer - inner)
+  const bz0 = L.balCz - L.balHalfZ, bz1 = L.balCz + L.balHalfZ
+  const cz = (bz0 + bz1) / 2, dep = bz1 - bz0
+  box(g, cx, y - 0.1, cz, len + 0.1, 0.2, dep, slabTex) // slab (top at gallery level)
+  // moulded corbel brackets under the slab
+  for (const bz of [bz0 + 0.4, cz, bz1 - 0.4]) cyl(g, outer - sx * 0.2, y - 0.45, bz, 0.14, 0.2, 0.5, 8, stoneTex)
+  // balustrade: outer edge (along z) + the two z-ends (along x)
+  buildBalustrade(g, 'z', bz0 + 0.1, bz1 - 0.1, outer, y, railTex, stoneTex, sx)
+  buildBalustrade(g, 'x', Math.min(inner, outer) + 0.05, Math.max(inner, outer) - 0.05, bz0, y, railTex, stoneTex, -1)
+  buildBalustrade(g, 'x', Math.min(inner, outer) + 0.05, Math.max(inner, outer) - 0.05, bz1, y, railTex, stoneTex, 1)
 }
 
 /** Panelled interior walls: a carved-timber wainscot dado around the hall, and a
@@ -678,12 +936,17 @@ const buildVillaInterior = (
 ): void => {
   const { hw, hd, t, ix0, ix1, d } = L
   const dadoH = 1.12
-  const innerZ = (hd - t) * 2 - 0.2
   // side-wall dados — the panel's wall-side face is held 0.04 OFF the inner wall
   // face (was coplanar → z-fight): panel depth 0.06, centred 0.07 into the room.
-  for (const sx of [-1, 1]) {
-    box(g, sx * (hw - t) - sx * 0.07, dadoH / 2, 0, 0.06, dadoH, innerZ, wainscotTex)
-    box(g, sx * (hw - t) - sx * 0.06, dadoH + 0.04, 0, 0.09, 0.08, innerZ, wainscotTex) // chair rail
+  // Split into a back + front run so the panelling clears the side doorway column.
+  const dc0 = L.sideDoorZc - L.sideDoorW / 2 - 0.15, dc1 = L.sideDoorZc + L.sideDoorW / 2 + 0.15
+  const zLo = -(hd - t) + 0.1, zHi = (hd - t) - 0.1
+  const runs: Array<[number, number]> = [[zLo, dc0], [dc1, zHi]]
+  for (const sx of [-1, 1]) for (const [ra, rb] of runs) {
+    if (rb - ra < 0.2) continue
+    const rc = (ra + rb) / 2, rl = rb - ra
+    box(g, sx * (hw - t) - sx * 0.07, dadoH / 2, rc, 0.06, dadoH, rl, wainscotTex)
+    box(g, sx * (hw - t) - sx * 0.06, dadoH + 0.04, rc, 0.09, 0.08, rl, wainscotTex) // chair rail
   }
   // front-pier dados either side of the door (held 0.04 off the inner front face)
   const gap = d.doorW / 2, pierW = hw - gap
@@ -702,48 +965,87 @@ const buildVillaInterior = (
 const buildHouseVilla = (): THREE.Group => {
   const g = grp()
   const L = villaLayout()
-  const ashlar = tex('villa-ashlar', 6, 5)
+  // one shared texel density (2.4 m/tile — matching the rich-house ashlar
+  // convention) for EVERY ashlar surface on the manor: the flat shell walls, the
+  // foundation plinth, the two round tower drums, and the side-room walls all
+  // call this with THEIR OWN real world width/height, so the whole building
+  // reads as one consistent stone size instead of a fixed repeat that happened
+  // to look right on only one of those surfaces (the old amateur-builder bug).
+  const ashlar = (w: number, h: number): THREE.Material => texFor('villa-ashlar', w, h, 2.4)
   const carved = tex('timber-carved')
-  // no front-pier windows — the two front corners are the round TOWERS, and the
-  // old front windows collided with them. Windows live on the side walls only.
-  buildShell(g, L.d, tex('villa-ashlar', 6, 5), tex('villa-marble', 5, 5), tex('roof-slate', 8, 4), carved,
-    { scale: 0.85, sides: 2, front: false, ornate: true })
   const floorTex = tex('wood-plank', 6, 4), rail = tex('timber-carved')
+  // minor trim (copings, rings, capitals, ball finials) stays a plain fixed
+  // material — small decorative accents, not the big-panel scale mismatch.
   const stone = tex('stone-ashlar', 3, 1)
+  const marble = tex('villa-marble', 5, 5)
+  const copper = tex('roof-copper', 3, 3)
+  // ── FOUNDATION plinth + grand exterior stair live in WORLD space (from grade) ──
+  buildFoundation(g, L, ashlar, (w, h) => texFor('stone-ashlar', w, h, 2.4))
+  // treads use a plain cut-stone tile (busy marble read as a flat checkerboard)
+  buildGrandStair(g, L, tex('villa-ashlar', 4, 1), ashlar, stone)
+  // ── the whole manor SHELL is built inside a subgroup raised +lift, standing on
+  //    the plinth. Its walls' door anchors therefore land at y ≈ lift. ──
+  const raised = grp()
+  raised.position.y = L.lift
+  g.add(raised)
+  // doorways carved in BOTH side walls: a ground band (hall→side room) stacked
+  // under a gallery band (gallery→balcony).
+  const dc0 = L.sideDoorZc - L.sideDoorW / 2, dc1 = L.sideDoorZc + L.sideDoorW / 2
+  const sideOpenings: SideOpening[] = [{
+    z0: dc0, z1: dc1,
+    bands: [{ y0: 0, y1: L.roomDoorH }, { y0: L.midY, y1: L.midY + L.balDoorH }]
+  }]
+  // no front-pier windows — the two front corners are the round TOWERS. Windows
+  // live on the side walls (front position only; the back is the doorway column).
+  buildShell(raised, L.d, ashlar, marble, tex('villa-roof', 4, 3), carved,
+    { scale: 0.85, sides: 2, front: false, ornate: true }, sideOpenings)
   // ── panelled interior walls ──
-  buildVillaInterior(g, L, tex('timber-carved', 4, 1))
+  buildVillaInterior(raised, L, tex('timber-carved', 4, 1))
   // ── upper GALLERY slab over the back portion (inset from walls by SKIN) ──
   const slabW = (L.ix1 - L.ix0) - SKIN * 2
-  box(g, 0, L.midY, (L.slabZ0 + L.slabZ1) / 2, slabW, 0.2, L.slabZ1 - L.slabZ0, floorTex)
-  // balustrade along the open (front) edge, up to the stair landing (matches the
-  // collider in villaLocalColliders)
+  box(raised, 0, L.midY, (L.slabZ0 + L.slabZ1) / 2, slabW, 0.2, L.slabZ1 - L.slabZ0, floorTex)
+  // balustrade along the open (front) edge, up to the interior-stair landing
   const railX1 = L.rampX - L.rampHalfW - 0.02
-  buildBalustrade(g, L.ix0 + 0.12, railX1, L.slabZ1, L.midY + 0.1, rail, stone)
-  // ── the crafted grand STAIRCASE up to the gallery (against the +x wall) ──
-  buildStaircase(g, L, floorTex, rail)
-  // ── two round corner TOWERS with copper cones ──
-  const copper = tex('roof-copper', 3, 3)
-  buildVillaTower(g, -L.towerCx, L.towerCz, L.towerR, L.towerBody, -1, ashlar, copper, stone)
-  buildVillaTower(g, L.towerCx, L.towerCz, L.towerR, L.towerBody, 1, ashlar, copper, stone)
-  // ── the left annex WING (two rooms) ──
-  buildVillaWing(g, L, ashlar, tex('roof-slate', 5, 3), carved, tex('villa-marble', 4, 4))
-  // ── grand entrance PORTICO: columns, entablature, pediment ──
+  buildBalustrade(raised, 'x', L.ix0 + 0.12, railX1, L.slabZ1, L.midY + 0.1, rail, stone, 1)
+  // ── the crafted interior STAIRCASE up to the gallery (against the +x wall) ──
+  buildStaircase(raised, L, floorTex, rail)
+  // ── two round corner TOWERS with copper cones — built in WORLD space so their
+  //    drums rise from grade (through the plinth) to the eaves, not floating on the
+  //    raised subgroup. `top` = raised-body height + lift keeps the eaves where they
+  //    were relative to the roof. ──
+  const towerArch = { floorY: L.lift, head: 2.6 } // interior alcove opening: hall floor → 2.6 m
+  // the drum is a CYLINDER — its wrap-around surface is `circumference × height`,
+  // not `diameter × height`; sizing the tiling off the diameter (as the old fixed
+  // (6,5) repeat effectively did) is exactly why the tower's stones read smaller
+  // than the flat walls' in the reported screenshots.
+  const towerTop = L.lift + L.towerBody
+  const towerWall = ashlar(2 * Math.PI * L.towerR, towerTop)
+  buildVillaTower(g, -L.towerCx, L.towerCz, L.towerR, towerTop, -1, towerWall, copper, stone, towerArch)
+  buildVillaTower(g, L.towerCx, L.towerCz, L.towerR, towerTop, 1, towerWall, copper, stone, towerArch)
+  // ── two enclosed SIDE ROOMS (hall-accessed) + two BALCONIES above them ──
+  for (const sx of [-1, 1]) {
+    buildSideRoom(raised, L, sx, ashlar, stone, carved, marble)
+    buildVillaBalcony(raised, L, sx, marble, rail, stone)
+  }
+  // ── grand entrance PORTICO on the raised landing: columns, entablature, pediment ──
   const pz = L.hd + 0.55, colH = 3.2, portW = L.d.doorW + 1.9
   for (const sx of [-(L.d.doorW / 2 + 0.55), L.d.doorW / 2 + 0.55]) {
-    cyl(g, sx, 0.13, pz, 0.26, 0.3, 0.26, 16, stone) // moulded base
-    cyl(g, sx, colH / 2 + 0.22, pz, 0.19, 0.21, colH - 0.24, 16, ashlar) // fluted shaft
-    cyl(g, sx, colH + 0.3, pz, 0.28, 0.2, 0.2, 16, stone) // capital
+    cyl(raised, sx, 0.13, pz, 0.26, 0.3, 0.26, 16, stone) // moulded base
+    cyl(raised, sx, colH / 2 + 0.22, pz, 0.19, 0.21, colH - 0.24, 16, ashlar(2 * Math.PI * 0.2, colH - 0.24)) // fluted shaft
+    cyl(raised, sx, colH + 0.3, pz, 0.28, 0.2, 0.2, 16, stone) // capital
   }
-  box(g, 0, colH + 0.52, pz, portW, 0.34, 0.72, carved) // entablature beam
+  box(raised, 0, colH + 0.52, pz, portW, 0.34, 0.72, carved) // entablature beam (top at colH+0.69)
   const ph = 0.95
   const ps = new THREE.Shape()
   ps.moveTo(-portW / 2, 0); ps.lineTo(portW / 2, 0); ps.lineTo(0, ph); ps.closePath()
-  const pgeo = new THREE.ExtrudeGeometry(ps, { depth: 0.55, bevelEnabled: false })
-  pgeo.translate(0, 0, -0.275)
-  const ped = new THREE.Mesh(pgeo, tex('villa-ashlar', 3, 1))
-  ped.position.set(0, colH + 0.69, pz + 0.05)
-  g.add(ped)
-  box(g, 0, colH + 0.69 + ph + 0.03, pz + 0.05, portW + 0.2, 0.1, 0.7, copper) // copper ridge cap
+  const pgeo = new THREE.ExtrudeGeometry(ps, { depth: 0.5, bevelEnabled: false })
+  pgeo.translate(0, 0, -0.25)
+  const ped = new THREE.Mesh(pgeo, ashlar(portW, ph))
+  // sits a clean 0.05 ABOVE the beam top and proud of the beam face in z
+  const pedY = colH + 0.74
+  ped.position.set(0, pedY, pz + 0.14)
+  raised.add(ped)
+  box(raised, 0, pedY + ph + 0.02, pz + 0.14, portW + 0.2, 0.1, 0.62, copper) // copper ridge cap
   return g
 }
 
@@ -792,23 +1094,29 @@ export const rotSurface = (s: WalkSurface, ox: number, oz: number, rot: number):
 
 const structuralHouse = (
   id: string, name: string, price: number, build: () => THREE.Group, footprint: number,
-  localSurfaces?: () => WalkSurface[], localColliders?: () => LBox[]
+  localSurfaces?: () => WalkSurface[], localColliders?: () => LBox[], customWalls = false,
+  // world-y the front door sits at — 0 for the flat small/middle house, VILLA_LIFT
+  // for the raised manor (see `doorSpecFor`).
+  doorLiftY = 0
 ): G2Prop => ({
   id, name, usage: `A ${name.toLowerCase()} for sale — place its sign in front.`,
   kind: 'mob', category: 'houses', footprint, structural: true, build,
   parts: (ox, oz, rot) => {
     const d = HOUSE_DIMS[id]!
     const surfaces = localSurfaces ? localSurfaces().map((s) => rotSurface(s, ox, oz, rot)) : ([] as WalkSurface[])
-    const colliders = wallColliders(ox, oz, rot, d, 0)
+    // `customWalls` houses (the raised manor) emit their FULL perimeter from
+    // `localColliders` (raised walls, split around side doorways) — the flat
+    // generic `wallColliders` would double a ground-level, gapless perimeter.
+    const colliders = customWalls ? [] as Aabb[] : wallColliders(ox, oz, rot, d, 0)
     if (localColliders) for (const b of localColliders()) colliders.push(rotAabb(b, ox, oz, rot))
-    return { surfaces, colliders }
+    return { surfaces, colliders, door: doorSpecFor(d, ox, oz, rot, doorLiftY) }
   }
 })
 
 export const HOUSING_PROPS: G2Prop[] = [
   structuralHouse('houseSmall', 'Small House', 1000, buildHouseSmall, 3.0),
   structuralHouse('houseMiddle', 'Middle House', 5000, buildHouseMiddle, 4.0),
-  structuralHouse('houseVilla', 'Villa', 25000, buildHouseVilla, 8.0, villaSurfaces, villaLocalColliders),
+  structuralHouse('houseVilla', 'Villa', 25000, buildHouseVilla, 8.0, villaSurfaces, villaLocalColliders, true, VILLA_LIFT),
   {
     id: 'houseSign', name: 'For Sale Sign', usage: 'A house-for-sale sign post.',
     kind: 'mob', category: 'houses', footprint: 0.5, build: buildHouseSign

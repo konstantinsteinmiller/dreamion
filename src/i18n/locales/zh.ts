@@ -62,6 +62,7 @@ export default {
       'capReached': '导师已无可传授。'
     },
     'talents': {
+      'spellcraft': '塑法',
       'circle': '魔法环',
       'sneak': '潜行',
       'acrobatics': '杂技',
@@ -81,6 +82,7 @@ export default {
       'town': {
         'merchant1': '买不买？不买就别挡着我的摊子。',
         'smith1': '快点说——铁可不等人。你要什么？',
+        'bjoern1': '钢刃、木柄还是弓弦——能挥、能砍、能射的,我这儿都有。看看吧。',
         'citizen1': '我不认识你。没工夫招呼外乡人。',
         'citizen2': '随你。',
         'guard1': '走开。城里的闲杂人已经够多了。',
@@ -299,10 +301,15 @@ export default {
       'themeVolcano': '火山口',
       'themeGlacier': '冰封荒原',
       'themeSwamp': 'The Rotting Mire',
+      'themeHighlands': '独眼巨人高地',
+      'themeBloomhollow': '空穴繁花',
       'deepest': '目前这是最深的一层。',
       'burning': '着火了！离开熔岩！',
       'freezing': '快冻僵了！离开冰面！',
       'trapped': 'Snared in the bog!',
+      'gatesFall': '铁闸轰然落下——无路可逃！',
+      'bossEncounter': '首领出现！',
+      'bossDoorOpen': '石头摩擦作响——竞技场深处的暗门轰隆开启！',
       'struggle': 'Struggle free! — mash W A S D',
       'freed': 'You wrench free of the mud.',
       'monCrawler': '洞窟爬行者',
@@ -330,6 +337,7 @@ export default {
       'monSwamprat': 'Swamp Rat',
       'monHarpy': 'Mire Harpy',
       'monSwampGolem': 'Bog Golem',
+      'monCyclops': '独眼巨人',
       'monGoblin': '哥布林',
       'monGnome': '洞穴侏儒',
       'monMolerat': '鼹鼠',
@@ -337,6 +345,16 @@ export default {
       'monThornyBear': '荆棘熊',
       'monShadowBear': '暗影熊',
       'monDragonfly': '巨型蜻蜓',
+      'monDireWolf': '恐狼',
+      'monGoblinWarrior': '哥布林战士',
+      'monGoblinElite': '哥布林酋长',
+      'monOrcScout': '兽人斥候',
+      'monOrcShaman': '兽人萨满',
+      'monSporeCrawler': '孢子爬虫',
+      'monSporeBat': '孢子蝙蝠',
+      'monGasbagFungus': '气囊菌',
+      'monMyconiteKnight': '菌骑士',
+      'monFungalMatriarch': '真菌女王',
       'poiShrine': '古老神龛',
       'poiRuin': '残破拱门',
       'poiSpring': '清澈泉水',
@@ -470,7 +488,7 @@ export default {
       'lang_en': 'English',
       'lang_de': 'Deutsch',
       'readSpeed': 'Read speed',
-      'readSpeedNote': 'Characters per second for the dialogue typewriter and auto-advance (default 26).',
+      'readSpeedNote': 'Characters per second for the dialogue typewriter and auto-advance (default 15).',
       'other': '其他',
       'exit': '退出游戏',
       'back': '返回',
@@ -522,6 +540,8 @@ export default {
       'value': '价值',
       'requires': '需要',
       'twoHanded': '双手',
+      'dmgBlunt': '钝击', 'dmgStrike': '斩击', 'dmgPierce': '穿刺', 'dmgMagic': '魔法',
+      'resistBlunt': '钝击抗性', 'resistStrike': '斩击抗性', 'resistPierce': '穿刺抗性', 'resistMagic': '魔法抗性',
       'str': '力量',
       'dex': '敏捷',
       'maxHp': '最大生命',
@@ -532,8 +552,9 @@ export default {
       }
     },
     'items': {
-      'dagger': '匕首', 'swordShort': '短剑', 'swordWar': '战剑', 'axeBattle': '战斧',
-      'bowShort': '短弓', 'crossbowLight': '轻弩', 'arrow': '箭', 'crackedArrow': '断裂的箭', 'bolt': '弩矢',
+      'dagger': '匕首', 'swordShort': '短剑', 'swordLong': '长剑', 'swordWar': '战剑', 'axeBattle': '战斧', 'axeHand': '手斧', 'axeWar': '巨斧', 'hammerWar': '战锤',
+      'clubWood': '木棍', 'mace': '钉头锤', 'morningStar': '晨星锤', 'lanceIron': '铁枪', 'lanceDragonslayer': '屠龙枪',
+      'bowShort': '短弓', 'bowLong': '长弓', 'crossbowLight': '轻弩', 'crossbowHeavy': '重弩', 'arrow': '箭', 'crackedArrow': '断裂的箭', 'bolt': '弩矢',
       'armorLeather': '皮甲', 'armorGuard': '卫兵铠甲',
       'armorLeatherLight': '轻型皮甲', 'armorLeatherMedium': '中型皮甲',
       'armorLeatherHeavy': '重型皮甲',
@@ -579,6 +600,7 @@ export default {
       'elixirMana': '法力药剂'
     },
     'craft': {
+      'spellCrystal': '水晶球',
       'writeScrollFireball': '书写火球卷轴',
       'woodwork': '木工台',
       'splitSticks': '劈制木棍', 'fletchBolts': '制作弩矢', 'fletchArrows': '制作箭矢', 'carveLockpicks': '削制撬锁器',
@@ -612,6 +634,37 @@ export default {
       'brewElixirDex': '蒸馏敏捷药剂',
       'brewElixirHp': '蒸馏生命药剂',
       'brewElixirMana': '蒸馏法力药剂'
+    },
+    'spellcraft': {
+      'title': '法术创造',
+      'create': '创造法术',
+      'range': '射程', 'duration': '持续时间', 'name': '名称', 'namePh': '为你的法术命名…', 'unnamed': '未命名法术',
+      'empty': '至少镶入一枚效果符文，方能塑成法术。',
+      'manaCost': '法力消耗：{n}',
+      'tierLine': '威力随你的法力上限增长(当前：{n} → {tier})',
+      'tipMagnitude': '你当前品阶的威力：{n}',
+      'tier': { 'weak': '微弱', 'normal': '普通', 'strong': '强力', 'exceptional': '卓越', 'godlike': '神威' },
+      'runeName': {
+        'effectFire': '火焰符文', 'effectIce': '寒冰符文', 'effectLightning': '闪电符文',
+        'effectHeal': '治愈符文', 'effectMana': '法力符文', 'effectLight': '光明符文'
+      },
+      'fx': {
+        'effectFire': '火焰伤害 {n}', 'effectIce': '寒冰伤害 {n}', 'effectLightning': '闪电伤害 {n}',
+        'effectHeal': '治愈 {n}', 'effectMana': '恢复 {n} 点法力', 'effectLight': '照明 {n} 秒'
+      },
+      'tip': {
+        'effectFire': '掷出一道灼热的火焰之矢。',
+        'effectIce': '射出一片刺骨的寒霜之刃。',
+        'effectLightning': '以噼啪作响的闪电之弧劈击。',
+        'effectHeal': '治愈施法者的伤口。',
+        'effectMana': '缓缓恢复施法者的法力。',
+        'effectLight': '召唤一颗跟随施法者的发光宝珠。'
+      },
+      'test': '试放法术', 'saveScroll': '存为卷轴', 'saveRune': '存为符文',
+      'savedScroll': '卷轴已写就：{name}', 'savedRune': '符文已刻成：{name}',
+      'testStart': '试法已就绪——可自由施法二十秒。',
+      'testOver': '试验法术渐渐消散。',
+      'noIdea': '你完全不知道如何塑造法术——也许法师们能教你。'
     },
     'mining': {
       'veinIron': '铁矿脉', 'veinGold': '金矿脉', 'veinStone': '石脉',

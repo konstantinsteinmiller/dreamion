@@ -74,6 +74,10 @@ export class NpcAgent {
   /** Feet height. Tracks the walkable surface under the agent (ramps/mezzanine),
    *  so NPCs can climb stairs onto upper floors. Base ground = 0. */
   y = 0
+  /** Extra AIRBORNE lift above the ground (metres) — a scene-driven jump/leap
+   *  arc (e.g. the Cyclops vaulting the arena wall). The sprite renderer adds
+   *  it on top of the tracked floor height; leave 0 for grounded agents. */
+  airY = 0
   yaw = 0
   species: AgentOpts['species']
   walkSpeed: number
@@ -271,6 +275,12 @@ export class NpcAgent {
     this.resolveCollision()
     this.yaw = Math.atan2(-dx, -dz)
   }
+
+  /** Public wall resolution for EXTERNAL movers. The fight manager steps the
+   *  agent directly (bypassing `moveToward`) while circling/strafing, so it must
+   *  call this after each move or a fighter would orbit straight through walls
+   *  (and could be pushed into a sealed pocket, then die there unplunderable). */
+  resolveWalls(): void { this.resolveCollision() }
 
   /** Push the agent circle out of any AABB wall it overlaps (min-penetration
    *  axis), so it slides along walls and passes through open doorways. */

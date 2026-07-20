@@ -37,6 +37,10 @@ export const SVM_LINES: SvmLine[] = [
   { id: 'SVM_HERO_AGGRO', text: 'Come on, then!', category: 'combat' },
   { id: 'SVM_HERO_HIT', text: 'Argh!', category: 'combat' },
   { id: 'SVM_HERO_VICTORY', text: 'Is that all you had?', category: 'combat' },
+  // the hero muttering to himself (German voice-over → …/de/svm/<id>.ogg):
+  { id: 'SVM_DOOR_LOCKED', text: 'Closed!', category: 'idle' }, // locked, no lockpicks
+  { id: 'SVM_LOCKPICK_BROKE', text: 'Damn it!', category: 'idle' }, // a pick snapped
+  { id: 'SVM_KNOCKED_OUT', text: 'Aargh…', category: 'combat' }, // ~2 s pained whine on a KO
 
   // ── monster aggro roars (the dungeon; drives floor-8 ice beasts) ──
   { id: 'SVM_MONSTER_AGGRO', text: '*a hungry snarl*', category: 'monster' },

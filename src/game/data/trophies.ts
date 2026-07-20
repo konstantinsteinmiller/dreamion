@@ -70,6 +70,7 @@ export const MONSTER_TROPHIES: Partial<Record<MonsterKind, TrophyDrop[]>> = {
   stalker: [{ item: 'skin', count: 2, talent: 'skinning' }],
   hellhound: [{ item: 'skin', count: 2, talent: 'skinning' }],
   iceWolf: [{ item: 'skin', count: 2, talent: 'skinning' }],
+  direWolf: [{ item: 'skin', count: 3, talent: 'skinning' }], // bigger wolf, bigger pelt
   // ── big hided brutes ──
   guardian: [ // the cave guardian — thick plated hide AND a horn
     { item: 'skin', count: 2, talent: 'skinning' },
@@ -95,10 +96,17 @@ export const MONSTER_TROPHIES: Partial<Record<MonsterKind, TrophyDrop[]>> = {
   ],
   // ── no hide, but horned: the horn only ──
   orc: [{ item: 'monsterHorn', count: 1, talent: 'hornCutting' }],
+  orcScout: [{ item: 'monsterHorn', count: 1, talent: 'hornCutting' }],
+  orcShaman: [{ item: 'monsterHorn', count: 1, talent: 'hornCutting' }],
   revenant: [{ item: 'monsterHorn', count: 1, talent: 'hornCutting' }],
   abyssalTitan: [{ item: 'monsterHorn', count: 1, talent: 'hornCutting' }],
   sporeColossus: [{ item: 'monsterHorn', count: 1, talent: 'hornCutting' }],
-  moltenColossus: [{ item: 'monsterHorn', count: 1, talent: 'hornCutting' }]
+  moltenColossus: [{ item: 'monsterHorn', count: 1, talent: 'hornCutting' }],
+  // the Cyclops wears real (giant) hide AND cracked tusks worth cutting
+  cyclops: [
+    { item: 'skin', count: 4, talent: 'skinning' },
+    { item: 'monsterHorn', count: 2, talent: 'hornCutting' }
+  ]
 }
 
 /** The trophies `kind` yields to a hunter with these talents (empty if none). */

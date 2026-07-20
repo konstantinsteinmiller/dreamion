@@ -1,14 +1,31 @@
 import { ref, computed } from 'vue'
 import type { DreamEngine } from '@/dream/engine'
 import { itemDef } from './data/items'
-import { spellDef, scrollManaCost, SPELL_HOTBAR, type SpellDef } from './data/spells'
-import { equipped, effectiveStat, totalProtection } from './systems/equipment'
+import { spellDef, scrollManaCost, type SpellDef } from './data/spells'
+import { equipped, effectiveStat, totalResist } from './systems/equipment'
 import { playerStats, setAttribute } from './stats'
 import { meleeDamage, fistDamage } from './systems/combat'
 import { countOf, removeItem } from './systems/inventory'
-import { applyHit, findTargetsInArc, type HitOutcome } from './combat/targets'
+import { applyHit, findTargetsInArc, resistOf, isLethalType, type HitOutcome } from './combat/targets'
+import type { DamageType } from './defs/ItemDef'
 import { segmentBlocked } from '@/dream/worldKit'
-import { activeSpellId, registerSpellSelectHandler } from './systems/spellbook'
+import {
+  activeSpellId,
+  activeSpellItem,
+  registerSpellSelectHandler,
+  readySlot,
+  spellForItem,
+  spellSlots,
+  SPELL_SLOT_COUNT
+} from './systems/spellbook'
+import {
+  spellcraftEnabled,
+  customSpellById,
+  registerCustomSpellDefs,
+  effectSpellIdFor,
+  projectileSpeed,
+  type CustomSpell
+} from './systems/spellcraft'
 import { gameEvents } from './events'
 import { BOW_MS, BOW_RELEASE } from '@/dream/bowAnim'
 
@@ -54,7 +71,9 @@ export interface PlayerCombatOpts {
    *  was hit / blocked / downed (hit flash + knockback, block pose). */
   onTargetReact?: (targetId: string, outcome: HitOutcome) => void
   onPlayerDamaged?: (amount: number) => void
-  onPlayerDeath?: () => void
+  /** HP hit 0. `lethal` = the finishing blow was a lethal type (pierce/magic),
+   *  so the player DIES; otherwise it was a subdue blow and he's knocked out. */
+  onPlayerDeath?: (lethal: boolean) => void
   onFeedback?: (key: 'noAmmo' | 'noMana' | 'circleTooLow' | 'spellUnknown') => void
   /** Broadcast whenever a weapon is drawn/sheathed (PERC_DRAWWEAPON) — the
    *  scene turns a draw into nearby-NPC SVM barks (P6) and, later, the crime
@@ -99,6 +118,14 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     return id ? itemDef(id) : undefined
   })
   const selectedSpell = computed(() => (selectedSpellId.value ? spellDef(selectedSpellId.value) : undefined))
+  // The specific rune/scroll ITEM the player readied — this, not ownership,
+  // decides whether a cast is a rune cast (circle-gated, full mana) or a scroll
+  // cast (no circle, reduced mana, sheet consumed). A readied SCROLL always casts
+  // off the scroll even when the rune is also owned.
+  const selectedSpellItem = activeSpellItem
+  // [Test spell] mode (spellcraft): a not-yet-saved custom spell readied for
+  // FREE casting (no mana, no item) — see startSpellTest/stopSpellTest below.
+  const testSpell = ref<CustomSpell | null>(null)
   const ammoCount = computed(() => {
     const ammoId = rangedDef.value?.usesAmmo
     return ammoId ? countOf(ammoId) : 0
@@ -107,37 +134,57 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     if (mode.value === 'melee') return meleeDef.value?.icon ?? null
     if (mode.value === 'ranged') return rangedDef.value?.icon ?? null
     if (mode.value === 'magic') {
+      // show the icon of the EXACT readied item (rune vs scroll), so a readied
+      // scroll shows the scroll in hand — never silently the rune
+      if (selectedSpellItem.value) return itemDef(selectedSpellItem.value)?.icon ?? null
       const spell = selectedSpell.value
-      if (!spell) return null
-      return countOf(spell.runeItem ?? '') > 0 ? itemDef(spell.runeItem ?? '')?.icon ?? null : itemDef(spell.scrollItem ?? '')?.icon ?? null
+      if (!spell) return null // [Test spell] with no backing item
+      return itemDef(spell.runeItem ?? '')?.icon ?? itemDef(spell.scrollItem ?? '')?.icon ?? null
     }
     return null
   })
 
   /**
-   * A spell is usable when an item grants it. SCROLLS bypass the magic-circle
-   * requirement entirely (that is the whole point of a scroll — a non-mage can
-   * read one); only RUNE casting is gated behind the learned circle.
+   * Whether the SPECIFIC rune/scroll `itemId` can currently be readied. A scroll
+   * bypasses the magic-circle requirement (the whole point of a scroll); a rune is
+   * gated behind the learned circle. Both require the player to actually hold the
+   * item (a scroll is consumed; a rune is permanent).
    */
-  const spellAvailability = (spell: SpellDef): 'ok' | 'unknown' | 'circle' => {
-    const hasRune = !!spell.runeItem && countOf(spell.runeItem) > 0
-    const hasScroll = !!spell.scrollItem && countOf(spell.scrollItem) > 0
-    if (!hasRune && !hasScroll) return 'unknown'
-    if (hasScroll) return 'ok' // scroll path: no circle needed
-    if (playerStats.value.magicCircle < spell.circle) return 'circle'
-    return 'ok'
+  const itemAvailability = (itemId: string): 'ok' | 'unknown' | 'circle' => {
+    const spellId = spellForItem(itemId)
+    const spell = spellId ? spellDef(spellId) : undefined
+    if (!spell) return 'unknown'
+    if (countOf(itemId) < 1) return 'unknown'
+    if (spellcraftEnabled() && customSpellById(spell.id)) {
+      return playerStats.value.skills.spellcraft < 1 ? 'unknown' : 'ok'
+    }
+    if (spell.scrollItem === itemId) return 'ok' // scroll path: no circle needed
+    return playerStats.value.magicCircle < spell.circle ? 'circle' : 'ok'
   }
 
-  /** True when THIS cast would come off a scroll — the same "granting source"
-   *  rule the consumption below uses: the scroll is spent (and its reduced
-   *  mana price applies) only when no rune is owned to cast from instead. */
-  const isScrollCast = (spell: SpellDef): boolean =>
-    !!spell.scrollItem && (!spell.runeItem || countOf(spell.runeItem) < 1)
+  /** True when the currently-readied cast comes off a SCROLL (the readied item is
+   *  this spell's scroll) — drives the reduced mana price + sheet consumption. */
+  const isScrollCast = (): boolean => {
+    const spell = selectedSpell.value
+    return !!spell && !!spell.scrollItem && selectedSpellItem.value === spell.scrollItem
+  }
 
-  /** What the pending cast will cost: scrolls burn a one-use sheet, so they
-   *  cost only a fraction of the rune's mana (see `scrollManaCost`). */
-  const castManaCost = (spell: SpellDef): number =>
-    isScrollCast(spell) ? scrollManaCost(spell) : spell.manaCost
+  /** Whether the readied cast is castable right now (item still held / circle). */
+  const readiedAvailable = (): 'ok' | 'unknown' | 'circle' => {
+    if (testSpell.value) return 'ok'
+    return selectedSpellItem.value ? itemAvailability(selectedSpellItem.value) : 'unknown'
+  }
+
+  /** What the pending cast will cost: a scroll burns a one-use sheet, so it costs
+   *  only a fraction of the rune's mana (see `scrollManaCost`). CUSTOM spells
+   *  always cost their composed `manaCost`; a [Test spell] cast is FREE. */
+  const castManaCost = (spell: SpellDef): number => {
+    if (spellcraftEnabled()) {
+      if (testSpell.value?.id === spell.id) return 0
+      if (customSpellById(spell.id)) return spell.manaCost
+    }
+    return isScrollCast() ? scrollManaCost(spell) : spell.manaCost
+  }
 
   const setMode = (next: CombatMode): void => {
     const wasArmed = mode.value !== 'none'
@@ -149,10 +196,13 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     if (armed !== wasArmed) opts.onWeaponModeChange?.(armed)
   }
 
-  const selectSpell = (id: string): boolean => {
-    const spell = spellDef(id)
+  /** Ready the spell cast from a SPECIFIC rune/scroll item (the hotbar/inventory
+   *  hand this an item id, not a bare spell id) so rune vs scroll stays explicit. */
+  const selectSpellItem = (itemId: string): boolean => {
+    const spellId = spellForItem(itemId)
+    const spell = spellId ? spellDef(spellId) : undefined
     if (!spell) return false
-    const avail = spellAvailability(spell)
+    const avail = itemAvailability(itemId)
     if (avail === 'unknown') {
       opts.onFeedback?.('spellUnknown')
       return false
@@ -161,9 +211,23 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
       opts.onFeedback?.('circleTooLow')
       return false
     }
-    selectedSpellId.value = id
+    selectedSpellItem.value = itemId
+    selectedSpellId.value = spell.id
     if (mode.value !== 'magic') setMode('magic')
+    gameEvents.emit('spell:readied', { spellId: spell.id }) // scene flashes the name
     return true
+  }
+
+  /** Convenience: ready a spell by its ID, choosing the best owned granting item
+   *  (rune if held — permanent — else the scroll). Used by the gauntlet's test
+   *  buttons; the inventory/hotbar always go through `selectSpellItem` directly. */
+  const selectSpell = (spellId: string): boolean => {
+    const spell = spellDef(spellId)
+    if (!spell) return false
+    const rune = spell.runeItem
+    const scroll = spell.scrollItem
+    const item = rune && countOf(rune) > 0 ? rune : scroll && countOf(scroll) > 0 ? scroll : (rune ?? scroll)
+    return item ? selectSpellItem(item) : false
   }
 
   // ─── melee (P3) ────────────────────────────────────────────────────────
@@ -186,15 +250,17 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
       const targets = findTargetsInArc(p.x, p.z, p.yaw, reach).filter((tg) => !segmentBlocked(p.x, p.z, tg.x, tg.z, cols))
       if (targets.length === 0) opts.playSound?.('clash-2', 0.012, 0.7)
       for (const target of targets) {
+        // unarmed strikes are BLUNT; an equipped weapon uses ITS OWN type
+        // (dagger/sword/axe → strike; a future hammer → blunt)
         const result = def
           ? meleeDamage({
               strength: effectiveStat('strength'),
               weaponDamage: def.damage ?? 0,
               skill: playerStats.value.skills[def.twoHanded ? 'twoHand' : 'oneHand'],
-              armor: target.armor
+              resist: resistOf(target, def.damageType ?? 'strike')
             })
-          : fistDamage(effectiveStat('strength'), target.armor)
-        const outcome = applyHit(target, result.damage, result.crit)
+          : fistDamage(effectiveStat('strength'), resistOf(target, 'blunt'))
+        const outcome = applyHit(target, result.damage, result.crit, undefined, def ? def.damageType : 'blunt')
         if (outcome === 'parried') opts.playSound?.('clash-5', 0.04, 1.1)
         else if (outcome !== 'ignored') opts.playSound?.(`clash-${1 + (swingTick.value % 3)}`, 0.035, result.crit ? 0.8 : 1)
         opts.onTargetReact?.(target.id, outcome)
@@ -259,7 +325,7 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     const engine = opts.engine()
     const spell = selectedSpell.value
     if (mode.value !== 'magic' || !engine || engine.isPaused() || !spell || charging.value) return
-    if (spellAvailability(spell) !== 'ok') return
+    if (readiedAvailable() !== 'ok') return
     if (playerStats.value.mana < castManaCost(spell)) {
       opts.onFeedback?.('noMana')
       return
@@ -276,6 +342,84 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     chargeRaf = requestAnimationFrame(tick)
   }
 
+  /**
+   * Fire every effect of a CUSTOM spell (spellcraft):
+   *  • each DAMAGE rune → one projectile carrying its per-effect pseudo-spell
+   *    id (`<id>__fx<i>`) so the scene's existing impact path resolves the
+   *    right element/damage/color (burn bonus is folded into the damage at
+   *    composition time — no DoT system exists);
+   *  • HEAL applies to the caster instantly (clamped to hpMax);
+   *  • MANA applies instantly at ×0.8 of the composed amount (the "over 10 s"
+   *    trickle discounted — no tick infra in this module);
+   *  • LIGHT emits `spellcraft:lightorb` for the scene to visualize.
+   */
+  const castCustomEffects = (custom: CustomSpell, p: { x: number; z: number; yaw: number; pitch: number }): void => {
+    const cosP = Math.cos(p.pitch)
+    const baseDir = { x: -Math.sin(p.yaw) * cosP, y: Math.sin(p.pitch), z: -Math.cos(p.yaw) * cosP }
+    const speed = projectileSpeed(custom.range)
+    const damageCount = custom.effects.filter((e) => e.kind === 'damage').length
+    let healedTotal = 0
+    let manaTotal = 0
+    custom.effects.forEach((eff, i) => {
+      if (eff.kind === 'damage') {
+        // fan a multi-bolt cast out slightly, like the volley spells do
+        const spread = damageCount > 1 ? 0.16 : 0
+        const ox = (Math.random() - 0.5) * spread
+        const oy = (Math.random() - 0.5) * spread
+        opts.spawnProjectile?.({
+          kind: 'spell',
+          color: eff.color,
+          speed,
+          gravity: 0,
+          dir: { x: baseDir.x + ox, y: baseDir.y + oy, z: baseDir.z + ox },
+          payload: { type: 'spell', spellId: effectSpellIdFor(custom.id, i) }
+        })
+      } else if (eff.kind === 'heal') {
+        const healed = Math.min(playerStats.value.hpMax, playerStats.value.hp + eff.amount) - playerStats.value.hp
+        if (healed > 0) setAttribute('hp', playerStats.value.hp + healed)
+        healedTotal += healed
+      } else if (eff.kind === 'mana') {
+        const manaMax = effectiveStat('manaMax')
+        const restored = Math.min(manaMax, playerStats.value.mana + Math.round(eff.amount * 0.8)) - playerStats.value.mana
+        if (restored > 0) setAttribute('mana', playerStats.value.mana + restored)
+        manaTotal += restored
+      } else {
+        gameEvents.emit('spellcraft:lightorb', { duration: eff.durationSec ?? 60, color: custom.color })
+      }
+    })
+    if (healedTotal > 0) gameEvents.emit('toast', { text: `+${healedTotal} HP` })
+    if (manaTotal > 0) gameEvents.emit('toast', { text: `+${manaTotal} Mana` })
+    opts.playSound?.('clash-3', 0.03, damageCount > 0 ? 1.8 : 2.2)
+  }
+
+  /**
+   * [Test spell] (spellcraft UI): ready a not-yet-saved custom spell for FREE
+   * casting — no mana, no item, nothing consumed. Registers its dynamic
+   * SpellDefs so the scene's projectile/vfx paths resolve it. Returns false
+   * when the feature is off. `stopSpellTest` restores the previous selection.
+   */
+  let preTestSpellId: string | null = null
+  let preTestSpellItem: string | null = null
+  const startSpellTest = (spell: CustomSpell): boolean => {
+    if (!spellcraftEnabled()) return false
+    registerCustomSpellDefs(spell)
+    if (!testSpell.value) { preTestSpellId = selectedSpellId.value; preTestSpellItem = selectedSpellItem.value }
+    testSpell.value = spell
+    selectedSpellId.value = spell.id
+    selectedSpellItem.value = null // a test cast is free — no backing rune/scroll
+    if (mode.value !== 'magic') setMode('magic')
+    return true
+  }
+  const stopSpellTest = (): void => {
+    if (!testSpell.value) return
+    testSpell.value = null
+    selectedSpellId.value = preTestSpellId
+    selectedSpellItem.value = preTestSpellItem
+    preTestSpellId = null
+    preTestSpellItem = null
+    if (!selectedSpellId.value && mode.value === 'magic') setMode('magic') // toggles off
+  }
+
   const releaseCast = (): void => {
     if (!charging.value) return
     charging.value = false
@@ -290,13 +434,23 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
       return
     }
     setAttribute('mana', playerStats.value.mana - castManaCost(spell))
+    const isTestCast = spellcraftEnabled() && testSpell.value?.id === spell.id
     // scroll is consumed when it is the granting source (no rune owned) — the
-    // reduced `castManaCost` above matches this same "is a scroll cast" rule
-    if (isScrollCast(spell)) {
+    // reduced `castManaCost` above matches this same "is a scroll cast" rule.
+    // A [Test spell] cast consumes nothing.
+    if (!isTestCast && isScrollCast()) {
       removeItem(spell.scrollItem!, 1)
     }
     swingTick.value++
     const p = engine.player
+    // ── CUSTOM spells (spellcraft): fire ALL composed effects ─────────────
+    const custom = spellcraftEnabled()
+      ? (isTestCast ? testSpell.value : customSpellById(spell.id))
+      : null
+    if (custom) {
+      castCustomEffects(custom, p)
+      return
+    }
     // ── non-projectile kinds: heal self / conjure an ally ──────────────────
     if (spell.kind === 'heal') {
       const healed = Math.min(playerStats.value.hpMax, playerStats.value.hp + (spell.heal ?? 0)) - playerStats.value.hp
@@ -345,17 +499,20 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     blocking.value = on
   }
 
-  /** Incoming melee vs the player: block negates, armor reduces. */
-  const damagePlayer = (rawDamage: number): void => {
+  /** Incoming attack vs the player: block negates, the player's typed resist
+   *  reduces it. `damageType` defaults to `'strike'` (a bladed weapon) —
+   *  every pre-existing caller (town NPCs) never set it and is unaffected;
+   *  monsters (DungeonScene) pass their own kind's `dmgType` explicitly. */
+  const damagePlayer = (rawDamage: number, damageType: DamageType = 'strike'): void => {
     if (blocking.value) {
       opts.playSound?.('clash-4', 0.04, 1.3)
       return
     }
-    const dmg = Math.max(1, rawDamage - totalProtection.value)
+    const dmg = Math.max(1, rawDamage - totalResist.value[damageType])
     setAttribute('hp', playerStats.value.hp - dmg)
     opts.onPlayerDamaged?.(dmg)
     opts.playSound?.('clash-1', 0.04, 0.6)
-    if (playerStats.value.hp <= 0) opts.onPlayerDeath?.()
+    if (playerStats.value.hp <= 0) opts.onPlayerDeath?.(isLethalType(damageType))
   }
 
   // ─── input ─────────────────────────────────────────────────────────────
@@ -384,17 +541,35 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     if (e.code === 'Digit1') setMode('melee')
     else if (e.code === 'Digit2') {
       if (rangedDef.value) setMode('ranged')
-    } else if (['Digit4', 'Digit5', 'Digit6', 'Digit7'].includes(e.code)) {
-      const idx = Number(e.code.slice(-1)) - 4
-      const id = SPELL_HOTBAR[idx]
-      if (id) selectSpell(id)
+    } else if (/^Digit[0-9]$/.test(e.code)) {
+      // spell hotbar: number keys 4,5,6,7,8,9,0 → slots 0..6 (G2 rune hotbar)
+      const d = Number(e.code.slice(-1))
+      const slot = d === 0 ? 6 : d - 4
+      if (slot >= 0 && slot < SPELL_SLOT_COUNT) {
+        const item = spellSlots.value[slot]
+        // pressing the ALREADY-readied slot's key again SHEATHES the spell
+        if (item && item === activeSpellItem.value && mode.value === 'magic') {
+          setMode('magic') // toggles magic → none
+          activeSpellId.value = null
+          activeSpellItem.value = null
+        } else {
+          readySlot(slot)
+        }
+      }
     }
   }
   window.addEventListener('mousedown', onMouseDown)
   window.addEventListener('mouseup', onMouseUp)
   window.addEventListener('keydown', onKeyDown)
-  // let the shared inventory "equip" a rune/scroll by readying its spell
-  registerSpellSelectHandler((spellId) => selectSpell(spellId))
+  // the inventory/hotbar readies a SPECIFIC rune/scroll item (rune vs scroll)
+  registerSpellSelectHandler((itemId) => selectSpellItem(itemId))
+  // SpellCraftPanel's [Test spell] → free-cast the draft for ~20 s
+  let testTimer = 0
+  const offSpellTest = gameEvents.on('spellcraft:test', ({ spell }) => {
+    if (!startSpellTest(spell)) return
+    if (testTimer) clearTimeout(testTimer)
+    testTimer = window.setTimeout(stopSpellTest, 20000)
+  })
 
   const dispose = (): void => {
     window.removeEventListener('mousedown', onMouseDown)
@@ -402,8 +577,11 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     window.removeEventListener('keydown', onKeyDown)
     registerSpellSelectHandler(null)
     activeSpellId.value = null
+    activeSpellItem.value = null
     cancelAnimationFrame(chargeRaf)
     if (looseTimer) clearTimeout(looseTimer)
+    offSpellTest()
+    if (testTimer) clearTimeout(testTimer)
   }
 
   return {
@@ -423,6 +601,9 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     toggleWeapon: () => setMode('melee'),
     setMode,
     selectSpell,
+    selectSpellItem,
+    startSpellTest,
+    stopSpellTest,
     attack,
     fireRanged,
     beginCharge,

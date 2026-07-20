@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { playerStats } from '@/game/stats'
-import { effectiveStat, totalProtection, equipBonuses } from '@/game/systems/equipment'
+import { effectiveStat, totalResist, equipBonuses } from '@/game/systems/equipment'
 import { xpToNextLevel } from '@/game/systems/progression'
 
 /** The character sheet — G2's B-screen reinterpreted: attributes with
@@ -14,6 +14,7 @@ const { t } = useI18n()
 
 const s = computed(() => playerStats.value)
 const bonus = computed(() => equipBonuses.value)
+const resist = computed(() => totalResist.value)
 
 const fmt = (base: number, plus: number): string => (plus > 0 ? `${base + plus} (+${plus})` : `${base}`)
 </script>
@@ -40,8 +41,16 @@ const fmt = (base: number, plus: number): string => (plus > 0 ? `${base + plus} 
           span.cs-text.text-right {{ fmt(s.strength, bonus.strength) }}
           span.cs-text {{ t('dream.inv.dex') }}
           span.cs-text.text-right {{ fmt(s.dexterity, bonus.dexterity) }}
-          span.cs-text {{ t('dream.inv.protection') }}
-          span.cs-text.text-right {{ totalProtection }}
+        div.cs-rule
+        div.grid.grid-cols-2.gap-x-4(class="gap-y-0.5")
+          span.cs-text {{ t('dream.inv.resistBlunt') }}
+          span.cs-text.text-right {{ resist.blunt }}
+          span.cs-text {{ t('dream.inv.resistStrike') }}
+          span.cs-text.text-right {{ resist.strike }}
+          span.cs-text {{ t('dream.inv.resistPierce') }}
+          span.cs-text.text-right {{ resist.pierce }}
+          span.cs-text {{ t('dream.inv.resistMagic') }}
+          span.cs-text.text-right {{ resist.magic }}
         div.cs-rule
         div.grid.grid-cols-2.gap-x-4(class="gap-y-0.5")
           span.cs-text 1H / 2H

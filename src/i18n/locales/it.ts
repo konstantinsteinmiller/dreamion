@@ -62,6 +62,7 @@ export default {
       'capReached': 'Il tuo maestro non può insegnarti altro.'
     },
     'talents': {
+      'spellcraft': 'Plasmare incantesimi',
       'circle': 'Cerchio magico',
       'sneak': 'Furtività',
       'acrobatics': 'Acrobazia',
@@ -81,6 +82,7 @@ export default {
       'town': {
         'merchant1': 'Compri qualcosa o blocchi solo il banco?',
         'smith1': 'Sbrigati — il ferro non aspetta. Che ti serve?',
+        'bjoern1': 'Acciaio, asta o corda — se colpisce, taglia o scocca, ce l’ho. Dai un’occhiata.',
         'citizen1': 'Non ti conosco. E ho già abbastanza lavoro senza forestieri.',
         'citizen2': 'Come vuoi.',
         'guard1': 'Circola. Di gentaglia in città ne abbiamo già abbastanza.',
@@ -299,10 +301,15 @@ export default {
       'themeVolcano': 'La Caldera',
       'themeGlacier': 'La Distesa Gelata',
       'themeSwamp': 'La Palude Putrescente',
+      'themeHighlands': 'Gli Altipiani del Ciclope',
+      'themeBloomhollow': 'La Fioritura Cava',
       'deepest': 'Questo è il piano più profondo per ora.',
       'burning': 'Bruci! Esci dalla lava!',
       'freezing': 'Stai congelando! Via dal ghiaccio!',
       'trapped': 'Intrappolato nella palude!',
+      'gatesFall': 'Le grate di ferro crollano: non c’è via di fuga!',
+      'bossEncounter': 'Il boss appare!',
+      'bossDoorOpen': 'La pietra stride: una porta nascosta oltre l’arena si apre con un boato!',
       'struggle': 'Liberati! — martella W A S D',
       'freed': 'Ti strappi via dal fango.',
       'monCrawler': 'Strisciante delle grotte',
@@ -330,6 +337,7 @@ export default {
       'monSwamprat': 'Ratto di Palude',
       'monHarpy': 'Arpia della Palude',
       'monSwampGolem': 'Golem di Palude',
+      'monCyclops': 'Ciclope',
       'monGoblin': 'Goblin',
       'monGnome': 'Gnomo delle Caverne',
       'monMolerat': 'Talpa Ratto',
@@ -337,6 +345,16 @@ export default {
       'monThornyBear': 'Orso Spinoso',
       'monShadowBear': 'Orso d\'Ombra',
       'monDragonfly': 'Libellula Gigante',
+      'monDireWolf': 'Lupo Terribile',
+      'monGoblinWarrior': 'Guerriero Goblin',
+      'monGoblinElite': 'Capo Goblin',
+      'monOrcScout': 'Esploratore Orco',
+      'monOrcShaman': 'Sciamano Orco',
+      'monSporeCrawler': 'Strisciante di Spore',
+      'monSporeBat': 'Pipistrello di Spore',
+      'monGasbagFungus': 'Fungo Vescica',
+      'monMyconiteKnight': 'Cavaliere Miconita',
+      'monFungalMatriarch': 'Matriarca Fungina',
       'poiShrine': 'Vecchio santuario',
       'poiRuin': 'Arco in rovina',
       'poiSpring': 'Sorgente limpida',
@@ -470,7 +488,7 @@ export default {
       'lang_en': 'English',
       'lang_de': 'Deutsch',
       'readSpeed': 'Velocità di lettura',
-      'readSpeedNote': 'Caratteri al secondo per l’effetto macchina da scrivere e l’avanzamento automatico (predefinito 26).',
+      'readSpeedNote': 'Caratteri al secondo per l’effetto macchina da scrivere e l’avanzamento automatico (predefinito 15).',
       'other': 'Altro',
       'exit': 'Esci',
       'back': 'Indietro',
@@ -522,6 +540,8 @@ export default {
       'value': 'Valore',
       'requires': 'Richiede',
       'twoHanded': 'A due mani',
+      'dmgBlunt': 'Contundente', 'dmgStrike': 'Taglio', 'dmgPierce': 'Perforazione', 'dmgMagic': 'Magia',
+      'resistBlunt': 'Res. Contundente', 'resistStrike': 'Res. Taglio', 'resistPierce': 'Res. Perforazione', 'resistMagic': 'Res. Magica',
       'str': 'Forza',
       'dex': 'Destrezza',
       'maxHp': 'PS max',
@@ -532,8 +552,9 @@ export default {
       }
     },
     'items': {
-      'dagger': 'Pugnale', 'swordShort': 'Spada corta', 'swordWar': 'Spada da guerra', 'axeBattle': 'Ascia da battaglia',
-      'bowShort': 'Arco corto', 'crossbowLight': 'Balestra leggera', 'arrow': 'Freccia', 'crackedArrow': 'Freccia incrinata', 'bolt': 'Dardo',
+      'dagger': 'Pugnale', 'swordShort': 'Spada corta', 'swordLong': 'Spada lunga', 'swordWar': 'Spada da guerra', 'axeBattle': 'Ascia da battaglia', 'axeHand': 'Ascia da mano', 'axeWar': 'Ascia da guerra', 'hammerWar': 'Martello da Guerra',
+      'clubWood': 'Clava di legno', 'mace': 'Mazza', 'morningStar': 'Stella mattutina', 'lanceIron': 'Lancia di ferro', 'lanceDragonslayer': 'Lancia Ammazzadraghi',
+      'bowShort': 'Arco corto', 'bowLong': 'Arco lungo', 'crossbowLight': 'Balestra leggera', 'crossbowHeavy': 'Balestra pesante', 'arrow': 'Freccia', 'crackedArrow': 'Freccia incrinata', 'bolt': 'Dardo',
       'armorLeather': 'Armatura di cuoio', 'armorGuard': 'Armatura da guardia',
       'armorLeatherLight': 'Armatura di cuoio leggera', 'armorLeatherMedium': 'Armatura di cuoio media',
       'armorLeatherHeavy': 'Armatura di cuoio pesante',
@@ -579,6 +600,7 @@ export default {
       'elixirMana': 'Elisir di mana'
     },
     'craft': {
+      'spellCrystal': 'Sfera di cristallo',
       'writeScrollFireball': 'Scrivere una pergamena della palla di fuoco',
       'woodwork': 'Banco da falegname',
       'splitSticks': 'Spaccare bastoni', 'fletchBolts': 'Impennare quadrelli', 'fletchArrows': 'Impennare frecce', 'carveLockpicks': 'Intagliare grimaldelli',
@@ -612,6 +634,37 @@ export default {
       'brewElixirDex': 'Distillare un elisir di destrezza',
       'brewElixirHp': 'Distillare un elisir di vita',
       'brewElixirMana': 'Distillare un elisir di mana'
+    },
+    'spellcraft': {
+      'title': 'Creazione di incantesimi',
+      'create': 'Crea incantesimo',
+      'range': 'Portata', 'duration': 'Durata', 'name': 'Nome', 'namePh': 'Dai un nome al tuo incantesimo…', 'unnamed': 'Incantesimo senza nome',
+      'empty': 'Incastona almeno una runa di effetto per plasmare un incantesimo.',
+      'manaCost': 'Costo in mana: {n}',
+      'tierLine': 'Il potere cresce con la tua riserva di mana (attuale: {n} → {tier})',
+      'tipMagnitude': 'Potere al tuo grado: {n}',
+      'tier': { 'weak': 'Debole', 'normal': 'Normale', 'strong': 'Forte', 'exceptional': 'Eccezionale', 'godlike': 'Divino' },
+      'runeName': {
+        'effectFire': 'Runa del fuoco', 'effectIce': 'Runa del ghiaccio', 'effectLightning': 'Runa del fulmine',
+        'effectHeal': 'Runa di guarigione', 'effectMana': 'Runa del mana', 'effectLight': 'Runa della luce'
+      },
+      'fx': {
+        'effectFire': 'Danno da fuoco {n}', 'effectIce': 'Danno da ghiaccio {n}', 'effectLightning': 'Danno da fulmine {n}',
+        'effectHeal': 'Cura {n}', 'effectMana': 'Ripristina {n} mana', 'effectLight': 'Luce per {n} s'
+      },
+      'tip': {
+        'effectFire': 'Scaglia un dardo di fuoco rovente.',
+        'effectIce': 'Lancia una scheggia di gelo pungente.',
+        'effectLightning': 'Colpisce con un arco di fulmine crepitante.',
+        'effectHeal': 'Risana le ferite dell\'incantatore.',
+        'effectMana': 'Rigenera lentamente il mana dell\'incantatore.',
+        'effectLight': 'Evoca un globo luminoso che segue l\'incantatore.'
+      },
+      'test': 'Prova incantesimo', 'saveScroll': 'Salva come pergamena', 'saveRune': 'Salva come runa',
+      'savedScroll': 'Pergamena vergata: {name}', 'savedRune': 'Runa incisa: {name}',
+      'testStart': 'Lancio di prova pronto — venti secondi di magia libera.',
+      'testOver': 'L\'incantesimo di prova svanisce.',
+      'noIdea': 'Non hai idea di come plasmare gli incantesimi — i maghi potrebbero insegnartelo.'
     },
     'mining': {
       'veinIron': 'Filone di ferro', 'veinGold': 'Filone d’oro', 'veinStone': 'Filone di pietra',

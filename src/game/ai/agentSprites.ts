@@ -27,6 +27,9 @@ const LIE_ANGLE = 1.52
 /** Real seconds for the whole upright→flat lie-down. Getting up is the SAME
  *  tween run backwards at the same rate, so the two read as one animation. */
 const LIE_SECONDS = 1.2
+/** Seconds a body takes to tip over onto its back — the death drop and the
+ *  knockout fall both animate over this instead of snapping flat. */
+const FALL_SECONDS = 0.5
 
 /**
  * A bed (or bedroll) a sleeper settles ONTO instead of lying on the floor.
@@ -103,6 +106,24 @@ interface AgentSprite {
   /** Tracked walkable-surface height under the agent (so NPCs stand on floors
    *  they are on; step-gated so they don't snap onto an overhead platform). */
   groundY?: number
+  /** Corpse decay: once a body is emptied it melts into the ground over
+   *  `decayDur` seconds (flatten + spread + sink + fade) then is removed and
+   *  `onDecayDone` fires (the scene drops an ash pile). */
+  decaying?: boolean
+  decayT?: number
+  decayDur?: number
+  onDecayDone?: (() => void) | undefined
+  /** Animated fall-to-supine progress (s, 0→FALL_SECONDS). Shared by the death
+   *  drop and the knockout fall so the body tips over instead of snapping flat. */
+  fallT?: number
+  /** KNOCKOUT (non-lethal): the body tips onto its back, clutches its stomach
+   *  while it recovers, then stands back up. Distinct from `dead` (which never
+   *  gets up). Phases: 'fall' (0.5 s) → 'down' (hold, clutching) → 'rise' (0.5 s). */
+  ko?: boolean
+  koPhase?: 'fall' | 'down' | 'rise'
+  koT?: number
+  koHold?: number
+  onKoStand?: (() => void) | undefined
 }
 
 export class AgentSpriteSet {
@@ -378,7 +399,12 @@ export class AgentSpriteSet {
   setDead(agentId: string): void {
     for (const s of this.sprites) {
       if (s.agent.id !== agentId) continue
+      // a killing blow on an already-downed (KO) body keeps it flat; otherwise the
+      // body animates the tip-over from standing.
+      const alreadyDown = s.ko && s.koPhase !== 'fall'
       s.dead = true
+      s.ko = false
+      s.fallT = alreadyDown ? FALL_SECONDS : 0
       // a corpse KEEPS its full extruded volume — it is the living slab laid
       // over, not a single flat plane. Only the walk frame is dropped (the idle
       // front image stays up); the back plane and the interior depth layers stay
@@ -393,17 +419,103 @@ export class AgentSpriteSet {
     }
   }
 
-  update(dt = 0.016): void {
+  /** Begin the melt-away decay of an emptied corpse. Clones the corpse's
+   *  materials first so the fade is local (never touches living monsters that
+   *  share a cached material). `onDone` fires when it has fully melted. */
+  startDecay(agentId: string, durMs = 10000, onDone?: () => void): void {
     for (const s of this.sprites) {
+      if (s.agent.id !== agentId || s.decaying) continue
+      s.decaying = true
+      s.decayT = 0
+      s.decayDur = durMs / 1000
+      s.onDecayDone = onDone
+      for (const m of s.all) {
+        const mat = m.material
+        if (Array.isArray(mat)) continue
+        const cl = (mat as THREE.Material).clone()
+        cl.transparent = true
+        m.material = cl
+      }
+    }
+  }
+
+  update(dt = 0.016): void {
+    const finished: Array<{ id: string; cb?: (() => void) | undefined }> = []
+    const stood: Array<(() => void) | undefined> = [] // KO'd bodies that just got back up
+    for (const s of this.sprites) {
+      // ── KNOCKOUT: tip onto the back (0.5 s), clutch the stomach while down,
+      //    then stand back up. NOT a corpse — it recovers (see startKnockout). ──
+      if (s.ko) {
+        const gy0 = surfaceHeightAt(this.surfaces, s.agent.x, s.agent.z, s.groundY ?? 0)
+        s.groundY = gy0
+        s.group.rotation.order = 'YXZ'
+        s.group.position.set(s.agent.x, gy0 + 0.05, s.agent.z)
+        const yaw = s.agent.yaw + Math.PI
+        s.koT = (s.koT ?? 0) + dt
+        if (s.koPhase === 'fall') {
+          const fp = Math.min(1, s.koT / FALL_SECONDS)
+          const e = fp * fp * (3 - 2 * fp)
+          s.group.scale.set(1, 1, 1)
+          s.group.rotation.set(-(Math.PI / 2) * e, yaw, 0)
+          if (fp >= 1) { s.koPhase = 'down'; s.koT = 0 }
+        } else if (s.koPhase === 'down') {
+          // supine, CLUTCHING a hurt stomach: a slow belly-curl (scale.y pulse)
+          // + a faint writhe read as "holding his gut" while he comes to.
+          const clutch = 0.9 + Math.sin(s.koT * 2.6) * 0.05
+          s.group.scale.set(1, clutch, 1)
+          s.group.rotation.set(-(Math.PI / 2) + Math.sin(s.koT * 2.6) * 0.06, yaw, Math.sin(s.koT * 1.7) * 0.05)
+          if (s.koT >= (s.koHold ?? 6)) { s.koPhase = 'rise'; s.koT = 0 }
+        } else {
+          const rp = Math.min(1, s.koT / FALL_SECONDS)
+          const e = rp * rp * (3 - 2 * rp)
+          s.group.scale.set(1, 1, 1)
+          s.group.rotation.set(-(Math.PI / 2) * (1 - e), yaw, 0)
+          if (rp >= 1) {
+            s.ko = false
+            s.group.rotation.order = 'XYZ'
+            s.group.rotation.set(0, yaw, 0)
+            s.group.scale.set(1, 1, 1)
+            stood.push(s.onKoStand)
+          }
+        }
+        s.front.visible = true; s.walk.visible = false; s.back.visible = true
+        for (const c of s.cores) c.visible = true
+        if (s.weapon) s.weapon.visible = false
+        if (s.weaponTrail) s.weaponTrail.visible = false
+        if (s.sheath) s.sheath.visible = false
+        if (s.bowMesh) s.bowMesh.visible = false
+        continue
+      }
       // stand on the walkable surface under the agent (step-gated so they don't
       // pop onto a floor overhead); base ground = 0
       const gy = surfaceHeightAt(this.surfaces, s.agent.x, s.agent.z, s.groundY ?? 0)
       s.groundY = gy
       if (s.dead) {
-        // collapse flat on the ground, facing where it fell
-        s.group.position.set(s.agent.x, gy + 0.04, s.agent.z)
-        s.group.rotation.y = s.agent.yaw + Math.PI
-        s.group.rotation.z = 1.52
+        // collapse flat on its BACK, facing where it fell — the extruded slab
+        // tips straight back (pitch −90° about X) over FALL_SECONDS so its FRONT
+        // panel ends facing the sky, not face-planted. Yaw first (order YXZ) so
+        // the body just spins flat, head pointing the way it fell.
+        s.fallT = Math.min(FALL_SECONDS, (s.fallT ?? FALL_SECONDS) + dt)
+        const fp = s.fallT / FALL_SECONDS
+        const tilt = (fp * fp * (3 - 2 * fp)) * (Math.PI / 2) // smoothstep upright→supine
+        s.group.rotation.order = 'YXZ'
+        s.group.position.set(s.agent.x, gy + 0.05, s.agent.z)
+        s.group.rotation.set(-tilt, s.agent.yaw + Math.PI, 0)
+        if (s.decaying) {
+          s.decayT = (s.decayT ?? 0) + dt
+          const p = Math.min(1, s.decayT / (s.decayDur ?? 10))
+          // hold the body most of the way, then MELT it over the last ~55%:
+          // spread wide + squash flat + sink into the floor + fade to nothing
+          const mp = Math.max(0, (p - 0.45) / 0.55)
+          s.group.scale.set(1 + mp * 0.5, Math.max(0.05, 1 - mp * 0.95), 1 + mp * 0.5)
+          s.group.position.y = gy + 0.04 - mp * 0.32
+          const op = 1 - mp
+          for (const m of s.all) {
+            const mat = m.material as THREE.Material & { opacity: number }
+            if (mat && !Array.isArray(mat)) mat.opacity = op
+          }
+          if (p >= 1) { s.decaying = false; finished.push({ id: s.agent.id, cb: s.onDecayDone }) }
+        }
         continue
       }
       // ── lie-down / get-up ──────────────────────────────────────────────
@@ -539,7 +651,11 @@ export class AgentSpriteSet {
       // recoil (hit) back along facing; lunge (attack) forward along facing. The
       // swing's own weight-STEP (pose.step) drives the body forward THROUGH the
       // strike too, so the cut lands with the whole body behind it (like the hero).
-      const lungeF = Math.sin(s.lunge * Math.PI) * 0.5
+      // Amplitude bumped ~35% (0.5→0.68) alongside fighterReach's own ~35%
+      // increase (fightAi.ts) — the extra reach needs to visibly read as the
+      // creature DASHING further forward to land the hit, not attacking from
+      // an oddly generous distance with no tell.
+      const lungeF = Math.sin(s.lunge * Math.PI) * 0.68
       // only armed humanoids get the swing's weight-STEP folded in — monsters
       // (no weapon rig) keep their existing lunge-only attack, unchanged.
       const stepF = pose && s.weapon ? pose.step * 0.16 : 0
@@ -548,7 +664,7 @@ export class AgentSpriteSet {
       const rz = Math.cos(s.agent.yaw) * fwd
       let px = s.agent.x + rx
       let pz = s.agent.z + rz
-      let py = gy + BASE_Y - drop - s.flash * 0.04
+      let py = gy + BASE_Y - drop - s.flash * 0.04 + (s.agent.airY || 0)
       if (s.bed) {
         // Ride up onto the mattress as the body tips over, so the sleeper ends
         // lying ON the bed instead of standing beside it or floating over it.
@@ -576,6 +692,24 @@ export class AgentSpriteSet {
       if (s.flash > 0) this._c.lerp(FLASH_RED, s.flash * 0.8)
       else if (s.block > 0) this._c.lerp(FLASH_BLUE, s.block * 0.7)
       for (const m of [s.front, s.walk, s.back]) (m.material as THREE.MeshBasicMaterial).color.copy(this._c)
+    }
+    // fully-melted corpses: remove the slab, then let the scene drop its ash pile
+    for (const f of finished) { this.remove(f.id); f.cb?.() }
+    // recovered knockouts: the body is back on its feet — the scene revives it
+    for (const cb of stood) cb?.()
+  }
+
+  /** Knock an agent OUT (non-lethal): it tips onto its back, clutches its
+   *  stomach while down for `holdMs`, then stands back up and `onStand` fires
+   *  (the scene revives it to 1 HP). A killing blow (`setDead`) overrides it. */
+  startKnockout(agentId: string, holdMs = 6000, onStand?: () => void): void {
+    for (const s of this.sprites) {
+      if (s.agent.id !== agentId || s.dead || s.ko) continue
+      s.ko = true
+      s.koPhase = 'fall'
+      s.koT = 0
+      s.koHold = holdMs / 1000
+      s.onKoStand = onStand
     }
   }
 

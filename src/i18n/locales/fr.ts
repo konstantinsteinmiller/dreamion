@@ -62,6 +62,7 @@ export default {
       'capReached': 'Ton maître ne peut plus rien t’apprendre.'
     },
     'talents': {
+      'spellcraft': 'Façonnage de sorts',
       'circle': 'Cercle de magie',
       'sneak': 'Discrétion',
       'acrobatics': 'Acrobatie',
@@ -81,6 +82,7 @@ export default {
       'town': {
         'merchant1': 'Tu achètes quelque chose, ou tu bloques juste mon étal ?',
         'smith1': 'Fais vite — le fer n\'attend pas. Qu\'est-ce qu\'il te faut ?',
+        'bjoern1': 'Acier, hampe ou corde — si ça frappe, tranche ou tire, je l’ai. Jette un œil.',
         'citizen1': 'Je te connais pas. Et j\'ai bien assez de travail sans les étrangers.',
         'citizen2': 'Comme tu veux.',
         'guard1': 'Circule. On a déjà assez de racaille en ville.',
@@ -299,10 +301,15 @@ export default {
       'themeVolcano': 'La Caldeira',
       'themeGlacier': 'La Désolation Gelée',
       'themeSwamp': 'Le Marais Pourrissant',
+      'themeHighlands': 'Les Hautes Terres du Cyclope',
+      'themeBloomhollow': 'L’Éclosion Creuse',
       'deepest': 'C\'est l\'étage le plus profond pour l\'instant.',
       'burning': 'Ça brûle ! Sortez de la lave !',
       'freezing': 'Vous gelez ! Sortez de la glace !',
       'trapped': 'Pris au piège dans la boue !',
+      'gatesFall': 'Les herses de fer s’abattent – aucune issue !',
+      'bossEncounter': 'Le boss apparaît !',
+      'bossDoorOpen': 'La pierre grince – une porte cachée au fond de l’arène s’ouvre dans un grondement !',
       'struggle': 'Débats-toi ! — martèle W A S D',
       'freed': 'Tu t’arraches à la boue.',
       'monCrawler': 'Rôdeur des cavernes',
@@ -330,6 +337,7 @@ export default {
       'monSwamprat': 'Rat des marais',
       'monHarpy': 'Harpie des marais',
       'monSwampGolem': 'Golem des marais',
+      'monCyclops': 'Cyclope',
       'monGoblin': 'Gobelin',
       'monGnome': 'Gnome des Cavernes',
       'monMolerat': 'Rat-taupe',
@@ -337,6 +345,16 @@ export default {
       'monThornyBear': 'Ours Épineux',
       'monShadowBear': 'Ours d\'Ombre',
       'monDragonfly': 'Libellule Géante',
+      'monDireWolf': 'Loup Terrible',
+      'monGoblinWarrior': 'Guerrier Gobelin',
+      'monGoblinElite': 'Chef Gobelin',
+      'monOrcScout': 'Éclaireur Orque',
+      'monOrcShaman': 'Chaman Orque',
+      'monSporeCrawler': 'Rampeur à Spores',
+      'monSporeBat': 'Chauve-souris à Spores',
+      'monGasbagFungus': 'Champignon Vessie',
+      'monMyconiteKnight': 'Chevalier Myconite',
+      'monFungalMatriarch': 'Matriarche Fongique',
       'poiShrine': 'Vieux sanctuaire',
       'poiRuin': 'Arche en ruine',
       'poiSpring': 'Source claire',
@@ -470,7 +488,7 @@ export default {
       'lang_en': 'English',
       'lang_de': 'Deutsch',
       'readSpeed': 'Vitesse de lecture',
-      'readSpeedNote': 'Caractères par seconde pour la machine à écrire et l’avance automatique (par défaut 26).',
+      'readSpeedNote': 'Caractères par seconde pour la machine à écrire et l’avance automatique (par défaut 15).',
       'other': 'Autre',
       'exit': 'Quitter',
       'back': 'Retour',
@@ -522,6 +540,8 @@ export default {
       'value': 'Valeur',
       'requires': 'Requiert',
       'twoHanded': 'À deux mains',
+      'dmgBlunt': 'Contondant', 'dmgStrike': 'Tranchant', 'dmgPierce': 'Perforant', 'dmgMagic': 'Magie',
+      'resistBlunt': 'Résist. Contondant', 'resistStrike': 'Résist. Tranchant', 'resistPierce': 'Résist. Perforant', 'resistMagic': 'Résist. Magique',
       'str': 'Force',
       'dex': 'Dextérité',
       'maxHp': 'PV max',
@@ -532,8 +552,9 @@ export default {
       }
     },
     'items': {
-      'dagger': 'Dague', 'swordShort': 'Épée courte', 'swordWar': 'Épée de guerre', 'axeBattle': 'Hache de bataille',
-      'bowShort': 'Arc court', 'crossbowLight': 'Arbalète légère', 'arrow': 'Flèche', 'crackedArrow': 'Flèche fêlée', 'bolt': 'Carreau',
+      'dagger': 'Dague', 'swordShort': 'Épée courte', 'swordLong': 'Épée longue', 'swordWar': 'Épée de guerre', 'axeBattle': 'Hache de bataille', 'axeHand': 'Hachette', 'axeWar': 'Hache de guerre', 'hammerWar': 'Marteau de Guerre',
+      'clubWood': 'Gourdin en bois', 'mace': 'Masse d’armes', 'morningStar': 'Étoile du matin', 'lanceIron': 'Lance de fer', 'lanceDragonslayer': 'Lance Tueuse de Dragon',
+      'bowShort': 'Arc court', 'bowLong': 'Arc long', 'crossbowLight': 'Arbalète légère', 'crossbowHeavy': 'Arbalète lourde', 'arrow': 'Flèche', 'crackedArrow': 'Flèche fêlée', 'bolt': 'Carreau',
       'armorLeather': 'Armure de cuir', 'armorGuard': 'Armure de garde',
       'armorLeatherLight': 'Armure de cuir légère', 'armorLeatherMedium': 'Armure de cuir moyenne',
       'armorLeatherHeavy': 'Armure de cuir lourde',
@@ -579,6 +600,7 @@ export default {
       'elixirMana': 'Élixir de mana'
     },
     'craft': {
+      'spellCrystal': 'Boule de cristal',
       'writeScrollFireball': 'Écrire un parchemin de boule de feu',
       'woodwork': 'Établi de menuisier',
       'splitSticks': 'Fendre des bâtons', 'fletchBolts': 'Empenner des carreaux', 'fletchArrows': 'Empenner des flèches', 'carveLockpicks': 'Tailler des crochets',
@@ -612,6 +634,37 @@ export default {
       'brewElixirDex': 'Distiller un élixir de dextérité',
       'brewElixirHp': 'Distiller un élixir de vie',
       'brewElixirMana': 'Distiller un élixir de mana'
+    },
+    'spellcraft': {
+      'title': 'Création de sorts',
+      'create': 'Créer un sort',
+      'range': 'Portée', 'duration': 'Durée', 'name': 'Nom', 'namePh': 'Nomme ton sort…', 'unnamed': 'Sort sans nom',
+      'empty': 'Sertis au moins une rune d\'effet pour façonner un sort.',
+      'manaCost': 'Coût en mana : {n}',
+      'tierLine': 'La puissance croît avec ta réserve de mana (actuelle : {n} → {tier})',
+      'tipMagnitude': 'Puissance à ton rang : {n}',
+      'tier': { 'weak': 'Faible', 'normal': 'Normal', 'strong': 'Puissant', 'exceptional': 'Exceptionnel', 'godlike': 'Divin' },
+      'runeName': {
+        'effectFire': 'Rune de feu', 'effectIce': 'Rune de glace', 'effectLightning': 'Rune de foudre',
+        'effectHeal': 'Rune de soin', 'effectMana': 'Rune de mana', 'effectLight': 'Rune de lumière'
+      },
+      'fx': {
+        'effectFire': 'Dégâts de feu {n}', 'effectIce': 'Dégâts de glace {n}', 'effectLightning': 'Dégâts de foudre {n}',
+        'effectHeal': 'Soigne {n}', 'effectMana': 'Restaure {n} mana', 'effectLight': 'Lumière pendant {n} s'
+      },
+      'tip': {
+        'effectFire': 'Projette un trait de feu brûlant.',
+        'effectIce': 'Lance un éclat de givre mordant.',
+        'effectLightning': 'Frappe d\'un arc de foudre crépitant.',
+        'effectHeal': 'Referme les blessures du lanceur.',
+        'effectMana': 'Régénère lentement le mana du lanceur.',
+        'effectLight': 'Invoque un orbe lumineux qui suit le lanceur.'
+      },
+      'test': 'Tester le sort', 'saveScroll': 'Enregistrer en parchemin', 'saveRune': 'Enregistrer en rune',
+      'savedScroll': 'Parchemin inscrit : {name}', 'savedRune': 'Rune gravée : {name}',
+      'testStart': 'Sort d\'essai prêt — vingt secondes d\'incantation libre.',
+      'testOver': 'Le sort d\'essai se dissipe.',
+      'noIdea': 'Tu n\'as aucune idée de la façon de façonner les sorts — les mages pourraient te l\'enseigner.'
     },
     'mining': {
       'veinIron': 'Filon de fer', 'veinGold': 'Filon d’or', 'veinStone': 'Filon de pierre',

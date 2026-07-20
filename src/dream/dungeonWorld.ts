@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { tiledMaterial, cutoutMaterial } from './textures'
 import { box, crossSprite, buildNightSky, makeRng, type DreamWorld, type Aabb, type ForageKind } from './worldKit'
 import { buildFire } from './fireMesh'
+import { buildCage, CAGE } from './g2props/cage'
 import { buildPortal } from './portalMesh'
 import { groundShadow, lightPool, DECAL_OFFSET } from './decals'
 
@@ -23,6 +24,13 @@ import { groundShadow, lightPool, DECAL_OFFSET } from './decals'
  *       snow paths thread between the seas, around the ridge (the exit portal is
  *       hidden behind it — never in view from the entrance), to the Ice Golem's
  *       cove where ice wolves and bears prowl
+ *   11 · the HOLLOW BLOOM — no grid, no straight corridor: a colossal ancient
+ *       mushroom (the Motherfungus) roots a circular plaza at the map's heart,
+ *       and SIX winding, mushroom-lined paths bloom outward from it like petals
+ *       — a spore nursery, a war-root camp, a bat-choked hollow, a toxic
+ *       spore-lake crossed on mushroom-cap stepping stones, and (deepest, due
+ *       north) the Matriarch's throne-root, guarding the way down. Every
+ *       corridor is a hand-shaped cave, never a maze cell.
  * Each floor has an entrance portal (back to Dreamis) and an exit portal (down
  * to the next). Labyrinth floors hide their best loot in the deepest dead-ends.
  */
@@ -42,8 +50,18 @@ export type MonsterKind =
   | 'iceGolem' // floor 8 BOSS
   | 'swamprat' | 'harpy' // floor 9 (the rotting mire)
   | 'swampGolem' // floor 9 BOSS
+  | 'cyclops' // floor 10 BOSS (the highlands arena)
   // ── new bestiary (distinct sprites; sprinkled across the fitting floors) ──
   | 'goblin' | 'gnome' | 'molerat' | 'orc' | 'thornyBear' | 'shadowBear' | 'dragonfly'
+  // ── monster-family VARIANTS — same silhouette/sprite family, different
+  //    stats/gear/tactic. The reusable pattern for stretching the roster
+  //    across a much longer floor run (see `monsterBalance.md`): a bigger/
+  //    recolored reskin of an existing kind, not new anatomy each time. ──
+  | 'direWolf' // a bigger, tougher warg (reuses the plain wolf sprite, tinted + scaled up)
+  | 'goblinWarrior' | 'goblinElite' // sword+shield / dual-dagger goblin war-band variants
+  | 'orcScout' | 'orcShaman' // fast dual-blade skirmisher / staff-and-robe fire caster
+  | 'sporeCrawler' | 'sporeBat' | 'gasbagFungus' | 'myconiteKnight' // floor 11 (the Hollow Bloom)
+  | 'fungalMatriarch' // floor 11 BOSS
 export interface MonsterSpawn { id: string; x: number; z: number; kind: MonsterKind }
 /** A chest lock. `sequence` = a Left/Right lockpick pattern (needs picks/DEX);
  *  `keyId` = an item that opens it (found elsewhere on the floor). */
@@ -72,7 +90,7 @@ export const VEIN_GLINTS_NAME = 'vein-glints'
 
 export interface DungeonWorld extends DreamWorld {
   floor: number
-  theme: 'cave' | 'mountain' | 'forest' | 'crypt' | 'depths' | 'fungal' | 'volcano' | 'glacier' | 'swamp'
+  theme: 'cave' | 'mountain' | 'forest' | 'crypt' | 'depths' | 'fungal' | 'volcano' | 'glacier' | 'swamp' | 'highlands' | 'bloomhollow'
   entrance: DungeonPortal
   exit: DungeonPortal
   monsters: MonsterSpawn[]
@@ -92,6 +110,8 @@ export interface DungeonWorld extends DreamWorld {
   traps: DungeonTrap[]
   /** Keys that drop from a named monster on this floor (for key-locked chests). */
   keyDrops: Array<{ monsterId: string; itemId: string }>
+  /** Named dynamic props the scene animates (floor 10: arena gates + boss door). */
+  props: Map<string, THREE.Object3D>
 }
 
 const flat = (c: number): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color: c })
@@ -110,6 +130,7 @@ interface Ctx {
   slowZones: Aabb[]
   traps: DungeonTrap[]
   keyDrops: DungeonWorld['keyDrops']
+  props: Map<string, THREE.Object3D>
   bounds: Aabb
   rnd: () => number
   /** Plant a mineable ore seam at (x,z) — builds the rock + registers the spawn. */
@@ -297,7 +318,7 @@ const makeCtx = (seed: number, veinPrefix = 'd'): Ctx => {
   const rnd = makeRng(seed)
   const c: Ctx = {
     group, colliders, billboards, torches, pois: [], monsters: [], chests: [], forage: [], veins, hazards: [],
-    slowZones: [], traps: [], keyDrops: [],
+    slowZones: [], traps: [], keyDrops: [], props: new Map(),
     bounds: { x0: -40, z0: -70, x1: 40, z1: 8 }, rnd,
     vein: (x, z, kind, yields = VEIN_YIELDS[kind]) => {
       const mesh = buildVeinMesh(group, colliders, rnd, x, z, kind)
@@ -458,7 +479,11 @@ const scatterDetail = (c: Ctx, cx: number, cz: number, spread: number, count: nu
     const z = cz + (c.rnd() - 0.5) * spread
     const r = c.rnd()
     if (r < 0.5) addBoulder(c, x, z, 0.18 + c.rnd() * 0.22, false) // pebbles/rubble
-    else if (r < 0.72) crossSprite(c.group, 'cave-mushroom', x, z, 0.7, 0.7, c.rnd() * Math.PI)
+    // a REAL forage pickup, not a bare decal — this used to be a `crossSprite`
+    // with no interactable, so it looked exactly like the curated pickable
+    // mushrooms nearby but could never be picked. `spawnForage` draws its own
+    // sprite from this entry, so the visual is unchanged, just now pickable.
+    else if (r < 0.72) c.forage.push({ kind: 'mushroomCave', x, z })
     else if (r < 0.85) addFloorDecal(c, 'bones', x, z, 1.1)
     else addStalagmite(c, x, z, 0.5 + c.rnd() * 0.7)
   }
@@ -625,14 +650,20 @@ const buildFloor1Cave = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPortal
     { id: 'm7', x: 25 * F, z: -24 * F, kind: 'crawler' }, { id: 'm8', x: 27 * F, z: -20 * F, kind: 'crawler' }, { id: 'm9', x: 23 * F, z: -21 * F, kind: 'lurker' },
     { id: 'm10', x: 0, z: -34 * F, kind: 'crawler' }, { id: 'm11', x: -3 * F, z: -47 * F, kind: 'lurker' }, { id: 'm12', x: 3 * F, z: -47 * F, kind: 'lurker' }, { id: 'm13', x: 0, z: -49 * F, kind: 'guardian' }
   )
-  // cave dwellers — burrowing mole-rats + a goblin/gnome pair skulking the flanks
+  // cave dwellers — burrowing mole-rats + a goblin/gnome pair skulking the
+  // flanks. A goblin WARRIOR backs the plain goblin up here — the first place
+  // the player meets the goblin family's flank-and-circle tactic at all
+  // (goblinWarrior itself waits one floor deeper — see buildFloor2Mountain).
   c.monsters.push(
-    { id: 'm14', x: 4 * F, z: -5 * F, kind: 'molerat' }, { id: 'm15', x: -4 * F, z: -33 * F, kind: 'molerat' },
+    { id: 'm14', x: 4 * F, z: -4 * F, kind: 'molerat' }, { id: 'm15', x: -4 * F, z: -33 * F, kind: 'molerat' },
     { id: 'm16', x: 26 * F, z: -23 * F, kind: 'goblin' }, { id: 'm17', x: -26 * F, z: -19 * F, kind: 'gnome' }
   )
   // the west chamber's chest holds the PICKAXE — floor 1 is an iron mine, so the
   // tool to work its seams is found on the floor itself
-  c.chests.push({ id: 'dchest-1c', x: -27 * F, z: -23 * F, valuable: false, fixedLoot: [{ id: 'pickaxe', count: 1 }] }, { id: 'dchest-1d', x: 28 * F, z: -25 * F, valuable: false }, { id: 'dchest-1e', x: -5 * F, z: -52 * F, valuable: true })
+  // the east chamber's chest holds a SHORTBOW + arrows — floor 1 hands the player
+  // a ranged on-ramp (the ranged style otherwise had none: no bow drops early and
+  // it gates on 100 gold), just as the valuable chest hands melee its short sword.
+  c.chests.push({ id: 'dchest-1c', x: -27 * F, z: -23 * F, valuable: false, fixedLoot: [{ id: 'pickaxe', count: 1 }] }, { id: 'dchest-1d', x: 28 * F, z: -25 * F, valuable: false, fixedLoot: [{ id: 'shortbow', count: 1 }, { id: 'arrow', count: 24 }] }, { id: 'dchest-1e', x: -5 * F, z: -52 * F, valuable: true })
   // foraged mushrooms growing in the damp chambers (near the walls, off the path)
   for (const [fx, fz, fk] of [[-3.2, -19, 'mushroomCave'], [3.2, -25, 'mushroomBrown'], [-24, -19, 'mushroomCave'], [24, -25, 'mushroomBrown'], [-4.5, -45, 'mushroomBrown'], [4.5, -46, 'mushroomCave'], [-2.2, -33, 'mushroomBrown'], [2.2, -8, 'mushroomCave']] as const) c.forage.push({ kind: fk, x: fx * F, z: fz * F })
   // ALCHEMY PLANTS. The tier ladder tracks depth: floors 1-3 grow tier 1 (the
@@ -709,10 +740,16 @@ const buildFloor2Mountain = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPo
   c.monsters.push(
     { id: 'm1', x: -10, z: -8, kind: 'warg' }, { id: 'm2', x: -16, z: -16, kind: 'warg' }, { id: 'm3', x: -16, z: -20, kind: 'ogre' },
     { id: 'm4', x: -6, z: -26, kind: 'warg' }, { id: 'm5', x: 6, z: -34, kind: 'warg' }, { id: 'm6', x: 14, z: -42, kind: 'ogre' },
-    { id: 'm7', x: 14, z: -46, kind: 'warg' }, { id: 'm8', x: 4, z: -52, kind: 'warg' }, { id: 'm9', x: -2, z: -60, kind: 'ogre' }, { id: 'm10', x: 3, z: -60, kind: 'ogre' }
+    { id: 'm7', x: 14, z: -46, kind: 'warg' }, { id: 'm8', x: 4, z: -52, kind: 'warg' }, { id: 'm9', x: -2, z: -60, kind: 'warg' }, { id: 'm10', x: 3, z: -60, kind: 'ogre' }
   )
-  // an orc war-band holding the high switchbacks (Gothic-2 brutes)
-  c.monsters.push({ id: 'm11', x: -12, z: -10, kind: 'orc' }, { id: 'm12', x: 12, z: -40, kind: 'orc' })
+  // a warg pack prowling the high switchbacks. (These two were ORCS — 145 HP /
+  // 26 dmg — which 2-shot an L1-2 player who arrives on floor 2 with ~52 HP and
+  // 2-damage starting melee: a brutal wall. Orcs now start deeper; floor 2 stays
+  // a fair step up of wargs + a few ogres.)
+  c.monsters.push({ id: 'm11', x: -12, z: -10, kind: 'warg' }, { id: 'm12', x: 12, z: -40, kind: 'warg' })
+  // a goblin war-band scout: goblinWarrior FIRST appears here (floor 2), one
+  // step past the plain goblin/flanker introduction on floor 1
+  c.monsters.push({ id: 'm13', x: -8, z: -32, kind: 'goblinWarrior' })
   c.chests.push({ id: 'dchest-2a', x: -20, z: -18, valuable: false }, { id: 'dchest-2b', x: 18, z: -44, valuable: false }, { id: 'dchest-2c', x: -3, z: -62, valuable: true })
   // hardy mushrooms clinging to the rocky mountain ground beside the path
   for (const [fx, fz] of [[-12, -6], [-14, -18], [8, -32], [16, -44], [2, -58], [-8, -50], [12, -24]] as const) c.forage.push({ kind: 'mushroomBrown', x: fx, z: fz })
@@ -727,6 +764,64 @@ const buildFloor2Mountain = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPo
   ] as const) c.vein(vx, vz, vk)
   c.bounds = { x0: -34, z0: -70, x1: 34, z1: 8 }
   return { entrance: { x: 0, z: 4 }, exit: { x: 0, z: -63 } }
+}
+
+// ══ the FLOOR-3 BANDIT CAMP: a barred cage holding a kidnapped girl, guarded
+//    by a ring of bandits. Slay them, loot the ringleader for the CAGE KEY, open
+//    the door, and the freed hostage thanks you (DungeonScene wires the door
+//    animation, the key gate, the hostage NPC + her rescue dialog). Exported like
+//    CYCLOPS_F10 so the scene shares the exact placement. ══
+const CAMP_X = -22, CAMP_Z = -30 // cage centre (the camp clearing, west wood)
+export const BANDIT_CAMP_F3 = {
+  cage: { x: CAMP_X, z: CAMP_Z },
+  hostage: { x: CAMP_X, z: CAMP_Z - 0.2, yaw: 0 }, // stands inside, facing the door (+z)
+  doorProp: 'f3-cage-door',
+  doorOpenRot: CAGE.doorOpenRot,
+  // blocking collider across the +z doorway while the cage is LOCKED — the scene
+  // drops it from world.colliders the moment the door swings open
+  doorCollider: { x0: CAMP_X - CAGE.doorW / 2, z0: CAMP_Z + CAGE.D / 2 - 0.15, x1: CAMP_X + CAGE.doorW / 2, z1: CAMP_Z + CAGE.D / 2 + 0.15 } as Aabb,
+  // the whole camp's bandits — the rescue dialog waits until every one is dead
+  banditIds: ['m17', 'm18', 'm19', 'm20', 'm21'],
+  keyMonsterId: 'm17' // the ringleader (marauder) — his corpse yields the cage key
+} as const
+
+const addBanditCamp = (c: Ctx): void => {
+  const cx = CAMP_X, cz = CAMP_Z
+  const hx = CAGE.W / 2, hz = CAGE.D / 2
+  // the cage itself (barred iron box + hinged door node)
+  const cage = buildCage()
+  cage.position.set(cx, 0, cz)
+  c.group.add(cage)
+  const door = cage.getObjectByName('cageDoor')
+  if (door) c.props.set(BANDIT_CAMP_F3.doorProp, door) // scene swings this open
+  // FIXED cage walls (bars you can't walk through) + the removable door collider
+  c.colliders.push(
+    { x0: cx - hx - 0.1, z0: cz - hz - 0.1, x1: cx + hx + 0.1, z1: cz - hz + 0.1 }, // back
+    { x0: cx - hx - 0.1, z0: cz - hz, x1: cx - hx + 0.1, z1: cz + hz }, // left
+    { x0: cx + hx - 0.1, z0: cz - hz, x1: cx + hx + 0.1, z1: cz + hz }, // right
+    { x0: cx - hx - 0.1, z0: cz + hz - 0.1, x1: cx - CAGE.doorW / 2, z1: cz + hz + 0.1 }, // front-left stub
+    { x0: cx + CAGE.doorW / 2, z0: cz + hz - 0.1, x1: cx + hx + 0.1, z1: cz + hz + 0.1 }, // front-right stub
+    { ...BANDIT_CAMP_F3.doorCollider } // the locked door (scene removes on open)
+  )
+  // camp flavour: a firepit off to the side + a couple of looted crates + bedroll
+  box(c.group, c.colliders, cx - 3, 0.4, cz + 3.5, 1.2, 0.8, 1.2, stoneMat) // firepit ring base
+  for (let a = 0; a < 8; a++) { const ang = (a / 8) * Math.PI * 2; box(c.group, null, cx - 3 + Math.cos(ang) * 0.85, 0.45, cz + 3.5 + Math.sin(ang) * 0.85, 0.35, 0.45, 0.35, rockPropMat) }
+  buildFire(c.group, cx - 3, cz + 3.5, 1.05)
+  box(c.group, c.colliders, cx + 3.2, 0.45, cz + 2, 0.95, 0.9, 0.95, woodMat) // a crate
+  box(c.group, c.colliders, cx + 3.6, 0.35, cz + 3, 0.85, 0.7, 0.85, woodMat) // a second crate
+  box(c.group, c.colliders, cx - 3.4, 0.2, cz - 1.5, 2.0, 0.35, 0.9, woodMat) // a log bench
+  // the guards — a marauder ringleader (carries the key) + four bandits, ringing
+  // the cage so the player has to fight through them to reach the door
+  c.monsters.push(
+    { id: 'm17', x: cx - 2.6, z: cz + 4.4, kind: 'marauder' },
+    { id: 'm18', x: cx + 3.6, z: cz + 4.2, kind: 'bandit' },
+    { id: 'm19', x: cx - 4.4, z: cz + 1, kind: 'bandit' },
+    { id: 'm20', x: cx + 4.4, z: cz - 1, kind: 'bandit' },
+    { id: 'm21', x: cx - 1, z: cz + 5.2, kind: 'bandit' }
+  )
+  // the ringleader's plunder yields the CAGE KEY (same mechanism as the floor
+  // vault keys) — no key, no rescue
+  c.keyDrops.push({ monsterId: BANDIT_CAMP_F3.keyMonsterId, itemId: 'cageKey' })
 }
 
 // ══ FLOOR 3 — the great forest (POI landmarks, smart bandits) ══
@@ -753,6 +848,7 @@ const buildFloor3Forest = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPort
     const x = -30 + c.rnd() * 60, z = -62 + c.rnd() * 62
     if (Math.abs(x) < 3.5 || (Math.abs(x - (-16)) < 3 && z > -22 && z < -10) || (Math.abs(x - 16) < 3 && z > -22 && z < -10)) continue
     if (Math.hypot(x, z + 30) > 44) continue
+    if (Math.hypot(x - CAMP_X, z - CAMP_Z) < 6) continue // keep the bandit-camp clearing open
     c.tree(x, z, c.rnd() < 0.4)
   }
   c.portal(0, 4, 0x3aa0ff); c.portal(0, -62, 0x9a4aff)
@@ -763,7 +859,7 @@ const buildFloor3Forest = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPort
   c.pois.push(
     { x: -18, z: -16, name: 'poiShrine' }, { x: 18, z: -16, name: 'poiRuin' },
     { x: -12, z: -40, name: 'poiSpring' }, { x: 14, z: -40, name: 'poiCamp' },
-    { x: 0, z: -52, name: 'poiOak' }
+    { x: 0, z: -52, name: 'poiOak' }, { x: CAMP_X, z: CAMP_Z + 5, name: 'poiBanditCamp' }
   )
   // POI props — real, recognizable landmarks
   // shrine: a mossy stone altar topped by a glowing crystal idol
@@ -802,6 +898,7 @@ const buildFloor3Forest = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPort
     if (Math.abs(x) < 3.2) continue // keep the central trail clear
     if (Math.hypot(x, z + 30) > 42) continue
     if (POI_CENTERS.some(([px, pz]) => Math.hypot(x - px, z - pz) < 2.5)) continue
+    if (Math.hypot(x - CAMP_X, z - CAMP_Z) < 6) continue // the bandit-camp clearing (cage + guards)
     const r = c.rnd()
     if (r < 0.5) crossSprite(c.group, 'grass-tuft', x, z, 1.0, 0.8, c.rnd() * Math.PI)
     else if (r < 0.78) crossSprite(c.group, 'plant-fern', x, z, 1.5, 1.1, c.rnd() * Math.PI)
@@ -825,9 +922,14 @@ const buildFloor3Forest = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPort
     { id: 'm7', x: -2, z: -30, kind: 'stalker' }, { id: 'm8', x: 12, z: -40, kind: 'bandit' }, { id: 'm9', x: -10, z: -40, kind: 'stalker' },
     { id: 'm10', x: 2, z: -50, kind: 'bandit' }, { id: 'm11', x: -2, z: -52, kind: 'marauder' }, { id: 'm12', x: 3, z: -54, kind: 'bandit' }
   )
-  // woodland beasts — a thorn-bear guarding a clearing + huge dragonflies over the trails
+  // the HOSTAGE bandit camp — cage + ringleader (cage-key holder) + four guards
+  addBanditCamp(c)
+  // woodland beasts — a thorn-bear guarding a clearing + huge dragonflies over
+  // the trails (ranged poison-bolt skirmishers now, see tickDragonflies) + a
+  // rare goblin-elite war-band leader lurking near the marauder's ambush
   c.monsters.push(
-    { id: 'm13', x: 20, z: -30, kind: 'thornyBear' }, { id: 'm14', x: -8, z: -22, kind: 'dragonfly' }, { id: 'm15', x: 8, z: -46, kind: 'dragonfly' }
+    { id: 'm13', x: 20, z: -30, kind: 'thornyBear' }, { id: 'm14', x: -8, z: -22, kind: 'dragonfly' }, { id: 'm15', x: 8, z: -46, kind: 'dragonfly' },
+    { id: 'm16', x: -4, z: -50, kind: 'goblinElite' }
   )
   c.chests.push({ id: 'dchest-3a', x: 16, z: -18.5, valuable: false }, { id: 'dchest-3b', x: -15, z: -42, valuable: false }, { id: 'dchest-3c', x: 2.5, z: -55, valuable: true })
   // herbs on the grassy clearings + mushrooms feeding at the great oak's roots
@@ -1222,6 +1324,9 @@ const buildFloor7Volcano = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPor
   const mobKinds: MonsterKind[] = ['magmaHound', 'magmaHound', 'emberWraith']
   const mobSpots: Array<[number, number]> = [[10, -8], [-12, -12], [4, -18], [-6, -28], [14, -34], [-16, -40], [8, -42], [-4, -46], [12, -20], [-10, -32], [-20, -18], [20, -12], [18, -44], [-22, -38]]
   mobSpots.forEach(([mx, mz], k) => c.monsters.push({ id: `m${k + 1}`, x: P(mx), z: P(mz), kind: mobKinds[k % mobKinds.length]! }))
+  // an orc war-band has pushed into the crater too — a fast scout flanking
+  // alongside a shaman hurling fire from the rocks behind it
+  c.monsters.push({ id: 'm15', x: P(-14), z: P(-24), kind: 'orcScout' }, { id: 'm16', x: P(16), z: P(-36), kind: 'orcShaman' })
   // the BOSS guarding the gate, flanked by braziers, with a valuable hoard behind
   c.monsters.push({ id: 'boss', x: 0, z: P(-53.6), kind: 'moltenColossus' })
   addBrazier(c, -2.7, P(-53.2)); addBrazier(c, 2.7, P(-53.2))
@@ -1440,7 +1545,8 @@ export const buildChallenge = (type: ChallengeType, tier: number): DungeonWorld 
     npcPos: new THREE.Vector3(0, 0, 0), waterTexture: null, bounds: c.bounds,
     floor: 0, theme: d.theme, entrance: ends.entrance, exit: ends.exit,
     monsters: c.monsters, chests: c.chests, torches: c.torches, pois: c.pois, forage: c.forage,
-    veins: c.veins, hazards: c.hazards, slowZones: c.slowZones, traps: c.traps, keyDrops: c.keyDrops
+    veins: c.veins, hazards: c.hazards, slowZones: c.slowZones, traps: c.traps, keyDrops: c.keyDrops,
+    props: c.props
   }
 }
 
@@ -1572,12 +1678,410 @@ const buildFloor9Swamp = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPorta
   return { entrance, exit }
 }
 
+// ══ FLOOR 10 — the CYCLOPS HIGHLANDS ═════════════════════════════════════════
+// A forested mountain shelf: winding paths threaded between BIG boulders and
+// pine stands climb north to a walled BOSS ARENA. Both arena entries carry
+// raised portcullis GATES the scene slams down the moment the player steps in
+// (no fleeing the Cyclops); the arena's north wall hides a sealed stone DOOR
+// that only grinds open once the boss is dead, revealing the portal room down
+// to the (future) 11th floor.
+export const CYCLOPS_F10 = {
+  /** Stepping inside this rect (boss alive) drops both entry gates. */
+  arenaTrigger: { x0: -11, z0: -69, x1: 11, z1: -51 } as Aabb,
+  /** The two arena entry gaps + their portcullis colliders (added when dropped). */
+  gates: [
+    { prop: 'cy-gate-w', x: -7, z: -48, collider: { x0: -9.4, z0: -48.7, x1: -4.6, z1: -47.3 } as Aabb },
+    { prop: 'cy-gate-e', x: 7, z: -48, collider: { x0: 4.6, z0: -48.7, x1: 9.4, z1: -47.3 } as Aabb }
+  ],
+  /** How far a raised gate hangs above the gap (scene animates y → 0). */
+  gateRaisedY: 4.3,
+  /** The sealed boss door in the arena's north wall (collider held by the
+   *  scene while closed; the slab sinks into the ground on the boss's death). */
+  door: { prop: 'cy-door', x: 0, z: -72, collider: { x0: -2.4, z0: -72.8, x1: 2.4, z1: -71.2 } as Aabb },
+  /** The boss is NOT in the arena when the player walks in — he waits unspawned
+   *  in his lair beyond the EAST wall, and only once the gates fall does he
+   *  vault the wall (lair → landing arc) to open the fight. */
+  lair: { x: 21, z: -60 },
+  landing: { x: 5, z: -60 }
+} as const
+
+const buildFloor10Highlands = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPortal } => {
+  const X = 36, ZS = 4, ZN = -80 // shelf extents (entrance south, arena far north)
+  const czAll = (ZS + ZN) / 2, w = X * 2, d = ZS - ZN
+  // mountain meadow floor + dirt trails worn toward the arena
+  c.floorPatch(0, czAll, w + 4, d + 4, tiledMaterial('floor-grass', 20, 24))
+  const trail = (cx: number, cz: number, tw: number, td: number): void =>
+    c.floorPatch(cx, cz, tw, td, tiledMaterial('floor-dirt', Math.max(1, Math.round(tw / 3)), Math.max(1, Math.round(td / 3))), 0.02)
+  trail(0, -6, 6, 18); trail(7, -18, 16, 6); trail(13, -27, 6, 14)
+  trail(2, -33, 26, 6); trail(-11, -40, 6, 14); trail(-4, -46, 16, 5); trail(0, -49, 7, 6)
+  // craggy cliff walls boxing the shelf in, ringed by background peaks
+  const cliff = (x0: number, z0: number, x1: number, z1: number): void => {
+    const len = Math.hypot(x1 - x0, z1 - z0) + 1
+    c.wall(x0, z0, x1, z1, 9, tiledMaterial('cave-rock', Math.max(1, Math.round(len / 5)), 2))
+  }
+  cliff(-X, ZS, X, ZS); cliff(-X, ZN, X, ZN); cliff(-X, ZN, -X, ZS); cliff(X, ZN, X, ZS)
+  for (let i = 0; i < 26; i++) {
+    const a = (i / 26) * Math.PI * 2
+    const px = Math.cos(a) * (52 + c.rnd() * 14), pz = czAll + Math.sin(a) * (54 + c.rnd() * 12)
+    addSnowyPeak(c, px, pz, 5 + c.rnd() * 6, 15 + c.rnd() * 10)
+  }
+  // ── BIG BOULDERS forming the pathways: two ridge lines with offset gaps ──
+  const boulderRidge = (rx0: number, rx1: number, rz: number): void => {
+    const n = Math.max(3, Math.round((rx1 - rx0) / 3.4))
+    for (let i = 0; i <= n; i++) {
+      const bx = rx0 + ((rx1 - rx0) * i) / n, bz = rz + (c.rnd() - 0.5) * 2
+      addBoulder(c, bx, bz, 1.5 + c.rnd() * 0.9)
+      if (c.rnd() < 0.5) addBoulder(c, bx + (c.rnd() - 0.5) * 2.4, bz + (c.rnd() - 0.5) * 2.4, 0.5 + c.rnd() * 0.5, false)
+    }
+  }
+  boulderRidge(-X, 9, -20) // gap on the EAST (x[9,17])
+  boulderRidge(17, X, -20)
+  boulderRidge(-X, -16, -37) // gap mid-west (x[-16,-8]) — the path doubles back
+  boulderRidge(-8, X, -37)
+  // free-standing landmark boulders + clusters dotting the meadow
+  for (const [bx, bz, br] of [[-14, -10, 1.8], [20, -12, 1.5], [-24, -28, 1.7], [24, -30, 1.6], [-20, -44, 1.5], [18, -44, 1.8], [28, -52, 1.4], [-28, -54, 1.6]] as const) addBoulder(c, bx, bz, br)
+  for (const [bx, bz] of [[-6, -14], [12, -30], [-18, -34], [6, -42], [26, -20]] as const) addRockCluster(c, bx, bz, 1.2)
+  // ── pine forest — dense off the trails, thinning near the arena ──
+  for (let k = 0; k < 46; k++) {
+    const x = -X + 2 + c.rnd() * (w - 4), z = ZN + 34 + c.rnd() * (d - 38)
+    if (Math.hypot(x, z - 2) < 7) continue // clear of the entrance portal
+    if (Math.abs(x) < 16 && z < -44) continue // clear of the arena approach
+    c.tree(x, z, false, 1.1 + c.rnd() * 0.9)
+  }
+  for (const [fx, fz] of [[-10, -8], [16, -16], [-22, -24], [10, -24], [-14, -46], [22, -40]] as const) c.tree(fx, fz, true, 1.2)
+  for (const [dx, dz] of [[-26, -14], [24, -46], [-8, -30]] as const) addDeadTree(c, dx, dz, 1.1)
+
+  // ── the BOSS ARENA: a dressed-stone ring with two gated entries ──
+  const AX0 = -14, AX1 = 14, AZ0 = -72, AZ1 = -48
+  const arenaWall = (x0: number, z0: number, x1: number, z1: number): void => {
+    const len = Math.hypot(x1 - x0, z1 - z0) + 1
+    c.wall(x0, z0, x1, z1, 6.5, tiledMaterial('wall-stone', Math.max(1, Math.round(len / 2)), 3))
+  }
+  c.floorPatch(0, (AZ0 + AZ1) / 2, AX1 - AX0 - 1, AZ1 - AZ0 - 1, tiledMaterial('cobble', 14, 12), 0.03)
+  // south wall, split around the two 4.4 m entry gaps (x −9.2..−4.8 and 4.8..9.2)
+  arenaWall(AX0, AZ1, -9.2, AZ1)
+  arenaWall(-4.8, AZ1, 4.8, AZ1)
+  arenaWall(9.2, AZ1, AX1, AZ1)
+  arenaWall(AX0, AZ0, -2.4, AZ0) // north wall, split around the boss-door gap
+  arenaWall(2.4, AZ0, AX1, AZ0)
+  arenaWall(AX0, AZ0, AX0, AZ1) // west + east walls
+  arenaWall(AX1, AZ0, AX1, AZ1)
+  // lintels over the entries + the door gap (visual caps, out of walking reach)
+  for (const [lx, lz, lw] of [[-7, AZ1, 5.6], [7, AZ1, 5.6], [0, AZ0, 6.0]] as const)
+    box(c.group, null, lx, 5.65, lz, lw, 1.7, 1.3, tiledMaterial('wall-stone', 3, 1))
+  // ── the two PORTCULLIS gates, built RAISED under their lintels; the scene
+  //    drops them (y → 0) + adds their colliders the moment the fight starts ──
+  const ironMat = flat(0x2a2622)
+  const ironLight = flat(0x4a423a)
+  for (const g of CYCLOPS_F10.gates) {
+    const gate = new THREE.Group()
+    for (let i = 0; i < 8; i++) box(gate, null, -1.93 + i * 0.55, 2.5, 0, 0.14, 5, 0.14, ironMat) // vertical bars
+    for (const by of [0.7, 2.5, 4.3]) box(gate, null, 0, by, 0, 4.4, 0.18, 0.18, ironLight) // cross braces
+    for (let i = 0; i < 8; i++) { // spiked bar tips so the drop reads as a threat
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.3, 4), ironLight)
+      tip.position.set(-1.93 + i * 0.55, -0.12, 0)
+      tip.rotation.x = Math.PI
+      gate.add(tip)
+    }
+    gate.position.set(g.x, CYCLOPS_F10.gateRaisedY, g.z)
+    c.group.add(gate)
+    c.props.set(g.prop, gate)
+  }
+  // ── the sealed BOSS DOOR: a rune-scored stone slab plugging the north gap.
+  //    Its collider is scene-managed (held while closed, dropped on boss death
+  //    as the slab sinks into the ground). ──
+  {
+    const door = new THREE.Group()
+    box(door, null, 0, 2.6, 0, 4.6, 5.2, 0.7, tiledMaterial('wall-stone', 2, 2))
+    box(door, null, 0, 2.6, 0.38, 3.6, 4.2, 0.08, flat(0x3d3831)) // recessed panel face
+    for (const ry of [1.4, 2.6, 3.8]) box(door, null, 0, ry, 0.44, 2.2, 0.16, 0.05, flat(0x8fd8c8)) // faint glowing rune bands
+    door.position.set(CYCLOPS_F10.door.x, 0, CYCLOPS_F10.door.z)
+    c.group.add(door)
+    c.props.set(CYCLOPS_F10.door.prop, door)
+  }
+  // braziers flanking both entries + lighting the arena corners
+  for (const [tx, tz] of [[-10.6, -46.5], [-3.4, -46.5], [3.4, -46.5], [10.6, -46.5], [-12, -70], [12, -70], [-12, -50], [12, -50]] as const) addBrazier(c, tx, tz)
+  // skull + rubble dressing — this ground has hosted fights before. Hand-placed
+  // (NOT scatterDetail — its glowing cave-mushrooms/stalagmites read wrong in an
+  // open-air arena), and every rock is small + non-colliding so the duel floor
+  // stays clean to dodge across.
+  for (const [sx, sz] of [[-5, -56], [7, -64], [-8, -66], [3, -53], [-3, -63], [9, -57]] as const) addFloorDecal(c, 'bones', sx, sz, 1.4)
+  for (const [rx, rz] of [[-9, -54], [10, -67], [-10, -63], [6, -51]] as const) addBoulder(c, rx, rz, 0.26 + c.rnd() * 0.12, false)
+
+  // ── the PORTAL ROOM beyond the door: the gate down to the 11th floor ──
+  const PZ0 = -78, PZ1 = AZ0
+  c.floorPatch(0, (PZ0 + PZ1) / 2, 15, PZ1 - PZ0 - 1, tiledMaterial('floor-paving', 7, 3), 0.03)
+  arenaWall(-8, PZ0, 8, PZ0)
+  arenaWall(-8, PZ0, -8, PZ1)
+  arenaWall(8, PZ0, 8, PZ1)
+  c.ceil(0, (PZ0 + PZ1) / 2, 16, PZ1 - PZ0) // a low stone vault over the portal
+  addColumn(c, -5.5, -74.5, 4.4); addColumn(c, 5.5, -74.5, 4.4)
+  addBrazier(c, -3.4, -77); addBrazier(c, 3.4, -77)
+
+  const entrance = { x: 0, z: 2 }, exit = { x: 0, z: -75.5 }
+  c.portal(entrance.x, entrance.z, 0x3aa0ff)
+  c.portal(exit.x, exit.z, 0xffb45a) // amber — the unbuilt 11th floor waits beyond
+
+  // ── monsters on the climb — packs get harder the closer the arena looms.
+  //    direWolf is the plain warg reskinned bigger/tougher (see MonsterKind's
+  //    comment) — floor 10 is where the roster starts reusing sprites at
+  //    proper floor-10 stats instead of dragging the floor-2 warg along. ──
+  const mobSpots: Array<[number, number, MonsterKind]> = [
+    [-8, -12, 'direWolf'], [10, -14, 'direWolf'], [22, -18, 'thornyBear'],
+    [14, -26, 'orc'], [4, -30, 'direWolf'], [-12, -32, 'thornyBear'],
+    [-12, -42, 'orc'], [-2, -44, 'shadowBear'], [8, -44, 'direWolf'], [24, -34, 'orc']
+  ]
+  mobSpots.forEach(([mx, mz, mk], k) => c.monsters.push({ id: `m${k + 1}`, x: mx, z: mz, kind: mk }))
+  // the CYCLOPS is deliberately NOT spawned here — the arena stands empty until
+  // the gates fall, then the scene spawns him in his lair and he vaults the
+  // east wall to open the fight (see DungeonScene's tickCyclopsArena)
+
+  // chests — the hoard sits BEHIND the boss door; a hidden pocket rewards
+  // pushing past the east boulder ridge
+  c.chests.push({ id: 'dchest-10-boss', x: -5, z: -75.5, valuable: true })
+  c.chests.push({ id: 'dchest-10-h0', x: 30, z: -44, valuable: true })
+  c.chests.push({ id: 'dchest-10-r0', x: 28, z: -8, valuable: false })
+  c.chests.push({ id: 'dchest-10-a', x: -30, z: -4, valuable: false })
+
+  c.forage.push({ kind: 'healRoot', x: -20, z: -16 }, { kind: 'manaRoot', x: 24, z: -24 },
+    { kind: 'healRoot', x: -26, z: -40 }, { kind: 'herb', x: 12, z: -8 }, { kind: 'mushroomBrown', x: -16, z: -26 })
+  c.forage.push({ kind: 'kingsSorrel', x: 30, z: -56 }, { kind: 'kingsSorrel', x: -30, z: -60 })
+  // seams in the cliff feet — the deepest gold sits past the arena's shadow
+  c.vein(-30, -8, 'stone')
+  c.vein(26, -14, 'iron')
+  c.vein(32, -40, 'gold') // the hidden east pocket
+  c.vein(-32, -58, 'gold')
+  c.bounds = { x0: -X + 0.8, z0: ZN + 0.8, x1: X - 0.8, z1: ZS - 0.8 }
+  return { entrance, exit }
+}
+
+// ══ FLOOR 11 — the HOLLOW BLOOM ═══════════════════════════════════════════
+// A radial cavern, not a grid: a colossal ancient mushroom (the Motherfungus)
+// roots a circular plaza at the map's heart, its cap so vast the cavern roof
+// has collapsed around the stalk to let it through — the plaza is the one
+// patch of this floor open straight up into darkness. SIX winding, organic
+// paths (never a straight corridor, never a maze cell — their edges are
+// IMPLIED by paired mushroom/boulder clusters, not walls) bloom outward from
+// the plaza like petals, each ending in its own themed grotto. Deepest (due
+// north) is the Matriarch's throne-root, guarding the way down.
+const bloomWallMat = ((): THREE.MeshBasicMaterial => { const m = (tiledMaterial('cave-rock', 3, 2) as THREE.MeshBasicMaterial).clone(); m.color.setHex(0x453a58); return m })() // deep violet cavern rock
+const bloomFloorMat = ((): THREE.MeshBasicMaterial => { const m = (tiledMaterial('cave-floor', 14, 14) as THREE.MeshBasicMaterial).clone(); m.color.setHex(0x3c4838); return m })() // dark humus, faint moss
+const sporeWaterMat = new THREE.MeshBasicMaterial({ color: 0x2a6a5e, transparent: true, opacity: 0.85, depthWrite: false, ...DECAL_OFFSET }) // glowing toxic spore-slime
+const capFleshMat = flat(0xd8c9a0) // pale mushroom-cap flesh
+const gillMat = flat(0x6e2e34) // dark maroon gill underside
+const stoneStepMat = ((): THREE.MeshBasicMaterial => { const m = (tiledMaterial('cave-floor', 2, 2) as THREE.MeshBasicMaterial).clone(); m.color.setHex(0xcbb98a); return m })() // pale mushroom-cap stepping stones
+
+/** THE MOTHERFUNGUS — a colossal ancient mushroom. A thick fluted stalk with
+ *  gnarled root buttresses (this alone collides — a monument you walk AROUND,
+ *  like a plaza obelisk) crowned by a huge lumpy dome cap (the same craggy-
+ *  rock geometry used for boulders, just squashed flat) with a dark gill cone
+ *  beneath. Cap + gills are purely visual and sit well above head height, so
+ *  nothing overhangs the collider. */
+const buildMotherfungus = (c: Ctx, x: number, z: number, scale = 1): void => {
+  const stalkH = 9 * scale, stalkR = 3.0 * scale
+  const stalk = new THREE.Mesh(new THREE.CylinderGeometry(stalkR * 0.68, stalkR, stalkH, 14), capFleshMat)
+  stalk.position.set(x, stalkH / 2, z)
+  c.group.add(stalk)
+  for (let i = 0; i < 6; i++) { // gnarled root buttresses flaring from the base
+    const a = (i / 6) * Math.PI * 2
+    const rx = x + Math.cos(a) * stalkR * 0.95, rz = z + Math.sin(a) * stalkR * 0.95
+    const root = new THREE.Mesh(craggyRockGeo(0.85 * scale, 1, 0.4, rx * 3.1 + rz * 5.3), capFleshMat)
+    root.position.set(rx, 0.65 * scale, rz)
+    root.scale.set(1, 1.5, 0.65)
+    root.rotation.y = a
+    c.group.add(root)
+  }
+  const capY = stalkH + 0.4 * scale
+  const cap = new THREE.Mesh(craggyRockGeo(9.5 * scale, 2, 0.28, x * 7.1 + z * 11.3), capFleshMat)
+  cap.position.set(x, capY, z)
+  cap.scale.set(1, 0.3, 1)
+  c.group.add(cap)
+  const gills = new THREE.Mesh(craggyConeGeo(8.6 * scale, 2.6 * scale, 16, 0.18, x * 4.3 + z * 9.1), gillMat)
+  gills.position.set(x, capY - 1.0 * scale, z)
+  gills.rotation.x = Math.PI // flips apex DOWN — gills taper toward the stalk, flare toward the cap rim
+  c.group.add(gills)
+  lightPool(c.group, x, z, 6 * scale, 0x5affd0, 0.35)
+  c.colliders.push({ x0: x - stalkR, z0: z - stalkR, x1: x + stalkR, z1: z + stalkR })
+}
+
+/** A winding cave path between two points — the floor's signature "no
+ *  straight corridor" primitive. Its edges are never a wall: they're IMPLIED
+ *  by paired giant-mushroom/boulder clusters set off the centreline, which
+ *  wanders with a gentle sine wobble so the route never reads as a ruler-
+ *  straight spoke. Bio-light every other step keeps it lit. */
+const bloomPath = (c: Ctx, x0: number, z0: number, x1: number, z1: number, lit = true): void => {
+  const dx = x1 - x0, dz = z1 - z0, len = Math.hypot(dx, dz) || 1
+  const steps = Math.max(3, Math.round(len / 5))
+  const nx = -dz / len, nz = dx / len
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps
+    const px = x0 + dx * t, pz = z0 + dz * t
+    const wobble = Math.sin(t * Math.PI * 2.3 + x0 * 0.7) * 1.7
+    const cx = px + nx * wobble, cz = pz + nz * wobble
+    const side = 2.6 + c.rnd() * 0.9
+    for (const s of [-1, 1] as const) {
+      const fx = cx + nx * side * s, fz = cz + nz * side * s
+      if (c.rnd() < 0.45) bigMushroom(c, fx, fz)
+      else addRockCluster(c, fx, fz, 0.7 + c.rnd() * 0.5)
+    }
+    if (lit && i % 2 === 0) placeBioLight(c, cx, cz)
+  }
+}
+
+/** A ring of scattered giant mushrooms/boulders around a centre — the
+ *  boundary of the plaza or a petal grotto, with GAPS left open at each
+ *  `gapDeg` angle (degrees, standard math convention: 0°=+X, 90°=+Z) so a
+ *  `bloomPath` can pass cleanly through. Same "obstacles imply a wall"
+ *  technique as floor 10's boulder ridges, just bent into a circle. */
+const bloomRing = (c: Ctx, cx: number, cz: number, r: number, gapDeg: number[], gapWidth = 30): void => {
+  for (let deg = 0; deg < 360; deg += 16) {
+    if (gapDeg.some((g) => Math.abs(((deg - g + 540) % 360) - 180) < gapWidth / 2)) continue
+    const a = (deg * Math.PI) / 180
+    const x = cx + Math.cos(a) * r + (c.rnd() - 0.5) * 1.4, z = cz + Math.sin(a) * r + (c.rnd() - 0.5) * 1.4
+    if (c.rnd() < 0.4) bigMushroom(c, x, z)
+    else addRockCluster(c, x, z, 0.75 + c.rnd() * 0.5)
+  }
+}
+
+/** The Weeping Lake's glowing spore-slime: a shallow hazard strip (standing in
+ *  it burns) laid flat on the humus, crossed on pale mushroom-cap stepping
+ *  stones (safe gaps between the hazard strips — the floor's platforming
+ *  beat). Mirrors floor 9's `swampLake` shape, recast as poison over slow. */
+const sporeLakeStrip = (c: Ctx, x0: number, z0: number, x1: number, z1: number): void => {
+  const lx0 = Math.min(x0, x1), lz0 = Math.min(z0, z1), lx1 = Math.max(x0, x1), lz1 = Math.max(z0, z1)
+  const cx = (lx0 + lx1) / 2, cz = (lz0 + lz1) / 2, w = lx1 - lx0, d = lz1 - lz0
+  c.floorPatch(cx, cz, w, d, sporeWaterMat, 0.05)
+  c.hazards.push({ x0: lx0, z0: lz0, x1: lx1, z1: lz1 })
+  lightPool(c.group, cx, cz, Math.max(w, d) * 0.6, 0x46e0c0, 0.4)
+}
+const steppingStone = (c: Ctx, x: number, z: number): void => {
+  c.floorPatch(x, z, 1.7, 1.7, stoneStepMat, 0.07)
+  crossSprite(c.group, 'cave-mushroom', x, z, 1.1, 1.0, c.rnd() * Math.PI)
+}
+
+const buildFloor11Bloom = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPortal } => {
+  const PC = { x: 0, z: -40 } // plaza centre
+  // petal directions (standard math angle, 0°=+X, 90°=+Z): 90 faces the
+  // entrance (south, toward the world's +Z where the player walks in from
+  // floor 10's exit), 270 is due north — deepest, farthest from the door,
+  // where the Matriarch waits, matching every other floor's "boss at the far
+  // end" convention.
+  const DEG = { entrance: 90, nursery: 30, warcamp: 330, throne: 270, batHollow: 210, lake: 150 }
+  const pt = (deg: number, r: number): { x: number; z: number } => {
+    const a = (deg * Math.PI) / 180
+    return { x: PC.x + Math.cos(a) * r, z: PC.z + Math.sin(a) * r }
+  }
+
+  // ── one big ground plane under the whole floor; NO single ceiling — the
+  //    plaza is left open-roofed (a collapsed sinkhole the Motherfungus grows
+  //    through), while each petal + its path gets its own patch of roof ──
+  const ALL = { x0: -42, z0: -90, x1: 42, z1: 8 }
+  c.floorPatch(0, (ALL.z0 + ALL.z1) / 2, ALL.x1 - ALL.x0, ALL.z1 - ALL.z0, bloomFloorMat)
+  for (const deg of Object.values(DEG)) {
+    const mouth = pt(deg, 9), petal = pt(deg, 32)
+    const cx = (mouth.x + petal.x) / 2, cz = (mouth.z + petal.z) / 2
+    const w = Math.abs(petal.x - mouth.x) + 24, d = Math.abs(petal.z - mouth.z) + 24
+    c.ceil(cx, cz, w, d)
+  }
+
+  // ── THE PLAZA — the Motherfungus, ringed by mushrooms/boulders with six
+  //    gaps for the petal mouths ──
+  buildMotherfungus(c, PC.x, PC.z, 1)
+  bloomRing(c, PC.x, PC.z, 10, Object.values(DEG))
+  for (let i = 0; i < 5; i++) placeBioLight(c, PC.x + (c.rnd() - 0.5) * 14, PC.z + (c.rnd() - 0.5) * 14)
+
+  // ── the six paths ──
+  for (const deg of Object.values(DEG)) {
+    const from = pt(deg, 10), to = pt(deg, 26)
+    bloomPath(c, from.x, from.z, to.x, to.z)
+  }
+
+  let exit: DungeonPortal
+  const entrance = pt(DEG.entrance, 34.5)
+  c.portal(entrance.x, entrance.z, 0xffb45a) // amber — continues floor 10's exit colour
+  { const p = pt(DEG.entrance, 27); bloomRing(c, p.x, p.z, 9, [270]) } // gap back toward the plaza
+  c.monsters.push({ id: 'm1', ...pt(DEG.entrance, 30), kind: 'sporeCrawler' })
+
+  // ── SPORE NURSERY (SE) — weak swarm + forage, the floor's gentle intro ──
+  { const p = pt(DEG.nursery, 32)
+    bloomRing(c, p.x, p.z, 9, [(DEG.nursery + 180) % 360])
+    const spots: Array<[number, number]> = [[2, 1], [-2.5, 2], [1, -2.5], [-1.5, -2], [3, -1]]
+    spots.forEach(([ox, oz], k) => c.monsters.push({ id: `m2${k}`, x: p.x + ox, z: p.z + oz, kind: 'sporeCrawler' }))
+    for (let i = 0; i < 4; i++) bigMushroom(c, p.x + (c.rnd() - 0.5) * 12, p.z + (c.rnd() - 0.5) * 12)
+    c.forage.push({ kind: 'mushroomRed', x: p.x + 3, z: p.z + 3 }, { kind: 'mushroomCave', x: p.x - 3, z: p.z - 2 }, { kind: 'manaHerb', x: p.x, z: p.z + 4 })
+    c.chests.push({ id: 'dchest-11-a', x: p.x - 4, z: p.z, valuable: false })
+  }
+
+  // ── WAR-ROOT CAMP (NE) — the floor's toughest pack ──
+  { const p = pt(DEG.warcamp, 32)
+    bloomRing(c, p.x, p.z, 9.5, [(DEG.warcamp + 180) % 360])
+    const knights: Array<[number, number]> = [[-2, 2], [2.5, 1], [0, -2.5]]
+    knights.forEach(([ox, oz], k) => c.monsters.push({ id: `m3${k}`, x: p.x + ox, z: p.z + oz, kind: 'myconiteKnight' }))
+    const gasbags: Array<[number, number]> = [[-4, -2], [4, 2.5]]
+    gasbags.forEach(([ox, oz], k) => c.monsters.push({ id: `m3g${k}`, x: p.x + ox, z: p.z + oz, kind: 'gasbagFungus' }))
+    for (const [rx, rz] of [[-3, 3], [3, -3], [0, 4]] as const) addRockCluster(c, p.x + rx, p.z + rz, 1.1)
+    for (let i = 0; i < 5; i++) addFloorDecal(c, 'bones', p.x + (c.rnd() - 0.5) * 8, p.z + (c.rnd() - 0.5) * 8, 1.2)
+    placeBioLight(c, p.x, p.z)
+    c.chests.push({ id: 'dchest-11-r0', x: p.x, z: p.z - 4, valuable: true })
+  }
+
+  // ── THE BAT HOLLOW (NW) — a dim, stalactite-choked roost ──
+  { const p = pt(DEG.batHollow, 32)
+    bloomRing(c, p.x, p.z, 9.5, [(DEG.batHollow + 180) % 360])
+    const bats: Array<[number, number]> = [[-2, -1], [2, 1], [0, 2.5], [-3, 2]]
+    bats.forEach(([ox, oz], k) => c.monsters.push({ id: `m4${k}`, x: p.x + ox, z: p.z + oz, kind: 'sporeBat' }))
+    for (let i = 0; i < 4; i++) addStalactiteCluster(c, p.x + (c.rnd() - 0.5) * 10, p.z + (c.rnd() - 0.5) * 10)
+    addCobweb(c, p.x - 3, p.z + 3); addCobweb(c, p.x + 3, p.z - 3)
+    c.vein(p.x + 4, p.z - 4, 'stone'); c.vein(p.x - 4, p.z + 2, 'iron')
+    c.forage.push({ kind: 'healRoot', x: p.x - 2, z: p.z - 3 })
+    c.chests.push({ id: 'dchest-11-r1', x: p.x + 4, z: p.z + 4, valuable: false })
+  }
+
+  // ── THE WEEPING LAKE (SW) — glowing spore-slime, crossed on stepping stones
+  //    to a loot island at its heart ──
+  { const p = pt(DEG.lake, 32)
+    bloomRing(c, p.x, p.z, 10, [(DEG.lake + 180) % 360])
+    const mouth = pt(DEG.lake, 22)
+    const ax = (mouth.x + p.x) / 2, az = (mouth.z + p.z) / 2 // the strip runs mouth → island, split by the stone crossing
+    sporeLakeStrip(c, ax - 6, az - 6, ax - 1.2, az + 6)
+    sporeLakeStrip(c, ax + 1.2, az - 6, ax + 6, az + 6)
+    for (let i = 0; i < 3; i++) steppingStone(c, ax, az - 3 + i * 3)
+    for (const [rx, rz] of [[-7, -3], [7, 3], [-6, 5]] as const) bigMushroom(c, p.x + rx, p.z + rz)
+    c.chests.push({ id: 'dchest-11-h0', x: p.x, z: p.z, valuable: true }) // the island's hoard
+  }
+
+  // ── THE THRONEROOT (N, deepest) — the Matriarch's guarded chamber + the
+  //    exit, in its own small vault beyond ──
+  { const p = pt(DEG.throne, 34)
+    bloomRing(c, p.x, p.z, 11, [(DEG.throne + 180) % 360, DEG.throne], 40)
+    buildMotherfungus(c, p.x, p.z + 3, 0.55) // a smaller sibling stalk as the throne's backdrop
+    const guards: Array<[number, number]> = [[-4, 6], [4, 6]]
+    guards.forEach(([ox, oz], k) => c.monsters.push({ id: `m5${k}`, x: p.x + ox, z: p.z + oz, kind: 'myconiteKnight' }))
+    c.monsters.push({ id: 'boss', x: p.x, z: p.z - 2, kind: 'fungalMatriarch' })
+    placeBioLight(c, p.x - 4, p.z - 4); placeBioLight(c, p.x + 4, p.z - 4)
+    c.chests.push({ id: 'dchest-11-boss', x: p.x, z: p.z - 6, valuable: true })
+
+    // the small vault beyond, holding the way down
+    const exitPt = pt(DEG.throne, 44)
+    const vz0 = p.z - 6, vz1 = exitPt.z - 4, vcz = (vz0 + vz1) / 2 // vault mouth → past the sealing wall
+    c.floorPatch(p.x, vcz, 12, Math.abs(vz1 - vz0), tiledMaterial('floor-paving', 6, 3), 0.03)
+    c.ceil(p.x, vcz, 14, Math.abs(vz1 - vz0) + 2)
+    addColumn(c, p.x - 4.5, vcz, 4.2); addColumn(c, p.x + 4.5, vcz, 4.2)
+    c.wall(p.x - 6.5, exitPt.z - 3, p.x + 6.5, exitPt.z - 3, CEIL_H, bloomWallMat) // seals the vault beyond the portal
+    c.portal(exitPt.x, exitPt.z, 0x9a4aff) // violet — the unbuilt 12th floor waits beyond
+    exit = { x: exitPt.x, z: exitPt.z }
+  }
+
+  c.bounds = { x0: ALL.x0 + 0.6, z0: ALL.z0 + 0.6, x1: ALL.x1 - 0.6, z1: ALL.z1 - 0.6 }
+  return { entrance, exit }
+}
+
 /** Post-build: turn a subset of a floor's chests into LOCKED chests. Floors
  *  4/6/7/9 → pickable (an LR lockpick pattern); 5/8 → key-locked, with the key
  *  dropped by a monster on the SAME floor (`keyDrops`, resolved by the scene). */
 const applyFloorLocks = (c: Ctx, floor: number): void => {
   const seq = (len: number): string => Array.from({ length: len }, () => (c.rnd() < 0.5 ? 'L' : 'R')).join('')
-  if (floor === 4 || floor === 6 || floor === 7 || floor === 9) {
+  if (floor === 4 || floor === 6 || floor === 7 || floor === 9 || floor === 10 || floor === 11) {
     let n = 0
     for (const ch of c.chests) if (ch.valuable && !ch.lock) ch.lock = { sequence: seq(3 + (n++ % 3)) }
   } else if (floor === 5) {
@@ -1601,9 +2105,11 @@ export const buildDungeonWorld = (floor = 1): DungeonWorld => {
   else if (floor === 7) { theme = 'volcano'; ends = buildFloor7Volcano(c) }
   else if (floor === 8) { theme = 'glacier'; ends = buildFloor8Glacier(c) }
   else if (floor === 9) { theme = 'swamp'; ends = buildFloor9Swamp(c) }
+  else if (floor === 10) { theme = 'highlands'; ends = buildFloor10Highlands(c) }
+  else if (floor === 11) { theme = 'bloomhollow'; ends = buildFloor11Bloom(c) }
   else { theme = 'cave'; ends = buildFloor1Cave(c) }
   applyFloorLocks(c, floor) // lock a subset of chests (pick / key) per the floor rules
-  if (theme === 'mountain' || theme === 'forest' || theme === 'glacier' || theme === 'swamp') buildNightSky(c.group) // open-air floors get a sky
+  if (theme === 'mountain' || theme === 'forest' || theme === 'glacier' || theme === 'swamp' || theme === 'highlands') buildNightSky(c.group) // open-air floors get a sky
   return {
     group: c.group,
     colliders: c.colliders,
@@ -1625,6 +2131,7 @@ export const buildDungeonWorld = (floor = 1): DungeonWorld => {
     hazards: c.hazards,
     slowZones: c.slowZones,
     traps: c.traps,
-    keyDrops: c.keyDrops
+    keyDrops: c.keyDrops,
+    props: c.props
   }
 }

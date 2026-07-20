@@ -64,6 +64,8 @@ export const GAUNTLET_STATIONS: ReadonlyArray<{ n: number; title: string }> = [
 // Fixed prop coordinates (exported so the scene layer can register
 // interactables at the same spots the meshes stand on).
 export const GAUNTLET_PROPS = {
+  // the Arcade Machine in the west nook (faces +x, toward the doorway)
+  arcade: { x: -52, z: 0 },
   lantern: { x: stationX(0) - 1.6, z: -4.5 },
   crate: { x: stationX(0) + 1.6, z: -4.5 },
   npc: { x: stationX(0), z: -8.6 },
@@ -169,8 +171,22 @@ export const buildGauntletWorld = (): GauntletWorld => {
   box(group, colliders, -23.5, WALL_H / 2, Z1, 39, WALL_H, 1, wallMatX)
   box(group, colliders, 23.5, WALL_H / 2, Z1, 39, WALL_H, 1, wallMatX)
   box(group, colliders, 0, WALL_H / 2, SHOW_ZEND, X1 - X0 + 2, WALL_H, 1, wallMatX) // far plaza wall
-  box(group, colliders, X0, WALL_H / 2, midZ, 1, WALL_H, spanZ, wallMatZ) // west
+  // west wall — SPLIT to leave a doorway (z −1.6..1.6) into the ARCADE NOOK
+  const dw = 1.6
+  box(group, colliders, X0, WALL_H / 2, (Z0 + -dw) / 2, 1, WALL_H, -dw - Z0, wallMatZ)
+  box(group, colliders, X0, WALL_H / 2, (dw + SHOW_ZEND) / 2, 1, WALL_H, SHOW_ZEND - dw, wallMatZ)
   box(group, colliders, X1, WALL_H / 2, midZ, 1, WALL_H, spanZ, wallMatZ) // east
+
+  // ── ARCADE NOOK: a small walled room to the WEST (the player's left at spawn),
+  //    reached through the west-wall doorway. Holds the Arcade Machine. ──
+  const NX0 = -54, NZ0 = -6, NZ1 = 6
+  const nookMatX = tiledMaterial('wall-stone', (X0 - NX0) / 2, WALL_H / 2)
+  const nookMatZ = tiledMaterial('wall-stone', (NZ1 - NZ0) / 2, WALL_H / 2)
+  floorPatch(group, NX0 + 1, NZ0 + 1, X0 - 1, NZ1 - 1, 'floor-paving', 0.02)
+  floorPatch(group, NX0 + 1, NZ0 + 1, X0 - 1, NZ1 - 1, 'cobble', 0.03)
+  box(group, colliders, NX0, WALL_H / 2, (NZ0 + NZ1) / 2, 1, WALL_H, NZ1 - NZ0, nookMatZ) // west wall
+  box(group, colliders, (NX0 + X0) / 2, WALL_H / 2, NZ0, X0 - NX0, WALL_H, 1, nookMatX) // north wall
+  box(group, colliders, (NX0 + X0) / 2, WALL_H / 2, NZ1, X0 - NX0, WALL_H, 1, nookMatX) // south wall
 
   // ── the Gothic-2 prop showcase: a paved plaza south of the signposts ──
   floorPatch(group, X0 + 1, Z1 + 1, X1 - 1, SHOW_ZEND - 0.5, 'floor-paving', 0.02)
@@ -332,7 +348,9 @@ export const buildGauntletWorld = (): GauntletWorld => {
     shardSpots: [], // no shards in the gauntlet
     npcPos,
     waterTexture: null,
-    bounds: { x0: X0 + 0.9, z0: Z0 + 0.9, x1: X1 - 0.9, z1: SHOW_ZEND - 0.9 },
+    // west bound extended to reach the arcade NOOK (x < X0); the split west wall
+    // + nook walls fully enclose the player, so no void west of the yard is reachable
+    bounds: { x0: NX0 + 0.9, z0: Z0 + 0.9, x1: X1 - 0.9, z1: SHOW_ZEND - 0.9 },
     climbZones,
     surfaces,
     props

@@ -9,33 +9,33 @@ const noCritRoll = () => 0.999 // roll = 100 → crit only at skill 100
 
 describe('NotR melee formula', () => {
   it('crit deals full STR + weapon, IGNORING armor', () => {
-    expect(meleeDamage({ strength: 50, weaponDamage: 40, skill: 30, armor: 20, ruleset: 'notr', rng: critRoll }))
+    expect(meleeDamage({ strength: 50, weaponDamage: 40, skill: 30, resist: 20, ruleset: 'notr', rng: critRoll }))
       .toEqual({ damage: 90, crit: true })
   })
 
   it('normal hit is INTEGER division by 10', () => {
     // (50 + 40 − 20) / 10 = 7 ; (55 + 44 − 20) / 10 = 7.9 → 7
-    expect(meleeDamage({ strength: 50, weaponDamage: 40, skill: 30, armor: 20, ruleset: 'notr', rng: noCritRoll }).damage).toBe(7)
-    expect(meleeDamage({ strength: 55, weaponDamage: 44, skill: 30, armor: 20, ruleset: 'notr', rng: noCritRoll }).damage).toBe(7)
+    expect(meleeDamage({ strength: 50, weaponDamage: 40, skill: 30, resist: 20, ruleset: 'notr', rng: noCritRoll }).damage).toBe(7)
+    expect(meleeDamage({ strength: 55, weaponDamage: 44, skill: 30, resist: 20, ruleset: 'notr', rng: noCritRoll }).damage).toBe(7)
   })
 
   it('skill % is exactly the crit chance', () => {
     // roll 30 with skill 30 → crit; roll 31 → no crit
-    expect(meleeDamage({ strength: 10, weaponDamage: 10, skill: 30, armor: 0, ruleset: 'notr', rng: () => 0.29 }).crit).toBe(true)
-    expect(meleeDamage({ strength: 10, weaponDamage: 10, skill: 30, armor: 0, ruleset: 'notr', rng: () => 0.3 }).crit).toBe(false)
+    expect(meleeDamage({ strength: 10, weaponDamage: 10, skill: 30, resist: 0, ruleset: 'notr', rng: () => 0.29 }).crit).toBe(true)
+    expect(meleeDamage({ strength: 10, weaponDamage: 10, skill: 30, resist: 0, ruleset: 'notr', rng: () => 0.3 }).crit).toBe(false)
   })
 
   it('physical damage below 1 becomes the floor of 5', () => {
     // normal hit: (10 + 5 − 14)/10 = 0 → floor 5
-    expect(meleeDamage({ strength: 10, weaponDamage: 5, skill: 0, armor: 14, ruleset: 'notr', rng: noCritRoll }).damage).toBe(5)
+    expect(meleeDamage({ strength: 10, weaponDamage: 5, skill: 0, resist: 14, ruleset: 'notr', rng: noCritRoll }).damage).toBe(5)
     // crit IGNORES armor: 10 + 5 = 15 even against armor 40
-    expect(meleeDamage({ strength: 10, weaponDamage: 5, skill: 100, armor: 40, ruleset: 'notr', rng: critRoll }).damage).toBe(15)
+    expect(meleeDamage({ strength: 10, weaponDamage: 5, skill: 100, resist: 40, ruleset: 'notr', rng: critRoll }).damage).toBe(15)
   })
 })
 
 describe('classic melee formula', () => {
   it('always deals full damage regardless of skill', () => {
-    expect(meleeDamage({ strength: 50, weaponDamage: 40, skill: 0, armor: 20, ruleset: 'classic' }))
+    expect(meleeDamage({ strength: 50, weaponDamage: 40, skill: 0, resist: 20, ruleset: 'classic' }))
       .toEqual({ damage: 70, crit: false })
   })
 })

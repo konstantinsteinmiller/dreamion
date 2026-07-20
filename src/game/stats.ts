@@ -27,6 +27,9 @@ export type SkillId =
   | 'scrollwriting' // the base scroll-writing SKILL (Haynold teaches it); the craft
   // gate. Individual scroll recipes are ALSO learned per-recipe (recipe scrolls /
   // Haynold) — you need the skill AND the recipe. See scrollcraft.ts.
+  | 'spellcraft' // Oblivion-style CUSTOM SPELL CREATION talent (feature-flagged,
+  // see systems/spellcraft.ts). Gates composing custom spells at the altar AND
+  // casting any `custom_*` spell (they bypass magic circles entirely).
 
 export interface PlayerStatsData {
   hp: number
@@ -72,7 +75,9 @@ const DEFAULT_STATS: PlayerStatsData = {
     tanning: 0,
     hardening: 0,
     armorCraft: 0,
-    scrollwriting: 0
+    scrollwriting: 0,
+    // merged over old saves by `load` below, exactly like scrollwriting was
+    spellcraft: 0
   }
 }
 

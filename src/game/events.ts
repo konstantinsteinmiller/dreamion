@@ -11,6 +11,7 @@
  */
 
 import type { StationKind } from '@/game/data/recipes'
+import type { CustomSpell } from '@/game/systems/spellcraft'
 
 export interface GameEventMap {
   'clock:minute': { day: number; hour: number; minute: number }
@@ -80,12 +81,33 @@ export interface GameEventMap {
    */
   'spell:summon': { summonId: string; duration: number; x: number; z: number }
   /**
+   * A spell/rune/scroll was just READIED (drawn to hand) — via the inventory or a
+   * number-key hotbar switch. The scene flashes the spell's NAME at the top of the
+   * screen for a moment so the player sees what they've drawn. `spellId` keys
+   * `spellDef`; scene resolves the localized name.
+   */
+  'spell:readied': { spellId: string }
+  /**
    * A night-locked PLACEMENT door (a placed rich house — see `wireDoor` in
    * `game/systems/levelEditor.ts`) wants the lockpick minigame. The scene shows
    * the same L/R panel the town doors use with `doorLockSequence(id)`, and on
    * success calls `markDoorPicked(id)` + `openPlacedDoor(id)`.
    */
   'door:pick': { id: string }
+  /**
+   * SPELLCRAFT (declared by the scene-wiring side; systems/spellcraft.ts owns
+   * the CustomSpell shape — if that module later lands its own declarations,
+   * keep a single copy). Emitted by SpellCraftPanel's [Test spell]: the scene
+   * readies `spell` for FREE casting (no mana, no item) for ~20 s so the player
+   * can try it on the practice dummies, then restores the previous selection.
+   */
+  'spellcraft:test': { spell: CustomSpell }
+  /**
+   * A LIGHT-effect custom spell was cast (emitted by the spellcraft cast path).
+   * The scene spawns a soft glowing orb in the spell's blended `color` that
+   * follows the player at head height for `duration` seconds.
+   */
+  'spellcraft:lightorb': { duration: number; color: number }
 }
 
 type Handler<K extends keyof GameEventMap> = (payload: GameEventMap[K]) => void

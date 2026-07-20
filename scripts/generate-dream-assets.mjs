@@ -2453,6 +2453,27 @@ const drawItemIcons = () => {
     return img
   })
 
+  // a blunt WAR HAMMER: a straight haft topped by a heavy rectangular steel
+  // head — the silhouette reads deliberately blocky next to the blade icons
+  saveLod('item-hammer-war.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    for (let y = 4 * S; y <= 14 * S; y++) {
+      img.rect(7 * S, y, S, 1, p.wood)
+      img.rect(8 * S, y, S, 1, p.woodD)
+      if (S >= 2 && y % 3 === 0) img.set(7 * S, y, shade(p.wood, 0.85)) // haft wrap
+    }
+    // the heavy head — a squared steel block straddling the haft
+    img.rect(4 * S, 2 * S, 9 * S, 4 * S, p.steel)
+    img.rect(4 * S, 2 * S, 9 * S, S, shade(p.steel, 1.25)) // top face highlight
+    img.rect(4 * S, 5 * S, 9 * S, S, p.steelD) // underside shadow
+    img.rect(4 * S, 2 * S, S, 4 * S, p.steelDD) // left cap
+    img.rect(12 * S, 2 * S, S, 4 * S, p.steelDD) // right cap
+    if (S >= 2) { img.set(5 * S, 3 * S, shade(p.steel, 1.35)); img.set(11 * S, 3 * S, p.steelD) }
+    img.rect(6 * S, 6 * S, 5 * S, S, p.goldD) // haft collar under the head
+    img.outline()
+    return img
+  })
+
   saveLod('item-bow-short.png', false, (S) => {
     const img = new Img(16 * S, 16 * S)
     const arcX = [6, 5, 4, 4, 3, 3, 3, 4, 4, 5, 6]
@@ -2493,6 +2514,250 @@ const drawItemIcons = () => {
     if (S >= 2) {
       img.rect(6 * S + 1, 3 * S, 3 * S - 2, 1, p.steelD) // rail
       img.rect(7 * S, 13 * S + 1, 2 * S, 1, shade(p.woodD, 0.7)) // stock butt
+    }
+    img.outline()
+    return img
+  })
+
+  // fills the str-10 → str-40 gap between sword-short and sword-war
+  saveLod('item-sword-long.png', false, drawBladeIcon(10, hex('#b8c2d6'), hex('#7a86a0')))
+
+  // a lighter one-handed hand-axe — same double-headed silhouette as
+  // axe-battle but shorter haft + smaller blade amplitude, so it reads
+  // clearly SMALLER next to it
+  saveLod('item-axe-hand.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    for (let y = 6 * S; y <= 14 * S; y++) {
+      img.rect(7 * S, y, S, 1, p.wood)
+      img.rect(8 * S, y, S, 1, p.woodD)
+      if (S >= 2 && y % 3 === 0) img.set(7 * S, y, shade(p.wood, 0.85)) // haft wrap
+    }
+    for (const mirror of [false, true]) {
+      for (let y = 6 * S; y <= 9 * S; y++) {
+        const f = (y - 6 * S) / (3 * S)
+        const w = (1.5 + Math.sin(f * Math.PI) * 1.6) * S
+        for (let i = 0; i < w; i++) {
+          const x = mirror ? 9 * S + i : 7 * S - 1 - i
+          const edge = i >= w - S
+          img.set(x, y, edge ? shade(p.steel, 1.2) : i < S ? p.steelD : p.steel)
+        }
+      }
+    }
+    img.rect(7 * S, 6 * S, 2 * S, S, p.goldD)
+    img.outline()
+    return img
+  })
+
+  // a bigger two-handed war axe above axe-battle — longer haft reaching more
+  // of the canvas, wider blade sine amplitude, so it reads clearly BIGGER
+  saveLod('item-axe-war.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    for (let y = 1 * S; y <= 14 * S; y++) {
+      img.rect(7 * S, y, S, 1, p.wood)
+      img.rect(8 * S, y, S, 1, p.woodD)
+      if (S >= 2 && y % 3 === 0) img.set(7 * S, y, shade(p.wood, 0.85)) // haft wrap
+    }
+    for (const mirror of [false, true]) {
+      for (let y = 1 * S; y <= 8 * S; y++) {
+        const f = (y - 1 * S) / (7 * S)
+        const w = (2.5 + Math.sin(f * Math.PI) * 3) * S
+        for (let i = 0; i < w; i++) {
+          const x = mirror ? 9 * S + i : 7 * S - 1 - i
+          const edge = i >= w - S
+          img.set(x, y, edge ? shade(p.steel, 1.2) : i < S ? p.steelD : p.steel)
+        }
+      }
+    }
+    img.rect(7 * S, 1 * S, 2 * S, S, p.goldD)
+    if (S >= 2) img.rect(7 * S, 9 * S, 2 * S, 1, p.goldD) // lower collar
+    img.outline()
+    return img
+  })
+
+  // the cheapest starter blunt weapon — a crude knotted wooden club with NO
+  // steel head, an irregular width profile (grip thin, head swollen) instead
+  // of a uniform rectangle
+  saveLod('item-club-wood.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    const widths = [1, 1, 1.3, 1.2, 1.6, 1.5, 1.9, 1.7, 2.1, 1.9]
+    for (let i = 0; i < widths.length * S; i++) {
+      const x = 2 * S + i
+      const y = 13 * S - i
+      const bi = Math.min(widths.length - 1, Math.floor(i / S))
+      const w = Math.max(1, Math.round(widths[bi] * S))
+      for (let t = 0; t < w; t++) {
+        img.set(x + t, y, t === 0 ? shade(p.wood, 1.15) : t === w - 1 ? p.woodD : p.wood)
+      }
+    }
+    if (S >= 2) {
+      // knot speckles — dark texel-sized flecks in the swollen head
+      img.set(10 * S, 4 * S, shade(p.woodD, 0.8))
+      img.set(11 * S, 6 * S, shade(p.woodD, 0.75))
+      img.set(9 * S, 3 * S, shade(p.woodD, 0.8))
+    }
+    img.outline()
+    return img
+  })
+
+  // one-handed flanged steel mace: a round steel head with 6 planar finned
+  // flanges jutting radially — distinct from morning-star's all-round spikes
+  saveLod('item-mace.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    for (let y = 7 * S; y <= 14 * S; y++) {
+      img.rect(7 * S, y, S, 1, p.wood)
+      img.rect(8 * S, y, S, 1, p.woodD)
+      if (S >= 2 && y % 3 === 0) img.set(7 * S, y, shade(p.wood, 0.85)) // haft wrap
+    }
+    const cx = 7.5 * S
+    const cy = 4.5 * S
+    const r = 3 * S
+    img.ellipse(cx, cy, r, r, p.steel)
+    img.ellipse(cx, cy + r * 0.35, r, r * 0.7, p.steelD) // lower shadow band
+    const finAngles = [-90, -30, 30, 90, 150, 210]
+    for (const deg of finAngles) {
+      const rad = (deg * Math.PI) / 180
+      const bx = cx + Math.cos(rad) * (r - 1)
+      const by = cy + Math.sin(rad) * (r - 1)
+      const tx = cx + Math.cos(rad) * (r + 0.6 * S)
+      const ty = cy + Math.sin(rad) * (r + 0.6 * S)
+      img.set(Math.round(bx), Math.round(by), p.steelD)
+      img.set(Math.round(tx), Math.round(ty), p.steel)
+      if (S >= 2) {
+        const mx = cx + Math.cos(rad) * (r + 0.3 * S)
+        const my = cy + Math.sin(rad) * (r + 0.3 * S)
+        img.set(Math.round(mx), Math.round(my), shade(p.steel, 1.15))
+      }
+    }
+    img.rect(6 * S, 7 * S, 3 * S, S, p.goldD) // collar under the head
+    img.outline()
+    return img
+  })
+
+  // a rigid spiked mace head (a "morgenstern" club, NOT a swinging
+  // chain-flail) — a round ball studded with small spike texels on ALL
+  // visible sides, reading "spiky" next to mace's "finned" silhouette
+  saveLod('item-morning-star.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    for (let y = 7 * S; y <= 14 * S; y++) {
+      img.rect(7 * S, y, S, 1, p.wood)
+      img.rect(8 * S, y, S, 1, p.woodD)
+      if (S >= 2 && y % 3 === 0) img.set(7 * S, y, shade(p.wood, 0.85)) // haft wrap
+    }
+    const cx = 7.5 * S
+    const cy = 4.5 * S
+    const r = 2.6 * S
+    img.ellipse(cx, cy, r, r, p.steelD)
+    img.ellipse(cx, cy, r * 0.8, r * 0.8, p.steel) // lighter core
+    const spikeCount = 10
+    for (let k = 0; k < spikeCount; k++) {
+      const rad = (k / spikeCount) * Math.PI * 2
+      const bx = cx + Math.cos(rad) * (r * 0.9)
+      const by = cy + Math.sin(rad) * (r * 0.9)
+      const tx = cx + Math.cos(rad) * (r + 1.2 * S)
+      const ty = cy + Math.sin(rad) * (r + 1.2 * S)
+      img.set(Math.round(bx), Math.round(by), p.steelDD)
+      img.set(Math.round(tx), Math.round(ty), p.steelD)
+    }
+    if (S >= 2) img.set(Math.round(cx - r * 0.3), Math.round(cy - r * 0.3), shade(p.steel, 1.3)) // catch-light
+    img.rect(6 * S, 7 * S, 3 * S, S, p.goldD)
+    img.outline()
+    return img
+  })
+
+  /** Long-shafted pierce weapon (lance): a thin diagonal haft running most of
+   *  the canvas topped by a small pointed/cruciform head — the inverse ratio
+   *  of drawBladeIcon (mostly shaft, not mostly blade). */
+  const drawLanceIcon = (opts = {}) => (S) => {
+    const img = new Img(16 * S, 16 * S)
+    const len = 12
+    const startX = 2 * S
+    const startY = 13 * S
+    const haftC = opts.haftC ?? p.wood
+    const haftD = opts.haftD ?? p.woodD
+    const headC = opts.headC ?? p.steel
+    const headD = opts.headD ?? p.steelD
+    const headSteps = opts.headSteps ?? 3
+    for (let i = 0; i < len * S; i++) {
+      const x = startX + i
+      const y = startY - i
+      const inHead = i >= (len - headSteps) * S
+      img.set(x, y, inHead ? headC : haftC)
+      if (S >= 2) img.set(x + 1, y, inHead ? headD : haftD)
+      if (opts.gilt && !inHead && S >= 2 && i % (2 * S) === 0) img.set(x - 1, y, opts.gilt) // gold trim fleck
+    }
+    // small cruciform crossbar where the head begins
+    const barX = startX + (len - headSteps) * S
+    const barY = startY - (len - headSteps) * S
+    const barR = Math.round((opts.barRMult ?? 1) * S)
+    for (let t = -barR; t <= barR; t++) img.set(barX + t, barY - t, headD)
+    if (opts.gem) img.set(barX - barR - 1, barY + barR + 1, opts.gem) // ruby accent at the head's base
+    // leather grip wrap at the butt end
+    img.rect(1 * S, startY, S, S, p.leather)
+    if (S >= 2) img.set(1 * S, startY + S, shade(p.leather, 1.2))
+    img.outline()
+    return img
+  }
+  saveLod('item-lance-iron.png', false, drawLanceIcon({}))
+  // THE LEGENDARY WEAPON — wider ornate cruciform head, gold filigree binding
+  // down the haft, a ruby gem at the head's base; warm gold-heavy palette so
+  // it visibly reads as unique next to the plain lance-iron
+  saveLod('item-lance-dragonslayer.png', false, drawLanceIcon({
+    headC: hex('#e8d090'),
+    headD: hex('#b89040'),
+    headSteps: 4,
+    barRMult: 1.6,
+    gilt: p.gold,
+    gem: hex('#c81830')
+  }))
+
+  // a taller, more powerful bow above bow-short — same arcX curved-arc
+  // construction, taller span + more pronounced curve amplitude
+  saveLod('item-bow-long.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    const arcX = [7, 6, 5, 4, 3, 3, 2, 2, 3, 3, 4, 5, 6, 7]
+    const topRow = 1 * S
+    const botRow = topRow + (arcX.length - 1) * S + S - 1 // last row drawn (leaves margin both ends)
+    for (let i = 0; i < arcX.length; i++) {
+      for (let sy = 0; sy < S; sy++) {
+        img.rect(arcX[i] * S, topRow + i * S + sy, S, 1, p.wood)
+        img.rect(arcX[i] * S + S, topRow + i * S + sy, S, 1, p.woodD)
+      }
+    }
+    for (let y = topRow; y <= botRow; y++) img.set(11 * S, y, p.creamD)
+    img.set(11 * S, topRow, p.woodD)
+    img.set(11 * S, botRow, p.woodD)
+    img.rect(4 * S, 7 * S, S, 2 * S, p.leather) // taller grip wrap than bow-short
+    if (S >= 2) { // limb tips + grip wrap lines
+      img.set(7 * S + 1, topRow, hex('#d8b070'))
+      img.set(7 * S + 1, botRow, hex('#d8b070'))
+      img.set(4 * S, 7 * S + 1, shade(p.leather, 1.3))
+      img.set(4 * S, 8 * S + S - 1, shade(p.leather, 0.8))
+    }
+    img.outline()
+    return img
+  })
+
+  // a heavier tier above crossbow-light — same construction but visibly
+  // thicker stock and bow-arms + a deeper curve
+  saveLod('item-crossbow-heavy.png', false, (S) => {
+    const img = new Img(16 * S, 16 * S)
+    for (let x = 1 * S; x <= 14 * S + S - 1; x++) {
+      const f = Math.abs(x - 8 * S) / (7 * S)
+      const y = 3 * S + Math.round(f * f * 3 * S) // deeper curve than crossbow-light
+      for (let t = 0; t < 2 * S; t++) { // thicker bow-arms
+        img.set(x, y + t, x < 4 * S || x > 12 * S ? p.woodD : p.wood)
+      }
+      if (S >= 2) img.set(x, y + 2 * S, shade(p.wood, 0.8))
+    }
+    for (let x = 2 * S; x <= 13 * S; x++) img.set(x, 5 * S + (S >= 2 ? 1 : 0), p.steelDD)
+    for (let y = 3 * S; y <= 14 * S; y++) {
+      img.rect(6 * S, y, 2 * S, 1, p.woodD) // thicker stock
+      img.rect(8 * S, y, 2 * S, 1, p.wood)
+    }
+    img.rect(9 * S, 11 * S, S, S, p.steel) // trigger
+    if (S >= 2) {
+      img.rect(6 * S + 1, 3 * S, 4 * S - 2, 1, p.steelD) // rail
+      img.rect(7 * S, 14 * S + 1, 3 * S, 1, shade(p.woodD, 0.7)) // stock butt
     }
     img.outline()
     return img

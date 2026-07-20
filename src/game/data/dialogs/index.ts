@@ -12,9 +12,12 @@ import { DIA_SERPENTIS } from './DIA_SERPENTIS'
 import { DIA_ZYRON } from './DIA_ZYRON'
 import { DIA_AETHERIS } from './DIA_AETHERIS'
 import { DIA_FONTRADIS } from './DIA_FONTRADIS'
+import { DIA_RYKAR } from './DIA_RYKAR'
 import { DIA_KING } from './DIA_KING'
 import { DIA_QUEEN } from './DIA_QUEEN'
 import { DIA_PRINCESS } from './DIA_PRINCESS'
+import { DIA_TOWN_GUARD } from './DIA_TOWN_GUARD'
+import { DIA_HOSTAGE } from './DIA_HOSTAGE'
 
 // Translation tables (parallel scripts) — a bare side-effect import registers
 // each locale's `{ ID: text }` map with the dialogue translation registry. Add a
@@ -25,6 +28,8 @@ import './DIA_HAYNOLD.de'
 import './DIA_KING.de'
 import './DIA_QUEEN.de'
 import './DIA_PRINCESS.de'
+import './DIA_TOWN_GUARD.de'
+import './DIA_HOSTAGE.de'
 
 /**
  * Registry of the hand-authored, voice-over-ready NPC dialogs (Gothic-2 inline
@@ -49,6 +54,9 @@ export const NPC_DIALOGS: DialogueDef[] = [
   ...DIA_ZYRON,
   ...DIA_AETHERIS,
   ...DIA_FONTRADIS,
+  // Rykar — the tower's spell-shaper: teaches the experimental `spellcraft`
+  // talent (his teaching topics gate on VITE_OBLIVION_SPELL_CREATION)
+  ...DIA_RYKAR,
   // the officer of the watch — the raised-arms fine is settled in conversation
   ...DIA_BARRACKS_OFFICER,
   // the ROYAL FAMILY at the castle gate on the rich plateau — the King's
@@ -56,5 +64,10 @@ export const NPC_DIALOGS: DialogueDef[] = [
   // Favour, and the Heir's Gauntlet
   ...DIA_KING,
   ...DIA_QUEEN,
-  ...DIA_PRINCESS
+  ...DIA_PRINCESS,
+  // every town guard shares this one conversation (opened with npcId 'town-guard')
+  ...DIA_TOWN_GUARD,
+  // the floor-3 caged hostage (registered again by DungeonScene, which doesn't
+  // load this town list); here so the VO tooling + i18n discover her lines
+  ...DIA_HOSTAGE
 ]

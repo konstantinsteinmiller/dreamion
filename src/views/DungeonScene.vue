@@ -4,9 +4,10 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
 import { DreamEngine } from '@/dream/engine'
-import { buildDungeonWorld, buildChallenge, VEIN_GLINTS_NAME, type DungeonWorld, type DungeonVein, type VeinKind, type MonsterSpawn, type MonsterKind, type ChallengeType } from '@/dream/dungeonWorld'
+import { buildDungeonWorld, buildChallenge, VEIN_GLINTS_NAME, CYCLOPS_F10, BANDIT_CAMP_F3, type DungeonWorld, type DungeonVein, type VeinKind, type MonsterSpawn, type MonsterKind, type ChallengeType } from '@/dream/dungeonWorld'
+import { CyclopsRig, CyclopsFx, buildBoulder, CYCLOPS_W, CYCLOPS_H, CYCLOPS_EYE_Y0, CYCLOPS_EYE_Y1, CYCLOPS_HEAD_Y, CYCLOPS_HIT_R, type CyclopsMode } from '@/dream/cyclopsRig'
 import { buildChest3D } from '@/dream/chestMesh'
-import { setSkyTime } from '@/dream/worldKit'
+import { setSkyTime, segmentBlocked } from '@/dream/worldKit'
 import { deepestFloor, recordFloor, MAX_FLOOR } from '@/game/systems/dungeonProgress'
 import { tickBuffs, speedMultiplier, clearBuffs } from '@/game/systems/buffs'
 import { recordKill, completeRankup, rankupInProgress } from '@/game/systems/guild'
@@ -24,8 +25,9 @@ import { goldCount, addItem, countOf } from '@/game/systems/inventory'
 import { itemDef } from '@/game/data/items'
 import { hasTrophies, harvestTrophies, resetTrophyGuard } from '@/game/data/trophies'
 import { createPlayerCombat, type PlayerCombat, type ProjectileSpawn } from '@/game/usePlayerCombat'
-import { registerTarget, getTarget, allTargets, applyHit, clearTargets, type TargetState, type HitOutcome } from '@/game/combat/targets'
+import { registerTarget, getTarget, allTargets, applyHit, clearTargets, resistOf, type TargetState, type CombatTarget, type HitOutcome } from '@/game/combat/targets'
 import { rangedDamage, spellDamage } from '@/game/systems/combat'
+import type { DamageType } from '@/game/defs/ItemDef'
 import { spellDef } from '@/game/data/spells'
 import { buildSpellMesh, orientSpell } from '@/dream/spellVfx'
 import { fightManager, TACTICS } from '@/game/ai/fightManager'
@@ -35,7 +37,12 @@ import { separateBodies } from '@/game/ai/separation'
 import { tickFires, clearFires } from '@/dream/fireMesh'
 import { tickPortals, clearPortals } from '@/dream/portalMesh'
 import { spawnForage, forageItemId } from '@/game/systems/forage'
+import { isForageAvailable } from '@/game/systems/forageState'
 import { NpcAgent } from '@/game/ai/agent'
+import { registerDialogue, clearDialogues, startDialogue, dialogueActive, knowsDia } from '@/game/systems/dialogue'
+import { DIA_HOSTAGE } from '@/game/data/dialogs/DIA_HOSTAGE'
+import '@/game/data/dialogs/DIA_HOSTAGE.de'
+import { startQuest, hasQuest } from '@/game/systems/quests'
 import { Waynet } from '@/game/ai/waynet'
 import { AgentSpriteSet } from '@/game/ai/agentSprites'
 import { defineMobsi, tryOpenMobsi, mobsiState, mobsiDef, unlockMobsi } from '@/game/systems/mobsi'
@@ -43,6 +50,8 @@ import { defineVein, mineStep, veinState } from '@/game/systems/mining'
 import type { InvEntry } from '@/game/systems/inventory'
 import LockpickPanel from '@/components/game/LockpickPanel.vue'
 import { createHarpyBolt, type HarpyBolt } from '@/dream/harpyBoltMesh'
+import { createDragonflyBolt, type DragonflyBolt } from '@/dream/dragonflyBoltMesh'
+import { createSporeCloud, type SporeCloud } from '@/dream/sporeCloudMesh'
 import { useHotbarSlot, hotbarItem, hotbarCount } from '@/game/systems/hotbar'
 import { actionForEvent, bindToken, keybinds } from '@/game/systems/keybinds'
 import { quickSave, quickLoad } from '@/game/systems/persistence'
@@ -68,6 +77,7 @@ import CharacterSheet from '@/components/game/CharacterSheet.vue'
 import JournalPanel from '@/components/game/JournalPanel.vue'
 import SettingsMenu from '@/components/game/SettingsMenu.vue'
 import ContainerPanel from '@/components/game/ContainerPanel.vue'
+import DialogueBox from '@/components/game/DialogueBox.vue'
 
 /**
  * Dungeon — Floor 1. A dark cave: fight through weak monsters down the
@@ -87,10 +97,10 @@ const isChallenge = chType0 === 'labyrinth' || chType0 === 'bandit' || chType0 =
 const chType = (isChallenge ? chType0 : 'labyrinth') as ChallengeType
 const chTier = Math.max(1, Number(chTier0) || 1)
 const chNameKey = chType === 'beast' ? 'dream.guild.chBeast' : chType === 'bandit' ? (chTier >= 3 ? 'dream.guild.chWarlord' : chTier === 2 ? 'dream.guild.chBanditCamp' : 'dream.guild.chBandit') : 'dream.guild.chLabyrinth'
-const theme = isChallenge ? (chType === 'beast' ? 'cave' : 'crypt') : floor === 2 ? 'mountain' : floor === 3 ? 'forest' : floor === 4 ? 'crypt' : floor === 5 ? 'depths' : floor === 6 ? 'fungal' : floor === 7 ? 'volcano' : floor === 8 ? 'glacier' : floor === 9 ? 'swamp' : 'cave'
-// enclosed floors (cave/crypt/abyss/fungal/volcano) get the dark, glow-lit treatment
-const themeCave = theme === 'cave' || theme === 'crypt' || theme === 'depths' || theme === 'fungal' || theme === 'volcano'
-const THEME_NAME: Record<string, string> = { cave: 'dream.dungeon.themeCave', mountain: 'dream.dungeon.themeMountain', forest: 'dream.dungeon.themeForest', crypt: 'dream.dungeon.themeCrypt', depths: 'dream.dungeon.themeDepths', fungal: 'dream.dungeon.themeFungal', volcano: 'dream.dungeon.themeVolcano', glacier: 'dream.dungeon.themeGlacier', swamp: 'dream.dungeon.themeSwamp' }
+const theme = isChallenge ? (chType === 'beast' ? 'cave' : 'crypt') : floor === 2 ? 'mountain' : floor === 3 ? 'forest' : floor === 4 ? 'crypt' : floor === 5 ? 'depths' : floor === 6 ? 'fungal' : floor === 7 ? 'volcano' : floor === 8 ? 'glacier' : floor === 9 ? 'swamp' : floor === 10 ? 'highlands' : floor === 11 ? 'bloomhollow' : 'cave'
+// enclosed floors (cave/crypt/abyss/fungal/volcano/bloomhollow) get the dark, glow-lit treatment
+const themeCave = theme === 'cave' || theme === 'crypt' || theme === 'depths' || theme === 'fungal' || theme === 'volcano' || theme === 'bloomhollow'
+const THEME_NAME: Record<string, string> = { cave: 'dream.dungeon.themeCave', mountain: 'dream.dungeon.themeMountain', forest: 'dream.dungeon.themeForest', crypt: 'dream.dungeon.themeCrypt', depths: 'dream.dungeon.themeDepths', fungal: 'dream.dungeon.themeFungal', volcano: 'dream.dungeon.themeVolcano', glacier: 'dream.dungeon.themeGlacier', swamp: 'dream.dungeon.themeSwamp', highlands: 'dream.dungeon.themeHighlands', bloomhollow: 'dream.dungeon.themeBloomhollow' }
 const floorTitle = computed(() => isChallenge ? `⚜ ${t(chNameKey)}` : `${t('dream.dungeon.floorLabel')} ${floor} · ${t(THEME_NAME[theme] ?? 'dream.dungeon.themeCave')}`)
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
@@ -201,6 +211,15 @@ const ammoLeft = computed(() => combatRef.value?.ammoCount ?? 0)
 // (3rd person), and swings on each attack
 const armed = computed(() => combatRef.value?.weaponDrawn ?? false)
 const thirdPersonView = ref(false)
+// top-screen flash of the spell name on drawing/switching a spell (1.5 s)
+const readiedSpellName = ref('')
+let readiedTimer = 0
+const flashSpellName = (spellId: string): void => {
+  const s = spellDef(spellId)
+  readiedSpellName.value = s ? t(`dream.spells.${s.nameKey}`) : ''
+  if (readiedTimer) window.clearTimeout(readiedTimer)
+  readiedTimer = window.setTimeout(() => { readiedSpellName.value = '' }, 1500)
+}
 const torchDrawn = ref(false) // a lit torch in the off-hand (T) lights dark caves
 const vmSwinging = ref(false)
 let vmSwingTimer: number | undefined
@@ -286,11 +305,17 @@ const updateProjectiles = (dt: number): void => {
     if (pr.mesh.position.y <= 0.05) { removeProjectile(i); continue }
     for (const target of allTargets()) {
       if (target.state === 'dead') continue
+      // the CYCLOPS is a 4.6 m tower with height-zoned WEAK POINTS — his hit
+      // test (cylinder + eye/head bands) replaces the point-blob test entirely
+      if (isF10 && target.id === CY_ID && monsterKind.get(CY_ID) === 'cyclops') {
+        if (cyclopsProjectileHit(pr, target)) { removeProjectile(i); break }
+        continue
+      }
       const dx = target.x - pr.mesh.position.x, dy = 0.9 - pr.mesh.position.y, dz = target.z - pr.mesh.position.z
       if (dx * dx + dy * dy + dz * dz > 0.5) continue
       let dmg = 0
-      if (pr.payload.type === 'arrow') dmg = rangedDamage(effectiveStat('dexterity'), pr.payload.weaponDamage, target.armor).damage
-      else { const sp = spellDef(pr.payload.spellId); if (sp) dmg = spellDamage(sp.damage, target.elementalArmor?.[sp.element] ?? 0).damage }
+      if (pr.payload.type === 'arrow') dmg = rangedDamage(effectiveStat('dexterity'), pr.payload.weaponDamage, resistOf(target, 'pierce')).damage
+      else { const sp = spellDef(pr.payload.spellId); if (sp) dmg = spellDamage(sp.damage, resistOf(target, 'magic')).damage }
       const outcome = applyHit(target, dmg, false)
       reactTarget(target.id, outcome)
       toast(`-${dmg}${outcome === 'dead' ? ' ✝' : ''}`)
@@ -332,60 +357,155 @@ interface MonAggro {
   reengaged: boolean // came back to fight after a leash check
 }
 const monAggro = new Map<string, MonAggro>()
-const PERCEPTION_RANGE = 28 // notices the player and starts warning
+const PERCEPTION_RANGE = 19.6 // notices the player and starts warning (28 × 0.7 — was pulling in whole packs at once)
 const CHARGE_RANGE = 15 // "too close" — charges regardless of warnings
 const LEASH_RANGE = 30 // max distance from spawn before it checks whether to give up the chase
 const CHECK_TIME = 1.1 // seconds it pauses to see if the player is really fleeing
 const RETREAT_HEAL = 2 // HP/sec regained while walking home + resting
 const WARN_GAP = 1.25 // seconds between warning shouts
-const BEAST_KINDS = new Set<MonsterKind>(['crawler', 'lurker', 'guardian', 'warg', 'ogre', 'stalker', 'wight', 'revenant', 'hellhound', 'abyssalTitan', 'sporeling', 'myconid', 'sporeColossus', 'magmaHound', 'emberWraith', 'moltenColossus', 'iceWolf', 'iceBear', 'iceGolem', 'goblin', 'gnome', 'molerat', 'orc', 'thornyBear', 'shadowBear', 'dragonfly', 'swamprat', 'harpy', 'swampGolem'])
-const BIG_BEASTS = new Set<MonsterKind>(['ogre', 'guardian', 'revenant', 'abyssalTitan', 'myconid', 'sporeColossus', 'emberWraith', 'moltenColossus', 'iceBear', 'iceGolem', 'orc', 'thornyBear', 'shadowBear', 'dragonfly', 'swampGolem'])
+const BEAST_KINDS = new Set<MonsterKind>(['crawler', 'lurker', 'guardian', 'warg', 'ogre', 'stalker', 'wight', 'revenant', 'hellhound', 'abyssalTitan', 'sporeling', 'myconid', 'sporeColossus', 'magmaHound', 'emberWraith', 'moltenColossus', 'iceWolf', 'iceBear', 'iceGolem', 'goblin', 'gnome', 'molerat', 'orc', 'thornyBear', 'shadowBear', 'dragonfly', 'swamprat', 'harpy', 'swampGolem', 'cyclops', 'direWolf', 'goblinWarrior', 'goblinElite', 'orcScout', 'orcShaman', 'sporeCrawler', 'sporeBat', 'gasbagFungus', 'myconiteKnight', 'fungalMatriarch'])
+const BIG_BEASTS = new Set<MonsterKind>(['ogre', 'guardian', 'revenant', 'abyssalTitan', 'myconid', 'sporeColossus', 'emberWraith', 'moltenColossus', 'iceBear', 'iceGolem', 'orc', 'thornyBear', 'shadowBear', 'dragonfly', 'swampGolem', 'cyclops', 'orcScout', 'orcShaman', 'myconiteKnight', 'fungalMatriarch'])
 // (which monsters yield a horn now lives in the MONSTER_TROPHIES table)
-const BOSS_KINDS = new Set<MonsterKind>(['abyssalTitan', 'sporeColossus', 'moltenColossus', 'iceGolem'])
-const MONSTER: Record<MonsterKind, { hp: number; dmg: number; species: 'wolf' | 'beast' | 'human'; tactic: keyof typeof TACTICS; nameKey: string }> = {
-  // floor 1 — weak cave beasts
-  crawler: { hp: 16, dmg: 5, species: 'wolf', tactic: 'wolf', nameKey: 'monCrawler' },
-  lurker: { hp: 24, dmg: 7, species: 'wolf', tactic: 'wolf', nameKey: 'monLurker' },
-  guardian: { hp: 46, dmg: 11, species: 'beast', tactic: 'fighter', nameKey: 'monGuardian' },
-  // floor 2 — mountain
-  warg: { hp: 42, dmg: 12, species: 'wolf', tactic: 'wolf', nameKey: 'monWarg' },
-  ogre: { hp: 90, dmg: 18, species: 'beast', tactic: 'fighter', nameKey: 'monOgre' },
-  // floor 3 — forest, smarter (human bandits use fighter/master tactics)
-  stalker: { hp: 55, dmg: 14, species: 'wolf', tactic: 'wolf', nameKey: 'monStalker' },
-  bandit: { hp: 65, dmg: 16, species: 'human', tactic: 'fighter', nameKey: 'monBandit' },
-  marauder: { hp: 110, dmg: 22, species: 'human', tactic: 'master', nameKey: 'monMarauder' },
-  // floor 4 — crypt undead
-  wight: { hp: 70, dmg: 16, species: 'beast', tactic: 'fighter', nameKey: 'monWight' },
-  revenant: { hp: 130, dmg: 24, species: 'beast', tactic: 'fighter', nameKey: 'monRevenant' },
-  // floor 5 — the abyss + its BOSS
-  hellhound: { hp: 95, dmg: 20, species: 'wolf', tactic: 'wolf', nameKey: 'monHellhound' },
-  dreadKnight: { hp: 150, dmg: 28, species: 'human', tactic: 'master', nameKey: 'monDreadKnight' },
-  abyssalTitan: { hp: 620, dmg: 42, species: 'beast', tactic: 'master', nameKey: 'monAbyssalTitan' },
-  // floor 6 — the Mycelium Deeps + its spore BOSS
-  sporeling: { hp: 90, dmg: 20, species: 'wolf', tactic: 'wolf', nameKey: 'monSporeling' },
-  myconid: { hp: 175, dmg: 30, species: 'beast', tactic: 'fighter', nameKey: 'monMyconid' },
-  sporeColossus: { hp: 800, dmg: 50, species: 'beast', tactic: 'master', nameKey: 'monSporeColossus' },
-  // floor 7 — the Caldera + its molten BOSS
-  magmaHound: { hp: 120, dmg: 26, species: 'wolf', tactic: 'wolf', nameKey: 'monMagmaHound' },
-  emberWraith: { hp: 200, dmg: 34, species: 'beast', tactic: 'master', nameKey: 'monEmberWraith' },
-  moltenColossus: { hp: 1000, dmg: 60, species: 'beast', tactic: 'master', nameKey: 'monMoltenColossus' },
-  // floor 8 — the Frozen Waste + its Ice Golem BOSS
-  iceWolf: { hp: 150, dmg: 30, species: 'wolf', tactic: 'wolf', nameKey: 'monIceWolf' },
-  iceBear: { hp: 260, dmg: 40, species: 'beast', tactic: 'fighter', nameKey: 'monIceBear' },
-  iceGolem: { hp: 1250, dmg: 70, species: 'beast', tactic: 'master', nameKey: 'monIceGolem' },
-  // ── new bestiary (own sprites via MONSTER_SPRITE) ──
-  goblin: { hp: 32, dmg: 9, species: 'beast', tactic: 'fighter', nameKey: 'monGoblin' },
-  gnome: { hp: 22, dmg: 6, species: 'beast', tactic: 'wolf', nameKey: 'monGnome' },
-  molerat: { hp: 20, dmg: 6, species: 'beast', tactic: 'wolf', nameKey: 'monMolerat' },
-  orc: { hp: 145, dmg: 26, species: 'beast', tactic: 'fighter', nameKey: 'monOrc' },
-  thornyBear: { hp: 120, dmg: 22, species: 'beast', tactic: 'fighter', nameKey: 'monThornyBear' },
-  shadowBear: { hp: 185, dmg: 30, species: 'beast', tactic: 'master', nameKey: 'monShadowBear' },
-  dragonfly: { hp: 58, dmg: 18, species: 'beast', tactic: 'wolf', nameKey: 'monDragonfly' },
-  // floor 9 — the rotting mire
-  swamprat: { hp: 34, dmg: 10, species: 'beast', tactic: 'wolf', nameKey: 'monSwamprat' },
-  harpy: { hp: 74, dmg: 16, species: 'beast', tactic: 'wolf', nameKey: 'monHarpy' }, // ranged — shoots bio-arcane bolts
-  swampGolem: { hp: 330, dmg: 34, species: 'beast', tactic: 'fighter', nameKey: 'monSwampGolem' }
+const BOSS_KINDS = new Set<MonsterKind>(['abyssalTitan', 'sporeColossus', 'moltenColossus', 'iceGolem', 'cyclops', 'fungalMatriarch'])
+// HUMANOID enemies are the ONLY monsters that own a purse + provisions: they carry
+// gold, 1–2 food items and an occasional weak potion. Beasts carry nothing but meat
+// + harvestable trophies. Orcs/goblins/gnomes count as humanoid; only TRUE humans
+// (species 'human' — bandits/marauders/dread knights) ever carry a lockpick.
+const HUMANOID_KINDS = new Set<MonsterKind>(['bandit', 'marauder', 'dreadKnight', 'orc', 'goblin', 'gnome', 'goblinWarrior', 'goblinElite', 'orcScout', 'orcShaman', 'myconiteKnight'])
+
+/**
+ * MONSTER FAMILY — drives DEFENSIVE resistance (independent of `species`,
+ * which only picks the sprite/loot fallback). Matches the 4-damage-type
+ * schema in `defs/ItemDef.ts`:
+ *   • beast     — hide, no armor: falls to blades fastest, arrows go in easy.
+ *   • humanoid  — wears real armor: turns blades best, so-so vs blunt/pierce.
+ *   • undead    — no vital organs: blades/arrows barely register; blunt still
+ *     shatters bone, and old grave-magic offers a little ward.
+ *   • construct — stone/ice/fungal-mass giants: shrugs off blades/arrows
+ *     almost entirely; only a hammer or real magic hurts it.
+ * `RESIST_WEIGHT[family][type]` × the monster's own LEVEL gives its flat
+ * resist for that type (rounded) — see `resistFor` below.
+ */
+type MonsterFamily = 'beast' | 'humanoid' | 'undead' | 'construct'
+const RESIST_WEIGHT: Record<MonsterFamily, Record<DamageType, number>> = {
+  beast: { blunt: 0.3, strike: 0.5, pierce: 0.2, magic: 0 },
+  humanoid: { blunt: 0.4, strike: 0.7, pierce: 0.5, magic: 0 },
+  undead: { blunt: 0.2, strike: 0.9, pierce: 0.9, magic: 0.3 },
+  construct: { blunt: 0.2, strike: 1.1, pierce: 1.1, magic: 0.6 }
 }
+const resistFor = (family: MonsterFamily, level: number): Record<DamageType, number> => {
+  const w = RESIST_WEIGHT[family]
+  return { blunt: Math.round(w.blunt * level), strike: Math.round(w.strike * level), pierce: Math.round(w.pierce * level), magic: Math.round(w.magic * level) }
+}
+
+interface MonsterDef {
+  hp: number
+  dmg: number
+  /** Monster LEVEL — the single "how strong is this" number: drives kill XP
+   *  (`10 × level`, see `applyMonsterVisual`) and, via `resistFor`, its
+   *  defenses. Roughly `floor × 1.4` for a floor's regular fodder; a boss
+   *  runs well ahead of its own floor's fodder level. */
+  level: number
+  species: 'wolf' | 'beast' | 'human'
+  /** Defensive family (see `MonsterFamily` above) — independent of `species`. */
+  family: MonsterFamily
+  /** The damage type THIS monster's own attacks deal — resolved against the
+   *  PLAYER's `totalResist` in `damagePlayer` (chargeMonster/tickHarpies/
+   *  tickCyclops/etc. all pass it through). */
+  dmgType: DamageType
+  tactic: keyof typeof TACTICS
+  nameKey: string
+}
+
+/**
+ * THE BESTIARY — every monster kind's stats, rebalanced around a level curve
+ * built for a much longer floor run (the game targets ~100 floors; floors
+ * 1-10 are the first slice of it):
+ *
+ *   hpForLevel(L)  = 11 + 9.3·L   (a floor-10 "regular" monster, level ≈14, → ~150 hp)
+ *   dmgForLevel(L) = 2 + 1.5·L
+ *
+ * with a per-role multiplier (weak/standard/tough/elite/ranged/boss) applied
+ * on top and hand-rounded. A BOSS runs several levels ahead of its own
+ * floor's fodder (not just a bigger multiplier) so it reads as a real step
+ * up rather than a reskinned regular. This fixed the floor-5 Abyssal Titan
+ * (620→~330 hp) and floor-10 Cyclops (1500→500 hp) spikes the old flat table
+ * had — see `monsterBalance.md` for the full worked table.
+ *
+ * `resist` fields are omitted here and computed once below via `resistFor`
+ * (family × level) rather than hand-duplicated per kind.
+ */
+const MONSTER_BASE: Record<MonsterKind, MonsterDef> = {
+  // ── floor 1 — weak cave beasts (headline level ≈2-3) ──
+  crawler: { hp: 15, dmg: 3, level: 1, species: 'wolf', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monCrawler' },
+  lurker: { hp: 30, dmg: 5, level: 2, species: 'wolf', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monLurker' },
+  guardian: { hp: 55, dmg: 8, level: 3, species: 'beast', family: 'beast', dmgType: 'blunt', tactic: 'fighter', nameKey: 'monGuardian' },
+  molerat: { hp: 15, dmg: 3, level: 1, species: 'beast', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monMolerat' },
+  gnome: { hp: 15, dmg: 3, level: 1, species: 'beast', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monGnome' },
+  goblin: { hp: 41, dmg: 8, level: 2, species: 'beast', family: 'humanoid', dmgType: 'strike', tactic: 'flanker', nameKey: 'monGoblin' },
+  goblinWarrior: { hp: 55, dmg: 9, level: 3, species: 'beast', family: 'humanoid', dmgType: 'strike', tactic: 'flanker', nameKey: 'monGoblinWarrior' },
+  // ── floor 2 — mountain (headline level ≈3-4) ──
+  warg: { hp: 39, dmg: 7, level: 3, species: 'wolf', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monWarg' },
+  ogre: { hp: 67, dmg: 9, level: 4, species: 'beast', family: 'beast', dmgType: 'blunt', tactic: 'fighter', nameKey: 'monOgre' },
+  // ── floor 3 — forest, smarter (headline level ≈4-6) ──
+  stalker: { hp: 48, dmg: 8, level: 4, species: 'wolf', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monStalker' },
+  bandit: { hp: 48, dmg: 8, level: 4, species: 'human', family: 'humanoid', dmgType: 'strike', tactic: 'fighter', nameKey: 'monBandit' },
+  marauder: { hp: 67, dmg: 13, level: 5, species: 'human', family: 'humanoid', dmgType: 'strike', tactic: 'master', nameKey: 'monMarauder' },
+  thornyBear: { hp: 81, dmg: 12, level: 5, species: 'beast', family: 'beast', dmgType: 'blunt', tactic: 'fighter', nameKey: 'monThornyBear' },
+  // ranged now (was melee) — a ~10 m poison-bolt skirmisher, see tickDragonflies
+  dragonfly: { hp: 41, dmg: 10, level: 4, species: 'beast', family: 'beast', dmgType: 'magic', tactic: 'wolf', nameKey: 'monDragonfly' },
+  goblinElite: { hp: 77, dmg: 14, level: 6, species: 'beast', family: 'humanoid', dmgType: 'strike', tactic: 'flanker', nameKey: 'monGoblinElite' },
+  // ── floor 4 — crypt undead (headline level ≈6-7) ──
+  wight: { hp: 94, dmg: 13, level: 6, species: 'beast', family: 'undead', dmgType: 'blunt', tactic: 'fighter', nameKey: 'monWight' },
+  revenant: { hp: 106, dmg: 15, level: 7, species: 'beast', family: 'undead', dmgType: 'pierce', tactic: 'fighter', nameKey: 'monRevenant' },
+  // ── floor 5 — the abyss + its BOSS (headline level ≈7-8, boss 13) ──
+  hellhound: { hp: 106, dmg: 14, level: 7, species: 'wolf', family: 'beast', dmgType: 'magic', tactic: 'wolf', nameKey: 'monHellhound' },
+  dreadKnight: { hp: 98, dmg: 18, level: 8, species: 'human', family: 'humanoid', dmgType: 'strike', tactic: 'master', nameKey: 'monDreadKnight' },
+  shadowBear: { hp: 120, dmg: 16, level: 8, species: 'beast', family: 'beast', dmgType: 'blunt', tactic: 'master', nameKey: 'monShadowBear' },
+  abyssalTitan: { hp: 330, dmg: 35, level: 13, species: 'beast', family: 'construct', dmgType: 'blunt', tactic: 'master', nameKey: 'monAbyssalTitan' },
+  // ── floor 6 — the Mycelium Deeps + its spore BOSS (headline level ≈8-9, boss 14) ──
+  sporeling: { hp: 85, dmg: 14, level: 8, species: 'wolf', family: 'beast', dmgType: 'magic', tactic: 'wolf', nameKey: 'monSporeling' },
+  myconid: { hp: 133, dmg: 18, level: 9, species: 'beast', family: 'beast', dmgType: 'magic', tactic: 'fighter', nameKey: 'monMyconid' },
+  sporeColossus: { hp: 353, dmg: 37, level: 14, species: 'beast', family: 'construct', dmgType: 'magic', tactic: 'master', nameKey: 'monSporeColossus' },
+  // ── floor 7 — the Caldera + its molten BOSS (headline level ≈10-11, boss 16) ──
+  magmaHound: { hp: 104, dmg: 17, level: 10, species: 'wolf', family: 'beast', dmgType: 'magic', tactic: 'wolf', nameKey: 'monMagmaHound' },
+  emberWraith: { hp: 158, dmg: 22, level: 11, species: 'beast', family: 'undead', dmgType: 'magic', tactic: 'master', nameKey: 'monEmberWraith' },
+  orcScout: { hp: 104, dmg: 17, level: 10, species: 'beast', family: 'humanoid', dmgType: 'strike', tactic: 'flanker', nameKey: 'monOrcScout' },
+  orcShaman: { hp: 96, dmg: 20, level: 11, species: 'beast', family: 'humanoid', dmgType: 'magic', tactic: 'wolf', nameKey: 'monOrcShaman' },
+  moltenColossus: { hp: 400, dmg: 42, level: 16, species: 'beast', family: 'construct', dmgType: 'blunt', tactic: 'master', nameKey: 'monMoltenColossus' },
+  // ── floor 8 — the Frozen Waste + its Ice Golem BOSS (headline level ≈11-12, boss 17) ──
+  iceWolf: { hp: 113, dmg: 19, level: 11, species: 'wolf', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monIceWolf' },
+  iceBear: { hp: 172, dmg: 23, level: 12, species: 'beast', family: 'beast', dmgType: 'blunt', tactic: 'fighter', nameKey: 'monIceBear' },
+  iceGolem: { hp: 423, dmg: 45, level: 17, species: 'beast', family: 'construct', dmgType: 'blunt', tactic: 'master', nameKey: 'monIceGolem' },
+  // ── new bestiary — orc/thornyBear/shadowBear ALSO reused on floor 10 as-is
+  //    (deliberate: not every spawn on a floor needs to be at its peak level —
+  //    familiar weaker foes mixed with the new ones read as natural pacing) ──
+  orc: { hp: 198, dmg: 26, level: 14, species: 'beast', family: 'humanoid', dmgType: 'strike', tactic: 'fighter', nameKey: 'monOrc' },
+  // a bigger, darker warg — the game's first "same sprite, higher stats"
+  // reuse (see MonsterKind's comment): no new art, just size + tint + a
+  // proper floor-10 level.
+  direWolf: { hp: 141, dmg: 23, level: 14, species: 'wolf', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monDireWolf' },
+  // ── floor 9 — the rotting mire (headline level ≈13, "boss" is construct-tier) ──
+  swamprat: { hp: 132, dmg: 22, level: 13, species: 'beast', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monSwamprat' },
+  harpy: { hp: 112, dmg: 24, level: 13, species: 'beast', family: 'beast', dmgType: 'magic', tactic: 'wolf', nameKey: 'monHarpy' }, // ranged — shoots bio-arcane bolts
+  swampGolem: { hp: 270, dmg: 30, level: 15, species: 'beast', family: 'construct', dmgType: 'blunt', tactic: 'fighter', nameKey: 'monSwampGolem' },
+  // ── floor 10 — the Cyclops Highlands BOSS (bespoke AI in tickCyclops: AOE club
+  //    slam up close, predicted boulder tosses at range, throw-RAGE when kited) ──
+  cyclops: { hp: 500, dmg: 50, level: 20, species: 'beast', family: 'construct', dmgType: 'blunt', tactic: 'master', nameKey: 'monCyclops' },
+  // ── floor 11 — the Hollow Bloom + its Matriarch BOSS (headline level ≈15-17, boss 22) ──
+  sporeCrawler: { hp: 118, dmg: 20, level: 15, species: 'wolf', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monSporeCrawler' },
+  sporeBat: { hp: 108, dmg: 19, level: 15, species: 'beast', family: 'beast', dmgType: 'pierce', tactic: 'flanker', nameKey: 'monSporeBat' },
+  // stationary spore-cloud lobber — never melee-charges, see tickGasbagFungus
+  gasbagFungus: { hp: 150, dmg: 24, level: 16, species: 'beast', family: 'beast', dmgType: 'magic', tactic: 'wolf', nameKey: 'monGasbagFungus' },
+  myconiteKnight: { hp: 210, dmg: 30, level: 17, species: 'beast', family: 'humanoid', dmgType: 'blunt', tactic: 'fighter', nameKey: 'monMyconiteKnight' },
+  fungalMatriarch: { hp: 560, dmg: 56, level: 22, species: 'beast', family: 'construct', dmgType: 'magic', tactic: 'master', nameKey: 'monFungalMatriarch' }
+}
+/** The bestiary consumers actually read: `MONSTER_BASE` + each kind's derived
+ *  `resist` (family × level, see `resistFor`) folded in once here. */
+const MONSTER: Record<MonsterKind, MonsterDef & { resist: Record<DamageType, number> }> =
+  Object.fromEntries(
+    (Object.entries(MONSTER_BASE) as Array<[MonsterKind, MonsterDef]>).map(([k, d]) => [k, { ...d, resist: resistFor(d.family, d.level) }])
+  ) as Record<MonsterKind, MonsterDef & { resist: Record<DamageType, number> }>
 /** Per-kind sprite override (dedicated art) — falls back to the species sprite.
  *  w/h are the world-space slab size in metres (aspect ≈ the sprite's). */
 const MONSTER_SPRITE: Partial<Record<MonsterKind, { tex: string; walk: string; back?: string; w: number; h: number }>> = {
@@ -401,7 +521,22 @@ const MONSTER_SPRITE: Partial<Record<MonsterKind, { tex: string; walk: string; b
   dragonfly: { tex: 'monster-dragonfly', walk: 'monster-dragonfly-walk', back: 'monster-dragonfly-back', w: 2.6, h: 1.8 },
   swamprat: { tex: 'monster-swamprat', walk: 'monster-swamprat-walk', back: 'monster-swamprat-back', w: 1.5, h: 1.0 },
   harpy: { tex: 'monster-harpy', walk: 'monster-harpy-walk', back: 'monster-harpy-back', w: 1.9, h: 1.75 },
-  swampGolem: { tex: 'monster-swampgolem', walk: 'monster-swampgolem-walk', back: 'monster-swampgolem-back', w: 2.7, h: 2.2 }
+  swampGolem: { tex: 'monster-swampgolem', walk: 'monster-swampgolem-walk', back: 'monster-swampgolem-back', w: 2.7, h: 2.2 },
+  cyclops: { tex: 'monster-cyclops', walk: 'monster-cyclops-walk', back: 'monster-cyclops-back', w: CYCLOPS_W, h: CYCLOPS_H },
+  goblinWarrior: { tex: 'monster-goblinwarrior', walk: 'monster-goblinwarrior-walk', back: 'monster-goblinwarrior-back', w: 1.0, h: 1.3 },
+  goblinElite: { tex: 'monster-goblinelite', walk: 'monster-goblinelite-walk', back: 'monster-goblinelite-back', w: 1.05, h: 1.35 },
+  orcScout: { tex: 'monster-orcscout', walk: 'monster-orcscout-walk', back: 'monster-orcscout-back', w: 1.7, h: 2.4 },
+  orcShaman: { tex: 'monster-orcshaman', walk: 'monster-orcshaman-walk', back: 'monster-orcshaman-back', w: 1.9, h: 2.6 },
+  // no dedicated art — the plain wolf sprite, tinted darker and scaled up
+  // (see spawnOneMonster's direWolf tint): the "reuse a monster, bigger
+  // stats" pattern the floor-10+ roster leans on going forward.
+  direWolf: { tex: 'wolf', walk: 'wolf-walk', w: 1.75, h: 1.1 },
+  // ── floor 11 — the Hollow Bloom's fungal bestiary ──
+  sporeCrawler: { tex: 'monster-sporecrawler', walk: 'monster-sporecrawler-walk', back: 'monster-sporecrawler-back', w: 1.2, h: 0.9 },
+  sporeBat: { tex: 'monster-sporebat', walk: 'monster-sporebat-walk', back: 'monster-sporebat-back', w: 1.5, h: 1.1 },
+  gasbagFungus: { tex: 'monster-gasbagfungus', walk: 'monster-gasbagfungus-walk', back: 'monster-gasbagfungus-back', w: 1.7, h: 1.7 },
+  myconiteKnight: { tex: 'monster-myconiteknight', walk: 'monster-myconiteknight-walk', back: 'monster-myconiteknight-back', w: 1.9, h: 2.3 },
+  fungalMatriarch: { tex: 'monster-fungalmatriarch', walk: 'monster-fungalmatriarch-walk', back: 'monster-fungalmatriarch-back', w: 3.6, h: 3.2 }
 }
 const xpCredited = new Set<string>() // guard: award a kill's XP exactly once
 const applyMonsterVisual = (id: string, state: TargetState): void => {
@@ -413,12 +548,26 @@ const applyMonsterVisual = (id: string, state: TargetState): void => {
   if (mkind && !xpCredited.has(id)) {
     xpCredited.add(id)
     const md = MONSTER[mkind]
-    const xp = Math.max(15, Math.round(md.hp * 0.8 + md.dmg * 3))
+    // XP = 10 × the monster's LEVEL — replaces the old hp/dmg-derived formula
+    // (0.8·hp + 3·dmg, then 1.0·hp + 4·dmg) now that every kind carries a real
+    // level: a direct, legible "how much is this kill worth" number that scales
+    // cleanly across a much longer floor run instead of hp/dmg drifting apart
+    // from XP as the roster grows. A boss's level already runs well ahead of
+    // its floor's fodder (see MONSTER_BASE), so it still pays out ≈ a level's
+    // worth without a separate boss-XP rule.
+    const xp = 10 * md.level
     const levels = grantXp(xp)
     lootToast(levels > 0 ? t('dream.progress.levelUp') : t('dream.progress.xpGain', { n: xp }))
   }
   agentSprites?.setDead(id) // fall to the ground (the manager skips dead fighters)
   agentSprites?.setTint(id, 0x8a8a8a) // corpse pallor
+  if (mkind === 'cyclops') {
+    // the giant comes down HARD — then, a beat later, the sealed door opens
+    cyRig?.hideAim()
+    const tgc = getTarget(id)
+    if (tgc) { cyFx?.dust(tgc.x, tgc.z, 3.2, 14); cyFx?.shards(tgc.x, 0.6, tgc.z, 8); playSound('clash-3', 0.1, 0.3) }
+    window.setTimeout(openCyclopsArena, 1500)
+  }
   // drop the live "Cave Crawler" focus label — its wide focus radius (for the HP
   // bar) would otherwise override the corpse's "[E] Plunder" prompt
   unregisterInteractable(`mob-${id}`)
@@ -440,7 +589,7 @@ const applyMonsterVisual = (id: string, state: TargetState): void => {
     prompt: () => `[E] ${t('dream.dungeon.plunder')}`,
     onInteract: () => {
       if (kind) harvestTrophies(cid, kind) // resolve hide/horn NOW, against the talents the player has TODAY
-      if ((mobsiState(cid)?.loot.length ?? 0) === 0) { unregisterInteractable(`plunder-${id}`); return }
+      if ((mobsiState(cid)?.loot.length ?? 0) === 0) { unregisterInteractable(`plunder-${id}`); beginCorpseDecay(id); return }
       tryOpenMobsi(cid)
       containerTarget.value = cid
       showContainer.value = true
@@ -452,23 +601,23 @@ const rollCorpseLoot = (id: string): InvEntry[] => {
   const rng = rng32(id.split('').reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261))
   const kind = monsterKind.get(id)
   const out: InvEntry[] = []
-  // ANIMAL-LIKE monsters (wolf/beast species) always carry raw meat — no skill
-  // required. Trophies (hide/fell/horn) are NOT rolled here: they depend on the
-  // harvesting talents, and those can be learned after the kill, so they are
-  // resolved from MONSTER_TROPHIES at plunder time (see `harvestTrophies`).
-  const isAnimal = !!kind && (MONSTER[kind].species === 'wolf' || MONSTER[kind].species === 'beast')
-  if (isAnimal) {
-    out.push({ id: 'meat', count: BIG_BEASTS.has(kind!) ? 2 : 1 })
+  const isHumanoid = !!kind && (MONSTER[kind].species === 'human' || HUMANOID_KINDS.has(kind))
+  if (isHumanoid) {
+    // HUMANOID raiders (orcs/bandits/marauders/…) carry a purse + provisions.
+    out.push({ id: 'gold', count: 4 + Math.floor(rng() * 14) }) // 4–17 coins
+    // 1–2 food items — apples / mushrooms / a stew / bread
+    const foods = ['apple', 'mushroom', 'stew', 'bread'] as const
+    const nFood = 1 + (rng() < 0.5 ? 1 : 0)
+    for (let i = 0; i < nFood; i++) out.push({ id: foods[Math.floor(rng() * foods.length)]!, count: 1 })
+    if (rng() < 0.3) out.push({ id: 'potionHp', count: 1 }) // an occasional weak potion
+    // a lockpick, very rarely — TRUE humans only (orcs/goblins don't pick locks)
+    if (MONSTER[kind!].species === 'human' && rng() < 0.15) out.push({ id: 'lockpick', count: 1 })
   } else {
-    // humanoid raiders (bandits/marauders): a few provisions, a tiny purse, and
-    // a mix of gear — some arrows and/or a lockpick and/or a potion
-    out.push({ id: 'gold', count: 3 + Math.floor(rng() * 13) }) // a tiny bit of gold (3–15)
-    out.push({ id: rng() < 0.5 ? 'apple' : 'bread', count: 1 + Math.floor(rng() * 2) }) // a couple of food items
-    if (rng() < 0.45) out.push({ id: rng() < 0.5 ? 'bread' : 'apple', count: 1 }) // sometimes a second kind of food
-    if (rng() < 0.5) out.push({ id: rng() < 0.6 ? 'arrow' : 'bolt', count: 3 + Math.floor(rng() * 8) }) // a few arrows/bolts
-    if (rng() < 0.4) out.push({ id: 'lockpick', count: 1 + Math.floor(rng() * 3) }) // a lockpick or two
-    if (rng() < 0.35) out.push({ id: 'potionHp', count: 1 }) // a healing potion
-    if (rng() < 0.12) out.push({ id: 'dagger', count: 1 }) // occasionally a spare blade
+    // BEASTS carry NO gold — only raw meat. Their real value is the harvestable
+    // trophies (hide/fell/horn/tail/teeth), resolved at plunder time from the
+    // player's talents (see `harvestTrophies` / MONSTER_TROPHIES). A delver sells
+    // those in town for coin — monsters never "own" money.
+    out.push({ id: 'meat', count: BIG_BEASTS.has(kind!) ? 2 : 1 })
   }
   // a floor-vault KEY carried "in the stomach" of its holder (floors 5 + 8):
   // slaying it yields the key that opens this floor's key-locked chest
@@ -479,10 +628,42 @@ const rollCorpseLoot = (id: string): InvEntry[] => {
 const onContainerClose = (): void => {
   const tgt = containerTarget.value
   showContainer.value = false
-  // a plundered corpse with nothing left can't be searched again
+  // a plundered corpse with nothing left can't be searched again — and, now empty,
+  // it begins to decay (melt into the floor over ~10 s → a small ash pile)
   if (tgt?.startsWith('corpse-') && (mobsiState(tgt)?.loot.length ?? 0) === 0) {
-    unregisterInteractable(`plunder-${tgt.slice('corpse-'.length)}`)
+    const mid = tgt.slice('corpse-'.length)
+    unregisterInteractable(`plunder-${mid}`)
+    beginCorpseDecay(mid)
   }
+}
+// ── corpse decay: an emptied monster body melts into the ground over ~10 s and
+//    leaves a small ash pile. (A dead monster is not lootable once emptied.) ──
+const decayingCorpses = new Set<string>()
+const beginCorpseDecay = (monsterId: string): void => {
+  if (decayingCorpses.has(monsterId)) return
+  decayingCorpses.add(monsterId)
+  const tg = getTarget(monsterId)
+  const x = tg?.x ?? 0, z = tg?.z ?? 0
+  agentSprites?.startDecay(monsterId, 10000, () => spawnAshPile(x, z))
+}
+const spawnAshPile = (x: number, z: number): void => {
+  if (!world) return
+  const g = new THREE.Group()
+  // a scorched flat mark + a small grey mound of ash
+  const scorch = new THREE.Mesh(
+    new THREE.CircleGeometry(0.5, 14),
+    new THREE.MeshBasicMaterial({ color: 0x18140f, transparent: true, opacity: 0.85, depthWrite: false })
+  )
+  scorch.rotation.x = -Math.PI / 2
+  scorch.position.y = 0.03
+  const mound = new THREE.Mesh(
+    new THREE.ConeGeometry(0.3, 0.16, 10),
+    new THREE.MeshBasicMaterial({ color: 0x4a453e })
+  )
+  mound.position.y = 0.08
+  g.add(scorch, mound)
+  g.position.set(x, 0, z)
+  world.group.add(g)
 }
 const reactTarget = (id: string, outcome: HitOutcome): void => {
   agentSprites?.react(id, outcome === 'parried' ? 'block' : 'hit')
@@ -498,9 +679,13 @@ const chargeMonster = (id: string): void => {
   const kind = monsterKind.get(id)
   if (!agent || !kind) return
   if (kind === 'harpy') return // harpies stay airborne artillery — they never melee-charge (see tickHarpies)
+  if (kind === 'dragonfly') return // ranged poison-bolt skirmisher — never melee-charges (see tickDragonflies)
+  if (kind === 'orcShaman') return // stays at range hurling fireballs (see tickOrcShamans) — never melee-charges
+  if (kind === 'gasbagFungus') return // a rooted turret lobbing spore clouds (see tickGasbagFungus) — never melee-charges
+  if (kind === 'cyclops') return // the boss runs its own FSM (tickCyclops), never the fight manager
   a.state = 'charge'
   const def = MONSTER[kind]
-  fightManager.add({ agent, targetId: id, tactic: TACTICS[def.tactic] ?? TACTICS.wolf!, damage: def.dmg, enemy: 'player', side: 'a' })
+  fightManager.add({ agent, targetId: id, tactic: TACTICS[def.tactic] ?? TACTICS.wolf!, damage: def.dmg, damageType: def.dmgType, enemy: 'player', side: 'a' })
   if (def.species === 'human') agentSprites?.setWeaponDrawn(id, true) // draw the blade for the charge
   playSound('clash-1', 0.045, 0.7)
 }
@@ -516,11 +701,12 @@ const tickMonsterAggro = (dt: number): void => {
     const agent = monsterAgents.get(id)
     if (!tg || tg.state !== 'alive' || !agent) continue
     const dist = Math.hypot(tg.x - p.x, tg.z - p.z)
-    if (dist > PERCEPTION_RANGE) { // out of range — settle back down
+    const blocked = dist <= PERCEPTION_RANGE && world && segmentBlocked(agent.x, agent.z, p.x, p.z, world.colliders)
+    if (dist > PERCEPTION_RANGE || blocked) { // out of range, or a wall blocks line of sight — settle back down
       if (a.state !== 'idle') { a.state = 'idle'; a.warns = 0; a.timer = 0; agent.setAnim('idle') }
       continue
     }
-    // in perception: turn to face the intruder and bellow on a cadence
+    // in perception AND in line of sight: turn to face the intruder and bellow on a cadence
     agent.yaw = Math.atan2(-(p.x - agent.x), -(p.z - agent.z))
     agent.setAnim('idle')
     if (a.state === 'idle') { // first notice → an ambient monolog (SVM) bark
@@ -581,6 +767,7 @@ const tickLeash = (dt: number): void => {
       const spd = BIG_BEASTS.has(monsterKind.get(id)!) ? 2.6 : 3.4
       agent.x += (dx / d) * Math.min(d, spd * dt)
       agent.z += (dz / d) * Math.min(d, spd * dt)
+      agent.resolveWalls() // walk home ALONG walls, never through them
       agent.yaw = Math.atan2(-dx, -dz)
       agent.animPhase += dt * 6
       agent.setAnim('walk')
@@ -597,6 +784,11 @@ const spawnOneMonster = (m: MonsterSpawn): void => {
   // dungeon raiders are threats — the default human speed (run 3.4) let a
   // walking player (4) escape; give them enough legs to press an attack
   const agent = new NpcAgent({ id: m.id, x: m.x, z: m.z, waynet: new Waynet(), species: def.species, ...(def.species === 'human' ? { walkSpeed: 2.6, runSpeed: 5.0 } : {}) })
+  // give the monster the world's walls so it slides along them instead of
+  // phasing through while circling the player (fightManager calls resolveWalls);
+  // town NPCs already get this in WorldScene, dungeon monsters previously did not
+  agent.colliders = world?.colliders ?? []
+  agent.surfaces = world?.surfaces ?? []
   const boss = BOSS_KINDS.has(m.kind)
   // dedicated per-kind art wins; otherwise fall back to the species sprite
   const ov = MONSTER_SPRITE[m.kind]
@@ -609,13 +801,18 @@ const spawnOneMonster = (m: MonsterSpawn): void => {
   agentSprites?.add(agent, cfg.tex, cfg.walk, cfg.w, cfg.h, cfg.back, def.species === 'human' ? 'weapon-sword' : undefined)
   // the Frozen Waste's fallback beasts are tinted icy; dedicated sprites carry their own colour
   if (theme === 'glacier' && !ov) agentSprites?.setTint(m.id, m.kind === 'iceGolem' ? 0x9fd8ff : 0xbfe6ff)
+  // the dire wolf is a plain wolf sprite reused bigger — tint it a dark
+  // charcoal grey so it reads as a distinct, tougher beast at a glance
+  if (m.kind === 'direWolf') agentSprites?.setTint(m.id, 0x6a6660)
   // dungeon enemies DIE at 0 HP (not the town's non-lethal knock-out rule) —
   // otherwise human-species bandits go 'ko' and stay standing until hit again
-  registerTarget({ id: m.id, x: m.x, z: m.z, hpMax: def.hp, hp: def.hp, armor: 2, isHuman: false, state: 'alive', onStateChange: (s) => applyMonsterVisual(m.id, s) })
+  registerTarget({ id: m.id, x: m.x, z: m.z, hpMax: def.hp, hp: def.hp, armor: 2, resist: def.resist, isHuman: false, state: 'alive', onStateChange: (s) => applyMonsterVisual(m.id, s) })
   // NOT handed to the fight manager yet — it holds ground and warns until the
   // aggro FSM (tickMonsterAggro) decides it's time to charge
   monsterAgents.set(m.id, agent)
-  monAggro.set(m.id, { state: 'idle', warns: 0, timer: 0, sx: m.x, sz: m.z, lastPDist: 0, fleeTimer: 0, reengaged: false })
+  // the cyclops boss never joins the warn/charge/leash FSM — its arena AI
+  // (tickCyclops) owns facing, movement and attacks outright
+  if (m.kind !== 'cyclops') monAggro.set(m.id, { state: 'idle', warns: 0, timer: 0, sx: m.x, sz: m.z, lastPDist: 0, fleeTimer: 0, reengaged: false })
   // generous focus radius so AIMING at a monster focuses it (→ name + HP bar);
   // the ~40° view cone still restricts it to the one under the crosshair
   registerInteractable({ id: `mob-${m.id}`, kind: 'npc', x: m.x, z: m.z, labelY: cfg.h, radius: 16, focusName: () => t(`dream.dungeon.${def.nameKey}`) })
@@ -625,7 +822,7 @@ const spawnOneMonster = (m: MonsterSpawn): void => {
 const spawnMonsters = (w: DungeonWorld): void => {
   fightManager.init({
     playerPos: () => ({ x: engine?.player.x ?? 0, z: engine?.player.z ?? 0 }),
-    damagePlayer: (raw) => { if (godMode) return; combat?.damagePlayer(raw) },
+    damagePlayer: (raw, damageType) => { if (godMode) return; combat?.damagePlayer(raw, damageType) },
     playerAttacking: () => combatRef.value?.attacking ?? false,
     onFighterAttack: (id) => agentSprites?.react(id, 'attack'),
     playSound: (n, r, p) => playSound(n, r, p),
@@ -677,17 +874,19 @@ const rollDungeonLoot = (id: string, valuable: boolean): InvEntry[] => {
   // BOSS reward (floor 5, guarded by the Abyssal Titan): the permanent stat elixir
   // + a rare rune + a real hoard
   if (id.includes('-boss')) {
-    const f8 = id.includes('-8-') // the Frozen Waste boss (Ice Golem) — the deepest of all
+    const f10 = id.includes('-10-') // the Cyclops (highlands arena) — the deepest of all
+    const f8 = id.includes('-8-') // the Frozen Waste boss (Ice Golem)
     const f7 = id.includes('-7-') // the Caldera boss (Molten Colossus)
     const f6 = id.includes('-6-') // the Mycelium Deeps boss
-    const deep = f7 || f8 // the two deepest bosses yield BOTH permanent stat rewards
+    const deep = f7 || f8 || f10 // the deepest bosses yield BOTH permanent stat rewards
     // the deepest bosses yield BOTH permanent stat rewards; shallower ones give one
     const stat: InvEntry[] = deep ? [{ id: 'tabletDex', count: 1 }, { id: 'elixirStr', count: 1 }] : [{ id: f6 ? 'tabletDex' : 'elixirStr', count: 1 }]
+    if (f10) stat.push({ id: 'tabletDex', count: 1 }) // the arena champion's double DEX haul
     const boss: InvEntry[] = [
       ...stat,
       { id: 'runeFireStorm', count: 1 },
-      { id: 'gold', count: (f8 ? 600 : f7 ? 480 : f6 ? 360 : 240) + Math.floor(rng() * 200) },
-      { id: 'potionHp', count: f8 ? 5 : f7 ? 4 : f6 ? 3 : 2 },
+      { id: 'gold', count: (f10 ? 800 : f8 ? 600 : f7 ? 480 : f6 ? 360 : 240) + Math.floor(rng() * 200) },
+      { id: 'potionHp', count: f10 ? 6 : f8 ? 5 : f7 ? 4 : f6 ? 3 : 2 },
       { id: 'scrollReturn', count: 1 }
     ]
     if (scroll) boss.push({ id: scroll, count: 1 })
@@ -944,6 +1143,81 @@ const setupContentEntities = (w: DungeonWorld): void => {
   }
 }
 
+// ─── floor-3 HOSTAGE bandit camp ────────────────────────────────────────────
+const hasBanditCamp = !isChallenge && floor === 3
+let cageOpen = false
+let cageDoorAnim = 0 // 0 closed → 1 open (eased door swing)
+let hostageAgent: NpcAgent | null = null
+/** Every bandit guarding the camp is down (the rescue can't happen mid-fight). */
+const allCampBanditsDead = (): boolean =>
+  BANDIT_CAMP_F3.banditIds.every((id) => { const tg = getTarget(id); return !tg || tg.state === 'dead' })
+
+const setupBanditCamp = (w: DungeonWorld): void => {
+  const H = BANDIT_CAMP_F3.hostage
+  // the caged girl — a small, static human sprite (no combat, no AI tick)
+  const girl = new NpcAgent({ id: 'hostage-girl', x: H.x, z: H.z, waynet: new Waynet(), species: 'human' })
+  girl.yaw = H.yaw
+  girl.colliders = w.colliders
+  hostageAgent = girl
+  agentSprites?.add(girl, 'npc', 'npc-walk', 0.72, 1.22, 'npc-back')
+  agentSprites?.setTint('hostage-girl', 0xe4b7c4) // pale dress — reads as a child, not a guard
+  girl.setAnim('idle')
+  // focus + [E] talk on the girl (only reachable once she is freed)
+  registerInteractable({
+    id: 'hostage-girl', kind: 'npc', x: H.x, z: H.z, labelY: 1.3, radius: 3,
+    focusName: () => t('dream.dungeon.hostageName'),
+    prompt: () => (cageOpen && allCampBanditsDead() ? `[E] ${t('dream.actions.talk')}` : ''),
+    onInteract: () => openHostageDialog()
+  })
+  // the cage DOOR — key-gated; opening it drops the blocking collider
+  const dc = BANDIT_CAMP_F3.doorCollider
+  registerInteractable({
+    id: 'cage-door', kind: 'mobsi', x: (dc.x0 + dc.x1) / 2, z: (dc.z0 + dc.z1) / 2 + 0.3, labelY: 1.6, radius: 2.4,
+    focusName: () => t('dream.dungeon.cage'),
+    prompt: () => (cageOpen ? '' : countOf('cageKey') > 0 ? `[E] ${t('dream.dungeon.cageUnlock')}` : t('dream.dungeon.cageLockedNoKey')),
+    onInteract: () => tryOpenCage()
+  })
+}
+
+const tryOpenCage = (): void => {
+  if (cageOpen) return
+  if (countOf('cageKey') < 1) { toast(t('dream.dungeon.cageNeedKey')); playSound('clash-4', 0.03, 0.8); return }
+  cageOpen = true
+  // drop the locked-door collider so the doorway becomes passable (matches by value)
+  const dc = BANDIT_CAMP_F3.doorCollider
+  const i = world!.colliders.findIndex((c) => c.x0 === dc.x0 && c.z0 === dc.z0 && c.x1 === dc.x1 && c.z1 === dc.z1)
+  if (i >= 0) world!.colliders.splice(i, 1)
+  playSound('clash-3', 0.05, 0.7) // heavy iron latch giving way
+  toast(t('dream.dungeon.cageOpened'))
+  unregisterInteractable('cage-door')
+}
+
+const openHostageDialog = (): void => {
+  if (dialogueActive.value || !(cageOpen && allCampBanditsDead())) return
+  if (document.pointerLockElement) document.exitPointerLock()
+  startDialogue({ npcId: 'hostage-girl', npcName: t('dream.dungeon.hostageName') })
+}
+
+const tickCage = (dt: number): void => {
+  if (!hasBanditCamp || !engine || !hostageAgent) return
+  const p = engine.player
+  const dHost = Math.hypot(p.x - hostageAgent.x, p.z - hostageAgent.z)
+  // the quest opens the first time the player reaches the camp and sees the cage
+  if (!hasQuest('q_hostage') && dHost < 12) {
+    startQuest('q_hostage', 'dungeon.hostageQuest', 'dungeon.hostageStart')
+    lootToast(t('dream.dungeon.hostageQuest'))
+  }
+  // swing the door open (eased) once unlocked
+  const door = world?.props.get(BANDIT_CAMP_F3.doorProp)
+  if (door && cageOpen && cageDoorAnim < 1) {
+    cageDoorAnim = Math.min(1, cageDoorAnim + dt / 0.6)
+    const e = cageDoorAnim * cageDoorAnim * (3 - 2 * cageDoorAnim)
+    door.rotation.y = BANDIT_CAMP_F3.doorOpenRot * e
+  }
+  // the rescue dialog auto-runs on approach, once, after the camp is cleared
+  if (cageOpen && allCampBanditsDead() && !knowsDia('DIA_HOSTAGE_RESCUE') && !dialogueActive.value && dHost < 3) openHostageDialog()
+}
+
 const descend = (): void => {
   // clearing a rank-up CHALLENGE (reaching its exit) ranks the adventurer up
   if (isChallenge) {
@@ -991,7 +1265,7 @@ const projectEnemyBars = (): void => {
   enemyBars.value = p.visible ? [{ id: tid, hp: tg.hp, hpMax: tg.hpMax, x: p.xPct, y: p.yPct }] : []
 }
 
-const anyPanelOpen = computed(() => showInventory.value || showSheet.value || showJournal.value || showSettings.value || showMap.value || showBook.value || showContainer.value || showLockpick.value || dead.value)
+const anyPanelOpen = computed(() => showInventory.value || showSheet.value || showJournal.value || showSettings.value || showMap.value || showBook.value || showContainer.value || showLockpick.value || dialogueActive.value || dead.value)
 const onCanvasClick = (): void => {
   if (isTouch || anyPanelOpen.value) return
   if (document.pointerLockElement !== canvasRef.value) canvasRef.value?.requestPointerLock()
@@ -1021,7 +1295,7 @@ const tickLavaBurn = (dt: number): void => {
   burnTimer += dt
   while (burnTimer >= BURN_INTERVAL) {
     burnTimer -= BURN_INTERVAL
-    if (!godMode) combat.damagePlayer(BURN_DAMAGE)
+    if (!godMode) combat.damagePlayer(BURN_DAMAGE, 'magic') // lava/frost — elemental, resolves as magic
   }
   const now = performance.now()
   if (now - burnWarnAt > 900) { burnWarnAt = now; toast(t(world?.theme === 'glacier' ? 'dream.dungeon.freezing' : 'dream.dungeon.burning')) }
@@ -1106,7 +1380,7 @@ const updateEnemyBolts = (dt: number): void => {
     if (b.y <= 0.12) { removeEnemyBolt(i); continue } // splashed into the mire
     const hx = p.x - b.x, hy = (p.y + 1.2) - b.y, hz = p.z - b.z
     if (hx * hx + hy * hy + hz * hz < 0.85) {
-      if (!godMode) combat?.damagePlayer(MONSTER.harpy.dmg)
+      if (!godMode) combat?.damagePlayer(MONSTER.harpy.dmg, MONSTER.harpy.dmgType)
       playSound('clash-1', 0.05, 1.5)
       removeEnemyBolt(i)
     }
@@ -1133,6 +1407,564 @@ const tickHarpies = (dt: number): void => {
     }
     harpyTimers.set(id, cd)
   }
+}
+
+// ── DRAGONFLY RANGED ATTACK (floors 3/6). Retrofit from melee: it now hovers
+//    at ~10 m and looses a toxic bolt instead of closing — chargeMonster
+//    refuses it (see the 'dragonfly' bailout), so this runs unconditionally
+//    alongside tickHarpies. Mirrors the harpy's own bolt-tracking exactly,
+//    with its own array/vfx (dragonflyBoltMesh.ts's toxic palette). ──
+const DRAGONFLY_RANGE = 11, DRAGONFLY_MIN = 4, DRAGONFLY_COOLDOWN = 2.0, DRAGONFLY_BOLT_SPEED = 13
+const dragonflyTimers = new Map<string, number>()
+interface DragonflyBoltState { vfx: DragonflyBolt; x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number }
+const dragonflyBolts: DragonflyBoltState[] = []
+const spawnDragonflyBolt = (fx: number, fy: number, fz: number, tx: number, ty: number, tz: number): void => {
+  if (!world) return
+  const dx = tx - fx, dy = ty - fy, dz = tz - fz, d = Math.hypot(dx, dy, dz) || 1
+  const vfx = createDragonflyBolt()
+  vfx.mesh.position.set(fx, fy, fz)
+  world.group.add(vfx.mesh)
+  dragonflyBolts.push({ vfx, x: fx, y: fy, z: fz, vx: dx / d * DRAGONFLY_BOLT_SPEED, vy: dy / d * DRAGONFLY_BOLT_SPEED, vz: dz / d * DRAGONFLY_BOLT_SPEED, life: 3 })
+}
+const removeDragonflyBolt = (i: number): void => { const b = dragonflyBolts[i]; if (!b || !world) return; world.group.remove(b.vfx.mesh); b.vfx.dispose(); dragonflyBolts.splice(i, 1) }
+const _dragonflyBoltDir = new THREE.Vector3()
+const updateDragonflyBolts = (dt: number): void => {
+  if (!engine) return
+  const p = engine.player
+  for (let i = dragonflyBolts.length - 1; i >= 0; i--) {
+    const b = dragonflyBolts[i]!
+    b.life -= dt
+    if (b.life <= 0) { removeDragonflyBolt(i); continue }
+    b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt
+    b.vfx.mesh.position.set(b.x, b.y, b.z)
+    b.vfx.update(dt, _dragonflyBoltDir.set(b.vx, b.vy, b.vz).normalize())
+    if (b.y <= 0.1) { removeDragonflyBolt(i); continue }
+    const hx = p.x - b.x, hy = (p.y + 1.2) - b.y, hz = p.z - b.z
+    if (hx * hx + hy * hy + hz * hz < 0.8) {
+      if (!godMode) combat?.damagePlayer(MONSTER.dragonfly.dmg, MONSTER.dragonfly.dmgType)
+      playSound('clash-1', 0.05, 1.4)
+      removeDragonflyBolt(i)
+    }
+  }
+}
+const tickDragonflies = (dt: number): void => {
+  if (!engine || !world) return
+  const p = engine.player
+  for (const id of monsterIds) {
+    if (monsterKind.get(id) !== 'dragonfly') continue
+    const tg = getTarget(id), agent = monsterAgents.get(id)
+    if (!tg || tg.state !== 'alive' || !agent) continue
+    const dx = p.x - agent.x, dz = p.z - agent.z, dist = Math.hypot(dx, dz)
+    if (dist >= DRAGONFLY_RANGE) continue
+    agent.yaw = Math.atan2(-dx, -dz)
+    let cd = dragonflyTimers.get(id)
+    if (cd === undefined) cd = 0.6 + Math.random() * DRAGONFLY_COOLDOWN
+    cd -= dt
+    if (cd <= 0 && dist > DRAGONFLY_MIN && tg.state === 'alive') {
+      cd = DRAGONFLY_COOLDOWN + Math.random() * 0.7
+      agentSprites?.react(id, 'attack')
+      spawnDragonflyBolt(agent.x, 1.3, agent.z, p.x, p.y + 1.2, p.z)
+      playSound('clash-2', 0.04, 1.7)
+    }
+    dragonflyTimers.set(id, cd)
+  }
+}
+
+// ── ORC SHAMAN FIREBALL (floor 7). Stays at range and hurls the SAME
+//    fireball spell VFX the player casts (buildSpellMesh/orientSpell), on a
+//    straight, un-homing line — chargeMonster refuses it (see the
+//    'orcShaman' bailout in chargeMonster), so this runs unconditionally. ──
+const ORC_SHAMAN_RANGE = 16, ORC_SHAMAN_MIN = 5, ORC_SHAMAN_COOLDOWN = 3.0, ORC_SHAMAN_BOLT_SPEED = 12
+const orcShamanTimers = new Map<string, number>()
+interface FireballState { mesh: THREE.Object3D; x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number }
+const orcShamanBolts: FireballState[] = []
+const spawnOrcShamanFireball = (fx: number, fy: number, fz: number, tx: number, ty: number, tz: number): void => {
+  if (!world) return
+  const dx = tx - fx, dy = ty - fy, dz = tz - fz, d = Math.hypot(dx, dy, dz) || 1
+  const mesh = buildSpellMesh('fireball')
+  mesh.position.set(fx, fy, fz)
+  world.group.add(mesh)
+  orcShamanBolts.push({ mesh, x: fx, y: fy, z: fz, vx: dx / d * ORC_SHAMAN_BOLT_SPEED, vy: dy / d * ORC_SHAMAN_BOLT_SPEED, vz: dz / d * ORC_SHAMAN_BOLT_SPEED, life: 4 })
+}
+const removeOrcShamanFireball = (i: number): void => {
+  const b = orcShamanBolts[i]
+  if (!b || !world) return
+  world.group.remove(b.mesh)
+  b.mesh.traverse((o) => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose() })
+  orcShamanBolts.splice(i, 1)
+}
+const updateOrcShamanFireballs = (dt: number): void => {
+  if (!engine) return
+  const p = engine.player
+  for (let i = orcShamanBolts.length - 1; i >= 0; i--) {
+    const b = orcShamanBolts[i]!
+    b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt
+    b.mesh.position.set(b.x, b.y, b.z)
+    orientSpell(b.mesh, b.vx, b.vy, b.vz, dt)
+    b.life -= dt
+    if (b.life <= 0 || b.y <= 0.1) { removeOrcShamanFireball(i); continue }
+    const hx = p.x - b.x, hy = (p.y + 1.2) - b.y, hz = p.z - b.z
+    if (hx * hx + hy * hy + hz * hz < 0.9) {
+      if (!godMode) combat?.damagePlayer(MONSTER.orcShaman.dmg, MONSTER.orcShaman.dmgType)
+      playSound('clash-3', 0.06, 1.3)
+      removeOrcShamanFireball(i)
+    }
+  }
+}
+const tickOrcShamans = (dt: number): void => {
+  if (!engine || !world) return
+  const p = engine.player
+  for (const id of monsterIds) {
+    if (monsterKind.get(id) !== 'orcShaman') continue
+    const tg = getTarget(id), agent = monsterAgents.get(id)
+    if (!tg || tg.state !== 'alive' || !agent) continue
+    const dx = p.x - agent.x, dz = p.z - agent.z, dist = Math.hypot(dx, dz)
+    if (dist >= ORC_SHAMAN_RANGE) continue
+    agent.yaw = Math.atan2(-dx, -dz)
+    let cd = orcShamanTimers.get(id)
+    if (cd === undefined) cd = 1 + Math.random() * ORC_SHAMAN_COOLDOWN
+    cd -= dt
+    if (cd <= 0 && dist > ORC_SHAMAN_MIN && tg.state === 'alive') {
+      cd = ORC_SHAMAN_COOLDOWN + Math.random() * 1.0
+      agentSprites?.react(id, 'attack')
+      spawnOrcShamanFireball(agent.x, 1.6, agent.z, p.x, p.y + 1.2, p.z)
+      playSound('clash-3', 0.05, 0.9)
+    }
+    orcShamanTimers.set(id, cd)
+  }
+}
+
+// ── GASBAG FUNGUS spore cloud (floor 11). A rooted turret that never moves or
+//    melee-charges (see the 'gasbagFungus' bailout in chargeMonster) — it just
+//    turns to face the player and lobs a bioluminescent spore cloud on a
+//    cooldown, exactly mirroring the dragonfly's bolt-tracking rig with its
+//    own VFX (sporeCloudMesh.ts's teal/violet palette). ──
+const GASBAG_RANGE = 13, GASBAG_MIN = 3, GASBAG_COOLDOWN = 2.6, GASBAG_CLOUD_SPEED = 10
+const gasbagTimers = new Map<string, number>()
+interface SporeCloudState { vfx: SporeCloud; x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number }
+const sporeClouds: SporeCloudState[] = []
+const spawnSporeCloud = (fx: number, fy: number, fz: number, tx: number, ty: number, tz: number): void => {
+  if (!world) return
+  const dx = tx - fx, dy = ty - fy, dz = tz - fz, d = Math.hypot(dx, dy, dz) || 1
+  const vfx = createSporeCloud()
+  vfx.mesh.position.set(fx, fy, fz)
+  world.group.add(vfx.mesh)
+  sporeClouds.push({ vfx, x: fx, y: fy, z: fz, vx: dx / d * GASBAG_CLOUD_SPEED, vy: dy / d * GASBAG_CLOUD_SPEED, vz: dz / d * GASBAG_CLOUD_SPEED, life: 4 })
+}
+const removeSporeCloud = (i: number): void => { const b = sporeClouds[i]; if (!b || !world) return; world.group.remove(b.vfx.mesh); b.vfx.dispose(); sporeClouds.splice(i, 1) }
+const _sporeCloudDir = new THREE.Vector3()
+const updateSporeClouds = (dt: number): void => {
+  if (!engine) return
+  const p = engine.player
+  for (let i = sporeClouds.length - 1; i >= 0; i--) {
+    const b = sporeClouds[i]!
+    b.life -= dt
+    if (b.life <= 0) { removeSporeCloud(i); continue }
+    b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt
+    b.vfx.mesh.position.set(b.x, b.y, b.z)
+    b.vfx.update(dt, _sporeCloudDir.set(b.vx, b.vy, b.vz).normalize())
+    if (b.y <= 0.1) { removeSporeCloud(i); continue }
+    const hx = p.x - b.x, hy = (p.y + 1.2) - b.y, hz = p.z - b.z
+    if (hx * hx + hy * hy + hz * hz < 0.85) {
+      if (!godMode) combat?.damagePlayer(MONSTER.gasbagFungus.dmg, MONSTER.gasbagFungus.dmgType)
+      playSound('clash-2', 0.05, 0.75)
+      removeSporeCloud(i)
+    }
+  }
+}
+const tickGasbagFungus = (dt: number): void => {
+  if (!engine || !world) return
+  const p = engine.player
+  for (const id of monsterIds) {
+    if (monsterKind.get(id) !== 'gasbagFungus') continue
+    const tg = getTarget(id), agent = monsterAgents.get(id)
+    if (!tg || tg.state !== 'alive' || !agent) continue
+    const dx = p.x - agent.x, dz = p.z - agent.z, dist = Math.hypot(dx, dz)
+    if (dist >= GASBAG_RANGE) continue
+    agent.yaw = Math.atan2(-dx, -dz)
+    let cd = gasbagTimers.get(id)
+    if (cd === undefined) cd = 1 + Math.random() * GASBAG_COOLDOWN
+    cd -= dt
+    if (cd <= 0 && dist > GASBAG_MIN && tg.state === 'alive') {
+      cd = GASBAG_COOLDOWN + Math.random() * 0.8
+      agentSprites?.react(id, 'attack')
+      spawnSporeCloud(agent.x, 1.4, agent.z, p.x, p.y + 1.2, p.z)
+      playSound('clash-2', 0.05, 0.7)
+    }
+    gasbagTimers.set(id, cd)
+  }
+}
+
+// ═══ FLOOR 10 — THE CYCLOPS ARENA ════════════════════════════════════════════
+// The boss runs a bespoke FSM instead of the fight manager:
+//   • CLUB SLAM (melee): when the player closes in, the tree club rears back
+//     over ~0.85 s (a pulsing red ground ring marks the blast radius), then
+//     whips down — an AOE shockwave that punishes standing at his feet.
+//   • BOULDER TOSS (ranged): out of club reach he hoists a boulder overhead
+//     (unmissable if you are looking at him: it grows in his raised hand with a
+//     hot glow) for 1.2 s, then hurls it at your PREDICTED position; a closing
+//     iris ring marks the impact point, so watching the ground saves you too.
+//   • THROW RAGE: kiting him from afar stokes a rage meter — wind-ups shrink
+//     (1.2 s → 0.6 s), the pause between throws collapses (→ 0.5 s) and the
+//     movement prediction sharpens until dodge-on-reaction stops working. His
+//     eye burns hotter red as the rage builds — the tell to close back in.
+//   • WEAK POINTS (undocumented — for the player to discover): projectiles to
+//     the HEAD hit hard; the EYE band, struck from the FRONT, hits massively
+//     and staggers him. Bow/crossbow are the tools for the job.
+// Entering the arena drops the two portcullis gates (no fleeing); killing him
+// grinds the sealed north door open to the 11th-floor portal room.
+const isF10 = !isChallenge && floor === 10
+const CY_ID = 'boss'
+const CY = {
+  MELEE: 8.2, // club reach — inside this he slams (a 9 m giant swings FAR)
+  SLAM_R: 6.0, SLAM_REACH: 4.2, SLAM_WIND: 0.85, SLAM_DUR: 0.55, SLAM_DMG_F: 1.0,
+  THROW_MIN: 9, // won't hurl boulders at point blank
+  RAGE_DIST: 13, RAGE_UP: 1 / 11, RAGE_DOWN: 1 / 3.5, // seconds to build / shed rage
+  WIND_MAX: 1.2, WIND_MIN: 0.6, DOWN_MAX: 2.1, DOWN_MIN: 0.5, // throw wind-up / downtime
+  BOULDER_SPEED: 15.5, BOULDER_R: 3.6, BOULDER_DMG_F: 0.82, GRAV: 13,
+  WALK: 3.0, // heavy stride — slower than the player, so range is a choice
+  EYE_MULT: 5, HEAD_MULT: 2.5, // arrow/bolt weak-point multipliers
+  EYE_SPELL_MULT: 2, HEAD_SPELL_MULT: 1.5, // magic finds less purchase
+  STAGGER_DUR: 1.25, STAGGER_CD: 6, // an eye crit reels him, on a cooldown
+  LEAP_DUR: 1.35, LEAP_APEX: 8.5 // the entrance vault over the east wall
+}
+let cyRig: CyclopsRig | null = null
+let cyFx: CyclopsFx | null = null
+let cyMode: CyclopsMode = 'idle'
+let cyT = 0, cyDur = 0, cyRage = 0, cyCooldown = 1.2, cyStaggerCd = 0
+let cySlamHit = false
+let cyStepAcc = 0
+let cyPvx = 0, cyPvz = 0, cyLastPx = 0, cyLastPz = 0 // smoothed player velocity (throw lead)
+let cyAimX = 0, cyAimZ = 0
+interface CyBoulder { mesh: THREE.Object3D; x: number; y: number; z: number; vx: number; vy: number; vz: number }
+const cyBoulders: CyBoulder[] = []
+const cySpent: THREE.Object3D[] = [] // thrown boulders litter the arena floor
+let cyGatesDown = false
+let cyGateAnim = 0 // 0 = raised … 1 = slammed down
+let cyDoorOpen = false
+let cyDoorAnim = 0
+/** Seconds of return fire left after being hit from OUTSIDE the arena — the
+ *  anti-cheese for sniping him through the entry gaps without stepping in. */
+let cyProvoked = 0
+// "BOSS ENCOUNTERED" banner: holds 2 s, then the leave transition fades 0.5 s
+const bossBanner = ref(false)
+let bossBannerTimer: number | undefined
+/** Out-of-combat regen — breaking contact lets the giant shrug wounds off, so
+ *  poke-and-hide from beyond the gates can never whittle him down. */
+const CY_REGEN = 30
+const lerp = (a: number, b: number, t: number): number => a + (b - a) * t
+
+/** Boss death → raise the gates, sink the sealed door, open the portal room. */
+const openCyclopsArena = (): void => {
+  if (!world || cyDoorOpen) return
+  cyDoorOpen = true
+  const drop = (c: { x0: number; z0: number; x1: number; z1: number }): void => {
+    const i = world!.colliders.indexOf(c)
+    if (i >= 0) world!.colliders.splice(i, 1)
+  }
+  drop(CYCLOPS_F10.door.collider)
+  for (const g of CYCLOPS_F10.gates) drop(g.collider)
+  toast(t('dream.dungeon.bossDoorOpen'))
+  playSound('stone-cut', 0.07, 0.4)
+  cyFx?.dust(CYCLOPS_F10.door.x, CYCLOPS_F10.door.z + 1, 2.5, 10)
+}
+
+/** Gate/door drama: the portcullis drop when the fight starts, the slow raise
+ *  + door-sink once the boss is down. */
+const tickCyclopsArena = (dt: number): void => {
+  if (!isF10 || !world || !engine) return
+  const tg = getTarget(CY_ID)
+  // the boss does NOT exist until the trap springs: walking into the arena
+  // drops the gates, and only THEN does he spawn in his lair beyond the east
+  // wall and VAULT it into the arena — growl, "Boss encountered", impact.
+  if (!cyGatesDown && !tg) {
+    const p = engine.player, a = CYCLOPS_F10.arenaTrigger
+    if (p.x > a.x0 && p.x < a.x1 && p.z > a.z0 && p.z < a.z1) {
+      cyGatesDown = true
+      for (const g of CYCLOPS_F10.gates) world.colliders.push(g.collider)
+      toast(t('dream.dungeon.gatesFall'))
+      spawnOneMonster({ id: CY_ID, kind: 'cyclops', x: CYCLOPS_F10.lair.x, z: CYCLOPS_F10.lair.z })
+      cyMode = 'leap'; cyT = 0; cyDur = CY.LEAP_DUR
+      // the gruel growl of something ENORMOUS taking a run-up
+      playSvm('SVM_MONSTER_AGGRO', { x: CYCLOPS_F10.lair.x, z: CYCLOPS_F10.lair.z })
+      playSound('clash-2', 0.09, 0.3)
+      bossBanner.value = true
+      if (bossBannerTimer) clearTimeout(bossBannerTimer)
+      bossBannerTimer = window.setTimeout(() => { bossBanner.value = false }, 2000)
+    }
+  }
+  // gates: crash down fast (heavy iron), rise slowly once the boss is slain
+  const gTarget = cyGatesDown && tg?.state !== 'dead' ? 1 : 0
+  if (cyGateAnim !== gTarget) {
+    const prev = cyGateAnim
+    cyGateAnim = gTarget > prev
+      ? Math.min(1, prev + dt * 3.4) // ~0.3 s free-fall
+      : Math.max(0, prev - dt * 0.3) // a slow ~3 s winch back up
+    for (const g of CYCLOPS_F10.gates) {
+      const mesh = world.props.get(g.prop)
+      if (mesh) mesh.position.y = CYCLOPS_F10.gateRaisedY * (1 - cyGateAnim)
+    }
+    if (prev < 1 && cyGateAnim >= 1) { // the slam lands — dust + a heavy clang
+      for (const g of CYCLOPS_F10.gates) cyFx?.dust(g.x, g.z, 1.6, 6)
+      playSound('clash-3', 0.09, 0.35)
+    }
+  }
+  // the sealed door sinks into the ground over ~2.2 s
+  if (cyDoorOpen && cyDoorAnim < 1) {
+    cyDoorAnim = Math.min(1, cyDoorAnim + dt / 2.2)
+    const door = world.props.get(CYCLOPS_F10.door.prop)
+    const e = cyDoorAnim * cyDoorAnim * (3 - 2 * cyDoorAnim)
+    if (door) door.position.y = -5.4 * e
+    if (cyDoorAnim < 1 && Math.floor((cyDoorAnim - dt / 2.2) * 6) !== Math.floor(cyDoorAnim * 6)) {
+      playSound('stone-cut', 0.04, 0.3 + cyDoorAnim * 0.2) // grinding stone
+      cyFx?.dust(CYCLOPS_F10.door.x, CYCLOPS_F10.door.z + 0.8, 1.2, 3)
+    }
+  }
+}
+
+/** Hurl the hoisted boulder at (tx,tz) on a ballistic arc. */
+const cyThrowBoulder = (tx: number, tz: number): void => {
+  if (!world || !cyRig) return
+  const from = new THREE.Vector3()
+  cyRig.boulderWorldPos(from)
+  const mesh = buildBoulder(1.15, 23 + cyBoulders.length) // giant-sized — matches the ×2 hoisted rock
+  mesh.position.copy(from)
+  world.group.add(mesh)
+  const dx = tx - from.x, dz = tz - from.z
+  const dist = Math.hypot(dx, dz)
+  const T = Math.min(1.7, Math.max(0.55, dist / CY.BOULDER_SPEED))
+  cyBoulders.push({
+    mesh, x: from.x, y: from.y, z: from.z,
+    vx: dx / T, vz: dz / T,
+    vy: (0.4 - from.y) / T + 0.5 * CY.GRAV * T // land at ground level at t=T
+  })
+  playSound('clash-2', 0.07, 0.45) // the heave
+}
+
+const updateCyBoulders = (dt: number): void => {
+  if (!engine || !world) return
+  const p = engine.player
+  for (let i = cyBoulders.length - 1; i >= 0; i--) {
+    const b = cyBoulders[i]!
+    b.vy -= CY.GRAV * dt
+    b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt
+    b.mesh.position.set(b.x, b.y, b.z)
+    b.mesh.rotation.x += dt * 5
+    b.mesh.rotation.z += dt * 3.2
+    // direct hit on the way down still counts (standing tall in the arc)
+    const direct = Math.hypot(p.x - b.x, (p.y + 1.2) - b.y, p.z - b.z) < 1.45
+    if (b.y <= 0.75 || direct) {
+      // IMPACT — shockwave + dust + shards; splash damage around the crater
+      cyFx?.shockwave(b.x, b.z, CY.BOULDER_R, 0xd8b890)
+      cyFx?.dust(b.x, b.z, CY.BOULDER_R * 0.8, 9)
+      cyFx?.shards(b.x, 0.5, b.z, 10)
+      cyFx?.flash(b.x, 0.8, b.z, 0xffc890, 2.2)
+      playSound('clash-3', 0.08, 0.5)
+      if (!godMode && (direct || Math.hypot(p.x - b.x, p.z - b.z) < CY.BOULDER_R)) {
+        combat?.damagePlayer(Math.round(MONSTER.cyclops.dmg * CY.BOULDER_DMG_F), MONSTER.cyclops.dmgType)
+      }
+      // the spent boulder stays where it fell — the arena fills with them
+      b.mesh.position.y = 0.6
+      b.mesh.scale.set(1, 0.72, 1)
+      cySpent.push(b.mesh)
+      if (cySpent.length > 14) { const old = cySpent.shift()!; world.group.remove(old); (old as THREE.Mesh).geometry?.dispose() }
+      cyBoulders.splice(i, 1)
+    }
+  }
+}
+
+/** The boss brain — mode timers, rage, movement, attack triggers. */
+const tickCyclops = (dt: number): void => {
+  if (!isF10 || !engine || !cyRig) return
+  const tg = getTarget(CY_ID)
+  const agent = monsterAgents.get(CY_ID)
+  if (!tg || !agent) return
+  if (tg.state !== 'alive') {
+    cyRig.setPose('dead', 1, 0, dt)
+    cyRig.hideAim()
+    cyRig.place(agent.x, agent.z, agent.yaw)
+    return
+  }
+  const p = engine.player
+  // smoothed player velocity — feeds the boulder's movement prediction
+  const ivx = (p.x - cyLastPx) / Math.max(dt, 1e-4), ivz = (p.z - cyLastPz) / Math.max(dt, 1e-4)
+  const bl = Math.min(1, dt * 5)
+  cyPvx += (ivx - cyPvx) * bl; cyPvz += (ivz - cyPvz) * bl
+  cyLastPx = p.x; cyLastPz = p.z
+  const dx = p.x - agent.x, dz = p.z - agent.z, dist = Math.hypot(dx, dz)
+  // the fight starts when the GATES fall (player stepped into the arena) — he
+  // never opens up through walls at someone merely walking past outside. Taking
+  // a hit from outside provokes ~10 s of return fire instead; and while wholly
+  // out of combat he REGENERATES, so gate-sniping can't out-trade him.
+  cyProvoked = Math.max(0, cyProvoked - dt)
+  const engaged = cyGatesDown || cyProvoked > 0
+  if (!engaged && tg.hp < tg.hpMax) tg.hp = Math.min(tg.hpMax, tg.hp + CY_REGEN * dt)
+  cyStaggerCd = Math.max(0, cyStaggerCd - dt)
+  // RAGE — kiting from afar stokes it; closing in (or landing an eye crit) sheds it
+  if (engaged && dist > CY.RAGE_DIST && cyMode !== 'stagger') cyRage = Math.min(1, cyRage + dt * CY.RAGE_UP)
+  else cyRage = Math.max(0, cyRage - dt * CY.RAGE_DOWN)
+  // face the player through everything except the slam follow-through
+  if (engaged && cyMode !== 'clubSlam') agent.yaw = Math.atan2(-dx, -dz)
+  cyT += dt
+  let walking = false
+  switch (cyMode) {
+    case 'leap': {
+      // the ENTRANCE VAULT: lair → landing on a high parabolic arc over the
+      // east wall, eye blazing, club reared — ends in a ground-shaking impact
+      const p = Math.min(1, cyT / cyDur)
+      agent.x = CYCLOPS_F10.lair.x + (CYCLOPS_F10.landing.x - CYCLOPS_F10.lair.x) * p
+      agent.z = CYCLOPS_F10.lair.z + (CYCLOPS_F10.landing.z - CYCLOPS_F10.lair.z) * p
+      agent.airY = CY.LEAP_APEX * 4 * p * (1 - p)
+      agent.setAnim('walk')
+      agent.animPhase += dt * 2.5
+      if (cyT >= cyDur) {
+        agent.airY = 0
+        cyFx?.shockwave(agent.x, agent.z, 7, 0xffd0a0)
+        cyFx?.shockwave(agent.x, agent.z, 4, 0xff8850, 0.4)
+        cyFx?.dust(agent.x, agent.z, 5, 16)
+        cyFx?.shards(agent.x, 0.6, agent.z, 12)
+        cyFx?.flash(agent.x, 1.2, agent.z, 0xffc890, 3)
+        playSound('clash-3', 0.12, 0.3) // the landfall
+        cyMode = 'idle'; cyT = 0; cyCooldown = 0.9
+      }
+      break
+    }
+    case 'idle': {
+      if (!engaged) { agent.setAnim('idle'); break }
+      cyCooldown -= dt
+      // lumber toward the player when he's in the awkward middle band
+      if (dist > CY.MELEE * 0.8 && dist < CY.RAGE_DIST + 1.5) {
+        const d = dist || 1
+        agent.x += (dx / d) * CY.WALK * dt
+        agent.z += (dz / d) * CY.WALK * dt
+        // never through the arena walls once the fight is on
+        if (cyGatesDown) {
+          agent.x = Math.max(-12.6, Math.min(12.6, agent.x))
+          agent.z = Math.max(-70.6, Math.min(-49.4, agent.z))
+        }
+        agent.setAnim('walk')
+        agent.animPhase += dt * 3.6
+        walking = true
+        cyStepAcc += dt
+        if (cyStepAcc > 0.52) { // ground-shaking footfalls
+          cyStepAcc = 0
+          playSound('clash-3', 0.03, 0.3)
+          cyFx?.dust(agent.x, agent.z, 0.7, 2)
+        }
+      } else agent.setAnim('idle')
+      if (cyCooldown <= 0) {
+        if (dist <= CY.MELEE) {
+          cyMode = 'clubWind'; cyT = 0; cyDur = CY.SLAM_WIND; cySlamHit = false
+          playSound('clash-2', 0.06, 0.42) // a guttural heave
+        } else if (dist >= CY.THROW_MIN) {
+          cyMode = 'throwWind'; cyT = 0
+          cyDur = lerp(CY.WIND_MAX, CY.WIND_MIN, cyRage)
+          playSound('stone-cut', 0.05, 0.5) // wrenching the boulder up
+        }
+      }
+      break
+    }
+    case 'clubWind': {
+      if (cyT >= cyDur) { cyMode = 'clubSlam'; cyT = 0; cyDur = CY.SLAM_DUR }
+      break
+    }
+    case 'clubSlam': {
+      // the strike lands early in the down-whip, not on the key-frame change
+      if (!cySlamHit && cyT >= 0.14) {
+        cySlamHit = true
+        const fx = -Math.sin(agent.yaw), fz = -Math.cos(agent.yaw)
+        const ix = agent.x + fx * CY.SLAM_REACH, iz = agent.z + fz * CY.SLAM_REACH
+        cyFx?.shockwave(ix, iz, CY.SLAM_R, 0xffd0a0)
+        cyFx?.shockwave(ix, iz, CY.SLAM_R * 0.55, 0xff8850, 0.4)
+        cyFx?.dust(ix, iz, CY.SLAM_R * 0.8, 12)
+        cyFx?.shards(ix, 0.4, iz, 8)
+        playSound('clash-3', 0.1, 0.4)
+        if (!godMode && Math.hypot(p.x - ix, p.z - iz) < CY.SLAM_R) {
+          combat?.damagePlayer(Math.round(MONSTER.cyclops.dmg * CY.SLAM_DMG_F), MONSTER.cyclops.dmgType)
+        }
+      }
+      if (cyT >= cyDur) { cyMode = 'idle'; cyT = 0; cyCooldown = 1.0 }
+      break
+    }
+    case 'throwWind': {
+      // live-updating predicted impact point; prediction sharpens with the rage
+      const lead = 0.25 + 0.75 * cyRage
+      const T = Math.min(1.7, Math.max(0.55, dist / CY.BOULDER_SPEED))
+      cyAimX = p.x + cyPvx * T * lead
+      cyAimZ = p.z + cyPvz * T * lead
+      cyRig.aimAt(cyAimX, cyAimZ, CY.BOULDER_R, Math.min(1, cyT / cyDur))
+      if (cyT >= cyDur) {
+        cyThrowBoulder(cyAimX, cyAimZ)
+        cyRig.hideAim()
+        cyMode = 'throwRecover'; cyT = 0
+        cyDur = lerp(CY.DOWN_MAX, CY.DOWN_MIN, cyRage)
+      }
+      break
+    }
+    case 'throwRecover': {
+      if (cyT >= cyDur) { cyMode = 'idle'; cyT = 0; cyCooldown = 0.05 }
+      break
+    }
+    case 'stagger': {
+      if (cyT >= cyDur) { cyMode = 'idle'; cyT = 0; cyCooldown = 0.7 }
+      break
+    }
+    default: break
+  }
+  // hand the frame to the rig (walk pose only while actually striding)
+  const prog = cyDur > 0 ? Math.min(1, cyT / cyDur) : 0
+  cyRig.setPose(walking && cyMode === 'idle' ? 'walk' : cyMode, prog, cyRage, dt)
+  cyRig.place(agent.x, agent.z, agent.yaw, agent.airY)
+  // keep the target + focus interactable riding on the agent (no fight manager
+  // doing it for us)
+  tg.x = agent.x; tg.z = agent.z
+}
+
+/** Projectile hit-test + WEAK-POINT resolution for the boss (arrows to the eye
+ *  band from the front crit massively and stagger him). Returns true when the
+ *  projectile connected (and was consumed). */
+const cyclopsProjectileHit = (pr: { mesh: THREE.Object3D; payload: ProjectileSpawn['payload'] }, target: CombatTarget): boolean => {
+  if (cyMode === 'leap') return false // mid-vault he sails clear of the arrows
+  const pos = pr.mesh.position
+  const hx = target.x - pos.x, hz = target.z - pos.z
+  if (hx * hx + hz * hz > CYCLOPS_HIT_R * CYCLOPS_HIT_R) return false
+  if (pos.y < 0.1 || pos.y > CYCLOPS_H + 0.25) return false
+  const agent = monsterAgents.get(CY_ID)
+  // which zone did it strike?
+  let zone: 'body' | 'head' | 'eye' = pos.y >= CYCLOPS_HEAD_Y ? 'head' : 'body'
+  if (zone === 'head' && pos.y >= CYCLOPS_EYE_Y0 && pos.y <= CYCLOPS_EYE_Y1 && agent) {
+    // the eye is only exposed from the FRONT hemisphere
+    const fx = -Math.sin(agent.yaw), fz = -Math.cos(agent.yaw)
+    const d = Math.hypot(hx, hz) || 1
+    if ((-hx / d) * fx + (-hz / d) * fz > 0.15) zone = 'eye'
+  }
+  const isArrow = pr.payload.type === 'arrow'
+  let dmg = 0
+  if (pr.payload.type === 'arrow') dmg = rangedDamage(effectiveStat('dexterity'), pr.payload.weaponDamage, resistOf(target, 'pierce')).damage
+  else if (pr.payload.type === 'spell') { const sp = spellDef(pr.payload.spellId); if (sp) dmg = spellDamage(sp.damage, resistOf(target, 'magic')).damage }
+  const mult = zone === 'eye' ? (isArrow ? CY.EYE_MULT : CY.EYE_SPELL_MULT) : zone === 'head' ? (isArrow ? CY.HEAD_MULT : CY.HEAD_SPELL_MULT) : 1
+  dmg = Math.round(dmg * mult)
+  cyProvoked = 10 // struck from anywhere → he answers, gates down or not
+  const outcome = applyHit(target, dmg, false)
+  reactTarget(target.id, outcome)
+  if (zone === 'eye') {
+    // the crit announces itself: white-hot eye flash + a reeling stagger
+    cyRig?.flashEye()
+    cyFx?.flash(pos.x, pos.y, pos.z, 0xffffff, 1.6, 0.35)
+    toast(`✦✦ -${dmg}${outcome === 'dead' ? ' ✝' : ''}`)
+    playSound('clash-1', 0.06, 1.8)
+    if (outcome !== 'dead' && cyStaggerCd <= 0) {
+      cyStaggerCd = CY.STAGGER_CD
+      cyMode = 'stagger'; cyT = 0; cyDur = CY.STAGGER_DUR
+      cyRig?.hideAim()
+      cyRage = Math.max(0, cyRage - 0.35) // a spike to the eye cools the rage
+      playSvm('SVM_MONSTER_AGGRO', { throttleMs: 800, x: target.x, z: target.z }) // a howl of pain
+    }
+  } else {
+    toast(`${zone === 'head' ? '✦ ' : ''}-${dmg}${outcome === 'dead' ? ' ✝' : ''}`)
+    playSound('clash-1', 0.03, zone === 'head' ? 1.4 : 1.1)
+  }
+  return true
 }
 
 const MOVE_CODES = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'])
@@ -1200,6 +2032,7 @@ watch(keybinds, () => engine?.setCameraKeys(bindToken('camera'), bindToken('look
 // a Scroll of Return used here just re-centres us at the entrance
 const offTravel = gameEvents.on('travel', ({ dest }) => { if (dest === 'dungeon' && engine && world) { engine.player.x = world.entrance.x; engine.player.z = world.entrance.z - 2; toast(t('dream.dungeon.returned')) } })
 // using a map item in the inventory opens its overlay
+const offSpellReadied = gameEvents.on('spell:readied', ({ spellId }) => flashSpellName(spellId))
 const offMapOpen = gameEvents.on('map:open', ({ mapId }) => openMapById(mapId))
 const offBookOpen = gameEvents.on('book:open', ({ bookId }) => openBook(bookId))
 // a level-editor-placed chest in the dungeon opens the same container panel
@@ -1229,7 +2062,7 @@ onMounted(() => {
       fightManager.tick(dt)
       tickLeash(dt) // break off + retreat home if dragged too far from spawn
       // stop monsters from piling onto the same spot (plane-overlap flicker)
-      separateBodies([...monsterAgents.entries()].filter(([id]) => getTarget(id)?.state === 'alive').map(([id, agent]) => ({ body: agent, r: BIG_BEASTS.has(monsterKind.get(id)!) ? 0.9 : 0.55 })))
+      separateBodies([...monsterAgents.entries()].filter(([id]) => getTarget(id)?.state === 'alive').map(([id, agent]) => ({ body: agent, r: monsterKind.get(id) === 'cyclops' ? 1.8 : BIG_BEASTS.has(monsterKind.get(id)!) ? 0.9 : 0.55 })))
       // the player is NOT a separation body, so a dense mob can squeeze the front
       // monster onto the player/camera. After separation, push any monster that
       // ended too close back out along the player→monster ray — move the MONSTER,
@@ -1238,8 +2071,12 @@ onMounted(() => {
         const px = engine!.player.x, pz = engine!.player.z, MIN_PD = 0.85
         for (const [id, agent] of monsterAgents) {
           if (getTarget(id)?.state !== 'alive') continue
+          // the 2× cyclops needs a wider personal ring or the camera ends up
+          // inside his shins (never during the vault — he must sail OVER you)
+          const minPd = monsterKind.get(id) === 'cyclops' ? (cyMode === 'leap' ? 0 : 2.4) : MIN_PD
+          if (minPd === 0) continue
           const dx = agent.x - px, dz = agent.z - pz, d = Math.hypot(dx, dz)
-          if (d > 1e-4 && d < MIN_PD) { agent.x = px + (dx / d) * MIN_PD; agent.z = pz + (dz / d) * MIN_PD }
+          if (d > 1e-4 && d < minPd) { agent.x = px + (dx / d) * minPd; agent.z = pz + (dz / d) * minPd }
         }
       }
       for (const f of fightManager.all()) { const tg = getTarget(f.targetId); if (tg && tg.state !== 'dead') { tg.x = f.agent.x; tg.z = f.agent.z } }
@@ -1249,17 +2086,28 @@ onMounted(() => {
       agentSprites?.update(dt)
       thirdPersonView.value = engine!.isThirdPerson()
       const th = world?.theme
-      if (th === 'cave' || th === 'crypt' || th === 'depths' || th === 'fungal' || th === 'volcano') {
+      if (th === 'cave' || th === 'crypt' || th === 'depths' || th === 'fungal' || th === 'volcano' || th === 'bloomhollow') {
         torchPhase += dt * 9
         world!.torches.forEach((fl, i) => { (fl.material as THREE.MeshBasicMaterial).opacity = 0.8 + 0.2 * Math.sin(torchPhase + i) })
       } else {
-        setSkyTime(th === 'mountain' ? 0.55 : th === 'swamp' ? 0.7 : 0.12) // dusk in the peaks, gloomy murk over the mire, day in the forest
+        setSkyTime(th === 'mountain' ? 0.55 : th === 'swamp' ? 0.7 : th === 'highlands' ? 0.5 : 0.12) // dusk in the peaks, gloomy murk over the mire, golden light on the highlands, day in the forest
       }
       tickLavaBurn(dt) // standing in a lava sea sears the player
       tickMoveScale() // bog wading slows, the sprint plant speeds — composed
       tickTraps(dt) // bog snares hold the player until they struggle free
       tickHarpies(dt) // harpies loose bio-arcane bolts at the player
       updateEnemyBolts(dt) // fly + collide enemy projectiles
+      tickDragonflies(dt) // dragonflies loose toxic bolts from range
+      updateDragonflyBolts(dt)
+      tickOrcShamans(dt) // orc shamans hurl fireballs from range
+      updateOrcShamanFireballs(dt)
+      tickGasbagFungus(dt) // gasbag fungi lob spore clouds from range
+      updateSporeClouds(dt)
+      tickCage(dt) // floor 3: hostage cage door + rescue-on-approach
+      tickCyclopsArena(dt) // floor 10: falling gates + the sealed boss door
+      tickCyclops(dt) // floor 10: the boss FSM (club slam / boulder toss / rage)
+      updateCyBoulders(dt) // hurled boulders in flight + their impacts
+      cyFx?.update(dt) // shockwaves, dust, shards
       // fog of war: uncover the maze around the player + feed the live minimap.
       // Challenge instances are ephemeral (different layout) — don't fog them.
       if (!isChallenge) {
@@ -1300,11 +2148,24 @@ onMounted(() => {
   combatRef.value = combat
   engine.setEquippedMelee(!!equipped.value.melee) // seed the hip sheath for the loaded loadout
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__dreamQA = { give: (id: string, n = 1) => addItem(id, n) }
+  if (isF10) {
+    // the sealed boss door blocks the portal room until the cyclops falls
+    world.colliders.push(CYCLOPS_F10.door.collider)
+    cyRig = new CyclopsRig(world.group)
+    cyFx = new CyclopsFx(world.group)
+  }
   spawnMonsters(world)
   setupContentEntities(world)
-  for (const f of world.forage) spawnForage(engine, f.kind, f.x, f.z, {
-    label: () => t(`dream.items.${itemDef(forageItemId(f.kind))?.nameKey ?? ''}`),
-    prompt: () => `[E] ${t('dream.actions.pickUp')}`
+  if (hasBanditCamp) { DIA_HOSTAGE.forEach(registerDialogue); setupBanditCamp(world) }
+  // picked spots stay gone (and regrow on schedule) across reloads, see forageState.ts
+  const foragePrefix = isChallenge ? `ch-${chType}-${chTier}` : `d${floor}`
+  world.forage.forEach((f, i) => {
+    const id = `${foragePrefix}-forage-${i}`
+    if (!isForageAvailable(id)) return
+    spawnForage(engine!, id, f.kind, f.x, f.z, {
+      label: () => t(`dream.items.${itemDef(forageItemId(f.kind))?.nameKey ?? ''}`),
+      prompt: () => `[E] ${t('dream.actions.pickUp')}`
+    })
   })
   setupVeins(world)
   engine.setPaused(!isLive.value)
@@ -1325,8 +2186,21 @@ onMounted(() => {
     moveAgent: (id: string, x: number, z: number) => { const ag = monsterAgents.get(id); if (ag) { ag.x = x; ag.z = z } },
     forceCharge: (id: string) => chargeMonster(id),
     hurt: (id: string, n: number) => { const tg = getTarget(id); if (tg) tg.hp = Math.max(1, tg.hp - n) },
+    kill: (id: string) => { const tg = getTarget(id); if (tg && tg.state === 'alive') applyHit(tg, tg.hp + 999, false) },
     heal: () => { playerStats.value.hp = effectiveStat('hpMax') },
-    god: (on = true) => { godMode = on }
+    god: (on = true) => { godMode = on },
+    // ── floor-10 boss QA hooks (headless fight verification) ──
+    cy: () => ({ mode: cyMode, t: +cyT.toFixed(2), dur: +cyDur.toFixed(2), rage: +cyRage.toFixed(2), gates: cyGatesDown, gateAnim: +cyGateAnim.toFixed(2), door: cyDoorOpen, boulders: cyBoulders.length, spent: cySpent.length }),
+    // fire a test arrow into the boss at height y (weak-point zone check)
+    cyShoot: (y = 3.7, weaponDamage = 30) => {
+      const tg = getTarget(CY_ID)
+      if (!tg || !engine) return null
+      const dx = engine.player.x - tg.x, dz = engine.player.z - tg.z, d = Math.hypot(dx, dz) || 1
+      const fake = { mesh: { position: new THREE.Vector3(tg.x + (dx / d) * 0.6, y, tg.z + (dz / d) * 0.6) }, payload: { type: 'arrow' as const, weaponDamage } }
+      const before = tg.hp
+      const hit = cyclopsProjectileHit(fake as unknown as { mesh: THREE.Object3D; payload: ProjectileSpawn['payload'] }, tg)
+      return { hit, dmg: Math.round(before - tg.hp), hp: Math.round(tg.hp) }
+    }
   }
   startGameplay()
   cheatDispose = installCheatListener((on) => toast(on ? 'Cheat mode ON — focus shows object names' : 'Cheat mode OFF'))
@@ -1357,10 +2231,13 @@ onUnmounted(() => {
   cheatDispose?.()
   clearSvm()
   offTravel()
+  offSpellReadied()
   offMapOpen()
   offBookOpen()
   offChestOpen()
+  if (readiedTimer) clearTimeout(readiedTimer)
   if (drawTimer) clearTimeout(drawTimer)
+  if (bossBannerTimer) clearTimeout(bossBannerTimer)
   if (vmSwingTimer) clearTimeout(vmSwingTimer)
   if (pickStowTimer) clearTimeout(pickStowTimer)
   if (pickHitTimer) clearTimeout(pickHitTimer)
@@ -1375,10 +2252,25 @@ onUnmounted(() => {
   agentSprites?.dispose()
   clearInteractables()
   clearTargets()
+  clearDialogues() // drop the hostage DIA registration (floor 3)
   for (let i = projectiles.length - 1; i >= 0; i--) removeProjectile(i)
   for (let i = enemyBolts.length - 1; i >= 0; i--) enemyBolts[i]!.vfx.dispose()
   enemyBolts.length = 0
   harpyTimers.clear()
+  for (let i = dragonflyBolts.length - 1; i >= 0; i--) dragonflyBolts[i]!.vfx.dispose()
+  dragonflyBolts.length = 0
+  dragonflyTimers.clear()
+  for (let i = orcShamanBolts.length - 1; i >= 0; i--) { const m = orcShamanBolts[i]!.mesh; m.traverse((o) => { const mm = o as THREE.Mesh; if (mm.geometry) mm.geometry.dispose() }) }
+  orcShamanBolts.length = 0
+  orcShamanTimers.clear()
+  cyRig?.dispose()
+  cyFx?.dispose()
+  cyRig = null
+  cyFx = null
+  for (const b of cyBoulders) { (b.mesh as THREE.Mesh).geometry?.dispose() }
+  for (const m of cySpent) { (m as THREE.Mesh).geometry?.dispose() }
+  cyBoulders.length = 0
+  cySpent.length = 0
   engine?.dispose()
   engine = null
   world = null
@@ -1406,6 +2298,9 @@ void mobsiState
     div.absolute.inset-0.pointer-events-none
       div.dg-crosshair.absolute(class="left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2")
       div.dg-text.absolute(class="!text-xs" style="top:calc(1rem + env(safe-area-inset-top,0px));left:calc(1rem + env(safe-area-inset-left,0px))") {{ floorTitle }}
+      //- spell drawn/switched: flash the spell name top-centre for 1.5 s
+      Transition(name="dg-fade")
+        div.dg-spellname.absolute.left-0.right-0.text-center.pointer-events-none(v-if="readiedSpellName" style="top:calc(3.2rem + env(safe-area-inset-top,0px))") {{ readiedSpellName }}
 
       //- always-on fog-of-war minimap (dungeon floors only; hidden behind panels)
       MiniMap(v-if="!isChallenge && !anyPanelOpen" :floor="floor" :x="miniPose.x" :z="miniPose.z" :yaw="miniPose.yaw")
@@ -1467,6 +2362,10 @@ void mobsiState
       div.absolute.left-0.right-0.flex.flex-col.items-center.gap-1(class="top-[62%]")
         div.dg-bubble(v-for="tst in toasts" :key="tst.id" class="!text-xs") {{ tst.text }}
 
+      //- BOSS ENCOUNTERED banner (floor 10) — slams in, holds 2 s, fades out 0.5 s
+      Transition(name="dg-boss")
+        div.dg-bossbanner.absolute.left-0.right-0.text-center.pointer-events-none(v-if="bossBanner" class="top-[28%]") {{ t('dream.dungeon.bossEncounter') }}
+
       div.dg-text.absolute.left-0.right-0.text-center.animate-pulse(v-if="!isTouch && !isPointerLocked && !anyPanelOpen && !lookHintDone" class="top-[58%]") {{ t('dream.clickToLook') }}
 
       //- hotbar
@@ -1482,8 +2381,10 @@ void mobsiState
     MapOverlay(:open="showMap" :map-id="activeMapId" :pose="mapPose" :world-bounds="world?.bounds ?? null" @close="showMap = false")
     BookOverlay(:open="showBook" :book-id="activeBookId" @close="showBook = false")
     SettingsMenu(:open="showSettings" @close="showSettings = false" @exit="onExitGame")
-    ContainerPanel(:open="showContainer" :mobsi-id="containerTarget" :title-key="containerTarget && containerTarget.startsWith('corpse-') ? 'dream.dungeon.plunder' : 'dream.mobsi.chest'" @close="onContainerClose" @taken="toast")
+    ContainerPanel(:open="showContainer" :mobsi-id="containerTarget" :loot-only="!!containerTarget && containerTarget.startsWith('corpse-')" :title-key="containerTarget && containerTarget.startsWith('corpse-') ? 'dream.dungeon.plunder' : 'dream.mobsi.chest'" @close="onContainerClose" @taken="toast")
     LockpickPanel(:open="showLockpick" :sequence="lockpickSequence" @close="showLockpick = false" @unlocked="onLockpickUnlocked" @feedback="toast")
+    //- the rescued hostage's conversation (floor 3) — drives itself off dialogue state
+    DialogueBox
 
     Transition(name="dg-fade")
       div.fixed.inset-0.flex.items-center.justify-center.pointer-events-auto(v-if="dead" class="z-[130] bg-black/85")
@@ -1499,6 +2400,24 @@ void mobsiState
 <style scoped lang="sass">
 .dg-canvas
   image-rendering: pixelated
+// the "BOSS ENCOUNTERED" title card: blood-red, slams in over 0.15 s, holds
+// (2 s timer in script), then the leave transition fades it over 0.5 s
+.dg-bossbanner
+  font-size: 2.8rem
+  font-weight: 700
+  letter-spacing: 0.14em
+  text-transform: uppercase
+  color: #ff3b26
+  text-shadow: 0 0 22px rgba(255, 40, 20, 0.55), 0 2px 0 #4a0500, 0 0 3px #000
+.dg-boss-enter-active
+  transition: opacity 0.15s ease-out, transform 0.15s ease-out
+.dg-boss-enter-from
+  opacity: 0
+  transform: scale(1.4)
+.dg-boss-leave-active
+  transition: opacity 0.5s ease
+.dg-boss-leave-to
+  opacity: 0
 .dg-dark
   background: #05060a
   mix-blend-mode: multiply
@@ -1779,6 +2698,13 @@ void mobsiState
   filter: drop-shadow(0 0 4px rgba(140,180,255,0.8))
 .dg-casting .dg-rune-img
   animation: dg-rune-pulse 0.5s ease-in-out infinite alternate
+//- top-centre spell-name flash (1.5 s) shown when a spell is drawn/switched
+.dg-spellname
+  font-size: 1.35rem
+  font-weight: 700
+  letter-spacing: 0.08em
+  color: #cfe3ff
+  text-shadow: 0 0 14px rgba(106,200,255,0.6), 0 2px 0 #06121f, 0 0 3px #000
 @keyframes dg-cast-idle
   0%, 100%
     transform: translate(0,0) rotate(0deg)

@@ -1,7 +1,8 @@
 import type { RecipeDef } from './types'
 
 /**
- * Woodwork domain — felled stems split down at the bench outside the farmhouse.
+ * Woodwork domain — felled stems split down at the woodcutter's bench (on open
+ * ground just outside the east wall, by the rich plateau's foot).
  * Deliberately UNGATED (no talent, no scroll): the lumber loop's reward has to
  * be reachable the moment the player buys an axe.
  *

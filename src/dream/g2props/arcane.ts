@@ -151,50 +151,79 @@ const buildAlembic = (): THREE.Group => {
 }
 
 // ── 3. Crystal Ball (showpiece) ──────────────────────────────────────────────
-/** A scrying orb: a turned pedestal, a brass claw cradle and a crystal sphere
- *  layered from an inner core, a translucent shell and a wide halo — plus a
- *  slow drift of motes above it. All the glow is additive, so it lifts the
- *  whole prop without a real light. */
+/** A scrying orb rebuilt at full fidelity: a stepped stone plinth draped in
+ *  gold-hemmed midnight velvet, a turned dark column with a brass collar, an
+ *  ornate THREE-clawed brass mount, and the crystal itself — a real textured
+ *  glass sphere (`crystal-orb` nebula swirl) made faintly translucent over an
+ *  inner light-core sphere, so the ball reads as having DEPTH instead of a
+ *  painted surface. A violet light-pool grounds it (as the noble torch does
+ *  with its warm one). Footprint/height match the old prop (collider
+ *  hw 0.32 / h 0.95 unchanged). `flat()` appears only on talon-glint accents. */
 const buildCrystalBall = (): THREE.Group => {
   const g = grp()
   const dark = tex('wood-dark')
-  const oak = tex('furniture-wood')
-  const brass = flat(BRASS)
-  const BY = 1.16 // ball centre height
-  // stepped octagonal plinth
-  cyl(g, 0, 0.04, 0, 0.3, 0.34, 0.08, 8, dark)
-  cyl(g, 0, 0.11, 0, 0.24, 0.29, 0.06, 8, oak)
-  // turned baluster column — foot, swelling shaft, knop, capital
-  cyl(g, 0, 0.2, 0, 0.11, 0.16, 0.12, 12, dark)
-  cyl(g, 0, 0.56, 0, 0.06, 0.09, 0.62, 12, oak)
-  cyl(g, 0, 0.42, 0, 0.115, 0.07, 0.1, 12, dark) // knop
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.016, 6, 14), brass)
-  collar.position.y = 0.76; collar.rotation.x = Math.PI / 2; g.add(collar)
-  cyl(g, 0, 0.86, 0, 0.16, 0.08, 0.09, 12, dark) // flared capital
-  // brass claw cradle — four talons curling up around the orb's underside
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2 + Math.PI / 4
-    const cx = Math.cos(a) * 0.11, cz = Math.sin(a) * 0.11
-    const claw = cyl(g, cx, 0.98, cz, 0.014, 0.022, 0.22, 6, brass)
-    claw.rotation.z = -Math.cos(a) * 0.5
-    claw.rotation.x = Math.sin(a) * 0.5
-    sphere(g, cx * 1.5, 1.08, cz * 1.5, 0.02, brass, 6, 5) // talon tip
+  const stone = tex('granite-grey')
+  const brass = tex('gold-plate') // real textured metal for the mount
+  const BY = 1.13 // ball centre height
+  // stepped stone plinth, its top step dressed in the arcane velvet drape
+  cyl(g, 0, 0.04, 0, 0.29, 0.32, 0.08, 8, stone) // bottom step (octagonal)
+  cyl(g, 0, 0.11, 0, 0.235, 0.265, 0.06, 8, stone) // second step
+  // velvet drape: a cloth cap over the top step + a hanging skirt whose bottom
+  // rim carries the texture's gold-thread hem (tile v=0 = cylinder bottom)
+  cyl(g, 0, 0.155, 0, 0.245, 0.245, 0.015, 10, tex('arcane-velvet', 3, 0.25)) // cap
+  cyl(g, 0, 0.105, 0, 0.245, 0.272, 0.09, 10, tex('arcane-velvet', 3, 1)) // skirt w/ hem
+  // turned baluster column — foot, knop, swelling shaft, brass collar, capital
+  cyl(g, 0, 0.21, 0, 0.1, 0.14, 0.11, 12, dark)
+  cyl(g, 0, 0.32, 0, 0.06, 0.11, 0.12, 12, dark) // knop swell
+  cyl(g, 0, 0.55, 0, 0.055, 0.075, 0.36, 12, dark) // shaft
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.015, 6, 14), brass)
+  collar.position.y = 0.74; collar.rotation.x = Math.PI / 2; g.add(collar)
+  cyl(g, 0, 0.8, 0, 0.12, 0.06, 0.1, 12, dark) // flared capital
+  cyl(g, 0, 0.86, 0, 0.135, 0.13, 0.025, 12, brass) // brass seat plate
+  // ornate three-clawed brass mount — each claw is a leg, a curling talon
+  // segment and a glinting tip, gripping the orb's underside
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + Math.PI / 6
+    const nx = Math.cos(a), nz = Math.sin(a)
+    const leg = cyl(g, nx * 0.115, 0.94, nz * 0.115, 0.016, 0.026, 0.17, 6, brass)
+    leg.rotation.z = -nx * 0.42
+    leg.rotation.x = nz * 0.42
+    const talon = cyl(g, nx * 0.155, 1.06, nz * 0.155, 0.011, 0.017, 0.12, 6, brass)
+    talon.rotation.z = -nx * 0.85 // curling in over the glass
+    talon.rotation.x = nz * 0.85
+    sphere(g, nx * 0.175, 1.115, nz * 0.175, 0.018, flat(BRASS), 6, 5) // talon-tip glint
+    sphere(g, nx * 0.125, 0.885, nz * 0.125, 0.024, brass, 6, 5) // knuckle boss
   }
-  cyl(g, 0, 0.94, 0, 0.1, 0.13, 0.05, 12, brass) // cradle cup
-  // the orb: opaque core → translucent crystal shell → soft halo
-  sphere(g, 0, BY, 0, 0.1, glow(0xffffff, 0.55), 12, 10)
-  const shell = new THREE.MeshBasicMaterial({
-    color: AETHER, transparent: true, opacity: 0.42, depthWrite: false, fog: false
+  cyl(g, 0, 0.92, 0, 0.095, 0.125, 0.05, 12, brass) // cradle cup
+  // ── the crystal itself: inner light-core → textured glass shell → halo ──
+  // inner core: a slightly smaller second sphere, softly self-lit, that shows
+  // THROUGH the translucent textured shell and gives the ball optical depth
+  const core = new THREE.MeshBasicMaterial({
+    color: AETHER, transparent: true, opacity: 0.35, depthWrite: false, fog: false
   })
-  sphere(g, 0, BY, 0, 0.19, shell, 16, 12)
-  sphere(g, 0, BY, 0, 0.24, glow(AETHER, 0.2), 14, 10)
-  sphere(g, 0, BY, 0, 0.32, glow(ARCANE, 0.1), 12, 8)
-  // motes of light circling the orb
+  const coreMesh = sphere(g, 0, BY, 0, 0.155, core, 14, 10)
+  coreMesh.renderOrder = 1
+  sphere(g, 0, BY, 0, 0.07, glow(0xffffff, 0.5), 10, 8) // white heart of the scry
+  // glass shell: the authored nebula texture on a real sphere, faintly
+  // see-through so the core reads inside it (material is per-call from
+  // tiledMaterial, so mutating it never touches the shared texture cache)
+  const glass = tex('crystal-orb') as THREE.MeshBasicMaterial
+  glass.transparent = true
+  glass.opacity = 0.88
+  glass.depthWrite = false
+  glass.fog = false
+  const orb = sphere(g, 0, BY, 0, 0.185, glass, 20, 14)
+  orb.renderOrder = 2
+  sphere(g, 0, BY, 0, 0.23, glow(ARCANE, 0.1), 12, 8) // faint violet halo
+  // two hard catch-lights riding the glass (glint accents only)
+  sphere(g, 0.07, BY + 0.11, 0.11, 0.014, glow(0xffffff, 0.85), 6, 5)
+  sphere(g, -0.1, BY + 0.05, 0.13, 0.009, glow(AETHER, 0.7), 6, 5)
+  // motes of light drifting around the orb
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * Math.PI * 2
-    sphere(g, Math.cos(a) * 0.26, BY + 0.14 + (i % 3) * 0.06, Math.sin(a) * 0.26, 0.016, glow(AETHER, 0.8), 6, 5)
+    sphere(g, Math.cos(a) * 0.25, BY + 0.13 + (i % 3) * 0.06, Math.sin(a) * 0.25, 0.015, glow(i % 2 ? AETHER : ARCANE, 0.8), 6, 5)
   }
-  lightPool(g, 0, 0, 1.4, AETHER, 0.2)
+  lightPool(g, 0, 0, 1.3, ARCANE, 0.18) // violet pool beneath, à la noble torch
   return g
 }
 

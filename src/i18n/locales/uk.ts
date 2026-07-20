@@ -62,6 +62,7 @@ export default {
       'capReached': 'Учитель більше нічого не може тебе навчити.'
     },
     'talents': {
+      'spellcraft': 'Формування заклять',
       'circle': 'Коло магії',
       'sneak': 'Скрадання',
       'acrobatics': 'Акробатика',
@@ -81,6 +82,7 @@ export default {
       'town': {
         'merchant1': 'Купуєш щось, чи просто затуляєш мені ятку?',
         'smith1': 'Швидше — залізо не чекає. Чого тобі?',
+        'bjoern1': 'Сталь, держак чи тятива — що б’є, ріже чи стріляє, все є. Поглянь.',
         'citizen1': 'Я тебе не знаю. А роботи в мене досить і без чужинців.',
         'citizen2': 'Як знаєш.',
         'guard1': 'Проходь. Наброду в місті й так вистачає.',
@@ -299,10 +301,15 @@ export default {
       'themeVolcano': 'Кальдера',
       'themeGlacier': 'Крижана пустка',
       'themeSwamp': 'Гнила Драговина',
+      'themeHighlands': 'Нагір’я Циклопа',
+      'themeBloomhollow': 'Порожнисте Цвітіння',
       'deepest': 'Наразі це найглибший поверх.',
       'burning': 'Ти гориш! Геть з лави!',
       'freezing': 'Ви замерзаєте! Геть з криги!',
       'trapped': 'Загрузли в багні!',
+      'gatesFall': 'Залізні ґрати з гуркотом падають — виходу немає!',
+      'bossEncounter': 'Бос зʼявився!',
+      'bossDoorOpen': 'Камінь скрегоче об камінь — потаємні двері за ареною з гуркотом відчиняються!',
       'struggle': 'Виривайтеся! — тисніть W A S D',
       'freed': 'Ви вириваєтеся з багна.',
       'monCrawler': 'Печерний плазун',
@@ -330,6 +337,7 @@ export default {
       'monSwamprat': 'Болотяний пацюк',
       'monHarpy': 'Болотяна гарпія',
       'monSwampGolem': 'Болотяний голем',
+      'monCyclops': 'Циклоп',
       'monGoblin': 'Гоблін',
       'monGnome': 'Печерний гном',
       'monMolerat': 'Землекрит',
@@ -337,6 +345,16 @@ export default {
       'monThornyBear': 'Колючий ведмідь',
       'monShadowBear': 'Тіньовий ведмідь',
       'monDragonfly': 'Велетенська бабка',
+      'monDireWolf': 'Лютий Вовк',
+      'monGoblinWarrior': 'Гоблін-воїн',
+      'monGoblinElite': 'Гоблін-вождь',
+      'monOrcScout': 'Орк-розвідник',
+      'monOrcShaman': 'Орк-шаман',
+      'monSporeCrawler': 'Спороповзун',
+      'monSporeBat': 'Спорокажан',
+      'monGasbagFungus': 'Гриб-Газовий Міхур',
+      'monMyconiteKnight': 'Лицар-Миконіт',
+      'monFungalMatriarch': 'Грибна Матріарх',
       'poiShrine': 'Давнє святилище',
       'poiRuin': 'Зруйнована арка',
       'poiSpring': 'Чисте джерело',
@@ -470,7 +488,7 @@ export default {
       'lang_en': 'English',
       'lang_de': 'Deutsch',
       'readSpeed': 'Швидкість читання',
-      'readSpeedNote': 'Символів за секунду для ефекту друкарської машинки та автопрокручування (за замовчуванням 26).',
+      'readSpeedNote': 'Символів за секунду для ефекту друкарської машинки та автопрокручування (за замовчуванням 15).',
       'other': 'Інше',
       'exit': 'Вийти',
       'back': 'Назад',
@@ -522,6 +540,8 @@ export default {
       'value': 'Цінність',
       'requires': 'Потрібно',
       'twoHanded': 'Дворучна',
+      'dmgBlunt': 'Дроблячий', 'dmgStrike': 'Рубаючий', 'dmgPierce': 'Колючий', 'dmgMagic': 'Магічний',
+      'resistBlunt': 'Захист від дроблячого', 'resistStrike': 'Захист від рубаючого', 'resistPierce': 'Захист від колючого', 'resistMagic': 'Захист від магії',
       'str': 'Сила',
       'dex': 'Спритність',
       'maxHp': 'Макс. здоровʼя',
@@ -532,8 +552,9 @@ export default {
       }
     },
     'items': {
-      'dagger': 'Кинджал', 'swordShort': 'Короткий меч', 'swordWar': 'Бойовий меч', 'axeBattle': 'Бойова сокира',
-      'bowShort': 'Короткий лук', 'crossbowLight': 'Легкий арбалет', 'arrow': 'Стріла', 'crackedArrow': 'Зламана стріла', 'bolt': 'Болт',
+      'dagger': 'Кинджал', 'swordShort': 'Короткий меч', 'swordLong': 'Довгий меч', 'swordWar': 'Бойовий меч', 'axeBattle': 'Бойова сокира', 'axeHand': 'Ручна сокира', 'axeWar': 'Секіра', 'hammerWar': 'Бойовий Молот',
+      'clubWood': 'Дерев’яна дубина', 'mace': 'Булава', 'morningStar': 'Моргенштерн', 'lanceIron': 'Залізний спис', 'lanceDragonslayer': 'Спис Драконоборця',
+      'bowShort': 'Короткий лук', 'bowLong': 'Довгий лук', 'crossbowLight': 'Легкий арбалет', 'crossbowHeavy': 'Важкий арбалет', 'arrow': 'Стріла', 'crackedArrow': 'Зламана стріла', 'bolt': 'Болт',
       'armorLeather': 'Шкіряний обладунок', 'armorGuard': 'Обладунок вартового',
       'armorLeatherLight': 'Легкий шкіряний обладунок', 'armorLeatherMedium': 'Середній шкіряний обладунок',
       'armorLeatherHeavy': 'Важкий шкіряний обладунок',
@@ -579,6 +600,7 @@ export default {
       'elixirMana': 'Еліксир мани'
     },
     'craft': {
+      'spellCrystal': 'Кришталева куля',
       'writeScrollFireball': 'Написати сувій вогняної кулі',
       'woodwork': 'Столярний верстат',
       'splitSticks': 'Розколоти палички', 'fletchBolts': 'Зробити болти', 'fletchArrows': 'Зробити стріли', 'carveLockpicks': 'Вистругати відмички',
@@ -612,6 +634,37 @@ export default {
       'brewElixirDex': 'Перегнати еліксир спритності',
       'brewElixirHp': 'Перегнати еліксир життя',
       'brewElixirMana': 'Перегнати еліксир мани'
+    },
+    'spellcraft': {
+      'title': 'Створення заклять',
+      'create': 'Створити закляття',
+      'range': 'Дальність', 'duration': 'Тривалість', 'name': 'Назва', 'namePh': 'Назви своє закляття…', 'unnamed': 'Безіменне закляття',
+      'empty': 'Встав принаймні одну руну ефекту, щоб сформувати закляття.',
+      'manaCost': 'Витрати мани: {n}',
+      'tierLine': 'Сила зростає разом із твоїм запасом мани (зараз: {n} → {tier})',
+      'tipMagnitude': 'Сила на твоєму рівні: {n}',
+      'tier': { 'weak': 'Слабке', 'normal': 'Звичайне', 'strong': 'Сильне', 'exceptional': 'Виняткове', 'godlike': 'Божественне' },
+      'runeName': {
+        'effectFire': 'Руна вогню', 'effectIce': 'Руна льоду', 'effectLightning': 'Руна блискавки',
+        'effectHeal': 'Руна зцілення', 'effectMana': 'Руна мани', 'effectLight': 'Руна світла'
+      },
+      'fx': {
+        'effectFire': 'Шкода вогнем {n}', 'effectIce': 'Шкода льодом {n}', 'effectLightning': 'Шкода блискавкою {n}',
+        'effectHeal': 'Зцілює {n}', 'effectMana': 'Відновлює {n} мани', 'effectLight': 'Світло на {n} с'
+      },
+      'tip': {
+        'effectFire': 'Жбурляє снаряд пекучого вогню.',
+        'effectIce': 'Випускає скалку жалкого морозу.',
+        'effectLightning': 'Б\'є тріскучою дугою блискавки.',
+        'effectHeal': 'Загоює рани заклинача.',
+        'effectMana': 'Повільно відновлює ману заклинача.',
+        'effectLight': 'Викликає сяйливу кулю, що йде за заклиначем.'
+      },
+      'test': 'Випробувати закляття', 'saveScroll': 'Зберегти як сувій', 'saveRune': 'Зберегти як руну',
+      'savedScroll': 'Сувій написано: {name}', 'savedRune': 'Руну викарбувано: {name}',
+      'testStart': 'Пробне закляття готове — двадцять секунд вільного чаклування.',
+      'testOver': 'Пробне закляття згасає.',
+      'noIdea': 'Ти гадки не маєш, як формувати закляття — маги могли б навчити тебе.'
     },
     'mining': {
       'veinIron': 'Жила залізної руди', 'veinGold': 'Жила золотої руди', 'veinStone': 'Кам’яна жила',

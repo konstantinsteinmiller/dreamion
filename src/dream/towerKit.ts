@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { tiledMaterial } from './textures'
+import { texFor } from './g2props/kit'
 import { box, type Aabb, type WalkSurface } from './worldKit'
 import { buildFire } from './fireMesh'
 import { lightPool } from './decals'
@@ -307,8 +308,11 @@ export const buildMageTower = (
 ): MageTowerResult => {
   const g = towerGeom(opts)
   const { R, wallTopY, rRamp, halfW, rIn, yBase, yTop, theta0, dTheta, revs, doorA, floorYs } = g
-  const stone = tiledMaterial('wall-stone', 2, 3)
-  const stoneBase = tiledMaterial('wall-stone', 3, 1)
+  // dedicated arcane-masonry texture (see scripts/textures/mage-tower.mjs) —
+  // sized off each surface's own real width/height so the 40 wall segments,
+  // buttress ribs and lintel all read as one consistent stone density
+  const stone = (w: number, h: number): THREE.Material => texFor('mage-tower-wall', w, h, 2.0)
+  const stoneBase = (w: number, h: number): THREE.Material => texFor('mage-tower-base', w, h, 2.0)
   const wood = tiledMaterial('wood-plank', 3, 3)
   const woodDark = tiledMaterial('wood-dark', 2, 2)
 
@@ -334,7 +338,7 @@ export const buildMageTower = (
     const y0 = inDoor ? doorTop : 0
     const h = wallTopY - y0
     if (h <= 0.01) continue
-    const seg = box(group, null, wx, y0 + h / 2, wz, chord, h, WALL_THICK, stone)
+    const seg = box(group, null, wx, y0 + h / 2, wz, chord, h, WALL_THICK, stone(chord, h))
     orientBox(seg, new THREE.Vector3(tx, 0, tz), new THREE.Vector3(nx, 0, nz))
     const cxs: number[] = [], czs: number[] = []
     for (const sL of [-chord / 2, chord / 2]) for (const sT of [-WALL_THICK / 2, WALL_THICK / 2]) {
@@ -351,7 +355,7 @@ export const buildMageTower = (
     const a = (i / SIDES) * Math.PI * 2
     if (angDiff(a, doorA) < doorHalf) continue
     const wx = cx + Math.cos(a) * (R + 0.18), wz = cz + Math.sin(a) * (R + 0.18)
-    const seg = box(group, null, wx, 0.75, wz, chord + 0.12, 1.5, WALL_THICK + 0.35, stoneBase)
+    const seg = box(group, null, wx, 0.75, wz, chord + 0.12, 1.5, WALL_THICK + 0.35, stoneBase(chord + 0.12, 1.5))
     orientBox(seg, new THREE.Vector3(-Math.sin(a), 0, Math.cos(a)), new THREE.Vector3(Math.cos(a), 0, Math.sin(a)))
   }
   // buttress ribs (a few vertical stone ribs breaking up the silhouette)
@@ -359,12 +363,13 @@ export const buildMageTower = (
     const a = (r / 6) * Math.PI * 2 + Math.PI / 6
     if (angDiff(a, doorA) < doorHalf + 0.15) continue
     const wx = cx + Math.cos(a) * (R + 0.22), wz = cz + Math.sin(a) * (R + 0.22)
-    const rib = box(group, null, wx, wallTopY / 2, wz, 0.5, wallTopY, 0.5, stone)
+    const rib = box(group, null, wx, wallTopY / 2, wz, 0.5, wallTopY, 0.5, stone(0.5, wallTopY))
     orientBox(rib, new THREE.Vector3(-Math.sin(a), 0, Math.cos(a)), new THREE.Vector3(Math.cos(a), 0, Math.sin(a)))
   }
   // arched doorway lintel spanning the opening
   const dlx = cx + Math.cos(doorA) * R, dlz = cz + Math.sin(doorA) * R
-  const lintel = box(group, null, dlx, doorTop + 0.35, dlz, 2 * R * Math.sin(doorHalf) + chord, 0.7, WALL_THICK + 0.2, stone)
+  const lintelW = 2 * R * Math.sin(doorHalf) + chord
+  const lintel = box(group, null, dlx, doorTop + 0.35, dlz, lintelW, 0.7, WALL_THICK + 0.2, stone(lintelW, 0.7))
   orientBox(lintel, new THREE.Vector3(-Math.sin(doorA), 0, Math.cos(doorA)), new THREE.Vector3(Math.cos(doorA), 0, Math.sin(doorA)))
 
   // ── central wooden support column (the spiral winds around it) + a slim,
@@ -421,7 +426,7 @@ export const buildMageTower = (
     const lvl = new THREE.Group()
     lvl.position.y = floorY
     group.add(lvl)
-    box(lvl, null, bx, 0.25, bz, 0.5, 0.5, 0.5, stoneBase) // brazier bowl
+    box(lvl, null, bx, 0.25, bz, 0.5, 0.5, 0.5, stoneBase(0.5, 0.5)) // brazier bowl
     buildFire(lvl, bx, bz + 0.0, 0.32)
     if (!isDeck) lightPool(lvl, cx, cz, rDisc * 0.9, 0xffb060, 0.16) // gentle floor-wide fill
   })
@@ -434,7 +439,7 @@ export const buildMageTower = (
   {
     const ba = theta0 + Math.PI * 0.6
     const bx = cx + Math.cos(ba) * (rRail - 0.9), bz = cz + Math.sin(ba) * (rRail - 0.9)
-    box(group, null, bx, 0.25, bz, 0.5, 0.5, 0.5, stoneBase)
+    box(group, null, bx, 0.25, bz, 0.5, 0.5, 0.5, stoneBase(0.5, 0.5))
     buildFire(group, bx, bz, 0.32)
   }
 
@@ -456,7 +461,7 @@ export const buildMageTower = (
       // cross-arm holding the cloth proud of the wall face + a gold finial
       const arm = box(group, null, cx + nx * (R + 0.15), topY + 0.16, cz + nz * (R + 0.15), 0.1, 0.1, 0.8, woodDark)
       orientBox(arm, new THREE.Vector3(tx, 0, tz), new THREE.Vector3(nx, 0, nz))
-      box(group, null, cx + nx * (R + 0.3), topY + 0.3, cz + nz * (R + 0.3), 0.16, 0.22, 0.16, stoneBase)
+      box(group, null, cx + nx * (R + 0.3), topY + 0.3, cz + nz * (R + 0.3), 0.16, 0.22, 0.16, stoneBase(0.16, 0.22))
       const banner = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), bmat)
       banner.position.set(cx + nx * (R + 0.3), topY - bh / 2, cz + nz * (R + 0.3))
       // +X along −tangent so the derived +Y comes out UP (cross(radial, −tangent));

@@ -62,6 +62,7 @@ export default {
       'capReached': 'Учитель больше ничему не может тебя научить.'
     },
     'talents': {
+      'spellcraft': 'Сотворение заклинаний',
       'circle': 'Круг магии',
       'sneak': 'Скрытность',
       'acrobatics': 'Акробатика',
@@ -81,6 +82,7 @@ export default {
       'town': {
         'merchant1': 'Покупаешь что-то или просто лавку мне загораживаешь?',
         'smith1': 'Быстрее — железо ждать не будет. Чего тебе?',
+        'bjoern1': 'Сталь, древко или тетива — что бьёт, режет или стреляет, всё есть. Взгляни.',
         'citizen1': 'Я тебя не знаю. А работы у меня хватает и без чужаков.',
         'citizen2': 'Как знаешь.',
         'guard1': 'Проходи. Сброда в городе и так хватает.',
@@ -299,10 +301,15 @@ export default {
       'themeVolcano': 'Кальдера',
       'themeGlacier': 'Ледяная пустошь',
       'themeSwamp': 'Гниющая Трясина',
+      'themeHighlands': 'Нагорье Циклопа',
+      'themeBloomhollow': 'Полое Цветение',
       'deepest': 'Пока это самый глубокий этаж.',
       'burning': 'Горишь! Прочь с лавы!',
       'freezing': 'Вы замерзаете! Прочь со льда!',
       'trapped': 'Застряли в болоте!',
+      'gatesFall': 'Железные решётки с грохотом падают — выхода нет!',
+      'bossEncounter': 'Босс появился!',
+      'bossDoorOpen': 'Камень скрежещет о камень — потайная дверь за ареной с грохотом открывается!',
       'struggle': 'Вырывайтесь! — жмите W A S D',
       'freed': 'Вы вырываетесь из грязи.',
       'monCrawler': 'Пещерный ползун',
@@ -330,6 +337,7 @@ export default {
       'monSwamprat': 'Болотная крыса',
       'monHarpy': 'Болотная гарпия',
       'monSwampGolem': 'Болотный голем',
+      'monCyclops': 'Циклоп',
       'monGoblin': 'Гоблин',
       'monGnome': 'Пещерный гном',
       'monMolerat': 'Землекрыс',
@@ -337,6 +345,16 @@ export default {
       'monThornyBear': 'Колючий медведь',
       'monShadowBear': 'Теневой медведь',
       'monDragonfly': 'Гигантская стрекоза',
+      'monDireWolf': 'Лютый Волк',
+      'monGoblinWarrior': 'Гоблин-воин',
+      'monGoblinElite': 'Гоблин-вождь',
+      'monOrcScout': 'Орк-разведчик',
+      'monOrcShaman': 'Орк-шаман',
+      'monSporeCrawler': 'Споровый Ползун',
+      'monSporeBat': 'Споровая Летучая Мышь',
+      'monGasbagFungus': 'Газовый Гриб-Пузырь',
+      'monMyconiteKnight': 'Рыцарь-Миконит',
+      'monFungalMatriarch': 'Грибная Матриарх',
       'poiShrine': 'Древнее святилище',
       'poiRuin': 'Разрушенная арка',
       'poiSpring': 'Чистый родник',
@@ -470,7 +488,7 @@ export default {
       'lang_en': 'English',
       'lang_de': 'Deutsch',
       'readSpeed': 'Скорость чтения',
-      'readSpeedNote': 'Символов в секунду для эффекта печатной машинки и автопрокрутки (по умолчанию 26).',
+      'readSpeedNote': 'Символов в секунду для эффекта печатной машинки и автопрокрутки (по умолчанию 15).',
       'other': 'Прочее',
       'exit': 'Выйти',
       'back': 'Назад',
@@ -522,6 +540,8 @@ export default {
       'value': 'Ценность',
       'requires': 'Требуется',
       'twoHanded': 'Двуручное',
+      'dmgBlunt': 'Дробящий', 'dmgStrike': 'Рубящий', 'dmgPierce': 'Колющий', 'dmgMagic': 'Магический',
+      'resistBlunt': 'Защита от дробящего', 'resistStrike': 'Защита от рубящего', 'resistPierce': 'Защита от колющего', 'resistMagic': 'Защита от магии',
       'str': 'Сила',
       'dex': 'Ловкость',
       'maxHp': 'Макс. здоровье',
@@ -532,8 +552,9 @@ export default {
       }
     },
     'items': {
-      'dagger': 'Кинжал', 'swordShort': 'Короткий меч', 'swordWar': 'Боевой меч', 'axeBattle': 'Боевой топор',
-      'bowShort': 'Короткий лук', 'crossbowLight': 'Лёгкий арбалет', 'arrow': 'Стрела', 'crackedArrow': 'Сломанная стрела', 'bolt': 'Болт',
+      'dagger': 'Кинжал', 'swordShort': 'Короткий меч', 'swordLong': 'Длинный меч', 'swordWar': 'Боевой меч', 'axeBattle': 'Боевой топор', 'axeHand': 'Ручной топор', 'axeWar': 'Секира', 'hammerWar': 'Боевой Молот',
+      'clubWood': 'Деревянная дубина', 'mace': 'Булава', 'morningStar': 'Моргенштерн', 'lanceIron': 'Железное копьё', 'lanceDragonslayer': 'Копьё Драконоборца',
+      'bowShort': 'Короткий лук', 'bowLong': 'Длинный лук', 'crossbowLight': 'Лёгкий арбалет', 'crossbowHeavy': 'Тяжёлый арбалет', 'arrow': 'Стрела', 'crackedArrow': 'Сломанная стрела', 'bolt': 'Болт',
       'armorLeather': 'Кожаный доспех', 'armorGuard': 'Доспех стражника',
       'armorLeatherLight': 'Лёгкий кожаный доспех', 'armorLeatherMedium': 'Средний кожаный доспех',
       'armorLeatherHeavy': 'Тяжёлый кожаный доспех',
@@ -579,6 +600,7 @@ export default {
       'elixirMana': 'Эликсир маны'
     },
     'craft': {
+      'spellCrystal': 'Хрустальный шар',
       'writeScrollFireball': 'Написать свиток огненного шара',
       'woodwork': 'Столярный верстак',
       'splitSticks': 'Расщепить палочки', 'fletchBolts': 'Сделать болты', 'fletchArrows': 'Сделать стрелы', 'carveLockpicks': 'Выстрогать отмычки',
@@ -612,6 +634,37 @@ export default {
       'brewElixirDex': 'Перегнать эликсир ловкости',
       'brewElixirHp': 'Перегнать эликсир жизни',
       'brewElixirMana': 'Перегнать эликсир маны'
+    },
+    'spellcraft': {
+      'title': 'Создание заклинаний',
+      'create': 'Создать заклинание',
+      'range': 'Дальность', 'duration': 'Длительность', 'name': 'Название', 'namePh': 'Назови своё заклинание…', 'unnamed': 'Безымянное заклинание',
+      'empty': 'Вставь хотя бы одну руну эффекта, чтобы сотворить заклинание.',
+      'manaCost': 'Затраты маны: {n}',
+      'tierLine': 'Сила растёт вместе с твоим запасом маны (сейчас: {n} → {tier})',
+      'tipMagnitude': 'Сила на твоём уровне: {n}',
+      'tier': { 'weak': 'Слабое', 'normal': 'Обычное', 'strong': 'Сильное', 'exceptional': 'Исключительное', 'godlike': 'Божественное' },
+      'runeName': {
+        'effectFire': 'Руна огня', 'effectIce': 'Руна льда', 'effectLightning': 'Руна молнии',
+        'effectHeal': 'Руна исцеления', 'effectMana': 'Руна маны', 'effectLight': 'Руна света'
+      },
+      'fx': {
+        'effectFire': 'Урон огнём {n}', 'effectIce': 'Урон льдом {n}', 'effectLightning': 'Урон молнией {n}',
+        'effectHeal': 'Исцеляет {n}', 'effectMana': 'Восстанавливает {n} маны', 'effectLight': 'Свет на {n} с'
+      },
+      'tip': {
+        'effectFire': 'Мечет снаряд обжигающего огня.',
+        'effectIce': 'Выпускает осколок жгучего мороза.',
+        'effectLightning': 'Бьёт трещащей дугой молнии.',
+        'effectHeal': 'Затягивает раны заклинателя.',
+        'effectMana': 'Медленно восполняет ману заклинателя.',
+        'effectLight': 'Призывает светящийся шар, следующий за заклинателем.'
+      },
+      'test': 'Испытать заклинание', 'saveScroll': 'Сохранить как свиток', 'saveRune': 'Сохранить как руну',
+      'savedScroll': 'Свиток начертан: {name}', 'savedRune': 'Руна высечена: {name}',
+      'testStart': 'Пробное заклинание готово — двадцать секунд свободного колдовства.',
+      'testOver': 'Пробное заклинание угасает.',
+      'noIdea': 'Ты понятия не имеешь, как творить заклинания — маги могли бы научить тебя.'
     },
     'mining': {
       'veinIron': 'Жила железной руды', 'veinGold': 'Жила золотой руды', 'veinStone': 'Каменная жила',

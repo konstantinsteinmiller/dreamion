@@ -11,6 +11,7 @@ import {
 } from './fightAi'
 import { getTarget, applyHit, type CombatTarget } from '../combat/targets'
 import { segmentBlocked, type Aabb } from '@/dream/worldKit'
+import type { DamageType } from '../defs/ItemDef'
 
 /**
  * Fight manager — drives NPC fighters through Gothic's combat decision
@@ -24,7 +25,10 @@ import { segmentBlocked, type Aabb } from '@/dream/worldKit'
  * measurable).
  */
 
-const DECISION_INTERVAL = 0.75
+// Tightened from 0.75s: with the ~35% longer reach below, the old interval
+// left an awkward beat where a monster stood in range doing nothing between
+// decisions — it now re-rolls closer to how quickly the player can chain swings.
+const DECISION_INTERVAL = 0.6
 const MOVE_DURATION = 0.5
 const ATTACK_WINDUP = 0.25
 /** Seconds between an archer's shots — long enough that the draw+loose animation
@@ -37,6 +41,12 @@ const STANDOFF_FRAC = 0.72
 /** Hard floor on the standoff (m) so small-reach species (wolves) still keep a
  *  body's-worth of space out of the camera near-plane. */
 const MIN_STANDOFF = 1.0
+/** Hard CEILING on the standoff (m). A melee player's reach is ~1.5 m, so a mob
+ *  that holds farther than this can't be hit back — it kites forever (the giant
+ *  'beast' reach of 3.0 put mole-rats out at ~2.2 m, unreachable). Capping the
+ *  HOLD distance here keeps every melee enemy inside a sword's swing, while the
+ *  creature's own longer attack `reach` still lets it lunge in to bite. */
+const MAX_STANDOFF = 1.4
 
 export interface Fighter {
   agent: NpcAgent
@@ -44,6 +54,11 @@ export interface Fighter {
   targetId: string
   tactic: FightTactic
   damage: number
+  /** The damage type THIS fighter's own attacks deal (blunt/strike/pierce/
+   *  magic) — resolved against the player's per-type resist in `damagePlayer`.
+   *  Defaults to `'strike'` (a bladed weapon) when omitted, matching every
+   *  pre-existing caller that never set it (human town NPCs). */
+  damageType?: DamageType
   /** 'player' or another fighter's targetId. */
   enemy: string
   vars: FighterVars
@@ -63,13 +78,18 @@ export interface Fighter {
   shootRange?: number
   /** Countdown to the next loose (s). */
   shootTimer?: number
+  /** Fixed orbit direction for the `flank` move (assigned once on first use)
+   *  — goblin-family flankers commit to one side instead of dithering like
+   *  `strafe`, so several of them spread around the player from different
+   *  angles rather than mirroring each other. */
+  flankDir?: 1 | -1
 }
 
 export interface FightManagerHooks {
   /** Player world position (for enemy = 'player'). */
   playerPos: () => { x: number; z: number }
-  /** Deal raw damage to the player (routed through block/armor in P3). */
-  damagePlayer: (raw: number) => void
+  /** Deal raw damage to the player (routed through block/resist in P3). */
+  damagePlayer: (raw: number, damageType?: DamageType) => void
   /** True while the player is mid-swing (fighter counter window). */
   playerAttacking: () => boolean
   /** A fighter committed an attack — the scene plays a lunge tell on its
@@ -157,6 +177,13 @@ class FightManager {
       self.z = f.agent.z
       if (!this.enemyAlive(f)) { this.releaseToken(f); continue }
       this.tickFighter(f, dt)
+      // the fighter's move (close/strafe/flank) stepped the agent directly, so
+      // eject it from any wall it drove into — no circling THROUGH walls (and no
+      // dying in a sealed pocket where the corpse can't be looted). Re-sync the
+      // combat target to the corrected position so the player's melee arc reads it.
+      f.agent.resolveWalls()
+      self.x = f.agent.x
+      self.z = f.agent.z
     }
   }
 
@@ -229,6 +256,7 @@ class FightManager {
         f.agent.setAnim('idle')
         break
       case 'strafe':
+      case 'flank':
         f.agent.setAnim('walk')
         break
       case 'close':
@@ -279,7 +307,7 @@ class FightManager {
    *  read as attacking, far enough that the sprite never clips the first-person
    *  camera (hard floor keeps small-reach species out of the near-plane). */
   private standoffFor(f: Fighter): number {
-    return Math.max(fighterReach(f.agent) * STANDOFF_FRAC, MIN_STANDOFF)
+    return Math.min(Math.max(fighterReach(f.agent) * STANDOFF_FRAC, MIN_STANDOFF), MAX_STANDOFF)
   }
 
   private executeContinuous(f: Fighter, ep: { x: number; z: number }, dist: number, dt: number): void {
@@ -306,16 +334,39 @@ class FightManager {
       const dir = (f.vars.counts.strafe % 2 === 0) ? 1 : -1
       const ang = Math.atan2(ep.z - f.agent.z, ep.x - f.agent.x) + Math.PI / 2
       this.stepToward(f, f.agent.x + Math.cos(ang) * dir * 2, f.agent.z + Math.sin(ang) * dir * 2, dt, f.agent.walkSpeed)
-      // push back OUT to the standoff circle only if the chord step drifted the
-      // fighter inside it (the spiral-in that would clip the camera). Never snap
-      // INWARD: if the enemy is farther than standoff, leave it — a hard inward
-      // snap would teleport the fighter when the player dashes away mid-strafe.
+      // Radius management, asymmetric so a strafing mob comes to MELEE range and
+      // stays hittable rather than kiting: if it drifts OUT past the standoff it
+      // is drawn gently back IN (so it orbits at a reachable ~1.4 m, not ~1.9 m);
+      // if it ends up inside the camera-safety floor it is nudged straight out to
+      // that floor. It is NEVER pushed out to the full standoff when the player
+      // closes in — that was the flee that made mole-rats unhittable.
       const rdx = f.agent.x - ep.x
       const rdz = f.agent.z - ep.z
       const r = Math.hypot(rdx, rdz)
-      if (r > 1e-4 && r < standoff) {
-        f.agent.x = ep.x + (rdx / r) * standoff
-        f.agent.z = ep.z + (rdz / r) * standoff
+      if (r > 1e-4 && r < MIN_STANDOFF) {
+        f.agent.x = ep.x + (rdx / r) * MIN_STANDOFF
+        f.agent.z = ep.z + (rdz / r) * MIN_STANDOFF
+      } else if (r > standoff) {
+        const pull = Math.min(1, dt * 3) // gentle draw-in onto the hold ring (never a snap)
+        f.agent.x += (ep.x + (rdx / r) * standoff - f.agent.x) * pull
+        f.agent.z += (ep.z + (rdz / r) * standoff - f.agent.z) * pull
+      }
+      f.agent.yaw = Math.atan2(-(ep.x - f.agent.x), -(ep.z - f.agent.z))
+    } else if (move === 'flank') {
+      // COMMITTED circling (the goblin family's tactic): step tangentially
+      // around the target from a FIXED side (never alternating like
+      // `strafe`), at running speed, with the standoff ring approached
+      // gently rather than snapped onto — so it reads as running an arc
+      // around the player, not teleporting into position.
+      if (f.flankDir === undefined) f.flankDir = Math.random() < 0.5 ? 1 : -1
+      const ang = Math.atan2(ep.z - f.agent.z, ep.x - f.agent.x) + (Math.PI / 2) * f.flankDir
+      this.stepToward(f, f.agent.x + Math.cos(ang) * 2.4, f.agent.z + Math.sin(ang) * 2.4, dt, f.agent.runSpeed)
+      const rdx = f.agent.x - ep.x, rdz = f.agent.z - ep.z
+      const r = Math.hypot(rdx, rdz)
+      if (r > 1e-4 && Math.abs(r - standoff) > 0.15) {
+        const pull = Math.min(1, dt * 3) // gentle radial correction onto the ring, never a snap
+        f.agent.x += (ep.x + (rdx / r) * standoff - f.agent.x) * pull
+        f.agent.z += (ep.z + (rdz / r) * standoff - f.agent.z) * pull
       }
       f.agent.yaw = Math.atan2(-(ep.x - f.agent.x), -(ep.z - f.agent.z))
     } else {
@@ -346,7 +397,7 @@ class FightManager {
     if (cols && segmentBlocked(f.agent.x, f.agent.z, ep.x, ep.z, cols)) { this.releaseToken(f); return }
     const dmg = Math.round(f.damage * moveDamageMult(move))
     if (f.enemy === 'player') {
-      this.hooks?.damagePlayer(dmg)
+      this.hooks?.damagePlayer(dmg, f.damageType)
     } else {
       const enemyFighter = this.get(f.enemy)
       const et = getTarget(f.enemy)
@@ -355,7 +406,7 @@ class FightManager {
         if (enemyFighter?.parrying) {
           this.hooks?.playSound?.('clash-5', 0.03, 1.1)
         } else {
-          applyHit(et, dmg, false)
+          applyHit(et, dmg, false, undefined, f.damageType)
           this.hooks?.playSound?.('clash-1', 0.03, 0.9)
         }
       }

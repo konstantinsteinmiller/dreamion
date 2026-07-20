@@ -62,6 +62,7 @@ export default {
       'capReached': 'Ustan sana daha fazlasını öğretemez.'
     },
     'talents': {
+      'spellcraft': 'Büyü Biçimlendirme',
       'circle': 'Büyü çemberi',
       'sneak': 'Gizlilik',
       'acrobatics': 'Akrobasi',
@@ -81,6 +82,7 @@ export default {
       'town': {
         'merchant1': 'Bir şey mi alacaksın, yoksa tezgâhımın önünü mü kapatıyorsun?',
         'smith1': 'Çabuk ol — demir beklemez. Ne lazım?',
+        'bjoern1': 'Çelik, sap ya da kiriş — vuran, kesen ya da fırlatan ne varsa bende. Bir bak.',
         'citizen1': 'Seni tanımıyorum. Yabancılar olmadan da yeterince işim var.',
         'citizen2': 'Sen bilirsin.',
         'guard1': 'Yürü git. Kasabada yeterince ayaktakımı var zaten.',
@@ -299,10 +301,15 @@ export default {
       'themeVolcano': 'Kaldera',
       'themeGlacier': 'Donmuş Çorak Diyar',
       'themeSwamp': 'Çürüyen Bataklık',
+      'themeHighlands': 'Kiklop Yaylaları',
+      'themeBloomhollow': 'Boş Çiçeklenme',
       'deepest': 'Şimdilik en derin kat bu.',
       'burning': 'Yanıyorsun! Lavdan çık!',
       'freezing': 'Donuyorsun! Buzdan çık!',
       'trapped': 'Bataklığa saplandın!',
+      'gatesFall': 'Demir kapılar gümbürtüyle iniyor – çıkış yok!',
+      'bossEncounter': 'Boss belirdi!',
+      'bossDoorOpen': 'Taş taşa sürtünüyor – arenanın ötesinde gizli bir kapı gürleyerek açılıyor!',
       'struggle': 'Kurtul! — W A S D’ye bas',
       'freed': 'Kendini çamurdan çekip çıkarıyorsun.',
       'monCrawler': 'Mağara sürüneni',
@@ -330,6 +337,7 @@ export default {
       'monSwamprat': 'Bataklık Sıçanı',
       'monHarpy': 'Bataklık Harpisi',
       'monSwampGolem': 'Bataklık Golemi',
+      'monCyclops': 'Kiklop',
       'monGoblin': 'Goblin',
       'monGnome': 'Mağara Cücesi',
       'monMolerat': 'Köstebek Sıçanı',
@@ -337,6 +345,16 @@ export default {
       'monThornyBear': 'Dikenli Ayı',
       'monShadowBear': 'Gölge Ayısı',
       'monDragonfly': 'Dev Yusufçuk',
+      'monDireWolf': 'Azgın Kurt',
+      'monGoblinWarrior': 'Goblin Savaşçı',
+      'monGoblinElite': 'Goblin Reisi',
+      'monOrcScout': 'Ork Öncüsü',
+      'monOrcShaman': 'Ork Şamanı',
+      'monSporeCrawler': 'Spor Sürüngeni',
+      'monSporeBat': 'Spor Yarasası',
+      'monGasbagFungus': 'Gaz Torbası Mantarı',
+      'monMyconiteKnight': 'Mikonit Şövalyesi',
+      'monFungalMatriarch': 'Mantar Matriarkı',
       'poiShrine': 'Eski türbe',
       'poiRuin': 'Yıkık kemer',
       'poiSpring': 'Berrak pınar',
@@ -470,7 +488,7 @@ export default {
       'lang_en': 'English',
       'lang_de': 'Deutsch',
       'readSpeed': 'Okuma hızı',
-      'readSpeedNote': 'Diyalog daktilo efekti ve otomatik ilerleme için saniyedeki karakter (varsayılan 26).',
+      'readSpeedNote': 'Diyalog daktilo efekti ve otomatik ilerleme için saniyedeki karakter (varsayılan 15).',
       'other': 'Diğer',
       'exit': 'Çıkış',
       'back': 'Geri',
@@ -522,6 +540,8 @@ export default {
       'value': 'Değer',
       'requires': 'Gerekli',
       'twoHanded': 'Çift elli',
+      'dmgBlunt': 'Künt', 'dmgStrike': 'Kesici', 'dmgPierce': 'Delici', 'dmgMagic': 'Büyü',
+      'resistBlunt': 'Künt Direnci', 'resistStrike': 'Kesici Direnci', 'resistPierce': 'Delici Direnci', 'resistMagic': 'Büyü Direnci',
       'str': 'Güç',
       'dex': 'Çeviklik',
       'maxHp': 'Maks. can',
@@ -532,8 +552,9 @@ export default {
       }
     },
     'items': {
-      'dagger': 'Hançer', 'swordShort': 'Kısa kılıç', 'swordWar': 'Savaş kılıcı', 'axeBattle': 'Savaş baltası',
-      'bowShort': 'Kısa yay', 'crossbowLight': 'Hafif arbalet', 'arrow': 'Ok', 'crackedArrow': 'Kırık ok', 'bolt': 'Arbalet oku',
+      'dagger': 'Hançer', 'swordShort': 'Kısa kılıç', 'swordLong': 'Uzun kılıç', 'swordWar': 'Savaş kılıcı', 'axeBattle': 'Savaş baltası', 'axeHand': 'El baltası', 'axeWar': 'Büyük savaş baltası', 'hammerWar': 'Savaş Çekici',
+      'clubWood': 'Tahta topuz', 'mace': 'Gürz', 'morningStar': 'Sabah yıldızı', 'lanceIron': 'Demir mızrak', 'lanceDragonslayer': 'Ejderha Avcısı Mızrağı',
+      'bowShort': 'Kısa yay', 'bowLong': 'Uzun yay', 'crossbowLight': 'Hafif arbalet', 'crossbowHeavy': 'Ağır arbalet', 'arrow': 'Ok', 'crackedArrow': 'Kırık ok', 'bolt': 'Arbalet oku',
       'armorLeather': 'Deri zırh', 'armorGuard': 'Muhafız zırhı',
       'armorLeatherLight': 'Hafif deri zırh', 'armorLeatherMedium': 'Orta deri zırh',
       'armorLeatherHeavy': 'Ağır deri zırh',
@@ -579,6 +600,7 @@ export default {
       'elixirMana': 'Mana iksiri'
     },
     'craft': {
+      'spellCrystal': 'Kristal Küre',
       'writeScrollFireball': 'Ateş topu parşömeni yaz',
       'woodwork': 'Marangoz Tezgâhı',
       'splitSticks': 'Çubuk yar', 'fletchBolts': 'Kısa ok yap', 'fletchArrows': 'Ok yap', 'carveLockpicks': 'Maymuncuk yont',
@@ -612,6 +634,37 @@ export default {
       'brewElixirDex': 'Çeviklik iksiri damıt',
       'brewElixirHp': 'Yaşam iksiri damıt',
       'brewElixirMana': 'Mana iksiri damıt'
+    },
+    'spellcraft': {
+      'title': 'Büyü Yaratma',
+      'create': 'Büyü yarat',
+      'range': 'Menzil', 'duration': 'Süre', 'name': 'İsim', 'namePh': 'Büyüne bir isim ver…', 'unnamed': 'İsimsiz büyü',
+      'empty': 'Bir büyü biçimlendirmek için en az bir etki rünü yerleştir.',
+      'manaCost': 'Mana bedeli: {n}',
+      'tierLine': 'Güç, mana havuzunla birlikte büyür (şu an: {n} → {tier})',
+      'tipMagnitude': 'Senin kademendeki güç: {n}',
+      'tier': { 'weak': 'Zayıf', 'normal': 'Normal', 'strong': 'Güçlü', 'exceptional': 'Olağanüstü', 'godlike': 'İlahi' },
+      'runeName': {
+        'effectFire': 'Ateş Rünü', 'effectIce': 'Buz Rünü', 'effectLightning': 'Yıldırım Rünü',
+        'effectHeal': 'Şifa Rünü', 'effectMana': 'Mana Rünü', 'effectLight': 'Işık Rünü'
+      },
+      'fx': {
+        'effectFire': 'Ateş hasarı {n}', 'effectIce': 'Buz hasarı {n}', 'effectLightning': 'Yıldırım hasarı {n}',
+        'effectHeal': '{n} iyileştirir', 'effectMana': '{n} mana yeniler', 'effectLight': '{n} sn ışık'
+      },
+      'tip': {
+        'effectFire': 'Kavurucu bir ateş oku fırlatır.',
+        'effectIce': 'Isıran bir don kıymığı savurur.',
+        'effectLightning': 'Çatırdayan bir yıldırım yayıyla vurur.',
+        'effectHeal': 'Büyücünün yaralarını sarar.',
+        'effectMana': 'Büyücünün manasını yavaşça doldurur.',
+        'effectLight': 'Büyücüyü izleyen parlak bir küre çağırır.'
+      },
+      'test': 'Büyüyü dene', 'saveScroll': 'Parşömen olarak kaydet', 'saveRune': 'Rün olarak kaydet',
+      'savedScroll': 'Parşömen yazıldı: {name}', 'savedRune': 'Rün kazındı: {name}',
+      'testStart': 'Deneme büyüsü hazır — yirmi saniye serbest büyü.',
+      'testOver': 'Deneme büyüsü sönüyor.',
+      'noIdea': 'Büyüleri nasıl biçimlendireceğine dair hiçbir fikrin yok — belki büyücüler öğretir.'
     },
     'mining': {
       'veinIron': 'Demir Damarı', 'veinGold': 'Altın Damarı', 'veinStone': 'Taş Damarı',

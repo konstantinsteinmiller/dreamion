@@ -37,5 +37,23 @@ export const RECIPES: RecipeDef[] = [
   ...RUNECRAFT_RECIPES
 ]
 
-export const recipeDef = (id: string): RecipeDef | undefined => RECIPES.find((r) => r.id === id)
-export const recipesForStation = (station: StationKind): RecipeDef[] => RECIPES.filter((r) => r.station === station)
+// ─── Dynamic recipe registry (custom spellcraft — systems/spellcraft.ts) ────
+// A custom spell saved as a RUNE injects its `writeScroll_<spellId>` recipe
+// here so it appears at the scroll desk. Static RECIPES win on id collision.
+// Re-registered from the persisted custom-spell list at module init.
+const DYNAMIC_RECIPES = new Map<string, RecipeDef>()
+
+export const registerDynamicRecipe = (def: RecipeDef): void => {
+  DYNAMIC_RECIPES.set(def.id, def)
+}
+
+export const unregisterDynamicRecipe = (id: string): void => {
+  DYNAMIC_RECIPES.delete(id)
+}
+
+export const recipeDef = (id: string): RecipeDef | undefined =>
+  RECIPES.find((r) => r.id === id) ?? DYNAMIC_RECIPES.get(id)
+export const recipesForStation = (station: StationKind): RecipeDef[] => [
+  ...RECIPES.filter((r) => r.station === station),
+  ...[...DYNAMIC_RECIPES.values()].filter((r) => r.station === station)
+]

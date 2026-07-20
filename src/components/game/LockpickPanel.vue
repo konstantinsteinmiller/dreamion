@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { createPickSession, pickStep, type PickSession, type PickInput } from '@/game/systems/lockpicking'
 import { effectiveStat } from '@/game/systems/equipment'
 import { countOf, removeItem } from '@/game/systems/inventory'
+import { playSvm } from '@/game/systems/svm'
 import useSounds from '@/use/useSound'
 
 /**
@@ -66,6 +67,7 @@ const input = (dir: PickInput): void => {
     removeItem('lockpick', 1)
     snapped.value = true
     playSound('clash-5', 0.05, 0.6)
+    playSvm('SVM_LOCKPICK_BROKE') // the hero curses — "Damn it!" / "Verdammt!"
     emit('feedback', t('dream.mobsi.lockpickBroke'))
     window.setTimeout(() => {
       snapped.value = false

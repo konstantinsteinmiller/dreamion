@@ -13,7 +13,19 @@ import {
 } from '@/game/systems/equipment'
 import { useItem } from '@/game/systems/useItem'
 import { recipeDef } from '@/game/data/recipes'
-import { isSpellItem, isItemActiveSpell, requestSpellSelect, activeSpellId } from '@/game/systems/spellbook'
+import { playerStats } from '@/game/stats'
+import {
+  isSpellItem,
+  isItemActiveSpell,
+  requestSpellSelect,
+  activeSpellId,
+  activeSpellItem,
+  spellForItem,
+  assignSpellItem,
+  hotkeyOfItem,
+  SPELL_SLOT_KEYS
+} from '@/game/systems/spellbook'
+import { spellDef, scrollManaCost } from '@/game/data/spells'
 import { prependBaseUrl } from '@/utils/function'
 import { detailAssetSuffix } from '@/use/useDetailLevel'
 
@@ -90,6 +102,36 @@ const bonusLines = computed(() => {
   return Object.entries(bonus).map(([attr, n]) => `+${n} ${label[attr] ?? attr}`)
 })
 
+/** A weapon's damage-type label ("Strike"/"Blunt"/"Pierce") shown next to its
+ *  raw damage number — see `DamageType` in `defs/ItemDef.ts`. */
+const damageTypeLabel = computed(() => {
+  const type = selectedDef.value?.damageType
+  if (!type) return ''
+  const label: Record<string, string> = {
+    blunt: t('dream.inv.dmgBlunt'),
+    strike: t('dream.inv.dmgStrike'),
+    pierce: t('dream.inv.dmgPierce'),
+    magic: t('dream.inv.dmgMagic')
+  }
+  return label[type] ?? type
+})
+
+/** Per-type protection lines for armor — replaces the old single flat
+ *  `protection` number now that `resist` is a breakdown. */
+const resistLines = computed(() => {
+  const resist = selectedDef.value?.resist
+  if (!resist) return []
+  const label: Record<string, string> = {
+    blunt: t('dream.inv.resistBlunt'),
+    strike: t('dream.inv.resistStrike'),
+    pierce: t('dream.inv.resistPierce'),
+    magic: t('dream.inv.resistMagic')
+  }
+  return (Object.entries(resist) as Array<[string, number]>)
+    .filter(([, n]) => n > 0)
+    .map(([type, n]) => `${label[type] ?? type}: ${n}`)
+})
+
 // keep the selection valid as stock changes / tabs switch
 watch([entriesInCategory, () => props.open], () => {
   const entries = entriesInCategory.value
@@ -103,10 +145,31 @@ const selectCategory = (cat: ItemCategory): void => {
   selectedId.value = entriesInCategory.value[0]?.id ?? null
 }
 
-// ── actions ────────────────────────────────────────────────────────────────
-/** A rune/scroll is "equipped" by readying its spell (magic mode). */
+// ── spell items (runes / scrolls) ────────────────────────────────────────────
 const selectedIsSpell = computed(() => (selectedId.value ? isSpellItem(selectedId.value) : false))
 const selectedSpellActive = computed(() => (selectedId.value ? isItemActiveSpell(selectedId.value) : false))
+const selectedSpell = computed(() => {
+  const sid = selectedId.value ? spellForItem(selectedId.value) : null
+  return sid ? spellDef(sid) : undefined
+})
+/** Is the SELECTED item the spell's scroll (vs its rune)? */
+const selectedIsScroll = computed(() => !!selectedSpell.value && selectedSpell.value.scrollItem === selectedId.value)
+/** Mana this exact item would cost: scrolls burn a cheap sheet, runes full price. */
+const selectedSpellMana = computed(() => {
+  const s = selectedSpell.value
+  return s ? (selectedIsScroll.value ? scrollManaCost(s) : s.manaCost) : 0
+})
+/** Display name for ANY item id: spell items (runes/scrolls) resolve from the
+ *  SPELL (the per-scroll item i18n keys are incomplete), everything else from the
+ *  item. Used by both the grid-icon alt text and the properties title. */
+const itemName = (id: string): string => {
+  const sid = spellForItem(id)
+  const spell = sid ? spellDef(sid) : undefined
+  return spell ? t(`dream.spells.${spell.nameKey}`) : t(`dream.items.${itemDef(id)?.nameKey ?? ''}`)
+}
+const selectedTitle = computed(() => (selectedId.value ? itemName(selectedId.value) : ''))
+
+// ── actions ────────────────────────────────────────────────────────────────
 
 const primaryAction = computed<'use' | 'open' | 'equip' | 'unequip' | 'ready' | null>(() => {
   const def = selectedDef.value
@@ -123,11 +186,16 @@ const doPrimary = (): void => {
   if (!id || !def) return
   if (selectedIsSpell.value) {
     if (selectedSpellActive.value) {
-      activeSpellId.value = null // "sheathe" the readied spell
+      activeSpellId.value = null // "sheathe" the readied spell (the hotbar slot stays bound)
+      activeSpellItem.value = null
       return
     }
-    const name = t(`dream.items.${def.nameKey}`)
-    if (requestSpellSelect(id)) emit('feedback', `${t('dream.inv.readied')}: ${name}`)
+    // G2: double-click binds the rune/scroll to the next free spell hotkey (4..0)
+    // AND readies it. Its OWN item id is bound, so a scroll casts as a scroll.
+    const slot = assignSpellItem(id)
+    if (slot < 0) { emit('feedback', t('dream.inv.hotbarFull')); return }
+    const name = selectedTitle.value
+    if (requestSpellSelect(id)) emit('feedback', `[${SPELL_SLOT_KEYS[slot]}] ${t('dream.inv.readied')}: ${name}`)
     else emit('feedback', t('dream.combat.spellUnknown'))
     return
   }
@@ -253,8 +321,11 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
               @click="selectedId = entry.id"
               @dblclick="doPrimary()"
             )
-              img.inv-icon(:src="iconSrc(itemDef(entry.id).icon)" :alt="t(`dream.items.${itemDef(entry.id).nameKey}`)")
+              img.inv-icon(:src="iconSrc(itemDef(entry.id).icon)" :alt="itemName(entry.id)")
               span.inv-count(v-if="entry.count > 1") {{ entry.count }}
+              //- spell-hotbar key binding (top-right): the number key (4..0) this
+              //- rune/scroll is bound to for quick-switch casting
+              span.inv-slot-key(v-if="hotkeyOfItem(entry.id)") {{ hotkeyOfItem(entry.id) }}
               //- clear "in use" ribbon (equipped weapon/armor OR readied spell)
               span.inv-equipped-tag(
                 v-if="isActive(entry.id)"
@@ -263,12 +334,19 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
 
         //- properties box (G2's bottom info panel)
         div.inv-props.mx-3.mb-2.px-3.py-2(v-if="selectedDef")
-          div.inv-title(class="!text-sm") {{ t(`dream.items.${selectedDef.nameKey}`) }}
+          div.inv-title(class="!text-sm") {{ selectedTitle }}
             span.inv-equipped-badge.ml-2(v-if="selectedEquippedSlot") {{ t('dream.inv.equipped') }}
             span.inv-equipped-badge.inv-ready-badge.ml-2(v-else-if="selectedSpellActive") {{ t('dream.inv.readied') }}
-          div.inv-text(v-if="selectedDef.damage != null") {{ t('dream.inv.damage') }}: {{ selectedDef.damage }}
+          //- SPELL stats (rune / scroll): damage, mana, and the circle gate.
+          template(v-if="selectedSpell")
+            div.inv-text(v-if="selectedSpell.damage") {{ t('dream.inv.damage') }}: {{ selectedSpell.damage }}
+            div.inv-text {{ t('dream.inv.mana') }}: {{ selectedSpellMana }}
+            div.inv-text(v-if="selectedIsScroll") {{ t('dream.inv.scrollCast') }}
+            div.inv-text(v-else :class="playerStats.magicCircle >= selectedSpell.circle ? '' : 'inv-unmet'") {{ t('dream.inv.circle') }}: {{ selectedSpell.circle }}
+            div.inv-text.opacity-80(v-if="hotkeyOfItem(selectedId)") {{ t('dream.inv.boundKey', { key: hotkeyOfItem(selectedId) }) }}
+          div.inv-text(v-if="selectedDef.damage != null") {{ t('dream.inv.damage') }}: {{ selectedDef.damage }}{{ damageTypeLabel ? ` (${damageTypeLabel})` : '' }}
           div.inv-text(v-if="selectedDef.twoHanded") {{ t('dream.inv.twoHanded') }}
-          div.inv-text(v-if="selectedDef.protection != null") {{ t('dream.inv.protection') }}: {{ selectedDef.protection }}
+          div.inv-text(v-for="line in resistLines" :key="line") {{ line }}
           div.inv-text(v-for="line in bonusLines" :key="line") {{ line }}
           div.inv-text(
             v-if="selectedDef.cond"
@@ -421,6 +499,24 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
 
 .inv-ready-badge
   background: #6ac8ff
+
+//- spell-hotbar key binding, top-right corner of the icon (G2 rune hotbar)
+.inv-slot-key
+  position: absolute
+  top: 0.08rem
+  right: 0.12rem
+  min-width: 0.85rem
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.6rem
+  line-height: 1
+  text-align: center
+  color: #06121f
+  background: rgba(106, 200, 255, 0.95)
+  border-radius: 0.22rem
+  padding: 0.1rem 0.15rem
+  pointer-events: none
+  z-index: 2
 
 .inv-icon
   width: 70%

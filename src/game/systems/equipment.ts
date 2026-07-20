@@ -2,7 +2,7 @@ import { computed, ref } from 'vue'
 import { getState, setState } from '@/use/useEpicState'
 import { G2_EQUIPMENT_KEY } from '@/keys'
 import { itemDef } from '../data/items'
-import type { BonusAttr } from '../defs/ItemDef'
+import type { BonusAttr, DamageType } from '../defs/ItemDef'
 import { playerStats } from '../stats'
 import { countOf } from './inventory'
 
@@ -65,10 +65,21 @@ export const effectiveStat = (attr: BonusAttr): number => {
   return base + equipBonuses.value[attr]
 }
 
-/** Total armor protection (P3 feeds this into the damage formulas). */
-export const totalProtection = computed(() => {
-  const id = equipped.value.armor
-  return (id && itemDef(id)?.protection) || 0
+/** Sum of `resist` fields across all equipped items — the per-damage-type
+ *  mirror of `equipBonuses` above. A monster's attack resolves against
+ *  `totalResist.value[itsDamageType]` (see `usePlayerCombat.ts#damagePlayer`). */
+export const totalResist = computed<Record<DamageType, number>>(() => {
+  const sum: Record<DamageType, number> = { blunt: 0, strike: 0, pierce: 0, magic: 0 }
+  for (const slot of EQUIP_SLOTS) {
+    const id = equipped.value[slot]
+    if (!id) continue
+    const resist = itemDef(id)?.resist
+    if (!resist) continue
+    for (const key of Object.keys(resist) as DamageType[]) {
+      sum[key] += resist[key] ?? 0
+    }
+  }
+  return sum
 })
 
 /** Which slot an item currently occupies, or null. */

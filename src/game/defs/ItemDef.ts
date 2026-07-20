@@ -30,7 +30,19 @@ export const ITEM_CATEGORIES = [
 ] as const
 export type ItemCategory = (typeof ITEM_CATEGORIES)[number]
 
-export type DamageType = 'edge' | 'blunt' | 'point' | 'fire' | 'ice' | 'magic'
+/**
+ * The four Gothic-2 damage/protection types (see `Gothic 2 game design.md`):
+ *   • `blunt`  — hammers/maces/fists/unarmed. Best vs sturdy/undead enemies
+ *     (armor doesn't stop concussion; bone shatters, stone cracks).
+ *   • `strike` — bladed weapons (swords, axes, daggers). Best vs humanoids
+ *     (armor is CUT by an edge more easily than it deflects a bludgeon).
+ *   • `pierce` — arrows, bolts, anything pointy hitting a single spot.
+ *   • `magic`  — spells of every element (fire/ice/lightning all resolve as
+ *     `magic` — there is no per-element resist, only one `magic` number).
+ *     Most creatures have ~0 magic resist; only constructs/undead/wisps ward
+ *     against it meaningfully.
+ */
+export type DamageType = 'blunt' | 'strike' | 'pierce' | 'magic'
 
 export type BonusAttr = 'strength' | 'dexterity' | 'hpMax' | 'manaMax'
 
@@ -89,8 +101,13 @@ export interface ItemDef {
   /** Ranged weapon's ammo item id (bow → arrow, crossbow → bolt). */
   usesAmmo?: string
 
-  // ── armor ──
-  protection?: number
+  // ── armor / wards ──
+  /** Per-damage-type protection this item grants while equipped — summed
+   *  across every equipped slot (see `equipment.ts#totalResist`), the same
+   *  way `equipBonus` sums attribute bonuses. Replaces the old flat
+   *  `protection: number`: a leather cuirass now turns blades well but does
+   *  little against a warhammer, instead of blocking everything equally. */
+  resist?: Partial<Record<DamageType, number>>
 
   // ── equipping ──
   equipKind?: 'melee' | 'ranged' | 'armor' | 'ring' | 'amulet'

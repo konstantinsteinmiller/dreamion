@@ -159,6 +159,17 @@ At night(22-08 o'clock) when people are sleeping, all houses doors(Except for Ad
 - [ ] different loading screens for dungeon floors and town.
 
 - [ ] full leveling up process simulation.
+  I would like you to do 3 iterations of the leveling up process to test the gameplay experience
+  of exploring the dungeon, slaying monsters and ranking up in the adventurers guild and doing quests.
+  . Check how fluid the player can level up from level 1 to level 10 and see how the leveling up process works in detail.
+  Check the balance of monster placements in the dungeon, their difficulty and the loot they drop. 
+  Check the quest difficulty and the quest rewards, check the gold and xp balance for the player.
+  Try out every major fighting style like melee, ranged and magic and see how the player can level up with each of them.
+  note down the experience and difficulties in level-progression-simulation.md
+  After that try to smooth the leveling up process and make it more fun and less grindy, if possible.
+  Then adjust the balance of monster placements in the dungeon, their difficulty and the loot they drop, but also the chest loot.
+  its important not only to do the math calculations, but also to navigate the player visually through the 
+  game and dungeon floors, so you can find inconsistencies better and more easily and experience the battle system first hand.
 
 - [ ] Ogre, skeleton, skeleton mage, skeleton wolf, alligator like reptile(find a good name and model design),
 
@@ -244,7 +255,7 @@ Adjust existing dialog labels in that regard(trade and learn dialogs). Fan out s
   Quick Save to F9 and Quick Load to F12.~~
 
 - [ ] TES Oblivion like spell creation
-  I would like to experiment with a TES Oblivion like spell creation system, where the player can create
+  ~~I would like to experiment with a TES Oblivion like spell creation system, where the player can create
   his own spells by combining different runes and effects. The player can combine a maximum of 3 runes 
   to create a spell. Each rune has a specific effect, like fire damage, ice damage, lightning damage, healing,
   mana restoration, etc. The player can also choose the range and duration of the spell. Generally the spell properties of the 
@@ -266,7 +277,7 @@ Adjust existing dialog labels in that regard(trade and learn dialogs). Fan out s
   The spell creation menu should be intuitive and easy to use, with tooltips for each rune and effect. 
   The player can also test the created spell in a test area in the magic tower before saving it.
   Don't add any quests around it yet, as it's a testing feature. Flag the feature with an OBLIVION_SPELL_CREATION feature
-  flag in .env for easy disabling if not wanted. Fan out subagents. Document the new spell creation system under spell-creation.md.
+  flag in .env for easy disabling if not wanted. Fan out subagents. Document the new spell creation system under spell-creation.md.~~
   
 - [x] rune creation mob and rune magic teachers
   ~~Add a rune creation interactable using the Orrery model from the mage tower, Press E during the '"E" to create rune' billboard
@@ -299,3 +310,90 @@ needed upfront, but don't limit yourself by this time estimation
   ,the fence on the staircase that prevents falling from an upper floor down
   , the interior wall design
   Also if possible can you add a few side rooms to the villa house to make it look like a real villa with a more complex design? Maybe add a few round towers or one or two round towers on one of the edges so that it looks very unique and distinct from the normal houses and the professional houses.~~
+
+- [x] Boss: Cyclops
+~~The player needs to kill the cyclops boss before a door opens to a     
+room with the portal gate to the non yet existing 11th floor. The      
+cyclops is a huge monster, built works like the other monsters and     
+have the extruded geometry. Use absolute ultra high detail grade for   
+creating the Cyclops boss enemy. the cyclops has a melee and a ranged  
+attack, the ranged attack is a boulder toss attack, that throws a      
+huge boulder at the players position after a 1.2 seconds wind up       
+animation the melee attack an aoe slam with a huge tree club        
+model, that the cyclops swings at the player when he gets close. If    
+the player is too far from the boss, the boss starts to throw          
+increasingly faster and with less down time between each throw(like    
+a rage throw state), the accuracy and movement prediction for the      
+boulder throw also increase the longer the cyclops stays in the throw  
+rage. the shortest wind up goes down to 0.6 seconds and 0.5 seconds    
+between each throw. The cyclops is especially weak at his eye on his   
+head and weak on his head, so a bow or crossbow shot is the strongest  
+weapon to use for this, but the player has to find out himself or      
+struggle otherwise. All actions of the Cyclops need to be visualized   
+with ultra high detail vfx and animations of the body parts. Give the  
+general 10th floor a foresty and mountainous look with big boulders    
+laying around and forming the pathways to the boss arena. Amaze me     
+big times! I was a highly detailed Cyclops design, animations and vfx  
+plus a great boss challenge enemy~~
+
+- [x] fungal themed floor 11, ~~mushrooms big mushroom objects instead of trees. Be very creative, amaze me please with a unique design,
+      not just the average quadratic world or quadratic labyrinths. Add themed Mushroom monsters.~~
+- [ ] crystal themed floor 12, crystal decorative objects everywhere. Cave like, 
+      crystal golem(melee only, very weak to blunt, weak to magic, very strong vs strike) and tiny crystal golems(molerat size), crystal stalactites
+- [ ] water themed floor 13, water springs and natural water fountains, 
+  decorative objects everywhere. Decorative waterfalls, new monster, blue slime(shoots bluish water bullets vfx, magic)
+- [ ] a vulcan themed floor 14, boulders make up a round passage labyrinth that leads up to an elevated vulcan 
+  area with lava and a vulcan monsters(fire golem, hellhound, balance new monsters accordingly),
+  fire golem shoots fireballs from a distance(runs up to ranged distance on aggro to attack with ranged spells) and switches to melee if the player comes too close. 
+  has a melee attack with a lava rock club(take club positioning and vfx from Cyclops, create new lava club texture model, ultra high detail).
+
+- [ ] full job system
+  I would like to create a full job system, just like in Gothic 2 you first have to collect approval votes from
+  all craftsman master like the Smith Gorlan, the Trader Bartok, the Jewelerist Isolde, 
+  the Armourer Dorn and the Alchemist Vera. In order to get the approval votes, the player has to do 
+  1 quests for them and prove his worth. After that the player can go to the any of the craftsman masters
+  and ask to become the apprentice of said master(For the whole flow and the type of dialogs, check the 
+  Gothic 2 apprentice system related dialogs under C:\Users\konst\Desktop\G2Modding\_work\data\Scripts\Content.
+  I basically want the same type of flow, first the player asks if he can become an apprentice, then
+  the first master gives the apprentice quest(resolves once the player has qualified and chosen one master/job type), so 
+  the player has to gather 3 approval out of 5 available. Once he has 3 he can report to any craftsmanship master
+  in order to ask for the apprentice job.
+  The player has 1 unique benefit from each master job. E.g. The smith allows the player to smith his own weapons
+  from iron ore found in the dungeon and crafting some swords at a smithy, these weapons can be sold for good gold
+  directly to the Smith Gorlan with a special dialog option: "I have crafted a weapons, I need my pay!"(which pays the 80% of item value for the weapon
+  , in contrast to selling weapons to a trader, which only pays 1/5 = 20% of the original weapon value, only works for self crafted items, not for found or bought).
+  Also each handcrafted weapon has a small boost to 1H or 2H weapon proficiency of 5-10% for the player, as
+  the player has crafed the weapon himself and to his own specifications.
+  The trader Bartok allows the player to sell items at 50% of their standard value price(only the self found or crafted items, not bought items).
+  The jewelerist Isolde allows the player to craft rings and amulets from gems and gold ore and sell them at 40% of their standard value price(only the self crafted ones). 
+  She also has some unique Goldsmithing recipes she only teaches her apprentices(like legendary level amulets and rings that can nowhere be found and 
+  match loot find from dungeon floor 100). 
+  The armourer Dorn allows the player to craft armours from iron ore and/or leather found in the dungeon and
+  crafting some armours at a smithy, these armours can be sold for good gold directly to the Armourer 
+  Dorn with a special dialog option: "I have crafted an armour, I need my pay!"(which pays the 100% of item value for the armour, 
+  in contrast to selling armours to a trader, which only pays 1/5 = 20% of the original armour value, 
+  only works for self crafted items, not for found or bought). those armor recipes generally need a big amount of resources, like 4 leather for light
+  leather armor, 6x leather and 10 iron ore for the normal leather armor and 6x hardened leather and 30 iron ore for the hardened leather armor.
+  The alchemist Vera masters job allows the player to sell potions at 70% of their standard value price(only the self brewn). 
+  Vera also teaches the player 2 unique potion recipes that are not available anywhere else in the world, one is a potion that increases
+  the players max mana by 10% permanently and the other is a potion that increases the players weapon skills by 5% permanently(capped at 100%).
+  which makes this job very valuable for long term planning players.
+  As always use ultra high detail models and textures for the job system and the crafting recipes.
+  Since craftsman are generally not angry people, dont add the "you are worthless" modifier to the dialogs
+  regarding the job-system. But of cause the player has to prove himself, though the masters are rather
+  friendly in trying to find a new apprentice.
+  Fan out subagents. Once you are done, document the new job system under job-system.md.
+
+  
+- [x] Bandit camp hostage quest
+  ~~I would like to create a bandit camp hostage quest, 
+  where the player has to rescue a hostage from a bandit camp on floor 3. 
+  The bandit camp is located in the forest area of floor 3. The bandit camp is guarded by several bandits,
+  and the player has to defeat them in order to rescue the hostage. 
+  The hostage is a young girl who has been kidnapped by the bandits, and she is scared and needs help.
+  In order to make this realistic create a reusable cage object with a door that can be opened and closed with a special key 
+  that one of the bandits have in their plunder inventory, so that the player can free the hostage from the cage.
+  The cage should be ~ 3x3x2meters big(ultra high detail textures and model) and have a small door that can be opened and closed with a key. 
+  The cage should be placed in the bandit camp and the player has to find the key from one of the bandits in order to free the hostage.
+  Once the bandits are all dead and the cage opened, the girl has an important dialog triggering on approach to her: 
+  "Thanks for helping me stranger! I was so scared, I thought I would never see my family again." (continue the dialogs in a Gothic 2 like fashion, reward the player with XP and gold).~~

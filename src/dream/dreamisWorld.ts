@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { tiledMaterial } from './textures'
+import { texFor } from './g2props/kit'
 import { box, crossSprite, makeRng, buildNightSky, SKIN, type DreamWorld, type Aabb, type WalkSurface, type ForageKind } from './worldKit'
 import { buildFire } from './fireMesh'
 import { buildPortal } from './portalMesh'
@@ -103,7 +104,18 @@ export interface DreamisWorld extends DreamWorld {
   /** Craft stations (forge/anvil/grindstone/alchemy/cauldron/tanningRack/
    *  workbench) — the scene registers each as an interactable that opens the
    *  craft panel for its kind. */
-  stations: Array<{ id: string; kind: 'forge' | 'anvil' | 'grindstone' | 'alchemy' | 'cauldron' | 'tanningRack' | 'workbench' | 'woodwork' | 'scrollDesk' | 'runeShrine'; x: number; z: number; nameKey: string }>
+  stations: Array<{
+    id: string
+    kind: 'forge' | 'anvil' | 'grindstone' | 'alchemy' | 'cauldron' | 'tanningRack' | 'workbench' | 'woodwork' | 'scrollDesk' | 'runeShrine' | 'spellCrystal'
+    x: number
+    z: number
+    nameKey: string
+    /** Floor height (feet y) for stations on an upper storey — the spell
+     *  crystal stands on the mage tower's TOP DECK (y 9.5), and its
+     *  interactable must be floor-aware or the prompt leaks to the ground
+     *  lab three discs below (pass it as `y` when registering). */
+    y?: number
+  }>
   /** Choppable trees in the outskirts (the scene registers each as an axe
    *  interactable and swaps it for a stump once felled). */
   trees: DreamisTree[]
@@ -163,8 +175,8 @@ const WP: Record<string, [number, number]> = {
   FOUNT_W: [-4.4, -24],
   ESTATE_W: [-30, -27.6], ESTATE_E: [22, -29],
   // outskirts
-  FIELD: [46, -6], MINE: [-46, -6],
-  // the Farm Gate post (outside the east wall, on the farmland road)
+  MINE: [-46, -6],
+  // the Farm Gate post (outside the east wall) — the gate watch's meal-route anchor
   GATE_E: [41.5, -7],
   // the RICH PLATEAU (the elevated terrace behind the east wall): the chain
   // leaves the upper cross street at ESTATE_E, follows the cobble path to the
@@ -209,7 +221,7 @@ const WP: Record<string, [number, number]> = {
   // away, and GUILD_YARD wins for everything on it.
   MT_FONTRADIS: [-29.84, -57.01], MT_SERPENTIS: [-28.84, -59.15],
   MT_VYLAN: [-29.82, -57.82], MT_AETHERIS: [-28.63, -59.24],
-  MT_ZYRON: [-29.73, -58.5]
+  MT_ZYRON: [-29.73, -58.5], MT_RYKAR: [-28, -59.4]
 }
 
 /** Freepoints — [prefix, x, z, yaw, wp, via?]. `via` is a chain of doorway
@@ -262,6 +274,7 @@ const FREEPOINTS: Fp[] = [
   ['MAGE_VYLAN', -29.82, -57.82, -1.75, 'MT_VYLAN'], // study floor y 6, bearing 190° r 1.85
   ['MAGE_AETHERIS', -28.63, -59.24, -2.79, 'MT_AETHERIS'], // study floor y 6, bearing 250° r 1.85
   ['MAGE_ZYRON', -29.73, -58.5, -2.09, 'MT_ZYRON'], // top deck y 9.5, bearing 210° r 2.0
+  ['MAGE_RYKAR', -28, -59.4, -Math.PI, 'MT_RYKAR'], // top deck y 9.5, bearing 270° r 1.9
   // shopkeepers stand at the FRONT of their counter, clear of the solid box
   // (each is nudged ~0.6 m off the counter face so the sprite never clips it)
   ['STAND', -27, 19.4, Math.PI, 'TRADER'], ['STAND', 25, 3.9, Math.PI, 'ARMOURY'],
@@ -279,8 +292,8 @@ const FREEPOINTS: Fp[] = [
   // (0.18) at ART while they stood there (Lady Sabine orbited them for hours on
   // her way from the plateau to lunch). Both posts stand just off the street.
   ['STAND', -5.2, -4.2, -Math.PI / 2, 'ART'], ['STAND', 5.2, -3.6, Math.PI / 2, 'ART'],
-  ['RAKE', 46, -6, 0, 'FIELD'], ['PICK', -46, -4, 0, 'MINE'],
-  ['SLEEP', 44, -6, 0, 'FIELD'], ['SLEEP', -44, -4, 0, 'MINE'], // labourers doss at the worksite
+  ['PICK', -46, -4, 0, 'MINE'],
+  ['SLEEP', -44, -4, 0, 'MINE'], // the miner dosses at the worksite
   // ── INTERIOR spots (entered through the door via the last `via` point) ──
   // tavern (door x12, z17): inside via (12,15). Plenty of seats + beds so the
   // whole town can dine/lodge without a queue building up at the door.
@@ -351,10 +364,9 @@ export const buildDreamisWaynet = (): Waynet => {
     ['PLAZA', 'COURT'], ['PLAZA', 'FINEGOODS'], ['PLAZA', 'FOUNTAIN'],
     ['HIGH', 'MAYOR'], ['HIGH', 'ESTATE_W'], ['HIGH', 'ESTATE_E'],
     ['GUILD_SQ', 'GUILD'], ['GUILD_SQ', 'GUILD_YARD'],
-    ['ART', 'FIELD'], ['ART', 'MINE'],
-    // through the Farm Gate (the ART↔FIELD line already threads the gate gap;
-    // GATE_E gives the gate guards a post node with meal routing)
-    ['ART', 'GATE_E'], ['GATE_E', 'FIELD'],
+    ['ART', 'MINE'],
+    // GATE_E gives the Farm Gate guards a post node with meal routing back to town
+    ['ART', 'GATE_E'],
     // the plateau chain: street → cobble path → wall hole → grand stairs →
     // terrace deck → castle gate (ESTATE_E hangs off HIGH already, above)
     ['ESTATE_E', 'RICH_PATH'], ['RICH_PATH', 'RICH_HOLE'], ['RICH_HOLE', 'RICH_STAIRS'],
@@ -453,11 +465,11 @@ const fixtureRoutine = (wp: string, fp: string): RoutineEntry[] => [
   r(7, 22, STAND, wp, fp),
   r(22, 7, SLEEP, wp, fp)
 ]
-/** Field/mine labourer: work the site all day, sleep on-site (fallback idle). */
+/** Mine labourer: work the site all day, sleep on-site (fallback idle). */
 const labourRoutine = (siteWp: string, workFp: string): RoutineEntry[] => [
   r(6, 20, WORK, siteWp, workFp),
-  // the farmhand/miner doss down at the worksite (a SLEEP freepoint at FIELD/MINE)
-  // — a remote labourer sleeping by his work, and no cross-map trek home at dusk
+  // the miner dosses down at the worksite (a SLEEP freepoint at MINE) — a remote
+  // labourer sleeping by his work, and no cross-map trek home at dusk
   r(20, 6, SLEEP, siteWp, 'SLEEP')
 ]
 
@@ -510,7 +522,7 @@ const FARM_GZ = -7
 const PLAT_X0 = 52
 const PLAT_X1 = 106 // pushed east so the enlarged castle (keep 24×21) + bailey housing strips fit
 const PLAT_Z0 = -72 // north edge
-const PLAT_Z1 = -16 // south edge
+const PLAT_Z1 = -1 // south edge (extended +15 m south to seat rich houses clear of the castle)
 const PLAT_Y = 6 // terrace deck height
 const HOLE_Z = -36 // wall-hole centre; the opening spans z −38.5..−33.5
 const HOLE_W = 5
@@ -582,7 +594,14 @@ export const buildDreamisWorld = (): DreamisWorld => {
   }
 
   // ── town wall + battlements ──
-  const wallMat = tiledMaterial('wall-stone', 4, 2)
+  // real per-run length varies ~24-65m across the perimeter, so a single fixed
+  // repeat (the old tiledMaterial('wall-stone', 4, 2)) made short runs show
+  // tiny stones and long runs show huge ones. texFor derives the repeat from
+  // each run's OWN real length/height instead, at a fixed 3m-per-tile density
+  // (matches the castle's own `castle-stone` tileMeters=3, and is close to the
+  // old (4,2)-over-WALL_H=5 vertical tile size of 2.5m, so the wall's stone
+  // scale reads the same as before — just now consistent along its length).
+  const wallMatFor = (w: number, h: number): THREE.Material => texFor('wall-stone', w, h, 3)
   const merlon = flat(0x6b6b73)
   const wallRun = (x0: number, z0: number, x1: number, z1: number): void => {
     const cx = (x0 + x1) / 2
@@ -591,7 +610,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
     const horiz = Math.abs(x1 - x0) > Math.abs(z1 - z0)
     const sx = horiz ? len : 1.4
     const sz = horiz ? 1.4 : len
-    box(group, colliders, cx, WALL_H / 2, cz, sx, WALL_H, sz, wallMat)
+    box(group, colliders, cx, WALL_H / 2, cz, sx, WALL_H, sz, wallMatFor(len, WALL_H))
     // battlement merlons along the top
     const n = Math.floor(len / 2)
     for (let i = 0; i <= n; i++) {
@@ -624,13 +643,13 @@ export const buildDreamisWorld = (): DreamisWorld => {
   const buildGate = (id: string, gz: number, facing: number): void => {
     for (const sx of [-1, 1]) {
       const tx = sx * (GATE_W / 2 + 1.8)
-      box(group, colliders, tx, 3.4, gz, 3.4, 6.8, 3.4, wallMat)
+      box(group, colliders, tx, 3.4, gz, 3.4, 6.8, 3.4, wallMatFor(3.4, 6.8))
       box(group, null, tx, 7, gz, 3.8, 0.6, 3.8, merlon)
       for (let a = 0; a < 4; a++) box(group, null, tx + (a % 2 ? 1.4 : -1.4), 7.6, gz + (a < 2 ? 1.4 : -1.4), 0.8, 0.9, 0.8, merlon)
     }
     // lintel: 1.7 deep, NOT 1.6 — at 1.6 its wall-plane faces landed exactly on
     // the flanking wallRun merlons' 1.6-deep faces and the overlap z-fought
-    box(group, null, 0, 6.2, gz, GATE_W + 1.2, 1.4, 1.7, wallMat) // lintel
+    box(group, null, 0, 6.2, gz, GATE_W + 1.2, 1.4, 1.7, wallMatFor(GATE_W + 1.2, 1.4)) // lintel
     const gateMat = flat(0x5a3e20)
     const bandMat = flat(0x2c2824)
     const halfW = GATE_W / 2
@@ -676,12 +695,12 @@ export const buildDreamisWorld = (): DreamisWorld => {
   const buildGateEW = (id: string, gx: number, gz: number, facing: number): void => {
     for (const sz of [-1, 1]) {
       const tz = gz + sz * (GATE_W / 2 + 1.8)
-      box(group, colliders, gx, 3.4, tz, 3.4, 6.8, 3.4, wallMat)
+      box(group, colliders, gx, 3.4, tz, 3.4, 6.8, 3.4, wallMatFor(3.4, 6.8))
       box(group, null, gx, 7, tz, 3.8, 0.6, 3.8, merlon)
       for (let a = 0; a < 4; a++) box(group, null, gx + (a % 2 ? 1.4 : -1.4), 7.6, tz + (a < 2 ? 1.4 : -1.4), 0.8, 0.9, 0.8, merlon)
     }
     // lintel 1.7 deep (not the merlons' 1.6) — see buildGate's lintel note
-    box(group, null, gx, 6.2, gz, 1.7, 1.4, GATE_W + 1.2, wallMat) // lintel
+    box(group, null, gx, 6.2, gz, 1.7, 1.4, GATE_W + 1.2, wallMatFor(GATE_W + 1.2, 1.4)) // lintel
     const gateMat = flat(0x5a3e20)
     const bandMat = flat(0x2c2824)
     const halfW = GATE_W / 2
@@ -749,7 +768,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
   const PROFESSION_FLAG: Record<string, string> = {
     Tavern: 'flag-tavern', Smithy: 'flag-smithy', Armoury: 'flag-armory', Alchemist: 'flag-alchemist',
     'Fine Goods': 'flag-jeweler', Trader: 'flag-trader', Courthouse: 'flag-courthouse',
-    Barracks: 'flag-barracks', 'Mayor Manor': 'flag-mayor', Farmhouse: 'flag-farm',
+    Barracks: 'flag-barracks', 'Mayor Manor': 'flag-mayor',
     Estate: 'flag-estate', Prison: 'flag-prison'
   }
   const building = (
@@ -768,10 +787,14 @@ export const buildDreamisWorld = (): DreamisWorld => {
     const rng = makeRng(Math.round((cx + 500) * 71 + (cz + 500) * 131 + w * 7))
     const pick = <T,>(a: T[]): T => a[Math.floor(rng() * a.length)]!
     const stone = opts.stone ?? false
-    // wood houses wear FACHWERK (half-timber plaster + beams); stone stays stone
-    const mat = stone
-      ? tinted('wall-stone', 2, 2, pick(WALL_TINT_STONE))
-      : tinted('fachwerk', 2, 2, pick(WALL_TINT_WOOD))
+    // wood houses wear FACHWERK (half-timber plaster + beams); stone stays stone.
+    // Every wall box below gets its OWN world-sized material (`matFor(w,h)`, the
+    // real width×height of THAT box) instead of one fixed tinted('wall-stone',2,2)
+    // reused across walls of different real widths — the same mismatched-stone
+    // scale bug as the housing shells, just tinted per-building here.
+    const wallName = stone ? 'wall-stone' : 'fachwerk'
+    const wallColor = pick(stone ? WALL_TINT_STONE : WALL_TINT_WOOD)
+    const matFor = (w2: number, h2: number): THREE.Material => tinted(wallName, w2 / 2.2, h2 / 2.2, wallColor)
     const roofMat = tinted('roof-shingle', 0.5, 0.5, pick(ROOF_COLORS)) // real shingles
     const t = 0.3
     const dir = opts.door ?? 1
@@ -779,13 +802,13 @@ export const buildDreamisWorld = (): DreamisWorld => {
     const backZ = cz - dir * (d / 2)
     const frontZ = cz + dir * (d / 2)
     // walls
-    box(group, colliders, cx, h / 2, backZ, w, h, t, mat)
-    box(group, colliders, cx - w / 2, h / 2, cz, t, h, d, mat)
-    box(group, colliders, cx + w / 2, h / 2, cz, t, h, d, mat)
+    box(group, colliders, cx, h / 2, backZ, w, h, t, matFor(w, h))
+    box(group, colliders, cx - w / 2, h / 2, cz, t, h, d, matFor(d, h))
+    box(group, colliders, cx + w / 2, h / 2, cz, t, h, d, matFor(d, h))
     const segW = (w - doorW) / 2
-    box(group, colliders, cx - (doorW / 2 + segW / 2), h / 2, frontZ, segW, h, t, mat)
-    box(group, colliders, cx + (doorW / 2 + segW / 2), h / 2, frontZ, segW, h, t, mat)
-    box(group, null, cx, (2.3 + h) / 2, frontZ, doorW, h - 2.3, t, mat) // masonry filling the wall ABOVE the door (same wall material → matching texture scale)
+    box(group, colliders, cx - (doorW / 2 + segW / 2), h / 2, frontZ, segW, h, t, matFor(segW, h))
+    box(group, colliders, cx + (doorW / 2 + segW / 2), h / 2, frontZ, segW, h, t, matFor(segW, h))
+    box(group, null, cx, (2.3 + h) / 2, frontZ, doorW, h - 2.3, t, matFor(doorW, h - 2.3)) // masonry filling the wall ABOVE the door (same density-matched wall material)
     // ── optional half-timber accents on wood houses (corner posts + a mid rail).
     //    Every dimension here is chosen so NO face of the beam lands on a face of
     //    the wall or the corner quoin — see SKIN in worldKit.ts. The old numbers
@@ -809,10 +832,13 @@ export const buildDreamisWorld = (): DreamisWorld => {
     // ── base plinth: a paler dressed-stone foundation course, slightly proud, so
     //    the walls sit on a visible base instead of springing from bare dirt ──
     const pH = 0.45, pO = 0.11
-    const plinthMat = tinted('wall-stone', 3, 1, 0xa6a29a)
-    box(group, null, cx, pH / 2, backZ, w + 2 * pO, pH, t + 2 * pO, plinthMat)
-    for (const sx of [-1, 1]) box(group, null, cx + sx * w / 2, pH / 2, cz, t + 2 * pO, pH, d + 2 * pO, plinthMat)
-    for (const sx of [-1, 1]) box(group, null, cx + sx * (doorW / 2 + segW / 2), pH / 2, frontZ, segW + pO, pH, t + 2 * pO, plinthMat)
+    // same fix as the walls above: the plinth's own real length (which differs
+    // between the front/back run, the side runs and the door-flanking segments)
+    // decides its stone density, instead of one fixed tinted('wall-stone',3,1).
+    const plinthFor = (w2: number, h2: number): THREE.Material => tinted('wall-stone', w2 / 2.2, h2 / 2.2, 0xa6a29a)
+    box(group, null, cx, pH / 2, backZ, w + 2 * pO, pH, t + 2 * pO, plinthFor(w + 2 * pO, pH))
+    for (const sx of [-1, 1]) box(group, null, cx + sx * w / 2, pH / 2, cz, t + 2 * pO, pH, d + 2 * pO, plinthFor(d + 2 * pO, pH))
+    for (const sx of [-1, 1]) box(group, null, cx + sx * (doorW / 2 + segW / 2), pH / 2, frontZ, segW + pO, pH, t + 2 * pO, plinthFor(segW + pO, pH))
     // ── corner quoins (stone houses) / timber corner posts (wood houses) up the
     //    four edges — a big, cheap architectural read ──
     const quoinMat = stone ? tinted('wall-stone', 1, 3, 0xb6b2a8) : flat(0x33240f)
@@ -1007,11 +1033,43 @@ export const buildDreamisWorld = (): DreamisWorld => {
   // climb them; the overflow still lies flat nearby, as a common-room inn should.
   beds.push({ id: 'bed-tavern-1', x: 8.8, z: 12.2, owner: 'inn' }, { id: 'bed-tavern-2', x: 8.8, z: 14.8, owner: 'inn' })
 
+  // Bjoern's WEAPON STAND — a specialised market stall (counter + awning +
+  // a rack of blades/hafts on display) in the open market street, clear of
+  // the Trader/Fishwife stalls to the west and the Tavern/recruits to the
+  // east. A bespoke fixture (like the smith's forge/anvil below), not one of
+  // the movable editor-placed generic `marketStall` props.
+  {
+    const bx = -3, bz = 14
+    const counterMat = tiledMaterial('crate-a', 1, 1)
+    const postMat = tiledMaterial('wood-dark', 1, 2)
+    const awnMat = tiledMaterial('awning', 3, 2)
+    box(group, colliders, bx, 0.5, bz, 2.7, 1.0, 1.1, counterMat) // counter
+    box(group, null, bx, 1.04, bz, 2.8, 0.08, 1.2, flat(0x6a4a28)) // counter top
+    for (const [px, pz] of [[bx - 1.25, bz - 0.5], [bx + 1.25, bz - 0.5], [bx - 1.25, bz + 0.5], [bx + 1.25, bz + 0.5]] as const)
+      box(group, colliders, px, 1.4, pz, 0.12, 2.8, 0.12, postMat) // canopy corner posts
+    box(group, null, bx, 2.85, bz, 3.0, 0.12, 1.35, awnMat) // flat awning roof
+    box(group, null, bx, 2.4, bz - 0.68, 3.0, 0.28, 0.04, awnMat) // front valance
+    // a rack of wares behind the counter: sword blades fanned upright, an axe
+    // head, a hammer — reads as a weaponsmith's stall from across the street
+    const steelMat = flat(0x9aa0aa)
+    const hiltMat = flat(0x4a3a24)
+    for (const [rx, ang] of [[-0.85, -0.18], [-0.35, -0.06], [0.15, 0.06], [0.65, 0.18]] as const) {
+      const blade = box(group, null, bx + rx, 1.55, bz + 0.35, 0.09, 1.1, 0.03, steelMat)
+      blade.rotation.z = ang
+      box(group, null, bx + rx, 1.0, bz + 0.35, 0.13, 0.22, 0.13, hiltMat)
+    }
+    box(group, null, bx - 1.05, 1.5, bz + 0.35, 0.42, 0.34, 0.1, steelMat) // an axe head leaned in the rack
+    box(group, null, bx - 1.05, 1.0, bz + 0.35, 0.08, 1.0, 0.08, postMat) // its haft
+    groundShadow(group, bx, bz, 1.5, 0.4, 0.165)
+  }
   npcSpots.push(
     { id: 'guard-harbour-1', kind: 'guard', x: -3.7, z: 22.4, name: 'Gate Guard', routine: guardRoutine('GATE_S', 12) },
     { id: 'guard-harbour-2', kind: 'guard', x: 3.7, z: 22.4, name: 'Gate Guard', routine: guardRoutine('GATE_S', 19) },
     { id: 'merchant-trader', kind: 'merchant', x: -22, z: 19.5, name: 'Bartok', merchant: 'trader', dialogue: 'town-merchant', routine: shopRoutine('TRADER', STAND, 'STAND') },
     { id: 'stall-fishwife', kind: 'citizen', x: -8, z: 15.4, name: 'Fishwife', dialogue: 'town-citizen', routine: shopRoutine('STALL_W', STAND, 'STAND', 'TAVERN') },
+    // Bjoern — the specialist weapons trader, at his own stall in the market
+    // street (see the weapon stand built just above)
+    { id: 'bjoern', kind: 'merchant', x: -3, z: 14.9, name: 'Bjoern', merchant: 'bjoern', dialogue: 'town-bjoern', routine: shopRoutine('MARKET', STAND, 'STAND') },
     { id: 'recruit-1', kind: 'recruit', x: 17, z: 20, name: 'Recruit', routine: recruitRoutine() },
     { id: 'recruit-2', kind: 'recruit', x: 19, z: 20, name: 'Recruit', routine: recruitRoutine() },
     // the barracks officer takes the fine for raising arms in town
@@ -1174,6 +1232,28 @@ export const buildDreamisWorld = (): DreamisWorld => {
         r(20, 6, WORK, 'MT_ZYRON', 'MAGE_ZYRON'),
         r(6, 14, SLEEP, 'MT_ZYRON', 'MAGE_ZYRON'),
         r(14, 20, STAND, 'MT_ZYRON', 'MAGE_ZYRON')
+      ]
+    },
+    // RYKAR — the SPELL-SHAPER (the sixth mage: he studies the MAKING of new
+    // spells, not any one element), on the TOP DECK (y=9.5) at bearing 270°,
+    // r 1.9 — the deck's south point, the one arc with room left for his whole
+    // rig: 60° (2.0 m) off Zyron's 210° post, well clear of the deck brazier
+    // (180°, r 2.35 → 2.5 m) and the rail-gap exit (bearing 0° ± ~26°). His
+    // crystal ball stands a step east (295°, r 2.5 → 1.1 m) and the two
+    // practice dummies across the open middle (36°/58°) — a miscast braid
+    // disperses into open sky up here, which is why he moved his bench past
+    // Zyron in the first place. CLOCKLESS by obsession: he works 6–14, sleeps
+    // the afternoon away when the figures blur (14–20), works again 20–2 —
+    // townSleep.test exempts him alongside Zyron — and stands over the night's
+    // results 2–6. All in place, on one floor, like the other five.
+    {
+      id: 'rykar', kind: 'noble', ...mtSpot(270, 1.9), y: 9.5,
+      name: 'Rykar', dialogue: 'rykar', trainer: 'rykar',
+      routine: [
+        r(6, 14, WORK, 'MT_RYKAR', 'MAGE_RYKAR'),
+        r(14, 20, SLEEP, 'MT_RYKAR', 'MAGE_RYKAR'),
+        r(20, 2, WORK, 'MT_RYKAR', 'MAGE_RYKAR'),
+        r(2, 6, STAND, 'MT_RYKAR', 'MAGE_RYKAR')
       ]
     }
   )
@@ -1345,6 +1425,27 @@ export const buildDreamisWorld = (): DreamisWorld => {
     const fx = Math.sin(rotY) * 0.95, fz = Math.cos(rotY) * 0.95
     stations.push({ id, kind: 'runeShrine', x: x + fx, z: z + fz, nameKey: 'dream.craft.runeShrine' })
   }
+  /** SPELL CRYSTAL — the scrying orb raised as the experimental SPELL-SHAPING
+   *  station (kind 'spellCrystal': compose custom spells, SpellCraftPanel).
+   *  Same catalog-prop reuse as the rune shrine — the `crystalBall` builder
+   *  (g2props/arcane.ts) backs the station, the editor palette and the F3
+   *  showpiece alike. The PROP is always built (a mage tower owns a scrying
+   *  orb either way); the STATION only registers while the spell-creation
+   *  experiment is on (VITE_OBLIVION_SPELL_CREATION — systems/spellcraft.ts),
+   *  so with the flag off there is no interactable, just decor. `y` is the
+   *  floor height: the rig stands on the tower's TOP DECK, and the collider is
+   *  HEIGHT-BANDED for the same reason the rune shrine's is — a full-height
+   *  box would wall the three floor discs stacked below it. */
+  const addSpellCrystal = (id: string, x: number, z: number, y: number, rotY: number): void => {
+    const g = g2Prop('crystalBall'); g.position.set(x, y, z); g.rotation.y = rotY; group.add(g)
+    // pedestal + claw cradle: footprint 0.4 → a snug square, orb top ~1.4
+    colliders.push({ x0: x - 0.45, z0: z - 0.45, x1: x + 0.45, z1: z + 0.45, y0: y, y1: y + 1.4 })
+    if (import.meta.env.VITE_OBLIVION_SPELL_CREATION === 'true') {
+      // interaction point sits in FRONT of the orb (local +z), rotated by rotY
+      const fx = Math.sin(rotY) * 0.95, fz = Math.cos(rotY) * 0.95
+      stations.push({ id, kind: 'spellCrystal', x: x + fx, z: z + fz, y, nameKey: 'dream.craft.spellCrystal' })
+    }
+  }
   // (wardrobes, crates and barrels are no longer hard-built containers — they
   //  are editor placements now, with their baked loot, in worldFurnishings.ts
   //  CONTAINERS; they open + refill like any placed container.)
@@ -1408,6 +1509,39 @@ export const buildDreamisWorld = (): DreamisWorld => {
     MAGE_TOWER.z + Math.sin((5 * Math.PI) / 180) * 2.05,
     Math.PI * 1.5 - (5 * Math.PI) / 180
   )
+  // ── the SPELL CRYSTAL + practice range — Rykar's shaping rig on the Mage
+  // Tower's TOP DECK (y 9.5, the one floor with an open arc left; a miscast
+  // braid disperses into open sky instead of a ceiling). The orb stands at
+  // bearing 295°, r 2.5 — one step east of Rykar's 270° post (1.1 m), 39° off
+  // the rail-gap exit edge (334°) and ≥3 m from Zyron (210°) and the deck
+  // brazier (180°). It faces the axis (rot 1.5π − 295°), so the interact point
+  // lands INWARD at r ≈ 1.55 — and from there the firing lane to both dummies
+  // passes EAST of the central column (closest approach ≥ 0.92 m > the
+  // column's 0.78 corner reach; targets across the axis would be blocked). ──
+  addSpellCrystal(
+    'st-spell-crystal',
+    MAGE_TOWER.x + Math.cos((295 * Math.PI) / 180) * 2.5,
+    MAGE_TOWER.z + Math.sin((295 * Math.PI) / 180) * 2.5,
+    9.5,
+    Math.PI * 1.5 - (295 * Math.PI) / 180
+  )
+  // the two PRACTICE DUMMIES that take the test casts: `armorRack` from the
+  // catalog (a post, a shoulder bar, a breastplate and a helm — the closest
+  // thing the prop set has to a pell; the gauntlet's attackable dummies are
+  // scene-spawned combat SPRITES, not world props, so these are decorative aim
+  // markers). Across the deck's open middle at 36°/58°, r 2.6 — 3.3–3.7 m of
+  // clear lane from the orb's interact point, ≥0.45 m off the rail-gap edge
+  // (26°), 1.0 m apart, and turned to face their tormentor. HEIGHT-BANDED
+  // colliders like the orb's, for the three floor discs below.
+  for (const dummyDeg of [36, 58]) {
+    const dx = MAGE_TOWER.x + Math.cos((dummyDeg * Math.PI) / 180) * 2.6
+    const dz = MAGE_TOWER.z + Math.sin((dummyDeg * Math.PI) / 180) * 2.6
+    const dg = g2Prop('armorRack'); dg.position.set(dx, 9.5, dz)
+    dg.rotation.y = Math.PI * 1.5 - (dummyDeg * Math.PI) / 180 // face the axis (and the caster beyond it)
+    group.add(dg)
+    // splayed feet reach ~0.42; the scorched torso is the target, not a wall
+    colliders.push({ x0: dx - 0.35, z0: dz - 0.35, x1: dx + 0.35, z1: dz + 0.35, y0: 9.5, y1: 11.3 })
+  }
   // the two Estates — the noble bed + wardrobe (openable) stay built
   addBed('bed-estate-w', 'noble-1', -32, -33, 'z', 1)
   addBed('bed-estate-e', 'noble-1', 24.4, -35, 'x', -1)
@@ -1579,9 +1713,41 @@ export const buildDreamisWorld = (): DreamisWorld => {
     for (const sz of [-1, 1]) box(group, null, cx, H + 0.03, cz + sz * rrun, W + 0.16, 0.22, 0.14, flat(0x3a2a22)) // eaves
     box(group, null, cx - W * 0.32, H + 1.3, cz - D * 0.2, 0.8, 2.8, 0.8, tiledMaterial('wall-stone', 1, 1)) // chimney
     box(group, null, cx - W * 0.32, H + 2.7, cz - D * 0.2, 0.98, 0.24, 0.98, flat(0x241f1a))
-    // ── grand columned PORTICO + carved guild crest + banners at the entrance ──
+    // ── grand columned PORTICO + carved guild crest + banners at the entrance.
+    //    Proper dressed classical columns — stepped plinth, a fluted round
+    //    shaft, a necking ring and a flared capital — not the plain wall-stone
+    //    boxes this used to be (they read as an afterthought, identical to the
+    //    surrounding wall). A dedicated pale ashlar picks the portico out from
+    //    the hall's own darker wall-stone, the way a real portico contrasts
+    //    with its building. ──
+    const columnMat = (w: number, h: number): THREE.Material => texFor('stone-ashlar', w, h, 1.1)
+    const fluteMat = flat(0x9c9488) // shadowed flute grooves — a fraction darker than the shaft
     for (const sx of [-2.4, 2.4]) {
-      box(group, colliders, cx + sx, 2.9, zF + 1.3, 0.95, 5.8, 0.95, stoneMat); box(group, null, cx + sx, 0.32, zF + 1.3, 1.3, 0.64, 1.3, stoneMat); box(group, null, cx + sx, 5.75, zF + 1.3, 1.35, 0.42, 1.35, stoneMat)
+      // shaftH deliberately NOT a round 4.5 — the capital stack's math put its
+      // abacus face at exactly y=6.00, coplanar with an unrelated wall-stone
+      // surface elsewhere on the facade (a z-fight the regression test caught)
+      const px = cx + sx, pz = zF + 1.3, shaftH = 4.42, baseH = 0.7, capH = 0.5
+      box(group, colliders, px, baseH / 2, pz, 1.3, baseH, 1.3, columnMat(1.3, baseH)) // stepped plinth
+      box(group, null, px, baseH + 0.08, pz, 1.1, 0.16, 1.1, columnMat(1.1, 0.16)) // torus step
+      const shaftY = baseH + 0.16 + shaftH / 2
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.58, shaftH, 20), columnMat(2 * Math.PI * 0.54, shaftH))
+      shaft.position.set(px, shaftY, pz)
+      group.add(shaft)
+      // fluting: 12 shallow vertical grooves engraved into the shaft — thin
+      // dark slivers just proud of the drum so they read as carved shadow
+      // lines, not applique
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2
+        const flute = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, shaftH - 0.3, 4, 1, true), fluteMat)
+        flute.position.set(px + Math.cos(a) * 0.5, shaftY, pz + Math.sin(a) * 0.5)
+        group.add(flute)
+      }
+      const neckY = baseH + 0.16 + shaftH
+      box(group, null, px, neckY + 0.07, pz, 1.02, 0.14, 1.02, columnMat(1.02, 0.14)) // necking ring
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.56, capH, 16), columnMat(2 * Math.PI * 0.64, capH))
+      cap.position.set(px, neckY + 0.14 + capH / 2, pz)
+      group.add(cap)
+      box(group, null, px, neckY + 0.14 + capH + 0.1, pz, 1.4, 0.2, 1.4, columnMat(1.4, 0.2)) // abacus slab
     }
     box(group, null, cx, 6.3, zF + 1.4, 6.6, 0.6, 0.9, stoneMat) // architrave
     for (let i = 0; i < 4; i++) box(group, null, cx, 6.7 + i * 0.36, zF + 1.4, 6.0 - i * 1.5, 0.36, 0.76, stoneMat) // pediment
@@ -1835,7 +2001,6 @@ export const buildDreamisWorld = (): DreamisWorld => {
     { id: 'king', kind: 'noble', x: 61.8, z: -48, y: 6, name: 'King Osmund', dialogue: 'king', routine: fixtureRoutine('KING_POST', 'KING') },
     { id: 'queen', kind: 'noble', x: 60.9, z: -45.8, y: 6, name: 'Queen Ysolde', dialogue: 'queen', routine: fixtureRoutine('QUEEN_POST', 'QUEEN') },
     { id: 'princess', kind: 'noble', x: 60.9, z: -50.2, y: 6, name: 'Princess Ravenna', dialogue: 'princess', routine: fixtureRoutine('HEIR_POST', 'HEIR') },
-    { id: 'farmer', kind: 'citizen', x: 46, z: -6, name: 'Farmhand', routine: labourRoutine('FIELD', 'RAKE') },
     { id: 'miner', kind: 'citizen', x: -46, z: -4, name: 'Miner', routine: labourRoutine('MINE', 'PICK') }
   )
 
@@ -1934,7 +2099,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
   // like any placed container, and edits ride "Save to code".
 
   // ══ THE RICH PLATEAU — the town's "second floor": an elevated stone terrace
-  //    EAST of the wall (x 52..90 · z −72..−16, deck at y 6), reached through a
+  //    EAST of the wall (x 52..90 · z −72..−1, deck at y 6), reached through a
   //    broken hole in the east wall and a grand balustraded staircase. The deck
   //    is left largely OPEN — the rich houses are placed via the level editor;
   //    only the pre-placed CASTLE anchors it. ══
@@ -1995,11 +2160,20 @@ export const buildDreamisWorld = (): DreamisWorld => {
     // landing / the deck facing) stop a couple of SKINs short of it; the treads
     // run 0.1 INTO each flank stringer (S_W + 0.2) so their side faces sink
     // inside the cheeks instead of sharing the stringers' z-planes.
+    // Each riser box is anchored at the FLIGHT'S OWN BASE (fy0), not the world
+    // ground — box()'s cy/sy always span [cy-sy/2, cy+sy/2], so a box centred
+    // at h/2 with height h unconditionally reaches y=0. That was fine for the
+    // ground-anchored lower flight (fy0=0) but turned the upper flight (fy0=3)
+    // into one near-solid ~6 m slab reaching all the way to the ground instead
+    // of ten risers stacked on the landing — the "ramp with disconnected boxes
+    // underneath" bug. Centring on (fy0+top)/2 with height (top-fy0) fixes both
+    // flights uniformly.
     const flight = (fx0: number, fx1: number, fy0: number, fy1: number): void => {
       const steps = 10, dep = (fx1 - fx0) / steps
       for (let i = 0; i < steps; i++) {
-        const h = Math.min(fy0 + ((fy1 - fy0) * (i + 1)) / steps, fy1 - SKIN * 2)
-        box(group, null, fx0 + dep * (i + 0.5), h / 2, HOLE_Z, dep + 0.05, h, S_W + 0.2, stepMat)
+        const top = Math.min(fy0 + ((fy1 - fy0) * (i + 1)) / steps, fy1 - SKIN * 2)
+        const h = top - fy0
+        box(group, null, fx0 + dep * (i + 0.5), fy0 + h / 2, HOLE_Z, dep + 0.05, h, S_W + 0.2, stepMat)
       }
     }
     flight(S_X0, S_MID0, 0, 3)
@@ -2064,15 +2238,15 @@ export const buildDreamisWorld = (): DreamisWorld => {
     // sunk inside the north/south face bodies — at −72.0/−16.0 they landed
     // exactly on the deck parapets' outer z-planes and the two fought
     face(52.15, -55.525, 0.8, 32.75) // west, north of the stair head
-    face(52.15, -24.475, 0.8, 16.75) // west, south of the stair head
-    face(89.85, -44, 0.8, 56.8) // east
+    face(52.15, -16.975, 0.8, 31.75) // west, south of the stair head (runs to the new south edge)
+    face(89.85, -36.5, 0.8, 71.8) // east
     face(71, -71.85, 38.8, 0.8) // north
-    face(71, -16.15, 38.8, 0.8) // south
+    face(71, -1.15, 38.8, 0.8) // south
 
     // ── the DECK: lawn over the whole top + a cobbled promenade, all walkable
     //    at y 6 via one WalkSurface (agents + player skip the core collider up
     //    here — see Agent.resolveCollision's height rule) ──
-    const lawn = new THREE.Mesh(new THREE.PlaneGeometry(PLAT_X1 - PLAT_X0, PLAT_Z1 - PLAT_Z0), tiledMaterial('floor-grass', 27, 28))
+    const lawn = new THREE.Mesh(new THREE.PlaneGeometry(PLAT_X1 - PLAT_X0, PLAT_Z1 - PLAT_Z0), tiledMaterial('floor-grass', 27, 36))
     lawn.rotation.x = -Math.PI / 2
     lawn.position.set((PLAT_X0 + PLAT_X1) / 2, PLAT_Y + 0.008, (PLAT_Z0 + PLAT_Z1) / 2)
     group.add(lawn)
@@ -2105,10 +2279,10 @@ export const buildDreamisWorld = (): DreamisWorld => {
     // (x 52.05/105.95 vs 52.0/106.0) — flush at 52.2/105.8 their outer faces
     // landed exactly on the north/south runs' end faces and the corners fought
     parapet(52.25, -55.375, 0.4, 32.65) // west, north of the stair head (ends at −39.05, tucked inside the stair cheek)
-    parapet(52.25, -24.625, 0.4, 16.65) // west, south of the stair head (starts at −32.95, ditto)
-    parapet(105.75, -44, 0.4, 55.4) // east
+    parapet(52.25, -17.125, 0.4, 31.65) // west, south of the stair head (starts at −32.95, runs to the new south edge)
+    parapet(105.75, -36.5, 0.4, 70.4) // east
     parapet((PLAT_X0 + PLAT_X1) / 2, -71.8, PLAT_X1 - PLAT_X0, 0.4) // north
-    parapet((PLAT_X0 + PLAT_X1) / 2, -16.2, PLAT_X1 - PLAT_X0, 0.4) // south
+    parapet((PLAT_X0 + PLAT_X1) / 2, -1.2, PLAT_X1 - PLAT_X0, 0.4) // south
 
     // ── the CASTLE anchor: pre-placed at (74,−48) on the deck, FACING WEST
     //    toward the stair head. Defensive: the `castle` prop is another
@@ -2175,7 +2349,8 @@ export const buildDreamisWorld = (): DreamisWorld => {
     group.add(r)
   }
   road(0, ZN - 24, 5, 40, false) // north road to the mountains
-  road(X1 + 22, -8, 5, 40, true) // east road to the farms
+  // (the east "farm road" was removed with the farmstead — its ground strip now
+  //  sits UNDER the extended rich plateau, whose deck reaches z −1.)
   // (the west "mine road" ground strip + its signpost were removed: the west
   //  side is now the walled-in private-housing district, not a road out.)
   // signposts marking the roads
@@ -2186,32 +2361,11 @@ export const buildDreamisWorld = (): DreamisWorld => {
     group.add(arm)
   }
   signpost(3, ZN - 4)
-  signpost(X1 + 3, -6)
-  // farmland patches to the east (tilled rows + a barn) — a single row along
-  // the plateau's south cliff foot (the old northern row at z −20 would now sit
-  // UNDER the terrace, whose deck starts at z −16)
-  for (let i = 0; i < 4; i++) {
-    const fp = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), tiledMaterial('floor-dirt', 4, 2))
-    fp.rotation.x = -Math.PI / 2
-    fp.position.set(X1 + 18 + i * 8, 0.015, -13)
-    group.add(fp)
-  }
-  // farmhouse (east farmland) — a livable fachwerk cottage like the town houses,
-  // furnished with a bed (the Farmhand's), hearth, table and storage
-  {
-    const fhx = X1 + 34, fhz = -6
-    building(fhx, fhz, 10, 8, 4, 'Farmhouse')
-    addBed('bed-farmhouse', 'farmer', fhx - 3, fhz + 2.4, 'x', 1) // functional (kept)
-    addStove('stove-farmhouse', fhx + 3.4, fhz - 3, 1) // functional (kept)
-    // the table/chairs/shelf/storage are movable placements (WORLD_PLACEMENTS)
-    // The woodworking bench stands OUTSIDE, off the cottage's south wall (which
-    // is at z = fhz + 4 = -2): the bench's own back edge sits at z = 0.16, so it
-    // clears the wall by ~2.2 m — walkable on all sides, and nowhere near the
-    // east road (z = -8) or the tilled patches (z = -20 / -12). It is out here
-    // and not indoors because this is the woodcutter's yard: the forest ring the
-    // stems come from starts a few paces further out.
-    addWoodworkBench('station-woodwork-farm', fhx, 0.5)
-  }
+  // (the eastern farmstead — farmhouse, tilled patches, barn and the Farmhand —
+  //  was removed: its ground now sits UNDER the extended rich plateau. Only the
+  //  woodcutter's bench survives, relocated to open ground just outside the east
+  //  wall, clear of the plateau's west cliff foot (x 52) and the Farm Gate watch.)
+  addWoodworkBench('station-woodwork-farm', X1 + 9, -16)
   // mine head to the west (stone frame + a dark adit)
   box(group, colliders, X0 - 34, 2.2, -6, 6, 4.4, 5, stoneMat)
   box(group, null, X0 - 34, 1.4, -3.2, 2.4, 2.8, 0.4, flat(0x14100c)) // mine mouth
@@ -2225,10 +2379,10 @@ export const buildDreamisWorld = (): DreamisWorld => {
   }
 
   // forest ring: pines + oaks around the town perimeter (kept off the roads).
-  // Every 4th tree is CHOPPABLE — it gets its own group (so the scene can lift
-  // it out whole and leave a stump) and an entry in `trees`. A subset, not all
-  // 140: the ring has to still read as a forest after a determined woodcutter
-  // has been through it, and a felled tree never grows back.
+  // EVERY tree is CHOPPABLE — it gets its own group (so the scene can lift it
+  // out whole and leave a stump) and an entry in `trees`. A felled tree never
+  // grows back, so a determined woodcutter really can thin the whole ring — the
+  // wood stems it yields are the raw feedstock for the sticks/arrows economy.
   const trees: DreamisTree[] = []
   for (let i = 0; i < 140; i++) {
     const ang = (i / 140) * Math.PI * 2
@@ -2264,7 +2418,7 @@ export const buildDreamisWorld = (): DreamisWorld => {
     if (px > -117 && px < -69 && pz > -57 && pz < -15) continue
     // `i` (not `trees.length`) keys the tree: the id is persisted, so it must not
     // shift if the choppable predicate is ever retuned.
-    const choppable = i % 4 === 0
+    const choppable = true
     const host = choppable ? new THREE.Group() : group
     crossSprite(host, oak ? 'tree-oak' : 'pine', px, pz, oak ? 3 : 2.4, oak ? 4 : 3.6, treeYaw)
     groundShadow(host, px, pz, oak ? 1.4 : 1.0, 0.5) // ground the tree so it doesn't float
@@ -2294,20 +2448,19 @@ export const buildDreamisWorld = (): DreamisWorld => {
     if (px > WEST_X && px < X0 && pz > ZN && pz < ZS) continue
     forage.push({ kind: r < 0.4 ? 'herb' : r < 0.6 ? 'berry' : r < 0.8 ? 'mushroomBrown' : 'mushroomRed', x: px, z: pz })
   }
-  // (the old spots at (56,−16)/(62,−22) sat inside the plateau's footprint —
-  //  these grow at the cliff foot on the town side instead)
-  for (const [fx, fz] of [[44, -20], [49, -26], [X1 + 27, -12]] as const) forage.push({ kind: 'herb', x: fx, z: fz })
+  // (spots that sat inside the plateau's footprint were removed; these grow at
+  //  the cliff foot on the town side, WEST of the terrace (x < 52))
+  for (const [fx, fz] of [[44, -20], [49, -26]] as const) forage.push({ kind: 'herb', x: fx, z: fz })
   // BERRY BUSHES — the fruit third of the cooking ingredients (herbs, mushrooms,
   // fruit). Fixed spots, so a cook can rely on a berry run rather than on what
-  // the outskirts loop happened to roll: the hedgerows either side of the east
-  // farm road, the west mine road, the north road's tree line, and two by the
-  // walls near each gate road. All on open ground — the roads are 5 m wide about
-  // z−8 / x0, the farmhouse fills x[67,77]·z[−10,−2] and the mine head
-  // x[−75,−69]·z[−8.5,−3.5], so nothing here sits in a building or a road.
+  // the outskirts loop happened to roll: the hedgerows west of the plateau, the
+  // west mine road, the north road's tree line, and two by the walls near each
+  // gate road. All on open ground — the roads are 5 m wide about z−8 / x0 and the
+  // mine head fills x[−75,−69]·z[−8.5,−3.5], so nothing here sits in a building.
   for (const [fx, fz] of [
-    // east: hedgerows at the plateau's cliff foot (kept WEST/SOUTH of the
-    // terrace footprint x52..90 · z−72..−16 and clear of the grand stairs)
-    [46, -24], [48, -29], [X1 + 32, -14],
+    // east: hedgerows at the plateau's cliff foot (kept WEST of the terrace
+    // footprint x52..106 · z−72..−1 and clear of the grand stairs)
+    [46, -24], [48, -29],
     [X0 - 16, -18], [X0 - 22, -26], // west: mine-road scrub
     [-14, ZN - 12], [12, ZN - 14], // north: the road's tree line
     [X1 + 8, 8], [X0 - 10, 6] // the open ground either side of the town's south end
@@ -2318,21 +2471,18 @@ export const buildDreamisWorld = (): DreamisWorld => {
   // whole ladder would flatten the reason to descend. `kingsSorrel` grows here
   // not at all. Fixed spots on the same open ground the berry run uses.
   for (const [fx, fz] of [
-    [X1 + 16, -8], [60, -13.5], [74, -13.5], // east: farmland verges below the terrace
     [X0 - 14, -10], [X0 - 20, -20], [X0 - 26, -30], // west: mine-road scrub
     [-18, ZN - 8], [16, ZN - 10] // north: the tree line
   ] as const) forage.push({ kind: 'healPlant', x: fx, z: fz })
   for (const [fx, fz] of [
-    // first spot kept south of the plateau's cliff face (deck z ends −16)
-    [82, -13.5], [X0 - 24, -12], [-8, ZN - 16], [X1 + 10, 12], [X0 - 14, 10]
+    [X0 - 24, -12], [-8, ZN - 16], [X1 + 10, 12], [X0 - 14, 10]
   ] as const) forage.push({ kind: 'manaNettle', x: fx, z: fz })
-  // Snapperkraut likes the dry verges by the roads out of town — two only, since
-  // 15 s of sprint is a strong tool and it should feel like a find, not a crop.
-  // NOTE the coordinates: the farmhouse is at (X1+34, −6) and the mine head at
-  // x[−75,−69]·z[−8.5,−3.5], so those exact spots are inside buildings — one of
-  // these used to grow through the farmhouse floor. Kept well clear of both;
+  // Snapperkraut likes the dry verges by the roads out of town — one only now
+  // (the eastern spot sat under the extended plateau), since 15 s of sprint is a
+  // strong tool and it should feel like a find, not a crop. The surviving spot is
+  // by the mine head (x[−75,−69]·z[−8.5,−3.5]) — kept well clear of it;
   // `placement-overlaps.test.ts` fails if a plant ever lands in a footprint.
-  for (const [fx, fz] of [[66, -11], [X0 - 30, -18]] as const) forage.push({ kind: 'swiftLeaf', x: fx, z: fz })
+  for (const [fx, fz] of [[X0 - 30, -18]] as const) forage.push({ kind: 'swiftLeaf', x: fx, z: fz })
 
   return {
     group,

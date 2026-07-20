@@ -20,7 +20,7 @@ const STONE = hex('#5a5e68')
 
 /** The shared slab: lit top, shadowed bottom, S>=2 side bevels + edge chips,
  *  S>=4 mineral grain. `seed` keeps each rune's chips/grain unique but stable. */
-const tablet = (S, seed) => {
+export const tablet = (S, seed) => {
   const rnd = mulberry32(seed)
   const img = new Img(16 * S, 16 * S)
   img.rect(2 * S, 2 * S, 12 * S, 12 * S, STONE)
@@ -49,7 +49,7 @@ const tablet = (S, seed) => {
 }
 
 /** Thick polyline in glyph colour (round caps, width in 16-grid units). */
-const stroke = (img, S, pts, w, c) => {
+export const stroke = (img, S, pts, w, c) => {
   for (let i = 0; i < pts.length - 1; i++) {
     const [x0, y0] = pts[i]
     const [x1, y1] = pts[i + 1]
@@ -69,7 +69,7 @@ const stroke = (img, S, pts, w, c) => {
 }
 
 /** Radially-shaded glowing disc. */
-const disc = (img, S, cx, cy, r, glow, hi) => {
+export const disc = (img, S, cx, cy, r, glow, hi) => {
   const R = Math.max(1, r * S)
   for (let dy = -R; dy <= R; dy++) {
     for (let dx = -R; dx <= R; dx++) {
@@ -83,12 +83,12 @@ const disc = (img, S, cx, cy, r, glow, hi) => {
 }
 
 /** S>=2 bloom: a sparse ring of halo texels around the glyph's bounding pts. */
-const halo = (img, S, pts, c) => {
+export const halo = (img, S, pts, c) => {
   if (S < 2) return
   for (const [x, y] of pts) img.set(x * S, y * S, c)
 }
 
-const runeIcon = (seed, glyph) => (S) => {
+export const runeIcon = (seed, glyph) => (S) => {
   const img = tablet(S, seed)
   glyph(img, S)
   img.outline()
@@ -96,7 +96,7 @@ const runeIcon = (seed, glyph) => (S) => {
 }
 
 // palette per spell — glow / highlight / dim halo
-const c = {
+export const c = {
   fire: [hex('#ff8a2c'), hex('#ffd28a'), hex('#9a5c28')],
   lance: [hex('#d8f2ff'), hex('#ffffff'), hex('#6a9cc0')],
   zap: [hex('#ffe84a'), hex('#fff8c0'), hex('#a08a18')],
@@ -108,7 +108,7 @@ const c = {
 }
 
 // ── fireball: a heavy molten ORB with a trailing flick ─────────────────────
-const glyphFireball = (img, S) => {
+export const glyphFireball = (img, S) => {
   const [glow, hi, ha] = c.fire
   disc(img, S, 8, 7.6, 2.6, glow, hi)
   stroke(img, S, [[6.4, 9.6], [5.2, 11.2]], 0.9, glow) // the comet tail
@@ -117,7 +117,7 @@ const glyphFireball = (img, S) => {
 }
 
 // ── ice lance: a long pale SPIKE with side barbs ───────────────────────────
-const glyphIceLance = (img, S) => {
+export const glyphIceLance = (img, S) => {
   const [glow, hi, ha] = c.lance
   stroke(img, S, [[4.6, 11.4], [11.4, 4.6]], 1.2, glow)
   stroke(img, S, [[9.9, 6.1], [11.4, 4.6]], 0.5, hi) // tapered bright tip
@@ -129,7 +129,7 @@ const glyphIceLance = (img, S) => {
 }
 
 // ── zap: the single ZIGZAG bolt ────────────────────────────────────────────
-const glyphZap = (img, S) => {
+export const glyphZap = (img, S) => {
   const [glow, hi, ha] = c.zap
   stroke(img, S, [[9.6, 3.4], [7.2, 7.2], [9, 7.2], [6.2, 11.8]], 1.0, glow)
   if (S >= 2) stroke(img, S, [[9.6, 3.4], [7.6, 6.6]], 0.4, hi)
@@ -137,7 +137,7 @@ const glyphZap = (img, S) => {
 }
 
 // ── thunderbolt: the DOUBLE bolt ───────────────────────────────────────────
-const glyphThunderbolt = (img, S) => {
+export const glyphThunderbolt = (img, S) => {
   const [glow, hi, ha] = c.thunder
   stroke(img, S, [[7.4, 3.2], [5.6, 6.6], [7.2, 6.6], [5.2, 10.4]], 0.9, glow)
   stroke(img, S, [[10.8, 4.4], [9, 7.8], [10.6, 7.8], [8.6, 11.8]], 0.9, glow)
@@ -149,7 +149,7 @@ const glyphThunderbolt = (img, S) => {
 }
 
 // ── heal light: a small SUN — core disc + eight rays ───────────────────────
-const glyphHealLight = (img, S) => {
+export const glyphHealLight = (img, S) => {
   const [glow, hi, ha] = c.sun
   disc(img, S, 8, 8, 1.6, glow, hi)
   for (let i = 0; i < 8; i++) {
@@ -162,7 +162,7 @@ const glyphHealLight = (img, S) => {
 }
 
 // ── heal: the big CROSS ────────────────────────────────────────────────────
-const glyphHeal = (img, S) => {
+export const glyphHeal = (img, S) => {
   const [glow, hi, ha] = c.cross
   img.rect(7 * S, 4 * S, 2 * S, 8 * S, glow)
   img.rect(5 * S, 7 * S, 6 * S, 2 * S, glow)
@@ -172,7 +172,7 @@ const glyphHeal = (img, S) => {
 }
 
 // ── summon wolf: the PAW print — pad + four toes ───────────────────────────
-const glyphWolfPaw = (img, S) => {
+export const glyphWolfPaw = (img, S) => {
   const [glow, hi, ha] = c.wolf
   // main pad — a squashed disc
   const R = 2.1 * S
@@ -191,7 +191,7 @@ const glyphWolfPaw = (img, S) => {
 }
 
 // ── summon ice golem: the blocky HEAD with lit eyes ────────────────────────
-const glyphGolemHead = (img, S) => {
+export const glyphGolemHead = (img, S) => {
   const [glow, hi, ha] = c.golem
   const dim = shade(glow, 0.55)
   img.rect(5 * S, 4 * S, 6 * S, 6 * S, dim) // skull block
