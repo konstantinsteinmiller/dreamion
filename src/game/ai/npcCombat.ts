@@ -1,5 +1,6 @@
 import type { NpcSpot } from '@/dream/dreamisWorld'
 import type { DamageType } from '@/game/defs/ItemDef'
+import type { InvEntry } from '@/game/systems/inventory'
 
 /**
  * NPC combat loadouts — every townsperson is armed according to their station.
@@ -126,4 +127,42 @@ export const npcLoadout = (kind: NpcSpot['kind'], id: string): NpcLoadout => {
     tacticId: p.tactic,
     ranged
   }
+}
+
+/** What a beaten NPC yields. `weapons` fall to the GROUND as pickups (his blade,
+ *  and a possible SECOND weapon he never drew — a slung bow, or an archer's
+ *  sidearm); `loot` is searched off the body in a plunder panel (purse, rations,
+ *  the odd potion / ingredient, and arrows if he carried a bow). His WORN armour
+ *  is never dropped — thugs take the purse, not the gambeson. */
+export interface NpcDrops { weapons: string[]; loot: InvEntry[] }
+
+/** Simple, spoken-plain provisions a townsman might carry. */
+const FOODS = ['itfo_apple', 'itfo_bread', 'itfo_mushroom', 'itfo_meat', 'itfo_berry']
+/** A single minor crafting scrap: a lesser herb, a blank scroll, a stick of wood. */
+const INGREDIENTS = ['itfo_healHerb', 'itfo_herb', 'itfo_manaHerb', 'itmi_scrollBlank', 'itmi_woodStick', 'itmi_woodStem']
+
+/** Deterministic per-NPC drops on defeat (KO or death) — stable across reloads,
+ *  same hashed-band idiom as `npcLoadout`, so a body always holds what its owner
+ *  carried. */
+export const npcDrops = (lo: NpcLoadout, id: string): NpcDrops => {
+  const weapons: string[] = [lo.weaponItemId]
+  // a possible second weapon, carried but never drawn at the fight: a melee man
+  // may have a bow slung on his back; an archer a sidearm blade at his hip
+  if (hash(id + ':w2') < 0.4) {
+    weapons.push(lo.ranged ? (lo.strength >= 12 ? 'itmw_swordShort' : 'itmw_dagger') : 'itrw_bowShort')
+  }
+  const loot: InvEntry[] = []
+  const add = (itemId: string, count: number): void => {
+    const e = loot.find((x) => x.id === itemId)
+    if (e) e.count += count
+    else loot.push({ id: itemId, count })
+  }
+  add('itmi_gold', band(id, ':gold', 15, 32)) // a small purse, 15–32 coins
+  const nFood = band(id, ':nfood', 1, 3) // 1–3 provisions
+  for (let i = 0; i < nFood; i++) add(FOODS[Math.floor(hash(id + ':food' + i) * FOODS.length)]!, 1)
+  if (hash(id + ':pot') < 0.35) add('itpo_potionHp', 1) // up to one weak potion
+  if (hash(id + ':ingr') < 0.6) add(INGREDIENTS[Math.floor(hash(id + ':ingrK') * INGREDIENTS.length)]!, 1) // up to one ingredient
+  // arrows only when he actually carries a bow (primary OR the slung second one)
+  if (weapons.some((w) => w === 'itrw_bowShort')) add('itmu_arrow', band(id, ':arr', 5, 14))
+  return { weapons, loot }
 }

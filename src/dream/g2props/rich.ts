@@ -200,17 +200,26 @@ const grandStair = (
   const tread = tex('wood-plank', 2, 1)
   const runner = texFor('carpet-noble', 0.6, 0.36, 0.6)
   const marble = tex('marble-white', 1, 1)
+  // a turned baluster on EVERY tread whose capital just meets the underside of
+  // the sloped rail — the rail runs 0.84 above each step's nose, so a shaft this
+  // tall lands flush instead of the old fixed 0.8 cylinders that punched through
+  // the rail as plain floating poles (the "ugly pole + diagonal" seen indoors)
+  const shaftH = Math.max(0.3, 0.68 - rise / 2)
   for (let i = 0; i < N; i++) {
     const top = yBot + rise * (i + 1)
     const zc = zBot - depth * (i + 0.5)
     box(g, cx, (yBot + top - 0.06) / 2, zc, w, top - 0.06 - yBot, depth + 0.02, body) // solid riser stack
     box(g, cx, top - 0.025, zc - 0.01, w + 0.04, 0.05, depth + 0.05, tread) // tread with a nosing lip
     box(g, cx, top + 0.001, zc - 0.005, 0.62, 0.014, depth + 0.03, runner) // carpet runner
-    if (i % 2 === 0) cyl(g, railX, top + 0.42, zc, 0.028, 0.038, 0.8, 6, marble) // baluster
+    box(g, railX, top + 0.03, zc, 0.1, 0.06, 0.1, carve) // square plinth on the tread
+    cyl(g, railX, top + 0.06 + shaftH / 2, zc, 0.032, 0.042, shaftH, 8, marble) // turned marble shaft
+    box(g, railX, top + 0.06 + shaftH + 0.025, zc, 0.1, 0.05, 0.1, carve) // capital, tucked under the rail
   }
-  // sloped handrail + newel posts with gilded finials
+  // sloped handrail + newel posts with gilded finials. Length is EXACTLY the
+  // diagonal run (no +0.3 over-shoot) so its top end dies at the upper newel
+  // instead of stabbing on through the plaster wall / ceiling behind the stair.
   const run = zBot - zTop, riseT = yTop - yBot
-  const rail = box(g, railX, (yBot + yTop) / 2 + 0.84, (zBot + zTop) / 2, 0.09, 0.1, Math.hypot(run, riseT) + 0.3, carve)
+  const rail = box(g, railX, (yBot + yTop) / 2 + 0.84, (zBot + zTop) / 2, 0.09, 0.1, Math.hypot(run, riseT), carve)
   rail.rotation.x = Math.atan2(riseT, run)
   for (const [nz, ny] of [[zBot + 0.12, yBot], [zTop - 0.1, yTop]] as const) {
     box(g, railX, ny + 0.62, nz, 0.16, 1.28, 0.16, carve)

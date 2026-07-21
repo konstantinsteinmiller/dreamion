@@ -386,8 +386,7 @@ plus a great boss challenge enemy~~
   . Check how fluid the player can level up from level 1 to level 10 and see how the leveling up process works in detail.
   Check the balance of monster placements in the dungeon, their difficulty and the loot they drop.
   Check the quest difficulty and the quest rewards, check the gold and xp balance for the player.
-  Try out every major fighting style like melee, ranged and magic and see how the player can level up with each of them.
-  note down the experience and difficulties in level-progression-simulation.md
+  Try out every major fighting style like melee, ranged and magic and see how the player can level up with each of them. note down the experience and difficulties in level-progression-simulation.md
   After that try to smooth the leveling up process and make it more fun and less grindy, if possible.
   Then adjust the balance of monster placements in the dungeon, their difficulty and the loot they drop, but also the chest loot.
   its important not only to do the math calculations, but also to navigate the player visually through the

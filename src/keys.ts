@@ -62,6 +62,11 @@ export const G2_LUMBER_KEY = 'g2_lumber'
 // Foraged-plant states: id → { pickedDay } (systems/forageState.ts). A picked
 // herb/mushroom stays gone until `pickedDay + FORAGE_REGROW_DAYS` has passed.
 export const G2_FORAGE_KEY = 'g2_forage'
+// Slain dungeon monsters: { kills: Record<`f${floor}:${monsterId}`, true>, day }
+// (systems/dungeonRespawn.ts). A killed monster STAYS dead across descents to
+// stop farming; at midnight (a new clockDay) ALL floors repopulate to their
+// default monster count — the whole kill set is wiped.
+export const G2_DUNGEON_KILLS_KEY = 'g2_dungeon_kills'
 // Books the player has finished reading at least once: string[] of bookIds
 // (systems/booksRead.ts). Drives the ONE-TIME first-read XP bonus — a book only
 // ever pays out the first time it is opened, whether from a bookstand or the

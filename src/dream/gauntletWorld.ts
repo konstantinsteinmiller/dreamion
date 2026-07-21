@@ -125,7 +125,15 @@ const BESTIARY: BestiaryEntry[] = [
   { id: 'orc', name: 'Orc Warrior', hp: 150, tex: 'monster-orc', walk: 'monster-orc-walk', w: 1.8, h: 2.5 },
   { id: 'molerat', name: 'Molerat', hp: 40, tex: 'monster-molerat', walk: 'monster-molerat-walk', back: 'monster-molerat-back', w: 1.4, h: 0.85 },
   { id: 'lurker', name: 'Lurker', hp: 90, tex: 'monster-lurker', walk: 'monster-lurker-walk', back: 'monster-lurker-back', w: 1.4, h: 1.8 },
-  { id: 'dragonfly', name: 'Giant Dragonfly', hp: 70, tex: 'monster-dragonfly', walk: 'monster-dragonfly-walk', w: 2.6, h: 1.8 }
+  { id: 'dragonfly', name: 'Giant Dragonfly', hp: 70, tex: 'monster-dragonfly', walk: 'monster-dragonfly-walk', w: 2.6, h: 1.8 },
+  { id: 'ogre', name: 'Crag Ogre', hp: 67, tex: 'monster-ogre', walk: 'monster-ogre-walk', back: 'monster-ogre-back', w: 1.9, h: 2.35 },
+  { id: 'skeleton', name: 'Risen Skeleton', hp: 90, tex: 'monster-skeleton', walk: 'monster-skeleton-walk', back: 'monster-skeleton-back', w: 1.0, h: 1.4 },
+  { id: 'skeletonmage', name: 'Skeleton Mage', hp: 80, tex: 'monster-skeletonmage', walk: 'monster-skeletonmage-walk', back: 'monster-skeletonmage-back', w: 1.1, h: 1.55 },
+  { id: 'skeletonwolf', name: 'Bone Wolf', hp: 85, tex: 'monster-skeletonwolf', walk: 'monster-skeletonwolf-walk', back: 'monster-skeletonwolf-back', w: 1.7, h: 1.2 },
+  { id: 'saurian', name: 'Marsh Saurian', hp: 135, tex: 'monster-saurian', walk: 'monster-saurian-walk', back: 'monster-saurian-back', w: 2.2, h: 1.25 },
+  { id: 'slimeking', name: 'Slime King', hp: 360, tex: 'monster-slimeking', walk: 'monster-slimeking-walk', back: 'monster-slimeking-back', w: 3.6, h: 3.1 },
+  { id: 'hydra', name: 'Bog Hydra', hp: 460, tex: 'monster-hydra', walk: 'monster-hydra-walk', back: 'monster-hydra-back', w: 4.2, h: 3.7 },
+  { id: 'dragon', name: 'Dragon', hp: 640, tex: 'monster-dragon', walk: 'monster-dragon-walk', back: 'monster-dragon-back', w: 5.3, h: 4.2 }
 ]
 const G2_ROWS = Math.ceil(G2_SHOWCASE_PROPS.length / SHOW_COLS)
 const BEST_COLS = 5, BEST_XSTEP = 8, BEST_ZSTEP = 6.5, BEST_X0 = -16

@@ -20,6 +20,7 @@ import { detailLevel, detailAssetSuffix } from '@/use/useDetailLevel'
 import { registerInteractable, unregisterInteractable, clearInteractables, getInteractable, type Interactable } from '@/game/interactables'
 import { playerStats, setSkill } from '@/game/stats'
 import { grantXp } from '@/game/systems/progression'
+import { markMonsterKilled, isMonsterKilled } from '@/game/systems/dungeonRespawn'
 import { effectiveStat, equipItem, equipped } from '@/game/systems/equipment'
 import { goldCount, addItem, countOf } from '@/game/systems/inventory'
 import { itemDef } from '@/game/data/items'
@@ -374,10 +375,10 @@ const LEASH_RANGE = 30 // max distance from spawn before it checks whether to gi
 const CHECK_TIME = 1.1 // seconds it pauses to see if the player is really fleeing
 const RETREAT_HEAL = 2 // HP/sec regained while walking home + resting
 const WARN_GAP = 1.25 // seconds between warning shouts
-const BEAST_KINDS = new Set<MonsterKind>(['crawler', 'lurker', 'guardian', 'warg', 'ogre', 'stalker', 'wight', 'revenant', 'hellhound', 'abyssalTitan', 'sporeling', 'myconid', 'sporeColossus', 'magmaHound', 'emberWraith', 'moltenColossus', 'iceWolf', 'iceBear', 'iceGolem', 'goblin', 'gnome', 'molerat', 'orc', 'thornyBear', 'shadowBear', 'dragonfly', 'swamprat', 'harpy', 'swampGolem', 'cyclops', 'direWolf', 'goblinWarrior', 'goblinElite', 'orcScout', 'orcShaman', 'sporeCrawler', 'sporeBat', 'gasbagFungus', 'myconiteKnight', 'fungalMatriarch'])
-const BIG_BEASTS = new Set<MonsterKind>(['ogre', 'guardian', 'revenant', 'abyssalTitan', 'myconid', 'sporeColossus', 'emberWraith', 'moltenColossus', 'iceBear', 'iceGolem', 'orc', 'thornyBear', 'shadowBear', 'dragonfly', 'swampGolem', 'cyclops', 'orcScout', 'orcShaman', 'myconiteKnight', 'fungalMatriarch'])
+const BEAST_KINDS = new Set<MonsterKind>(['crawler', 'lurker', 'guardian', 'warg', 'ogre', 'stalker', 'wight', 'revenant', 'hellhound', 'abyssalTitan', 'sporeling', 'myconid', 'sporeColossus', 'magmaHound', 'emberWraith', 'moltenColossus', 'iceWolf', 'iceBear', 'iceGolem', 'goblin', 'gnome', 'molerat', 'orc', 'thornyBear', 'shadowBear', 'dragonfly', 'swamprat', 'harpy', 'swampGolem', 'cyclops', 'direWolf', 'goblinWarrior', 'goblinElite', 'orcScout', 'orcShaman', 'sporeCrawler', 'sporeBat', 'gasbagFungus', 'myconiteKnight', 'fungalMatriarch', 'skeleton', 'skeletonMage', 'skeletonWolf', 'saurian', 'hydra', 'dragon', 'slimeKing'])
+const BIG_BEASTS = new Set<MonsterKind>(['ogre', 'guardian', 'revenant', 'abyssalTitan', 'myconid', 'sporeColossus', 'emberWraith', 'moltenColossus', 'iceBear', 'iceGolem', 'orc', 'thornyBear', 'shadowBear', 'dragonfly', 'swampGolem', 'cyclops', 'orcScout', 'orcShaman', 'myconiteKnight', 'fungalMatriarch', 'saurian', 'slimeKing', 'hydra', 'dragon'])
 // (which monsters yield a horn now lives in the MONSTER_TROPHIES table)
-const BOSS_KINDS = new Set<MonsterKind>(['abyssalTitan', 'sporeColossus', 'moltenColossus', 'iceGolem', 'cyclops', 'fungalMatriarch'])
+const BOSS_KINDS = new Set<MonsterKind>(['abyssalTitan', 'sporeColossus', 'moltenColossus', 'iceGolem', 'cyclops', 'fungalMatriarch', 'slimeKing', 'hydra', 'dragon'])
 // heavy predators that ALWAYS lunge (leap into a +50% heavy hit) the moment they
 // are in range while approaching — not only to punish kiting (see fightManager)
 const LUNGERS = new Set<MonsterKind>(['thornyBear', 'shadowBear', 'warg', 'direWolf', 'hellhound'])
@@ -452,11 +453,11 @@ interface MonsterDef {
 const MONSTER_BASE: Record<MonsterKind, MonsterDef> = {
   // ── floor 1 — weak cave beasts (headline level ≈2-3) ──
   crawler: { hp: 15, dmg: 3, level: 1, species: 'wolf', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monCrawler' },
-  lurker: { hp: 30, dmg: 5, level: 2, species: 'wolf', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monLurker' },
-  guardian: { hp: 55, dmg: 8, level: 3, species: 'beast', family: 'beast', dmgType: 'blunt', tactic: 'fighter', nameKey: 'monGuardian' },
   molerat: { hp: 15, dmg: 3, level: 1, species: 'beast', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monMolerat' },
   gnome: { hp: 15, dmg: 3, level: 1, species: 'beast', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monGnome' },
+  lurker: { hp: 30, dmg: 5, level: 2, species: 'wolf', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monLurker' },
   goblin: { hp: 41, dmg: 8, level: 2, species: 'beast', family: 'humanoid', dmgType: 'strike', tactic: 'flanker', nameKey: 'monGoblin' },
+  guardian: { hp: 55, dmg: 8, level: 3, species: 'beast', family: 'beast', dmgType: 'blunt', tactic: 'fighter', nameKey: 'monGuardian' },
   goblinWarrior: { hp: 55, dmg: 9, level: 3, species: 'beast', family: 'humanoid', dmgType: 'strike', tactic: 'flanker', nameKey: 'monGoblinWarrior' },
   // ── floor 2 — mountain (headline level ≈3-4) ──
   warg: { hp: 39, dmg: 7, level: 3, species: 'wolf', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monWarg' },
@@ -464,10 +465,10 @@ const MONSTER_BASE: Record<MonsterKind, MonsterDef> = {
   // ── floor 3 — forest, smarter (headline level ≈4-6) ──
   stalker: { hp: 48, dmg: 8, level: 4, species: 'wolf', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monStalker' },
   bandit: { hp: 48, dmg: 8, level: 4, species: 'human', family: 'humanoid', dmgType: 'strike', tactic: 'fighter', nameKey: 'monBandit' },
-  marauder: { hp: 67, dmg: 13, level: 5, species: 'human', family: 'humanoid', dmgType: 'strike', tactic: 'master', nameKey: 'monMarauder' },
-  thornyBear: { hp: 81, dmg: 12, level: 5, species: 'beast', family: 'beast', dmgType: 'blunt', tactic: 'fighter', nameKey: 'monThornyBear' },
   // ranged now (was melee) — a ~10 m poison-bolt skirmisher, see tickDragonflies
   dragonfly: { hp: 41, dmg: 10, level: 4, species: 'beast', family: 'beast', dmgType: 'magic', tactic: 'wolf', nameKey: 'monDragonfly' },
+  marauder: { hp: 67, dmg: 13, level: 5, species: 'human', family: 'humanoid', dmgType: 'strike', tactic: 'master', nameKey: 'monMarauder' },
+  thornyBear: { hp: 81, dmg: 12, level: 5, species: 'beast', family: 'beast', dmgType: 'blunt', tactic: 'fighter', nameKey: 'monThornyBear' },
   goblinElite: { hp: 77, dmg: 14, level: 6, species: 'beast', family: 'humanoid', dmgType: 'strike', tactic: 'flanker', nameKey: 'monGoblinElite' },
   // ── floor 4 — crypt undead (headline level ≈6-7) ──
   wight: { hp: 94, dmg: 13, level: 6, species: 'beast', family: 'undead', dmgType: 'blunt', tactic: 'fighter', nameKey: 'monWight' },
@@ -483,8 +484,8 @@ const MONSTER_BASE: Record<MonsterKind, MonsterDef> = {
   sporeColossus: { hp: 353, dmg: 37, level: 14, species: 'beast', family: 'construct', dmgType: 'magic', tactic: 'master', nameKey: 'monSporeColossus' },
   // ── floor 7 — the Caldera + its molten BOSS (headline level ≈10-11, boss 16) ──
   magmaHound: { hp: 104, dmg: 17, level: 10, species: 'wolf', family: 'beast', dmgType: 'magic', tactic: 'wolf', nameKey: 'monMagmaHound' },
-  emberWraith: { hp: 158, dmg: 22, level: 11, species: 'beast', family: 'undead', dmgType: 'magic', tactic: 'master', nameKey: 'monEmberWraith' },
   orcScout: { hp: 104, dmg: 17, level: 10, species: 'beast', family: 'humanoid', dmgType: 'strike', tactic: 'flanker', nameKey: 'monOrcScout' },
+  emberWraith: { hp: 158, dmg: 22, level: 11, species: 'beast', family: 'undead', dmgType: 'magic', tactic: 'master', nameKey: 'monEmberWraith' },
   orcShaman: { hp: 96, dmg: 20, level: 11, species: 'beast', family: 'humanoid', dmgType: 'magic', tactic: 'wolf', nameKey: 'monOrcShaman' },
   moltenColossus: { hp: 400, dmg: 42, level: 16, species: 'beast', family: 'construct', dmgType: 'blunt', tactic: 'master', nameKey: 'monMoltenColossus' },
   // ── floor 8 — the Frozen Waste + its Ice Golem BOSS (headline level ≈11-12, boss 17) ──
@@ -512,7 +513,19 @@ const MONSTER_BASE: Record<MonsterKind, MonsterDef> = {
   // stationary spore-cloud lobber — never melee-charges, see tickGasbagFungus
   gasbagFungus: { hp: 150, dmg: 24, level: 16, species: 'beast', family: 'beast', dmgType: 'magic', tactic: 'wolf', nameKey: 'monGasbagFungus' },
   myconiteKnight: { hp: 210, dmg: 30, level: 17, species: 'beast', family: 'humanoid', dmgType: 'blunt', tactic: 'fighter', nameKey: 'monMyconiteKnight' },
-  fungalMatriarch: { hp: 560, dmg: 56, level: 22, species: 'beast', family: 'construct', dmgType: 'magic', tactic: 'master', nameKey: 'monFungalMatriarch' }
+  fungalMatriarch: { hp: 560, dmg: 56, level: 22, species: 'beast', family: 'construct', dmgType: 'magic', tactic: 'master', nameKey: 'monFungalMatriarch' },
+  // ── undead crypt trio (crypt floors 4-5): a sword-and-board risen warrior, a
+  //    staff-caster necromancer, and a bony wolf skirmisher ──
+  skeleton: { hp: 90, dmg: 13, level: 6, species: 'beast', family: 'undead', dmgType: 'strike', tactic: 'fighter', nameKey: 'monSkeleton' },
+  skeletonWolf: { hp: 85, dmg: 13, level: 6, species: 'wolf', family: 'undead', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monSkeletonWolf' },
+  skeletonMage: { hp: 80, dmg: 16, level: 7, species: 'beast', family: 'undead', dmgType: 'magic', tactic: 'wolf', nameKey: 'monSkeletonMage' },
+  // ── the mire's armored reptile (floor 9): a battering-ram gator, scaled + venomous ──
+  saurian: { hp: 135, dmg: 23, level: 13, species: 'beast', family: 'beast', dmgType: 'pierce', tactic: 'fighter', nameKey: 'monSaurian' },
+  // ── SET-PIECE BOSSES — run well ahead of their floor's fodder (per monsterBalance.md).
+  //    The Dragon is the game's new apex (past the Matriarch's 560/level-22). ──
+  slimeKing: { hp: 360, dmg: 34, level: 14, species: 'beast', family: 'construct', dmgType: 'blunt', tactic: 'master', nameKey: 'monSlimeKing' },
+  hydra: { hp: 460, dmg: 46, level: 18, species: 'beast', family: 'construct', dmgType: 'magic', tactic: 'master', nameKey: 'monHydra' },
+  dragon: { hp: 640, dmg: 62, level: 24, species: 'beast', family: 'construct', dmgType: 'magic', tactic: 'master', nameKey: 'monDragon' }
 }
 /** The bestiary consumers actually read: `MONSTER_BASE` + each kind's derived
  *  `resist` (family × level, see `resistFor`) folded in once here. */
@@ -550,13 +563,28 @@ const MONSTER_SPRITE: Partial<Record<MonsterKind, { tex: string; walk: string; b
   sporeBat: { tex: 'monster-sporebat', walk: 'monster-sporebat-walk', back: 'monster-sporebat-back', w: 1.5, h: 1.1 },
   gasbagFungus: { tex: 'monster-gasbagfungus', walk: 'monster-gasbagfungus-walk', back: 'monster-gasbagfungus-back', w: 1.7, h: 1.7 },
   myconiteKnight: { tex: 'monster-myconiteknight', walk: 'monster-myconiteknight-walk', back: 'monster-myconiteknight-back', w: 1.9, h: 2.3 },
-  fungalMatriarch: { tex: 'monster-fungalmatriarch', walk: 'monster-fungalmatriarch-walk', back: 'monster-fungalmatriarch-back', w: 3.6, h: 3.2 }
+  fungalMatriarch: { tex: 'monster-fungalmatriarch', walk: 'monster-fungalmatriarch-walk', back: 'monster-fungalmatriarch-back', w: 3.6, h: 3.2 },
+  // ── dedicated art for the Crag Ogre (was falling back to the plain beast sprite) ──
+  ogre: { tex: 'monster-ogre', walk: 'monster-ogre-walk', back: 'monster-ogre-back', w: 1.9, h: 2.35 },
+  // ── undead crypt trio ──
+  skeleton: { tex: 'monster-skeleton', walk: 'monster-skeleton-walk', back: 'monster-skeleton-back', w: 1.0, h: 1.4 },
+  skeletonMage: { tex: 'monster-skeletonmage', walk: 'monster-skeletonmage-walk', back: 'monster-skeletonmage-back', w: 1.1, h: 1.55 },
+  skeletonWolf: { tex: 'monster-skeletonwolf', walk: 'monster-skeletonwolf-walk', back: 'monster-skeletonwolf-back', w: 1.7, h: 1.2 },
+  // ── the mire reptile ──
+  saurian: { tex: 'monster-saurian', walk: 'monster-saurian-walk', back: 'monster-saurian-back', w: 2.2, h: 1.25 },
+  // ── set-piece bosses (big slabs) ──
+  slimeKing: { tex: 'monster-slimeking', walk: 'monster-slimeking-walk', back: 'monster-slimeking-back', w: 3.6, h: 3.1 },
+  hydra: { tex: 'monster-hydra', walk: 'monster-hydra-walk', back: 'monster-hydra-back', w: 4.2, h: 3.7 },
+  dragon: { tex: 'monster-dragon', walk: 'monster-dragon-walk', back: 'monster-dragon-back', w: 5.3, h: 4.2 }
 }
 const xpCredited = new Set<string>() // guard: award a kill's XP exactly once
 const applyMonsterVisual = (id: string, state: TargetState): void => {
   if (state !== 'dead') return
   const mkind = monsterKind.get(id)
   recordKill(mkind ?? '') // credit the kill to any matching guild bounty
+  // persist the kill so this monster stays dead on the next descent (anti-farm);
+  // bosses/challenges are exempt and always respawn
+  if (!isChallenge && mkind && !BOSS_KINDS.has(mkind)) markMonsterKilled(floor, id)
   // XP is the main progression currency — grant it once per kill, scaled to the
   // monster's toughness (a boss ≈ a full level's worth)
   if (mkind && !xpCredited.has(id)) {
@@ -842,7 +870,13 @@ const spawnMonsters = (w: DungeonWorld): void => {
     playSound: (n, r, p) => playSound(n, r, p),
     worldColliders: () => w.colliders // no hitting through walls
   })
-  for (const m of w.monsters) spawnOneMonster(m)
+  for (const m of w.monsters) {
+    // a monster the player already slew stays dead across descents (anti-farm);
+    // it only comes back once a midnight rolls its floor for a respawn. Bosses
+    // and challenge arenas are exempt — they always repopulate.
+    if (!isChallenge && !BOSS_KINDS.has(m.kind) && isMonsterKilled(floor, m.id)) continue
+    spawnOneMonster(m)
+  }
 }
 // scripted-startup entry point: spawn a monster by kind at a world spot
 let startupMobSeq = 0

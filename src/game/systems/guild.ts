@@ -48,8 +48,11 @@ const KILL_TARGETS: Record<string, { floor: number; nameKey: string }> = {
   stalker: { floor: 3, nameKey: 'dream.dungeon.monStalker' },
   bandit: { floor: 3, nameKey: 'dream.dungeon.monBandit' },
   marauder: { floor: 3, nameKey: 'dream.dungeon.monMarauder' },
-  wight: { floor: 4, nameKey: 'dream.dungeon.monWight' },
-  revenant: { floor: 4, nameKey: 'dream.dungeon.monRevenant' },
+  // floor 4 is the bone crypt now (wight/revenant moved to the guild rank-up
+  // labyrinth trial only, so they are no longer floor-4 bounty targets).
+  skeleton: { floor: 4, nameKey: 'dream.dungeon.monSkeleton' },
+  skeletonWolf: { floor: 4, nameKey: 'dream.dungeon.monSkeletonWolf' },
+  skeletonMage: { floor: 4, nameKey: 'dream.dungeon.monSkeletonMage' },
   hellhound: { floor: 5, nameKey: 'dream.dungeon.monHellhound' },
   dreadKnight: { floor: 5, nameKey: 'dream.dungeon.monDreadKnight' },
   sporeling: { floor: 6, nameKey: 'dream.dungeon.monSporeling' },

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
+import { computed, ref, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { itemDef } from '@/game/data/items'
 import { goldCount } from '@/game/systems/inventory'
@@ -75,12 +75,37 @@ const curList = computed(() => (selSide.value === 'buy' ? merchantOffer.value : 
 const selectedId = computed<string | null>(() => curList.value[selIndex.value]?.id ?? null)
 const selDef = computed(() => (selectedId.value ? itemDef(selectedId.value) : undefined))
 const selName = computed(() => (selectedId.value ? nameOf(selectedId.value) : ''))
-const hoverRow = (side: Side, i: number): void => { selSide.value = side; selIndex.value = i }
+
+// The detail card FLOATS (position: fixed) at the bottom-right of the selected
+// row, so it never reflows the lists / carts / balance the way an inline block
+// did (it was overlapping them). Anchored from the row's screen rect.
+const DETAIL_W = 238
+const detailPos = ref<{ x: number; y: number } | null>(null)
+const placeDetail = (el: Element | null): void => {
+  if (!el) { detailPos.value = null; return }
+  const r = el.getBoundingClientRect()
+  let x = r.right + 8
+  if (x + DETAIL_W > window.innerWidth - 6) x = r.left - DETAIL_W - 8 // flip to the left near the right edge
+  x = Math.max(6, Math.min(x, window.innerWidth - DETAIL_W - 6))
+  const y = Math.max(6, Math.min(r.bottom + 4, window.innerHeight - 6)) // top clamps in the CSS via max-height
+  detailPos.value = { x, y }
+}
+const hoverRow = (side: Side, i: number, ev?: MouseEvent): void => {
+  selSide.value = side; selIndex.value = i
+  if (ev) placeDetail(ev.currentTarget as Element)
+}
 
 /** Reset to the top of the merchant column each time the screen opens; clamp the
  *  index whenever a list shrinks (an item was carted out). */
 watch(tradeActive, (open) => { if (open) { selSide.value = 'buy'; selIndex.value = 0 } })
 watch(curList, (list) => { if (selIndex.value > list.length - 1) selIndex.value = Math.max(0, list.length - 1) })
+// keyboard nav (arrows/WASD) moves the selection with no mouse event — re-anchor
+// the floating card to the newly-selected row after the DOM updates
+watch([selSide, selIndex, tradeActive], async () => {
+  if (!tradeActive.value) { detailPos.value = null; return }
+  await nextTick()
+  placeDetail(document.querySelector(`[data-tr="${selSide.value}-${selIndex.value}"]`))
+})
 
 const reqMet = (c?: { attr: 'strength' | 'dexterity'; value: number }): boolean => !c || effectiveStat(c.attr) >= c.value
 
@@ -163,8 +188,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
               button.tr-row(
                 v-for="(e, i) in merchantOffer"
                 :key="e.id"
+                :data-tr="'buy-' + i"
                 :class="{ 'tr-sel': selSide === 'buy' && selIndex === i }"
-                @mouseenter="hoverRow('buy', i)"
+                @mouseenter="hoverRow('buy', i, $event)"
                 @click="addToBuy(e.id, $event.shiftKey ? e.count : 1)"
               )
                 img.tr-icon(:src="iconSrc(e.id)" :alt="nameOf(e.id)")
@@ -178,8 +204,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
               button.tr-row(
                 v-for="(e, i) in playerOffer"
                 :key="e.id"
+                :data-tr="'sell-' + i"
                 :class="{ 'tr-sel': selSide === 'sell' && selIndex === i, 'tr-unsellable': !isSellable(e.id) }"
-                @mouseenter="hoverRow('sell', i)"
+                @mouseenter="hoverRow('sell', i, $event)"
                 @click="addToSell(e.id, $event.shiftKey ? e.count : 1)"
               )
                 img.tr-icon(:src="iconSrc(e.id)" :alt="nameOf(e.id)")
@@ -187,8 +214,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
                   span.opacity-60(v-if="e.count > 1")  ×{{ e.count }}
                 span.tr-row-val {{ isSellable(e.id) ? sellUnitValue(e.id) : '—' }}
 
-        //- item detail (hover / keyboard select) — mirrors the inventory stat field
-        div.tr-props.mx-3.mt-2.px-3.py-2(v-if="selDef")
+        //- item detail — a FLOATING card pinned to the bottom-right of the
+        //- selected/hovered row (position: fixed → never reflows the lists/carts)
+        div.tr-detail.px-3.py-2(v-if="selDef && detailPos" :style="{ left: detailPos.x + 'px', top: detailPos.y + 'px' }")
           div.tr-title(class="!text-sm") {{ selName }}
           //- SPELL stats (rune / scroll)
           template(v-if="selSpell")
@@ -296,15 +324,22 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
 .tr-unsellable
   opacity: 0.45
 
-// the item-detail field, mirroring the inventory's stat block
-.tr-props
-  background: rgba(0, 0, 0, 0.3)
-  border: 1px solid rgba(232, 178, 58, 0.22)
+// the item-detail card — floats over everything (fixed to the viewport), pinned
+// beside the hovered/selected row; never affects the trade window's layout
+.tr-detail
+  position: fixed
+  z-index: 110
+  width: 14.75rem
+  max-height: 60vh
+  overflow-y: auto
+  pointer-events: none
+  background: linear-gradient(180deg, rgba(24, 20, 14, 0.98), rgba(12, 10, 8, 0.99))
+  border: 1px solid rgba(232, 178, 58, 0.5)
   border-radius: 0.4rem
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7)
   display: flex
   flex-direction: column
   gap: 0.08rem
-  min-height: 2.2rem
 .tr-bonus
   color: #6fd08a
 

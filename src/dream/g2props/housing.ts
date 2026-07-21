@@ -658,8 +658,11 @@ const buildRakedStairRail = (
   box(rail, 0, postH, 0, 0.1, 0.16, slope, railTex) // capped top rail
   box(rail, 0, postH + 0.07, 0, 0.05, 0.2, slope + 0.1, capTex) // stone coping over the cap
   for (const pz of [-half + 0.09, half - 0.09]) { // newel posts + gilt finials at both ends
-    box(rail, 0, postH / 2, pz, postH, 0.17, 0.17, railTex)
-    box(rail, 0, postH + 0.02, pz, 0.08, 0.2, 0.2, railTex)
+    // an UPRIGHT post (0.17 square × postH tall) — the dims used to be swapped
+    // (postH along X), so each end grew a 1 m bar jutting sideways out of the
+    // cheek instead of a post: the "broken/wrongly-rotated railing end" bug.
+    box(rail, 0, postH / 2, pz, 0.17, postH, 0.17, railTex)
+    box(rail, 0, postH + 0.02, pz, 0.2, 0.08, 0.2, railTex) // squared cap on top of the post
     sphere(rail, 0, postH + 0.14, pz, 0.09, flat(0xc9a23a), 8, 6)
   }
   const spacing = 0.28

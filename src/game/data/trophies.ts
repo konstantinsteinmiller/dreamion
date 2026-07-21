@@ -46,12 +46,13 @@ import { defineMobsi, mobsiState } from '@/game/systems/mobsi'
  *          animal, unlike its `hellhound` cousin (hellfire over a real body).
  * horn   — 1, except the Cyclops (2, matching its two cracked tusks).
  * wing   — 1 (dragonfly, harpy — the game's only flying beasts today).
- * scale  — none assigned yet: no reptile/dragon monster exists in the roster
- *          (see MonsterKind in dungeonWorld.ts). Wire up `ittr_scale` here the
- *          day one is added (an alligator-type, a dragon, …).
+ * scale  — the scaled reptiles: 2 for the Marsh Saurian, 4 for the scaled
+ *          BOSSES (the Hydra and the Dragon). `ittr_scale` was reserved for
+ *          exactly these the day an alligator-type / dragon was added.
  * hearth — 1, for every construct/giant-class monster: the golems, the boss
- *          colossi, the Abyssal Titan, the Cyclops, and Ogre (named explicitly
- *          despite its more modest HP — no dragon/hydra exists yet either).
+ *          colossi, the Abyssal Titan, the Cyclops, Ogre (named explicitly
+ *          despite its more modest HP), and the set-piece bosses (Slime King's
+ *          pulsing core, the Hydra, the Dragon's furnace-heart).
  * poison — 1 for an ordinary poisonous monster, 4 for a poisonous BOSS
  *          (sporeColossus, fungalMatriarch).
  *
@@ -93,6 +94,7 @@ const claw = (count: 1 | 2): TrophyDrop => ({ item: 'ittr_claw', count, talent: 
 const fur: TrophyDrop = { item: 'ittr_fur', count: 1, talent: 'skinning' }
 const horn = (count: 1 | 2 = 1): TrophyDrop => ({ item: 'ittr_horn', count, talent: 'hornCutting' })
 const wing: TrophyDrop = { item: 'ittr_wing', count: 1, talent: 'skinning' }
+const scale = (count: number): TrophyDrop => ({ item: 'ittr_scale', count, talent: 'skinning' })
 const hearth: TrophyDrop = { item: 'ittr_hearth', count: 1, talent: 'hornCutting' }
 const poison = (count: 1 | 4 = 1): TrophyDrop => ({ item: 'ittr_poison', count, talent: 'hornCutting' })
 const gem: TrophyDrop = { item: 'itmi_gem', count: 1, talent: 'hornCutting' }
@@ -150,7 +152,20 @@ export const MONSTER_TROPHIES: Partial<Record<MonsterKind, TrophyDrop[]>> = {
   moltenColossus: [horn(), hearth, gem],
   // the Cyclops wears real (giant) hide, cracked tusks worth cutting, a gem
   // lodged in its brow, AND a hearth (named explicitly among the giants)
-  cyclops: [skin(4), horn(2), gem, hearth]
+  cyclops: [skin(4), horn(2), gem, hearth],
+  // ── the mire's armored reptile: bony scutes, teeth, a claw AND a venom sac ──
+  saurian: [scale(2), teeth(2), claw(1), poison()],
+  // ── set-piece bosses ──
+  // Slime King: no hide/bone — just its glowing core (a hearth) and the treasure
+  // it swallowed (a gem)
+  slimeKing: [hearth, gem],
+  // Bog Hydra: sheets of serpent scale, four vials of its potent venom, a hearth
+  hydra: [scale(4), poison(4), hearth],
+  // the Dragon — the richest carcass in the deep: scales, both horns, a
+  // furnace-heart hearth AND a gem
+  dragon: [scale(4), horn(2), hearth, gem]
+  // (the skeleton trio yields nothing — bare bone fits no trophy category, same
+  //  as the wight/emberWraith undead)
 }
 
 /** The trophies `kind` yields to a hunter with these talents (empty if none). */

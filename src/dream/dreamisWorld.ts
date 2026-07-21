@@ -2502,8 +2502,10 @@ export const buildDreamisWorld = (): DreamisWorld => {
     npcPos: new THREE.Vector3(0, 0, 0),
     waterTexture: waterTexture ?? null,
     // roam the whole map (town + forest + roads + farm + mine + mountains),
-    // not just the walled town — the gates lead somewhere now
-    bounds: { x0: -92, z0: -104, x1: 110, z1: 72 },
+    // not just the walled town — the gates lead somewhere now. x0 reaches past
+    // the WEST TERRACE deck's far parapet (west.ts W_X0 = −116) so its whole
+    // elevated promenade + fountain plaza is walkable, not clipped at −92.
+    bounds: { x0: -120, z0: -104, x1: 110, z1: 72 },
     props,
     npcSpots,
     gates,

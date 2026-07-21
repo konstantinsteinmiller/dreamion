@@ -23,7 +23,7 @@ import { playerStats } from '@/game/stats'
 import { effectiveStat, equipped, equipItem, unequipItem } from '@/game/systems/equipment'
 import { tickBuffs, speedMultiplier, clearBuffs } from '@/game/systems/buffs'
 import { goldCount, addGold, addItem, countOf, inventory, removeItem } from '@/game/systems/inventory'
-import { grantLp } from '@/game/systems/progression'
+import { grantLp, grantXp } from '@/game/systems/progression'
 import { defineTree, chopStep, treeState } from '@/game/systems/lumber'
 import { townMap, mapById } from '@/game/data/maps'
 import { tickLookHint, lookHintDone } from '@/game/systems/lookHint'
@@ -73,7 +73,7 @@ import { separateBodies } from '@/game/ai/separation'
 import { witnesses } from '@/game/systems/crime'
 import { townWanted, townFine, chargeRaisedArms, chargeTownKill, payTownFine, witnessMurder, isMurderWitness, murderUnpaid, forgetMurderWitness, onTownFinePaid } from '@/game/systems/townArms'
 import { isTownNpcDead, markTownNpcDead } from '@/game/systems/townDead'
-import { npcLoadout, type NpcLoadout } from '@/game/ai/npcCombat'
+import { npcLoadout, npcDrops, type NpcLoadout } from '@/game/ai/npcCombat'
 import { BOW_MS, BOW_RELEASE } from '@/dream/bowAnim'
 import { buildSpellMesh, orientSpell } from '@/dream/spellVfx'
 import { registerDialogue, clearDialogues, startDialogue, dialogueActive, knowsDia } from '@/game/systems/dialogue'
@@ -94,7 +94,7 @@ import { setSvmListener } from '@/game/systems/speech'
 import { HERALD_SVM_IDS } from '@/game/data/svmLines'
 import { useHotbarSlot, hotbarItem, hotbarCount } from '@/game/systems/hotbar'
 import { npcLookVariant, npcLookTextures, MILITIA_TEXTURES } from '@/game/systems/npcLooks'
-import { mobsiState } from '@/game/systems/mobsi'
+import { mobsiState, defineMobsi, tryOpenMobsi } from '@/game/systems/mobsi'
 import type { InvEntry } from '@/game/systems/inventory'
 import ContainerPanel from '@/components/game/ContainerPanel.vue'
 import LockpickPanel from '@/components/game/LockpickPanel.vue'
@@ -497,6 +497,9 @@ const findSpellTarget = (): string | null => {
 const PLAYER_GUILD = 'none' // the player joins no guild → every townsperson is foreign
 const npcGuild = new Map<string, string>()
 const npcName = new Map<string, string>()
+/** id → re-run the NPC's talk/focus interactable registration (dropped while the
+ *  NPC is downed so the plunder prompt wins; restored when he stands up). */
+const npcTalkReg = new Map<string, () => void>()
 // per-NPC combat gear (weapon damage + tactic) and the spawn point each one
 // leashes back to when it breaks off a chase
 const npcLoadouts = new Map<string, NpcLoadout>()
@@ -712,6 +715,15 @@ const handleNpcDeath = (id: string): void => {
   disengage(id, false) // it's a corpse now — no routine to resume
   markTownNpcDead(id) // persist: it must not respawn alive on the next (hot-)reload
   forgetMurderWitness(id)
+  // XP (once), a searchable corpse, and his steel spilled on the ground. A KO
+  // that was then finished off already paid XP + made the body — those are
+  // id-guarded, so this only adds the weapon drop in that case.
+  const body = agentManager.get(id)
+  const bx = body?.x ?? getTarget(id)?.x ?? 0
+  const bz = body?.z ?? getTarget(id)?.z ?? 0
+  awardNpcXp(id)
+  ensureNpcCorpse(id, bx, bz)
+  dropNpcWeapons(id, bx, bz)
   if (!engine || !npcGuild.get(id)) return // unguilded kill = no town crime
   const p = engine.player
   const seers = foreignSeers(p.x, p.z) // the dead one is excluded (state 'dead')
@@ -880,6 +892,10 @@ const applyAgentVisual = (id: string, state: TargetState): void => {
     a.clearQueue()
     a.setState(getAiState('ZS_MonsterSleep')!) // no routine / no perception while down
     disengage(id, false)
+    // a beating is worth XP (once) and the downed body can be searched while it
+    // lies there — a KO'd man can be robbed of his purse, but not his armour
+    awardNpcXp(id)
+    ensureNpcCorpse(id, a.x, a.z)
     agentSprites?.startKnockout(id, 6000, () => standUpNpc(id))
   } else if (state === 'dead') {
     a.routine = []
@@ -901,7 +917,79 @@ const standUpNpc = (id: string): void => {
   if (!tg || tg.state === 'dead') return
   tg.hp = 1
   tg.state = 'alive'
+  // he's on his feet again — drop the "search body" prompt where he lay (his
+  // purse, if unlooted, stays on him: the SAME mobsi is re-shown next time he's
+  // downed, so a KO can't be farmed for fresh loot) and restore his talk focus
+  unregisterInteractable(`plunder-${id}`)
+  npcTalkReg.get(id)?.()
   agentManager.get(id)?.applyRoutine(getAiState, clockHour.value, true)
+}
+
+// ── beating an NPC: XP once, a searchable body, and dropped weapons ───────────
+// A defeated townsman (KO or killed) is worth XP the FIRST time only, becomes a
+// plunder-able body (purse / rations / a scrap or two — never his worn armour),
+// and, when KILLED, spills his weapon(s) onto the ground. All keyed off his id so
+// nothing double-pays and a knockout can't be farmed.
+const npcDefeatXp = new Set<string>() // XP credited for this NPC's first defeat
+const npcCorpseReady = new Set<string>() // its plunder mobsi has been created
+const npcWeaponsDropped = new Set<string>() // its weapon(s) have hit the ground
+
+/** XP = NPC level × 10, once per NPC, on its first knockout OR kill. */
+const awardNpcXp = (id: string): void => {
+  if (npcDefeatXp.has(id)) return
+  const lo = npcLoadouts.get(id)
+  if (!lo) return
+  npcDefeatXp.add(id)
+  const levels = grantXp(lo.level * 10)
+  toast(levels > 0 ? t('dream.progress.levelUp') : t('dream.progress.xpGain', { n: lo.level * 10 }))
+}
+
+/** Make the downed body searchable: define its loot mobsi ONCE (so re-KO shows
+ *  the same, already-emptied purse — no farming), then (re)register the
+ *  `[E] Plunder` focus where the body lies. */
+const openNpcPlunder = (cid: string): void => {
+  tryOpenMobsi(cid)
+  containerTarget.value = cid
+  showContainer.value = true
+  if (document.pointerLockElement) document.exitPointerLock()
+}
+const ensureNpcCorpse = (id: string, x: number, z: number): void => {
+  const lo = npcLoadouts.get(id)
+  if (!lo) return
+  const cid = `npc-corpse-${id}`
+  if (!npcCorpseReady.has(id)) {
+    npcCorpseReady.add(id)
+    defineMobsi({ id: cid, kind: 'chest', loot: npcDrops(lo, id).loot }) // persistent: emptied stays emptied
+  }
+  // drop his talk focus so the plunder prompt wins on the body (restored on
+  // stand-up); dead men keep it dropped for good
+  unregisterInteractable(id)
+  registerInteractable({
+    id: `plunder-${id}`, kind: 'mobsi', x, z, labelY: 0.5, radius: 2,
+    focusName: () => npcName.get(id) ?? t('dream.dungeon.plunder'),
+    prompt: () => `[E] ${t('dream.dungeon.plunder')}`,
+    onInteract: () => openNpcPlunder(cid)
+  })
+}
+
+/** A KILLED NPC spills his weapon(s) onto the ground as pickups (once). */
+const dropNpcWeapons = (id: string, x: number, z: number): void => {
+  if (npcWeaponsDropped.has(id) || !engine) return
+  const lo = npcLoadouts.get(id)
+  if (!lo) return
+  npcWeaponsDropped.add(id)
+  const weapons = npcDrops(lo, id).weapons
+  weapons.forEach((wid, i) => {
+    const def = itemDef(wid)
+    // fan multiple weapons apart a little so they don't stack on one spot
+    const ang = (i / Math.max(1, weapons.length)) * Math.PI * 2
+    const ox = weapons.length > 1 ? Math.cos(ang) * 0.5 : 0
+    const oz = weapons.length > 1 ? Math.sin(ang) * 0.5 : 0
+    spawnDrop(engine!, wid, `item-${def?.icon ?? 'sword-short'}`, x + ox, z + oz, {
+      label: () => t(`dream.items.${def?.nameKey ?? ''}`),
+      prompt: () => `[E] ${t('dream.actions.pickUp')}`
+    })
+  })
 }
 
 /** Blood decals under a slain humanoid: a spreading pool beneath the head (on the
@@ -956,6 +1044,11 @@ let talkingAgent: NpcAgent | null = null
 // container UI
 const showContainer = ref(false)
 const containerTarget = ref<string | null>(null)
+// a plundered NPC body titles with the townsman's name ("Plunder Porter"); a
+// crate/barrel/chest keeps its own generic label.
+const isCorpseTarget = computed(() => !!containerTarget.value?.startsWith('npc-corpse-'))
+const containerTitleName = computed(() =>
+  isCorpseTarget.value ? npcName.get(containerTarget.value!.slice('npc-corpse-'.length)) ?? '' : '')
 
 // spawn ONE town NPC (agent + sprite + interactable + fightable target). Used
 // by the initial `populate` loop and by scripted world-startup spawns.
@@ -999,7 +1092,10 @@ const spawnTownNpc = (spot: NpcSpot): string => {
     const isOfficer = spot.id === 'barracks-officer'
     const isGuard = spot.kind === 'guard' && !isOfficer
 
-    registerInteractable({
+    // the talk/focus interactable is wrapped in a re-runnable thunk so a downed
+    // NPC can drop it (letting the "[E] Plunder" body prompt win) and restore it
+    // verbatim if he comes to from a knockout (see standUpNpc / ensureNpcCorpse)
+    const registerNpcTalk = (): void => registerInteractable({
       // wider reach than before so you can talk across a counter/table; the
       // Guildmistress sits behind the deep bar, so she gets extra range
       id: spot.id, kind: 'npc', x: spot.x, z: spot.z, y: spot.y ?? 0, labelY: 1.8, radius: isReceptionist ? 4.4 : 3.6,
@@ -1063,6 +1159,8 @@ const spawnTownNpc = (spot: NpcSpot): string => {
           }
         : {})
     })
+    registerNpcTalk()
+    npcTalkReg.set(spot.id, registerNpcTalk)
     // every townsperson is fightable (HP/armor scale with their station via the
     // combat loadout); prisoners aren't
     if (loadout) {
@@ -2254,7 +2352,7 @@ onUnmounted(() => {
     DialogueBox
     SvmSubtitle
     TradePanel
-    ContainerPanel(:open="showContainer" :mobsi-id="containerTarget" :title-key="containerTarget && containerTarget.startsWith('chest') ? 'dream.mobsi.chest' : containerTarget && containerTarget.includes('barrel') ? 'dream.mobsi.barrel' : 'dream.mobsi.crate'" @close="showContainer = false" @taken="toast")
+    ContainerPanel(:open="showContainer" :mobsi-id="containerTarget" :loot-only="isCorpseTarget" :title-name="containerTitleName" :title-key="isCorpseTarget ? 'dream.dungeon.plunder' : containerTarget && containerTarget.startsWith('chest') ? 'dream.mobsi.chest' : containerTarget && containerTarget.includes('barrel') ? 'dream.mobsi.barrel' : 'dream.mobsi.crate'" @close="showContainer = false" @taken="toast")
     ChestEditorModal(:open="showChestEditor" :initial="chestEditorInitial" @update="onChestLoot" @close="showChestEditor = false")
     LockpickPanel(:open="showLockpick" :sequence="lockpickSequence" @close="showLockpick = false" @unlocked="onDoorPicked" @feedback="toast")
     CraftPanel(:open="showCraft" :station="craftStation" :station-name="craftStationName" @close="showCraft = false" @crafted="lootToast")

@@ -39,7 +39,7 @@ export type MonsterKind =
   | 'crawler' | 'lurker' | 'guardian' // floor 1 (weak)
   | 'warg' | 'ogre' // floor 2 (mountain)
   | 'stalker' | 'bandit' | 'marauder' // floor 3 (forest, smart)
-  | 'wight' | 'revenant' // floor 4 (crypt labyrinth)
+  | 'wight' | 'revenant' // the guild rank-up labyrinth trial (challengeDef) — no longer a numbered floor
   | 'hellhound' | 'dreadKnight' // floor 5 (abyss labyrinth)
   | 'abyssalTitan' // floor 5 BOSS
   | 'sporeling' | 'myconid' // floor 6 (fungal labyrinth)
@@ -51,7 +51,9 @@ export type MonsterKind =
   | 'swamprat' | 'harpy' // floor 9 (the rotting mire)
   | 'swampGolem' // floor 9 BOSS
   | 'cyclops' // floor 10 BOSS (the highlands arena)
-  // ── new bestiary (distinct sprites; sprinkled across the fitting floors) ──
+  // ── extra bestiary (distinct sprites). orc → floor 10; thornyBear → floor 10;
+  //    shadowBear → floor 5; dragonfly → floor 6. goblin/gnome/molerat are drawn
+  //    but not floor-placed after the roster rebalance (bestiary-only for now). ──
   | 'goblin' | 'gnome' | 'molerat' | 'orc' | 'thornyBear' | 'shadowBear' | 'dragonfly'
   // ── monster-family VARIANTS — same silhouette/sprite family, different
   //    stats/gear/tactic. The reusable pattern for stretching the roster
@@ -59,9 +61,16 @@ export type MonsterKind =
   //    recolored reskin of an existing kind, not new anatomy each time. ──
   | 'direWolf' // a bigger, tougher warg (reuses the plain wolf sprite, tinted + scaled up)
   | 'goblinWarrior' | 'goblinElite' // sword+shield / dual-dagger goblin war-band variants
-  | 'orcScout' | 'orcShaman' // fast dual-blade skirmisher / staff-and-robe fire caster
-  | 'sporeCrawler' | 'sporeBat' | 'gasbagFungus' | 'myconiteKnight' // floor 11 (the Hollow Bloom)
+  | 'orcScout' | 'orcShaman' // orc skirmisher / fire caster — drawn but not floor-placed (bestiary-only)
+  | 'sporeCrawler' | 'sporeBat' | 'gasbagFungus' | 'myconiteKnight' // floor 11 (the Hollow Bloom); gasbagFungus is bestiary-only after the rebalance
   | 'fungalMatriarch' // floor 11 BOSS
+  // ── the BONE CRYPT trio — floor 4 (skeleton = fodder, wolf, staff-caster mage) ──
+  | 'skeleton' | 'skeletonMage' | 'skeletonWolf'
+  // ── a great armored swamp reptile (the rotting mire, floor 9) ──
+  | 'saurian'
+  // ── SET-PIECE BOSSES (boss-only: high level, dedicated art + VFX, seeded into
+  //    the bestiary showcase and ready to drop into an arena floor) ──
+  | 'hydra' | 'dragon' | 'slimeKing'
 export interface MonsterSpawn { id: string; x: number; z: number; kind: MonsterKind }
 /** A chest lock. `sequence` = a Left/Right lockpick pattern (needs picks/DEX);
  *  `keyId` = an item that opens it (found elsewhere on the floor). */
@@ -668,14 +677,10 @@ const buildFloor1Cave = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPortal
     { id: 'm7', x: 25 * F, z: -24 * F, kind: 'crawler' }, { id: 'm8', x: 27 * F, z: -20 * F, kind: 'crawler' }, { id: 'm9', x: 23 * F, z: -21 * F, kind: 'lurker' },
     { id: 'm10', x: 0, z: -34 * F, kind: 'crawler' }, { id: 'm11', x: -3 * F, z: -47 * F, kind: 'lurker' }, { id: 'm12', x: 3 * F, z: -47 * F, kind: 'lurker' }, { id: 'm13', x: 0, z: -49 * F, kind: 'guardian' }
   )
-  // cave dwellers — burrowing mole-rats + a goblin/gnome pair skulking the
-  // flanks. A goblin WARRIOR backs the plain goblin up here — the first place
-  // the player meets the goblin family's flank-and-circle tactic at all
-  // (goblinWarrior itself waits one floor deeper — see buildFloor2Mountain).
-  c.monsters.push(
-    { id: 'm14', x: 4 * F, z: -4 * F, kind: 'molerat' }, { id: 'm15', x: -4 * F, z: -33 * F, kind: 'molerat' },
-    { id: 'm16', x: 26 * F, z: -23 * F, kind: 'goblin' }, { id: 'm17', x: -26 * F, z: -19 * F, kind: 'gnome' }
-  )
+  // floor 1 stays a clean three-beast set — cave crawlers, lurkers and a
+  // guardian (see the main push above). The old molerat/goblin/gnome flankers
+  // were pruned in the roster rebalance: ≤3 kinds per floor keeps bounty targets
+  // clustered instead of scattering one-offs across the run.
   // the west chamber's chest holds the PICKAXE — floor 1 is an iron mine, so the
   // tool to work its seams is found on the floor itself
   // the east chamber's chest holds a SHORTBOW + arrows — floor 1 hands the player
@@ -942,13 +947,11 @@ const buildFloor3Forest = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPort
   )
   // the HOSTAGE bandit camp — cage + ringleader (cage-key holder) + four guards
   addBanditCamp(c)
-  // woodland beasts — a thorn-bear guarding a clearing + huge dragonflies over
-  // the trails (ranged poison-bolt skirmishers now, see tickDragonflies) + a
-  // rare goblin-elite war-band leader lurking near the marauder's ambush
-  c.monsters.push(
-    { id: 'm13', x: 20, z: -30, kind: 'thornyBear' }, { id: 'm14', x: -8, z: -22, kind: 'dragonfly' }, { id: 'm15', x: 8, z: -46, kind: 'dragonfly' },
-    { id: 'm16', x: -4, z: -50, kind: 'goblinElite' }
-  )
+  // floor 3 is now a tight three-kind human ambush floor — stalkers, bandits and
+  // marauders (main push above + the hostage camp). The woodland beasts that used
+  // to crowd it were pruned in the rebalance: the thorny bear now lives only on
+  // the highlands (floor 10) and the poison dragonflies only in the fungal deeps
+  // (floor 6), so each has one clear home instead of being scattered thin.
   c.chests.push({ id: 'dchest-3a', x: 16, z: -18.5, valuable: false }, { id: 'dchest-3b', x: -15, z: -42, valuable: false }, { id: 'dchest-3c', x: 2.5, z: -55, valuable: true })
   // herbs on the grassy clearings + mushrooms feeding at the great oak's roots
   for (const [fx, fz] of [[6, -8], [-6, -10], [10, -24], [-10, -24], [4, -44], [-5, -46], [8, -56], [-8, -56], [3, -34], [-3, -30]] as const) c.forage.push({ kind: 'herb', x: fx, z: fz })
@@ -1216,7 +1219,11 @@ const buildFloor4Crypt = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPorta
     floorMat: tiledMaterial('cave-floor', 12, 12),
     chambers: [[2, 2, 2, 2], [4, 4, 3, 3]],
     chestPrefix: 'dchest-4',
-    mobKinds: ['wight', 'wight', 'revenant'], mobCount: 9,
+    // a BONE CRYPT: risen skeleton warriors (the weak fodder), bony skeleton
+    // wolves and a staff-casting skeleton mage — three clustered undead so a
+    // "hunt N skeletons" bounty is done in one descent. (The old wights &
+    // revenants still haunt the guild rank-up labyrinth trial, see challengeDef.)
+    mobKinds: ['skeleton', 'skeleton', 'skeletonWolf', 'skeletonMage'], mobCount: 9,
     veinKinds: ['iron', 'stone'], veinCount: 4, // still iron country
     // the ladder's middle rung — tier 2 both schools. The crypt is also the
     // first floor whose plants come from the corridor pass, so unlike the
@@ -1342,9 +1349,9 @@ const buildFloor7Volcano = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPor
   const mobKinds: MonsterKind[] = ['magmaHound', 'magmaHound', 'emberWraith']
   const mobSpots: Array<[number, number]> = [[10, -8], [-12, -12], [4, -18], [-6, -28], [14, -34], [-16, -40], [8, -42], [-4, -46], [12, -20], [-10, -32], [-20, -18], [20, -12], [18, -44], [-22, -38]]
   mobSpots.forEach(([mx, mz], k) => c.monsters.push({ id: `m${k + 1}`, x: P(mx), z: P(mz), kind: mobKinds[k % mobKinds.length]! }))
-  // an orc war-band has pushed into the crater too — a fast scout flanking
-  // alongside a shaman hurling fire from the rocks behind it
-  c.monsters.push({ id: 'm15', x: P(-14), z: P(-24), kind: 'orcScout' }, { id: 'm16', x: P(16), z: P(-36), kind: 'orcShaman' })
+  // the crater stays a pure fire floor — magma hounds (fodder) and ember wraiths.
+  // The orc scout/shaman that used to wander in were pruned: orcs read as
+  // off-theme on the lava, so the floor keeps a clean two-kind volcanic roster.
   // the BOSS guarding the gate, flanked by braziers, with a valuable hoard behind
   c.monsters.push({ id: 'boss', x: 0, z: P(-53.6), kind: 'moltenColossus' })
   addBrazier(c, -2.7, P(-53.2)); addBrazier(c, 2.7, P(-53.2))
@@ -1664,13 +1671,15 @@ const buildFloor9Swamp = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPorta
   c.portal(entrance.x, entrance.z, 0x66aa3a) // sickly swamp-green
   c.portal(exit.x, exit.z, 0x9fe08a)
 
-  // monsters — swamprats swarm the shallows, harpies harry from above, swamp
-  // golems lurk mid-mire, and the BOSS golem holds the hidden exit cove
+  // monsters — swamprats swarm the shallows (the fodder), harpies harry from
+  // above, and great armored Marsh Saurians batter up out of the mud. The bog
+  // golem is now a BOSS-only encounter holding the hidden exit cove (it no longer
+  // doubles as a mid-mire mob), keeping the floor to a clean three-kind roster.
   const mobSpots: Array<[number, number, MonsterKind]> = [
-    [-12, -8, 'swamprat'], [12, -10, 'swamprat'], [4, -16, 'swamprat'], [-18, -12, 'swamprat'],
-    [17, -27, 'harpy'], [-16, -30, 'swamprat'], [2, -30, 'swampGolem'],
+    [-12, -8, 'swamprat'], [12, -10, 'swamprat'], [4, -16, 'saurian'], [-18, -12, 'swamprat'],
+    [17, -27, 'harpy'], [-16, -30, 'swamprat'], [2, -30, 'saurian'],
     [2, -40, 'swamprat'], [-18, -44, 'harpy'], [-8, -50, 'swamprat'], [-26, -48, 'swamprat'],
-    [8, -44, 'swamprat'], [-14, -58, 'harpy'], [16, -40, 'swamprat']
+    [8, -44, 'saurian'], [-14, -58, 'harpy'], [16, -40, 'swamprat']
   ]
   mobSpots.forEach(([mx, mz, mk], k) => c.monsters.push({ id: `m${k + 1}`, x: mx, z: mz, kind: mk }))
   c.monsters.push({ id: 'boss', x: -24, z: -61, kind: 'swampGolem' })
@@ -1844,10 +1853,13 @@ const buildFloor10Highlands = (c: Ctx): { entrance: DungeonPortal; exit: Dungeon
   //    direWolf is the plain warg reskinned bigger/tougher (see MonsterKind's
   //    comment) — floor 10 is where the roster starts reusing sprites at
   //    proper floor-10 stats instead of dragging the floor-2 warg along. ──
+  // three-kind highlands roster: dire wolves (the fodder pack), thorny bears and
+  // orc warriors. The lone shadow bear was pruned — it holds the abyss (floor 5)
+  // now, so the two bear kinds don't overlap floors.
   const mobSpots: Array<[number, number, MonsterKind]> = [
     [-8, -12, 'direWolf'], [10, -14, 'direWolf'], [22, -18, 'thornyBear'],
     [14, -26, 'orc'], [4, -30, 'direWolf'], [-12, -32, 'thornyBear'],
-    [-12, -42, 'orc'], [-2, -44, 'shadowBear'], [8, -44, 'direWolf'], [24, -34, 'orc']
+    [-12, -42, 'orc'], [-2, -44, 'thornyBear'], [8, -44, 'direWolf'], [24, -34, 'orc']
   ]
   mobSpots.forEach(([mx, mz, mk], k) => c.monsters.push({ id: `m${k + 1}`, x: mx, z: mz, kind: mk }))
   // the CYCLOPS is deliberately NOT spawned here — the arena stands empty until
@@ -2035,8 +2047,11 @@ const buildFloor11Bloom = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPort
     bloomRing(c, p.x, p.z, 9.5, [(DEG.warcamp + 180) % 360])
     const knights: Array<[number, number]> = [[-2, 2], [2.5, 1], [0, -2.5]]
     knights.forEach(([ox, oz], k) => c.monsters.push({ id: `m3${k}`, x: p.x + ox, z: p.z + oz, kind: 'myconiteKnight' }))
-    const gasbags: Array<[number, number]> = [[-4, -2], [4, 2.5]]
-    gasbags.forEach(([ox, oz], k) => c.monsters.push({ id: `m3g${k}`, x: p.x + ox, z: p.z + oz, kind: 'gasbagFungus' }))
+    // spore bats harry the camp from the air (this floor's third kind). The old
+    // gasbag fungus was pruned to keep floor 11 to three kinds — knights, bats
+    // and the sporeCrawler swarm — so a bounty hunt clusters cleanly.
+    const campBats: Array<[number, number]> = [[-4, -2], [4, 2.5]]
+    campBats.forEach(([ox, oz], k) => c.monsters.push({ id: `m3g${k}`, x: p.x + ox, z: p.z + oz, kind: 'sporeBat' }))
     for (const [rx, rz] of [[-3, 3], [3, -3], [0, 4]] as const) addRockCluster(c, p.x + rx, p.z + rz, 1.1)
     for (let i = 0; i < 5; i++) addFloorDecal(c, 'bones', p.x + (c.rnd() - 0.5) * 8, p.z + (c.rnd() - 0.5) * 8, 1.2)
     placeBioLight(c, p.x, p.z)

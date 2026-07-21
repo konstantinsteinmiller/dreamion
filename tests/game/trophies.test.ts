@@ -106,9 +106,13 @@ describe('trophies — the four new categories (wing / scale / hearth / poison)'
     expect(wingGivers.sort()).toEqual(['dragonfly', 'harpy'])
   })
 
-  it('no monster carries a scale trophy yet (no reptile/dragon in the roster)', () => {
-    const scaleGivers = Object.values(MONSTER_TROPHIES).flat().filter((d) => d.item === 'ittr_scale')
-    expect(scaleGivers).toEqual([])
+  it('only the scaled reptiles/dragons carry a scale trophy (saurian 2, hydra/dragon 4)', () => {
+    const scaleGivers = (Object.keys(MONSTER_TROPHIES) as MonsterKind[])
+      .filter((k) => MONSTER_TROPHIES[k]!.some((d) => d.item === 'ittr_scale'))
+    expect(scaleGivers.sort()).toEqual(['dragon', 'hydra', 'saurian'])
+    expect(yieldOf('saurian', withTalents('skinning'))).toMatchObject({ ittr_scale: 2 })
+    expect(yieldOf('hydra', withTalents('skinning'))).toMatchObject({ ittr_scale: 4 })
+    expect(yieldOf('dragon', withTalents('skinning'))).toMatchObject({ ittr_scale: 4 })
   })
 
   it('constructs and giants always yield exactly one hearth', () => {

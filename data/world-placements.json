@@ -1,39 +1,7 @@
 {
   "world": {
-    "version": 23,
+    "version": 26,
     "added": [
-      {
-        "propId": "bookshelf",
-        "x": 10.681658684813648,
-        "z": -63.36001397478466,
-        "rot": -0.017453292519943413,
-        "y": 3.9,
-        "seedId": "ed-bookshelf-1"
-      },
-      {
-        "propId": "shelfBig",
-        "x": 17.20237089048915,
-        "z": -63.49136653042486,
-        "rot": -0.017453292519943413,
-        "y": 3.9,
-        "seedId": "ed-shelfbig-1"
-      },
-      {
-        "propId": "shelfMedium",
-        "x": 18.566322805955167,
-        "z": -62.91007498578487,
-        "rot": 1.53588974175501,
-        "y": 3.9,
-        "seedId": "ed-shelfmedium-1"
-      },
-      {
-        "propId": "noticeBoard",
-        "x": 19.659174589427746,
-        "z": -47.74821017740929,
-        "rot": 4.71238898038469,
-        "y": 0,
-        "seedId": "ed-noticeboard-1"
-      },
       {
         "propId": "plankTable",
         "x": 74,
@@ -77,28 +45,36 @@
         "seedId": "fh-crate"
       },
       {
-        "propId": "houseSmall",
-        "x": -38.859672031478006,
-        "z": -31.572260302099334,
-        "rot": 0,
-        "y": 0,
-        "seedId": "ed-housesmall-1"
+        "propId": "bookshelf",
+        "x": 10.681658684813648,
+        "z": -63.36001397478466,
+        "rot": -0.017453292519943413,
+        "y": 3.9,
+        "seedId": "ed-bookshelf-1"
       },
       {
-        "propId": "houseMiddle",
-        "x": -46.509411349309865,
-        "z": -32.61775566314546,
-        "rot": 0,
-        "y": 0,
-        "seedId": "ed-housemiddle-1"
+        "propId": "shelfBig",
+        "x": 17.20237089048915,
+        "z": -63.49136653042486,
+        "rot": -0.017453292519943413,
+        "y": 3.9,
+        "seedId": "ed-shelfbig-1"
       },
       {
-        "propId": "houseVilla",
-        "x": -56.97943183980278,
-        "z": -21.04972819196344,
-        "rot": 1.5707963267948966,
+        "propId": "shelfMedium",
+        "x": 18.566322805955167,
+        "z": -62.91007498578487,
+        "rot": 1.53588974175501,
+        "y": 3.9,
+        "seedId": "ed-shelfmedium-1"
+      },
+      {
+        "propId": "noticeBoard",
+        "x": 19.659174589427746,
+        "z": -47.74821017740929,
+        "rot": 4.71238898038469,
         "y": 0,
-        "seedId": "ed-housevilla-1"
+        "seedId": "ed-noticeboard-1"
       },
       {
         "propId": "woodworkBench",
@@ -115,14 +91,6 @@
         "rot": 0,
         "y": 0,
         "seedId": "ed-housesign-2"
-      },
-      {
-        "propId": "houseSign",
-        "x": -40.221176052734116,
-        "z": -28.545899996422015,
-        "rot": 0,
-        "y": 0,
-        "seedId": "ed-housesign-3"
       },
       {
         "propId": "houseSign",
@@ -317,22 +285,6 @@
         "seedId": "ed-bookpile-1"
       },
       {
-        "propId": "richHouseA",
-        "x": 56.75500270797353,
-        "z": -20.77799465845891,
-        "rot": 3.141592653589793,
-        "y": 6,
-        "seedId": "ed-richhousea-1"
-      },
-      {
-        "propId": "richHouseB",
-        "x": 65.83425838961081,
-        "z": -21.12311810178278,
-        "rot": 3.141592653589793,
-        "y": 6,
-        "seedId": "ed-richhouseb-1"
-      },
-      {
         "propId": "chest",
         "x": -31.995590328449715,
         "z": -31.66947228539008,
@@ -378,20 +330,92 @@
         "seedId": "ed-woodenrowhouse-1"
       },
       {
-        "propId": "richHouseF",
-        "x": 68.77401042202348,
-        "z": -56.850388711527884,
+        "propId": "houseVilla",
+        "x": -56.9114620739276,
+        "z": -13.12273060414105,
+        "rot": 1.5707963267948966,
+        "y": 0,
+        "seedId": "ed-housevilla-2"
+      },
+      {
+        "propId": "houseMiddle",
+        "x": -47.55931860662348,
+        "z": -32.64661086308897,
         "rot": 6.283185307179586,
-        "y": 6,
-        "seedId": "ed-richhousef-1"
+        "y": 0,
+        "seedId": "ed-housemiddle-2"
+      },
+      {
+        "propId": "houseSmall",
+        "x": -39.596878206412775,
+        "z": -32.451235417758255,
+        "rot": 6.283185307179586,
+        "y": 0,
+        "seedId": "ed-housesmall-2"
+      },
+      {
+        "propId": "houseSign",
+        "x": -38.00616991553002,
+        "z": -29.413009336353213,
+        "rot": 6.283185307179586,
+        "y": 0,
+        "seedId": "ed-housesign-5"
+      },
+      {
+        "propId": "houseSign",
+        "x": -45.039035762103225,
+        "z": -16.886580171033994,
+        "rot": 7.853981633974483,
+        "y": 0,
+        "seedId": "ed-housesign-4"
       },
       {
         "propId": "richHouseC",
-        "x": 69.23827075562828,
-        "z": -39.844466589968675,
-        "rot": 9.512044423369094,
+        "x": 57.60080379629575,
+        "z": -5.8942204336018325,
+        "rot": 3.141592653589793,
         "y": 6,
-        "seedId": "ed-richhousec-1"
+        "seedId": "ed-richhousec-2"
+      },
+      {
+        "propId": "richHouseD",
+        "x": 67.24174116089169,
+        "z": -5.736681760814143,
+        "rot": 3.141592653589793,
+        "y": 6,
+        "seedId": "ed-richhoused-2"
+      },
+      {
+        "propId": "richHouseE",
+        "x": 76.5162965544678,
+        "z": -6.45997549139938,
+        "rot": 3.141592653589793,
+        "y": 6,
+        "seedId": "ed-richhousee-1"
+      },
+      {
+        "propId": "richHouseF",
+        "x": 85.832889639669,
+        "z": -6.695876709773639,
+        "rot": 3.141592653589793,
+        "y": 6,
+        "seedId": "ed-richhousef-3"
+      },
+      {
+        "propId": "richHouseA",
+        "x": -87.0729030322332,
+        "z": -21.36727816073484,
+        "rot": 3.141592653589793,
+        "y": 6,
+        "seedId": "ed-richhousea-2"
+      },
+      {
+        "propId": "richHouseF",
+        "x": -86.50789586886009,
+        "z": -51.31197208508114,
+        "rot": 6.283185307179586,
+        "y": 6,
+        "seedId": "ed-richhousef-2"
       }
     ],
     "moved": [
@@ -402,74 +426,9 @@
         "rot": 4.991641660703783,
         "seedId": "mt-2-chair",
         "y": 3
-      },
-      {
-        "propId": "fireplace",
-        "x": 3.7616871411638635,
-        "z": -51.09896391382551,
-        "rot": 1.5707963267948966,
-        "seedId": "gd-fire",
-        "y": 0
-      },
-      {
-        "propId": "bookshelf",
-        "x": 3.5913627433067914,
-        "z": -56.920711032435186,
-        "rot": 1.5707963267948966,
-        "seedId": "gd-records",
-        "y": 0
-      },
-      {
-        "propId": "tapestry",
-        "x": 6.8236824935671905,
-        "z": -57.70066768908973,
-        "rot": 0,
-        "seedId": "gd-ban1",
-        "y": 0
-      },
-      {
-        "propId": "barrel",
-        "x": 5.6536048949298605,
-        "z": -57.23203790251995,
-        "rot": 0,
-        "seedId": "gd-keg2",
-        "y": 0
-      },
-      {
-        "propId": "wineRack",
-        "x": 8.195987799241573,
-        "z": -57.36011322696612,
-        "rot": 0,
-        "seedId": "gd-wine",
-        "y": 0
-      },
-      {
-        "propId": "shelfBig",
-        "x": 19.713437533632877,
-        "z": -57.437529959028545,
-        "rot": 0,
-        "seedId": "gd-backbar",
-        "y": 0
-      },
-      {
-        "propId": "fatBarrel",
-        "x": 21.140719220128997,
-        "z": -56.98077197322606,
-        "rot": 0,
-        "seedId": "gd-keg1",
-        "y": 0
-      },
-      {
-        "propId": "weaponRack",
-        "x": 24.41020300459145,
-        "z": -53.969797125400135,
-        "rot": -1.5707963267948966,
-        "seedId": "gd-rack",
-        "y": 0
       }
     ],
     "removed": [
-      "gd-board",
       "gm-s4a"
     ]
   }
