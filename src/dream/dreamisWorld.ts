@@ -1395,19 +1395,8 @@ export const buildDreamisWorld = (): DreamisWorld => {
     colliders.push({ x0: x - 0.87, z0: z - 0.34, x1: x + 0.87, z1: z + 0.34 })
     stations.push({ id, kind: 'woodwork', x, z: z + 0.9, nameKey: 'dream.craft.woodwork' })
   }
-  /** Writing table — inscribe spells onto blank scrolls. `rotY` turns the desk
-   *  so its slope/drawer front faces into the room; the collider + interaction
-   *  point rotate with it (only 0 and ±π/2 are used, so a quarter turn just
-   *  swaps the body's width↔depth). Body is 1.34 (local x) × 0.72 (local z). */
-  const addWritingTable = (id: string, x: number, z: number, rotY: number): void => {
-    const g = g2Prop('writingTable'); g.position.set(x, 0, z); g.rotation.y = rotY; group.add(g)
-    const turned = Math.abs(Math.sin(rotY)) > 0.5 // ±90° swaps the footprint axes
-    const hw = turned ? 0.36 : 0.67, hd = turned ? 0.67 : 0.36
-    colliders.push({ x0: x - hw, z0: z - hd, x1: x + hw, z1: z + hd })
-    // interaction point sits in FRONT of the desk (local +z), rotated by rotY
-    const fx = Math.sin(rotY) * 0.9, fz = Math.cos(rotY) * 0.9
-    stations.push({ id, kind: 'scrollDesk', x: x + fx, z: z + fz, nameKey: 'dream.craft.scrollDesk' })
-  }
+  // (the guild WRITING TABLE is now a movable LevelEditor placement — see
+  //  worldFurnishings GUILD list; `writingTable` is a scrollDesk station prop.)
   /** RUNE SHRINE — the brass armillary orrery raised as a real crafting station
    *  (kind 'runeShrine': forge one-charge runes at it). Same catalog-prop reuse
    *  as the leather stations above — edit the `orrery` prop once and the shrine,
@@ -1487,12 +1476,10 @@ export const buildDreamisWorld = (): DreamisWorld => {
   // Adventurers' Guild (14,−48) — a workshop nook in the SW of the hall: an
   // alchemy bench for brewing + a kitchen hearth for cooking between quests
   addAlchemyTable('st-guild-alchemy', 5.4, -42.6)
-  addStove('stove-guild', 8.4, -40.9, 1)
-  // a scribe's WRITING TABLE (scrollDesk) tucked against the hall's WEST wall in
-  // the clear gap between the hearth (z−51) and the south wall-trophy (z−54.5),
-  // its slope/drawer facing east into the room. Well clear of the SW kitchen
-  // nook, the dining tables, the trainer row (z−47) and the receptionist bar.
-  addWritingTable('st-guild-scribe', 4.1, -53.3, Math.PI / 2)
+  // the guild kitchen HEARTH ('guild-stove') and the scribe's WRITING TABLE
+  // ('gd-scribe') are now MOVABLE LevelEditor placements (worldFurnishings GUILD
+  // list) — a placed `stove`/`writingTable` keeps its cooking / scroll-desk
+  // function, so the player can rearrange them. (Were hard-built here.)
   // ── the RUNE SHRINE — the Mage Tower's arcane centrepiece, on the GROUND
   // floor at bearing 5°, r 2.05: dead-centre of the warding circle set into the
   // flagstones (`mt-g-rune`, same bearing + radius — the orrery stands INSIDE
@@ -1606,8 +1593,8 @@ export const buildDreamisWorld = (): DreamisWorld => {
       const wHinge = new THREE.Group(); wHinge.position.set(x1 + 0.06, 0, dz - 1.0)
       const wLeaf = new THREE.Group()
       box(wLeaf, null, 0, 1.16, 1.0, 0.09, 2.32, 2.0, flat(0x5a3e20)) // oak leaf (hinge edge at local z=0)
-      for (const by of [0.5, 1.16, 1.82]) box(wLeaf, null, 0.06, by, 1.0, 0.05, 0.14, 1.86, flat(0x3a2718)) // iron bands
-      box(wLeaf, null, 0.1, 1.16, 1.86, 0.06, 0.4, 0.1, goldTrim) // ring handle at the far edge
+      for (const bx of [0.06, -0.06]) for (const by of [0.5, 1.16, 1.82]) box(wLeaf, null, bx, by, 1.0, 0.05, 0.14, 1.86, flat(0x3a2718)) // iron bands (both faces)
+      for (const hx of [0.1, -0.1]) box(wLeaf, null, hx, 1.16, 1.86, 0.06, 0.4, 0.1, goldTrim) // ring handle on BOTH faces
       wHinge.add(wLeaf); wHinge.rotation.y = 1.2; group.add(wHinge) // swung open into the room
     }
     const segW = (W - doorW) / 2
@@ -1646,7 +1633,10 @@ export const buildDreamisWorld = (): DreamisWorld => {
       // the top tread caps a SKIN below YM so its top tucks under the mezzanine
       // floor slab (also at YM) rather than sharing its plane and fighting it
       const h = Math.min((YM * (i + 1)) / STEPS, YM - SKIN), sz = sZ0 - dep * (i + 0.5)
-      box(group, null, (sX0 + sX1) / 2, h / 2, sz, sX1 - sX0, h, dep + 0.04, slabMat) // tread + riser
+      // SOLID tread: a floor-to-step-top collider (not just visual) so the space
+      // UNDER/behind the stair is walled — you walk UP the ramp surface (above),
+      // but can't clip in from the back/underside. (Matches the villa grand stair.)
+      box(group, colliders, (sX0 + sX1) / 2, h / 2, sz, sX1 - sX0, h, dep + 0.04, slabMat) // tread + riser
       // stepped stringer skirt on each flank, filling the triangle below the tread
       for (const sx of [sX0 - 0.07, sX1 + 0.07]) box(group, null, sx, h / 2, sz, 0.14, h, dep + 0.04, railWood)
     }
@@ -1852,8 +1842,8 @@ export const buildDreamisWorld = (): DreamisWorld => {
       const oHinge = new THREE.Group(); oHinge.position.set(dx0 + 0.12, YM, zB - 0.1)
       const oLeaf = new THREE.Group()
       box(oLeaf, null, (doorWo - 0.2) / 2, 1.16, 0, doorWo - 0.2, 2.32, 0.09, flat(0x5a3e20))
-      for (const by of [0.5, 1.16, 1.82]) box(oLeaf, null, (doorWo - 0.2) / 2, by, 0.06, doorWo - 0.36, 0.14, 0.05, flat(0x3a2718)) // iron bands
-      box(oLeaf, null, doorWo - 0.34, 1.16, 0.09, 0.08, 0.38, 0.05, goldTrim) // handle
+      for (const bz of [0.06, -0.06]) for (const by of [0.5, 1.16, 1.82]) box(oLeaf, null, (doorWo - 0.2) / 2, by, bz, doorWo - 0.36, 0.14, 0.05, flat(0x3a2718)) // iron bands (both faces)
+      for (const hz of [0.09, -0.09]) box(oLeaf, null, doorWo - 0.34, 1.16, hz, 0.08, 0.38, 0.05, goldTrim) // handle on BOTH faces
       oHinge.add(oLeaf); oHinge.rotation.y = -2.0; group.add(oHinge) // swung open into the office
       // ── light built-in FURNISHINGS: a rug, a writing desk + chair, records shelves ──
       box(group, null, cx, YM + 0.02, ozC + 0.4, 4.2, 0.04, 3.0, flat(0x6a2620)) // deep-red rug
@@ -1955,6 +1945,10 @@ export const buildDreamisWorld = (): DreamisWorld => {
     // the Guild Receptionist — hands out bounties + handles the rank ladder
     // the receptionist stands BEHIND the bar counter all day (isekai-guild style)
     { id: 'guild-receptionist', kind: 'noble', x: 13.5, z: -56.6, name: 'Guildmistress Aria', dialogue: 'guild-receptionist', routine: [r(7, 22, STAND, 'GUILD', 'STAND'), r(22, 7, SLEEP, 'GUILD', 'STAND')] },
+    // Tropher — the guild's TROPHY MASTER: teaches every trophy-taking skill
+    // (the Armourer teaches them too) plus the thief skills lockpicking &
+    // pickpocket. Stands in the guild hall near the receptionist's counter.
+    { id: 'tropher', kind: 'artisan', x: 17.5, z: -54, name: 'Tropher', dialogue: 'tropher', trainer: 'tropher', routine: [r(7, 22, STAND, 'GUILD', 'STAND'), r(22, 7, SLEEP, 'GUILD', 'STAND')] },
     // adventurers dining + drinking at the ground-floor tables
     { id: 'adventurer-1', kind: 'citizen', x: 9.5, z: -45.4, name: 'Adventurer', dialogue: 'town-citizen', routine: [r(7, 22, SIT, 'GUILD', 'EAT'), r(22, 7, SLEEP, 'GUILD', 'EAT')] },
     { id: 'adventurer-2', kind: 'recruit', x: 16, z: -42.6, name: 'Adventurer', routine: [r(7, 22, SIT, 'GUILD', 'EAT'), r(22, 7, SLEEP, 'GUILD', 'EAT')] },

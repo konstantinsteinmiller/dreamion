@@ -1,6 +1,7 @@
 import type { DialogueDef } from '../../defs/DialogueDef'
 import { gameEvents } from '../../events'
 import { apprenticeAskInfos } from './apprenticeShared'
+import { trophyTeachInfos } from './trophyTeachShared'
 import { hasApproval, grantApproval, isApprenticeOf } from '../../systems/apprentice'
 import { startQuest, setQuestState, hasQuest, questState } from '../../systems/quests'
 import { jobSellRate, isSelfSourcedItem } from '../../systems/trade'
@@ -225,6 +226,9 @@ export const DIA_ARMORER: DialogueDef[] = [
 
   // ── shared apprenticeship topic (ask / tally / commit + ongoing flavour) ──
   ...apprenticeAskInfos('armorer', 'armorer', 'Armourer Dorn'),
+
+  // ── the 8 trophy-skill "how to cut it" teach infos (auto-run on purchase) ──
+  ...trophyTeachInfos('armorer'),
 
   // ── EXIT ──
   {

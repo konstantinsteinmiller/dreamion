@@ -3,6 +3,7 @@ import { gameEvents } from '../../events'
 import { addNote } from '../../systems/quests'
 import { knowsRecipe } from '../../systems/cookbook'
 import { circleCost, currentCircle, trainCircle } from '@/game/systems/progression'
+import { circleLearnLabel } from './mageShared'
 
 /**
  * DIA_ZYRON — Zyron, mage of the LIGHTNING.
@@ -117,7 +118,7 @@ export const DIA_ZYRON: DialogueDef[] = [
     condition: () => currentCircle() < 6,
     get text() {
       const next = currentCircle() + 1
-      return `I want to learn the ${ORDINAL[next - 1]} circle of magic (${circleCost(next)} LP)`
+      return circleLearnLabel(next)
     },
     run: (d) => {
       const next = currentCircle() + 1

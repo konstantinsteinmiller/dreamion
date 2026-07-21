@@ -62,11 +62,36 @@ const ALCHEMY_RECIPE_COST: Record<string, number> = {
   brewElixirMana: 6
 }
 
+/** The 8 per-trophy harvest talents — one skill per trophy type, each 1 LP and
+ *  one-shot. Taught by BOTH the Armourer and Tropher (shared so they stay in
+ *  sync). Each has its own how-to teach dialog (see trophyTeachShared.ts). */
+const TROPHY_OFFERS: readonly TrainerOffer[] = [
+  { kind: 'talent', what: 'teethCutting', cost: 1, maxTier: 1 },
+  { kind: 'talent', what: 'clawCutting', cost: 1, maxTier: 1 },
+  { kind: 'talent', what: 'furCutting', cost: 1, maxTier: 1 },
+  { kind: 'talent', what: 'wingCutting', cost: 1, maxTier: 1 },
+  { kind: 'talent', what: 'hideSkinning', cost: 1, maxTier: 1 },
+  { kind: 'talent', what: 'hornCutting', cost: 1, maxTier: 1 },
+  { kind: 'talent', what: 'hearthCutting', cost: 1, maxTier: 1 },
+  { kind: 'talent', what: 'poisonMilking', cost: 1, maxTier: 1 }
+]
+
 /**
  * The town's teachers, keyed by the world spot's `trainer:` id (which is also
  * the `npcId` of their `DIA_*` file, so the teaching topic and the panel agree).
  */
 export const TRAINERS: Record<string, TrainerInfo> = {
+  // Tropher — the guild's trophy master: teaches every trophy-taking skill (also
+  // taught by the Armourer) PLUS the two thief skills, lockpicking and pickpocket.
+  tropher: {
+    id: 'tropher',
+    name: 'Tropher',
+    offers: [
+      ...TROPHY_OFFERS,
+      { kind: 'talent', what: 'lockpicking', cost: 5, maxTier: 1 },
+      { kind: 'talent', what: 'pickpocket', cost: 5, maxTier: 1 }
+    ]
+  },
   // The guild's teachers — each trains a cluster of related attributes/skills
   // for Learning Points (earned by levelling up on monster XP).
   theodor: {
@@ -101,8 +126,7 @@ export const TRAINERS: Record<string, TrainerInfo> = {
     id: 'armorer',
     name: 'Armourer',
     offers: [
-      { kind: 'talent', what: 'skinning', cost: 2, maxTier: 1 },
-      { kind: 'talent', what: 'hornCutting', cost: 2, maxTier: 1 },
+      ...TROPHY_OFFERS, // the Armourer also teaches every trophy-taking skill
       { kind: 'talent', what: 'tanning', cost: 1, maxTier: 1 },
       { kind: 'talent', what: 'hardening', cost: 2, maxTier: 1 },
       { kind: 'talent', what: 'armorCraft', cost: 2, maxTier: 3 }

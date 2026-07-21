@@ -290,3 +290,86 @@ Not re-run: the live Chrome-MCP measurement from Session 1 (melee swing
 counts, etc.) — the underlying formulas changed enough (reach, resist,
 cadence) that Session 1's specific numbers no longer apply; a fresh
 measurement pass would be a good next step before floors 11+ are built.
+
+---
+
+## Session 3 — fresh L0→L10 playtest after the ≤3-kinds roster rebalance
+
+_Re-tested against the CURRENT state (Session-2 level schema + the recent roster
+rebalance: ≤3 kinds/floor, the skeleton trio on floor 4, the Marsh Saurian on
+floor 9, `10 × level` kill XP). Method: drove the real game in an **isolated
+browser context** (the live save was backed up and never touched), toured floors
+1 and 4 first-hand, sampled loot via `__dungeon.previewLoot`, and simulated the
+full economy on the exact current constants. This section supersedes the stale
+floor-1 roster (molerat/goblin/gnome are gone) and the old kill-XP formula in
+Session 1._
+
+### The measured grind (current numbers)
+
+Clearing **every monster + boss on each floor once** (rebalanced rosters):
+
+| After clearing floors… | Cumulative XP | Level |
+|---|--:|:--:|
+| 1 | 190 | **L0** (needs 500 for L1) |
+| 1–2 | 610 | L1 |
+| 1–3 | 1 310 | L1 |
+| 1–4 | 1 870 | L2 |
+| 1–5 | 3 040 | L3 |
+| 1–6 | 4 790 | L3 |
+| 1–7 | 6 390 | L4 |
+| 1–8 | 7 810 | L5 |
+| 1–9 | 9 780 | L5 |
+| **1–10 (all bosses)** | **11 110** | **L6** |
+
+**The whole dungeon, cleared once, tops out at level 6.** L10 (27 500) is ≈**2.5
+full clears**. With the anti-farm rule (floors repopulate only at in-game
+midnight, `dungeonRespawn.ts`) that's ~**3 in-game days of near-total clears** —
+and **floor 1 doesn't even finish level 0** (190 < 500). Levels 7→10 alone cost
+13 500 XP, more than a whole dungeon. This is the grind the user felt.
+
+### Styles are unequal early (first-hand + formula)
+
+vs a floor-1 Cave Crawler (15 HP, ~0 resist): **Melee** swordShort at 10% skill =
+**3 dmg** normal / 30 crit → ~5 swings, crit-gated and slow. **Ranged** shortbow =
+**25**, one-shot, full damage always. **Magic** fireBolt = **25** one-shot but
+**unavailable at L0** (needs circle-1 LP + a rune + mana for 2 casts). The bow
+trivializes the early beast floors; melee is a peck-fest until oneHand%/STR are
+trained; magic can't cold-start. Which chest you roll on floor 1 (sword vs. the
+bow) silently sets your early difficulty.
+
+### Loot dead-spots (verified live)
+
+- **Beasts drop only meat, no gold** (trophies need skinning/hornCutting, which a
+  fresh char lacks) → floors 1, 2, 5–10 pay **zero kill-gold** to a new player.
+- **Floor-4 skeletons drop raw meat and no gold and have no trophies** — they're
+  `undead`, not in `HUMANOID_KINDS`, so a *skeleton drops a steak* and the whole
+  bone crypt is gold-dead.
+- **`thornyBear` L5 sits on floor 10** — 50 XP and instant death among L14 foes.
+- Floor 1 is **very dark** (screenshotted); the new floor-4 catacombs (torch-lit)
+  read far better. Skeleton art renders great in-context.
+
+### Rebalance applied in this session (see the commit alongside this doc)
+
+1. **Smoother, less-grindy curve.** `xpToNextLevel(L)` gentled from `500·(L+1)` to
+   **`300·(L+1) + 100`** (`progression.ts`; the pinned test is updated to the new
+   spec). Cumulative-to-L10 drops **27 500 → 17 500 (≈36% less grind)** while the
+   ramp shape is kept. Against the unchanged `10 × level` kill XP (so Session-2's
+   roster math still holds): a **full dungeon clear now reaches ≈L8** (was L6) and
+   **L10 ≈ 1.6 clears** (was 2.5). New cumulative thresholds: L1 400 · L2 1 100 ·
+   L3 2 100 · L4 3 400 · L5 5 000 · L6 6 900 · L7 9 100 · L8 11 600 · L9 14 400 ·
+   L10 17 500.
+2. **Skeletons/undead no longer drop steak.** `rollCorpseLoot` gains an **undead**
+   branch (checked after humanoid, so the human-undead Dread Knight keeps its
+   richer purse): risen dead now yield a few **grave coins (3–10)** + an occasional
+   potion instead of raw meat — floor 4 stops being gold-dead and a skeleton no
+   longer drops a steak.
+3. **Floor-10 `thornyBear` → `shadowBear`.** The L5 thorny bear on the L14 highlands
+   was a pushover; its darker L8 cousin (already a floor-5 native) is the "familiar
+   weaker foe" instead. `thornyBear` becomes bestiary-only.
+
+Left intentionally unchanged: **kill XP `10 × level`** (Session-2's deliberate,
+roster-scaling choice), the **crit-gated melee identity** (flagged as a design
+decision — the cleanest fix is a higher starting oneHand%, not a formula change),
+**guild bounty gold** (well-tuned), and the **deep-floor/boss XP** shape. Early gold
+was NOT inflated via chests — the real beast-floor gate is LP for the skinning
+talent (not gold), and beasts' meat already sells in town.

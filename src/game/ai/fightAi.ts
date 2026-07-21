@@ -52,7 +52,12 @@ export const TACTIC_WOLF: FightTactic = {
 // player isn't braced for. No `parry` — goblins don't hold ground.
 export const TACTIC_FLANKER: FightTactic = {
   id: 'flanker',
-  moves: ['flank', 'flank', 'flank', 'attack', 'attack', 'flank']
+  // 3:3 flank/attack — the old 4:2 pool circled so much that a goblin could
+  // orbit a braced player for many seconds without ever striking. The REAL
+  // commit rule lives in fightManager: a flanker that has reached the
+  // target's flank/rear (or finished two full flank moves) converts its next
+  // flank into an attack, so the arc always ENDS in a strike.
+  moves: ['flank', 'attack', 'flank', 'attack', 'attack', 'flank']
 }
 
 export const TACTICS: Record<string, FightTactic> = {

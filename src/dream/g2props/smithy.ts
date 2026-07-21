@@ -398,8 +398,25 @@ const buildQuenchTrough = (): THREE.Group => {
   return g
 }
 
+/** A masonry cooking HEARTH — stone body, iron cooktop with a live cook-fire,
+ *  and a chimney at the back. Front (firebox mouth) faces +z, origin on the
+ *  ground. Backs a `cauldron` cooking station (see STATION_PROP_KINDS) so a
+ *  placed stove grills/cooks exactly like the old hard-built guild hearth. */
+const buildStove = (): THREE.Group => {
+  const g = grp()
+  const stone = tex('wall-stone', 2, 2)
+  const iron = tex('iron-forge', 2, 1)
+  box(g, 0, 0.5, 0, 1.1, 1.0, 0.9, stone) // masonry body
+  box(g, 0, 1.02, 0, 1.2, 0.09, 1.0, iron) // iron cooktop
+  box(g, 0, 1.9, -0.4, 0.42, 1.8, 0.34, stone) // chimney at the back (−z)
+  box(g, 0, 0.4, 0.46, 0.6, 0.34, 0.05, flat(0x140c08)) // firebox mouth (front +z)
+  buildFire(g, 0, 0, 0.34).position.y = 1.02 // cook-fire on the cooktop
+  return g
+}
+
 // ── registry ─────────────────────────────────────────────────────────────────
 export const SMITHY_PROPS: G2Prop[] = [
+  { id: 'stove', name: 'Stove', usage: 'A masonry cooking hearth — grill meat and cook stew.', kind: 'mob', category: 'kitchen', footprint: 0.7, build: buildStove },
   { id: 'anvil', name: 'Anvil', usage: 'Hammer heated steel into blades and tools.', kind: 'mob', category: 'crafting', footprint: 0.6, build: buildAnvil },
   { id: 'forge', name: 'Forge', usage: 'Heat steel white-hot over glowing coals.', kind: 'mob', category: 'crafting', footprint: 0.9, build: buildForge },
   { id: 'grindstone', name: 'Grindstone', usage: 'Grind a keen edge onto a blade.', kind: 'mob', category: 'crafting', footprint: 0.7, build: buildGrindstone },

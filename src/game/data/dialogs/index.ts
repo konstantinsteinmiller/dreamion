@@ -4,6 +4,7 @@ import { DIA_THEODOR } from './DIA_THEODOR'
 import { DIA_LEONIRAS } from './DIA_LEONIRAS'
 import { DIA_KONSTANTIN } from './DIA_KONSTANTIN'
 import { DIA_ARMORER } from './DIA_ARMORER'
+import { DIA_TROPHER } from './DIA_TROPHER'
 import { DIA_ALCHEMIST } from './DIA_ALCHEMIST'
 import { DIA_SMITH } from './DIA_SMITH'
 import { DIA_TRADER } from './DIA_TRADER'
@@ -26,6 +27,14 @@ import { DIA_HOSTAGE } from './DIA_HOSTAGE'
 // each locale's `{ ID: text }` map with the dialogue translation registry. Add a
 // `DIA_<NPC>.<locale>.ts` file and import it here; text + voice-over then switch
 // with the UI language. `pnpm dia:translate <locale>` emits the ID stubs.
+//
+// FIRST: the machine (Argos) German fallback from `voice-over:generate` — every
+// hand-authored `DIA_*.de` below merges AFTER it, so a human translation always
+// overrides the machine one for the same id.
+import './auto-de.generated'
+// consolidated German for every inline-`text` MENU LABEL (topics + choices)
+// across all NPCs — see menuLabels.de.ts
+import './menuLabels.de'
 import './DIA_GUILDMASTER.de'
 import './DIA_HAYNOLD.de'
 import './DIA_KING.de'
@@ -47,6 +56,9 @@ export const NPC_DIALOGS: DialogueDef[] = [
   ...DIA_LEONIRAS,
   ...DIA_KONSTANTIN,
   ...DIA_ARMORER,
+  // Tropher — the guild's trophy master: teaches every trophy-taking skill
+  // (also taught by the Armourer) plus lockpicking & pickpocket
+  ...DIA_TROPHER,
   // Alchemist Vera — merchant AND trainer: teaches the alchemy brews for LP
   ...DIA_ALCHEMIST,
   // Smith Gorlan — merchant AND the smithing apprenticeship master (proving

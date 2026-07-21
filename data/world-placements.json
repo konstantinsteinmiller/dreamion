@@ -1,6 +1,6 @@
 {
   "world": {
-    "version": 26,
+    "version": 29,
     "added": [
       {
         "propId": "plankTable",
@@ -67,14 +67,6 @@
         "rot": 1.53588974175501,
         "y": 3.9,
         "seedId": "ed-shelfmedium-1"
-      },
-      {
-        "propId": "noticeBoard",
-        "x": 19.659174589427746,
-        "z": -47.74821017740929,
-        "rot": 4.71238898038469,
-        "y": 0,
-        "seedId": "ed-noticeboard-1"
       },
       {
         "propId": "woodworkBench",
@@ -416,6 +408,14 @@
         "rot": 6.283185307179586,
         "y": 6,
         "seedId": "ed-richhousef-2"
+      },
+      {
+        "propId": "noticeBoard",
+        "x": 19.703147939768606,
+        "z": -47.54759117704455,
+        "rot": 4.71238898038469,
+        "y": 0,
+        "seedId": "ed-noticeboard-3"
       }
     ],
     "moved": [
@@ -426,9 +426,82 @@
         "rot": 4.991641660703783,
         "seedId": "mt-2-chair",
         "y": 3
+      },
+      {
+        "propId": "lectern",
+        "x": 3.9216317809396997,
+        "z": -49.28035551367193,
+        "rot": 1.5707963267948966,
+        "seedId": "gd-bookstand",
+        "y": 0
+      },
+      {
+        "propId": "fireplace",
+        "x": 3.6755286618344805,
+        "z": -50.85361367090802,
+        "rot": 1.5707963267948966,
+        "seedId": "gd-fire",
+        "y": 0
+      },
+      {
+        "propId": "bookshelf",
+        "x": 3.5260906114874198,
+        "z": -56.97729083392352,
+        "rot": 1.5707963267948966,
+        "seedId": "gd-records",
+        "y": 0
+      },
+      {
+        "propId": "barrel",
+        "x": 6.846192722729478,
+        "z": -57.29169712078722,
+        "rot": 0,
+        "seedId": "gd-keg2",
+        "y": 0
+      },
+      {
+        "propId": "wineRack",
+        "x": 8.587125907985039,
+        "z": -57.410081046752225,
+        "rot": 0,
+        "seedId": "gd-wine",
+        "y": 0
+      },
+      {
+        "propId": "shelfBig",
+        "x": 19.81843559824819,
+        "z": -57.4366819497856,
+        "rot": 0,
+        "seedId": "gd-backbar",
+        "y": 0
+      },
+      {
+        "propId": "fatBarrel",
+        "x": 21.169645204136017,
+        "z": -56.998022038164194,
+        "rot": 0,
+        "seedId": "gd-keg1",
+        "y": 0
+      },
+      {
+        "propId": "armorRack",
+        "x": 24.13093875259781,
+        "z": -57.06541461965437,
+        "rot": -1.5707963267948966,
+        "seedId": "gd-armor",
+        "y": 0
+      },
+      {
+        "propId": "weaponRack",
+        "x": 24.43870737720086,
+        "z": -54.09856334884851,
+        "rot": -1.5707963267948966,
+        "seedId": "gd-rack",
+        "y": 0
       }
     ],
     "removed": [
+      "gd-board",
       "gm-s4a"
     ]
   }

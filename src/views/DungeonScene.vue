@@ -18,11 +18,12 @@ import { lootToast } from '@/use/useLootToasts'
 import { mobileCheck, prependBaseUrl } from '@/utils/function'
 import { detailLevel, detailAssetSuffix } from '@/use/useDetailLevel'
 import { registerInteractable, unregisterInteractable, clearInteractables, getInteractable, type Interactable } from '@/game/interactables'
-import { playerStats, setSkill } from '@/game/stats'
+import { playerStats, setSkill, type SkillId } from '@/game/stats'
+import { setPendingRescue } from '@/game/systems/rescue'
 import { grantXp } from '@/game/systems/progression'
 import { markMonsterKilled, isMonsterKilled } from '@/game/systems/dungeonRespawn'
 import { effectiveStat, equipItem, equipped } from '@/game/systems/equipment'
-import { goldCount, addItem, countOf } from '@/game/systems/inventory'
+import { goldCount, addGold, addItem, countOf } from '@/game/systems/inventory'
 import { itemDef } from '@/game/data/items'
 import { hasTrophies, harvestTrophies, resetTrophyGuard } from '@/game/data/trophies'
 import { createPlayerCombat, type PlayerCombat, type ProjectileSpawn } from '@/game/usePlayerCombat'
@@ -32,6 +33,13 @@ import type { DamageType } from '@/game/defs/ItemDef'
 import { spellDef } from '@/game/data/spells'
 import { buildSpellMesh, orientSpell } from '@/dream/spellVfx'
 import { fightManager, TACTICS } from '@/game/ai/fightManager'
+import { MONSTER, MONSTER_SPRITE, BOSS_KINDS, BIG_BEASTS, LUNGERS, HUMANOID_KINDS, arenaReward } from '@/game/data/monsters'
+import { buildBeastiaryWorld, BEASTIARY_LAYOUT } from '@/dream/beastiaryWorld'
+import { ARENA_PORTCULLIS } from '@/dream/g2props/arena'
+import type { Aabb } from '@/dream/worldKit'
+import ArenaBoardPanel from '@/components/game/ArenaBoardPanel.vue'
+import LevelEditorPanel from '@/components/game/LevelEditorPanel.vue'
+import { editorMode, installEditorListener, bindEditor, placeSelected, clearEditor, tickEditorPreview, rotatePreview, restorePlacements } from '@/game/systems/levelEditor'
 import { debugMode, showColliders, installCheatListener } from '@/game/systems/debug'
 import { validateWorld, makeColliderOverlay } from '@/dream/validateWorld'
 import { separateBodies } from '@/game/ai/separation'
@@ -94,17 +102,20 @@ const { playSound } = useSounds()
 const router = useRouter()
 const route = useRoute()
 const floor = Math.min(MAX_FLOOR, Math.max(1, Number(route.query.f) || 1))
+// the BEASTIARY (`#/beastiary`) — the monster gallery + fight arena runs in
+// this same scene so every kind fights with its real dungeon AI/loot pipeline
+const isBeastiary = route.name === 'beastiary'
 // a guild rank-up CHALLENGE instance (?ch=<type>-<tier>) instead of a normal floor
 const [chType0, chTier0] = String(route.query.ch || '').split('-')
 const isChallenge = chType0 === 'labyrinth' || chType0 === 'bandit' || chType0 === 'beast'
 const chType = (isChallenge ? chType0 : 'labyrinth') as ChallengeType
 const chTier = Math.max(1, Number(chTier0) || 1)
 const chNameKey = chType === 'beast' ? 'dream.guild.chBeast' : chType === 'bandit' ? (chTier >= 3 ? 'dream.guild.chWarlord' : chTier === 2 ? 'dream.guild.chBanditCamp' : 'dream.guild.chBandit') : 'dream.guild.chLabyrinth'
-const theme = isChallenge ? (chType === 'beast' ? 'cave' : 'crypt') : floor === 2 ? 'mountain' : floor === 3 ? 'forest' : floor === 4 ? 'crypt' : floor === 5 ? 'depths' : floor === 6 ? 'fungal' : floor === 7 ? 'volcano' : floor === 8 ? 'glacier' : floor === 9 ? 'swamp' : floor === 10 ? 'highlands' : floor === 11 ? 'bloomhollow' : 'cave'
+const theme = isBeastiary ? 'highlands' : isChallenge ? (chType === 'beast' ? 'cave' : 'crypt') : floor === 2 ? 'mountain' : floor === 3 ? 'forest' : floor === 4 ? 'crypt' : floor === 5 ? 'depths' : floor === 6 ? 'fungal' : floor === 7 ? 'volcano' : floor === 8 ? 'glacier' : floor === 9 ? 'swamp' : floor === 10 ? 'highlands' : floor === 11 ? 'bloomhollow' : 'cave'
 // enclosed floors (cave/crypt/abyss/fungal/volcano/bloomhollow) get the dark, glow-lit treatment
 const themeCave = theme === 'cave' || theme === 'crypt' || theme === 'depths' || theme === 'fungal' || theme === 'volcano' || theme === 'bloomhollow'
 const THEME_NAME: Record<string, string> = { cave: 'dream.dungeon.themeCave', mountain: 'dream.dungeon.themeMountain', forest: 'dream.dungeon.themeForest', crypt: 'dream.dungeon.themeCrypt', depths: 'dream.dungeon.themeDepths', fungal: 'dream.dungeon.themeFungal', volcano: 'dream.dungeon.themeVolcano', glacier: 'dream.dungeon.themeGlacier', swamp: 'dream.dungeon.themeSwamp', highlands: 'dream.dungeon.themeHighlands', bloomhollow: 'dream.dungeon.themeBloomhollow' }
-const floorTitle = computed(() => isChallenge ? `⚜ ${t(chNameKey)}` : `${t('dream.dungeon.floorLabel')} ${floor} · ${t(THEME_NAME[theme] ?? 'dream.dungeon.themeCave')}`)
+const floorTitle = computed(() => isBeastiary ? `⚔ ${t('dream.beastiary.title')}` : isChallenge ? `⚜ ${t(chNameKey)}` : `${t('dream.dungeon.floorLabel')} ${floor} · ${t(THEME_NAME[theme] ?? 'dream.dungeon.themeCave')}`)
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 let engine: DreamEngine | null = null
@@ -152,7 +163,7 @@ const openMapById = (mapId: string): void => {
 // M in the dungeon opens THIS floor's map (challenges have no chart)
 const openFloorMap = (): void => {
   if (showMap.value) { showMap.value = false; return }
-  const def = isChallenge ? undefined : floorMap(floor)
+  const def = isChallenge || isBeastiary ? undefined : floorMap(floor)
   if (!def) { toast(t('dream.map.none')); return }
   openMapById(def.id)
 }
@@ -191,6 +202,7 @@ const focusScreen = ref({ x: 50, y: 50, visible: false })
 const focusDebugName = ref('')
 const enemyBars = ref<Array<{ id: string; hp: number; hpMax: number; x: number; y: number }>>([])
 let cheatDispose: (() => void) | null = null
+let editorDispose: (() => void) | null = null // level editor (beastiary only)
 let colliderOverlay: THREE.Group | null = null
 watch(showColliders, (v) => { if (colliderOverlay) colliderOverlay.visible = v })
 
@@ -355,6 +367,45 @@ const findSpellTarget = (): string | null => {
 
 // ─── monsters ────────────────────────────────────────────────────────────────
 const monsterIds: string[] = []
+// ── beastiary arena duel state ──
+let arenaFightId: string | null = null
+let arenaSeq = 0
+const showArenaBoard = ref(false)
+// the arena PORTCULLIS: slams down when a fight starts (no fleeing the pit),
+// rises again on victory. Node found in the built arena prop; the collider is
+// swapped in/out of the live world (same pattern as the floor-3 cage door).
+let arenaGate: THREE.Object3D | null = null
+let arenaGateClosed = false
+let arenaGateCollider: Aabb | null = null
+const setArenaGate = (closed: boolean): void => {
+  if (!isBeastiary || !world || arenaGateClosed === closed) return
+  arenaGateClosed = closed
+  if (closed) {
+    const gz = BEASTIARY_LAYOUT.arena.z + ARENA_PORTCULLIS.z
+    arenaGateCollider = { x0: -ARENA_PORTCULLIS.half - 0.2, z0: gz - 0.3, x1: ARENA_PORTCULLIS.half + 0.2, z1: gz + 0.3 }
+    world.colliders.push(arenaGateCollider)
+    playSound('clash-3', 0.07, 0.5) // the iron gate crashes down
+  } else {
+    if (arenaGateCollider) {
+      const i = world.colliders.indexOf(arenaGateCollider)
+      if (i >= 0) world.colliders.splice(i, 1)
+      arenaGateCollider = null
+    }
+    playSound('clash-2', 0.05, 0.6) // chains haul it back up
+  }
+}
+const tickArenaGate = (dt: number): void => {
+  if (!arenaGate) return
+  const target = arenaGateClosed ? 0 : ARENA_PORTCULLIS.openY
+  const y = arenaGate.position.y
+  if (Math.abs(y - target) < 0.01) return
+  // it FALLS fast and is WINCHED up slowly (a fall gate, not a lift door)
+  const speed = arenaGateClosed ? 6 : 1.6
+  arenaGate.position.y = y + Math.sign(target - y) * Math.min(Math.abs(target - y), speed * dt)
+}
+// beastiary: gallery monsters that have been struck (they then fight back;
+// ranged kinds only open fire once provoked so the gallery stays walkable)
+const provoked = new Set<string>()
 const monsterKind = new Map<string, MonsterKind>()
 const monsterAgents = new Map<string, NpcAgent>()
 // Gothic monster aggro: a beast does not charge on sight — it holds ground and
@@ -375,208 +426,6 @@ const LEASH_RANGE = 30 // max distance from spawn before it checks whether to gi
 const CHECK_TIME = 1.1 // seconds it pauses to see if the player is really fleeing
 const RETREAT_HEAL = 2 // HP/sec regained while walking home + resting
 const WARN_GAP = 1.25 // seconds between warning shouts
-const BEAST_KINDS = new Set<MonsterKind>(['crawler', 'lurker', 'guardian', 'warg', 'ogre', 'stalker', 'wight', 'revenant', 'hellhound', 'abyssalTitan', 'sporeling', 'myconid', 'sporeColossus', 'magmaHound', 'emberWraith', 'moltenColossus', 'iceWolf', 'iceBear', 'iceGolem', 'goblin', 'gnome', 'molerat', 'orc', 'thornyBear', 'shadowBear', 'dragonfly', 'swamprat', 'harpy', 'swampGolem', 'cyclops', 'direWolf', 'goblinWarrior', 'goblinElite', 'orcScout', 'orcShaman', 'sporeCrawler', 'sporeBat', 'gasbagFungus', 'myconiteKnight', 'fungalMatriarch', 'skeleton', 'skeletonMage', 'skeletonWolf', 'saurian', 'hydra', 'dragon', 'slimeKing'])
-const BIG_BEASTS = new Set<MonsterKind>(['ogre', 'guardian', 'revenant', 'abyssalTitan', 'myconid', 'sporeColossus', 'emberWraith', 'moltenColossus', 'iceBear', 'iceGolem', 'orc', 'thornyBear', 'shadowBear', 'dragonfly', 'swampGolem', 'cyclops', 'orcScout', 'orcShaman', 'myconiteKnight', 'fungalMatriarch', 'saurian', 'slimeKing', 'hydra', 'dragon'])
-// (which monsters yield a horn now lives in the MONSTER_TROPHIES table)
-const BOSS_KINDS = new Set<MonsterKind>(['abyssalTitan', 'sporeColossus', 'moltenColossus', 'iceGolem', 'cyclops', 'fungalMatriarch', 'slimeKing', 'hydra', 'dragon'])
-// heavy predators that ALWAYS lunge (leap into a +50% heavy hit) the moment they
-// are in range while approaching — not only to punish kiting (see fightManager)
-const LUNGERS = new Set<MonsterKind>(['thornyBear', 'shadowBear', 'warg', 'direWolf', 'hellhound'])
-// HUMANOID enemies are the ONLY monsters that own a purse + provisions: they carry
-// gold, 1–2 food items and an occasional weak potion. Beasts carry nothing but meat
-// + harvestable trophies. Orcs/goblins/gnomes count as humanoid; only TRUE humans
-// (species 'human' — bandits/marauders/dread knights) ever carry a lockpick.
-const HUMANOID_KINDS = new Set<MonsterKind>(['bandit', 'marauder', 'dreadKnight', 'orc', 'goblin', 'gnome', 'goblinWarrior', 'goblinElite', 'orcScout', 'orcShaman', 'myconiteKnight'])
-
-/**
- * MONSTER FAMILY — drives DEFENSIVE resistance (independent of `species`,
- * which only picks the sprite/loot fallback). Matches the 4-damage-type
- * schema in `defs/ItemDef.ts`:
- *   • beast     — hide, no armor: falls to blades fastest, arrows go in easy.
- *   • humanoid  — wears real armor: turns blades best, so-so vs blunt/pierce.
- *   • undead    — no vital organs: blades/arrows barely register; blunt still
- *     shatters bone, and old grave-magic offers a little ward.
- *   • construct — stone/ice/fungal-mass giants: shrugs off blades/arrows
- *     almost entirely; only a hammer or real magic hurts it.
- * `RESIST_WEIGHT[family][type]` × the monster's own LEVEL gives its flat
- * resist for that type (rounded) — see `resistFor` below.
- */
-type MonsterFamily = 'beast' | 'humanoid' | 'undead' | 'construct'
-const RESIST_WEIGHT: Record<MonsterFamily, Record<DamageType, number>> = {
-  beast: { blunt: 0.3, strike: 0.5, pierce: 0.2, magic: 0 },
-  humanoid: { blunt: 0.4, strike: 0.7, pierce: 0.5, magic: 0 },
-  undead: { blunt: 0.2, strike: 0.9, pierce: 0.9, magic: 0.3 },
-  construct: { blunt: 0.2, strike: 1.1, pierce: 1.1, magic: 0.6 }
-}
-const resistFor = (family: MonsterFamily, level: number): Record<DamageType, number> => {
-  const w = RESIST_WEIGHT[family]
-  return { blunt: Math.round(w.blunt * level), strike: Math.round(w.strike * level), pierce: Math.round(w.pierce * level), magic: Math.round(w.magic * level) }
-}
-
-interface MonsterDef {
-  hp: number
-  dmg: number
-  /** Monster LEVEL — the single "how strong is this" number: drives kill XP
-   *  (`10 × level`, see `applyMonsterVisual`) and, via `resistFor`, its
-   *  defenses. Roughly `floor × 1.4` for a floor's regular fodder; a boss
-   *  runs well ahead of its own floor's fodder level. */
-  level: number
-  species: 'wolf' | 'beast' | 'human'
-  /** Defensive family (see `MonsterFamily` above) — independent of `species`. */
-  family: MonsterFamily
-  /** The damage type THIS monster's own attacks deal — resolved against the
-   *  PLAYER's `totalResist` in `damagePlayer` (chargeMonster/tickHarpies/
-   *  tickCyclops/etc. all pass it through). */
-  dmgType: DamageType
-  tactic: keyof typeof TACTICS
-  nameKey: string
-}
-
-/**
- * THE BESTIARY — every monster kind's stats, rebalanced around a level curve
- * built for a much longer floor run (the game targets ~100 floors; floors
- * 1-10 are the first slice of it):
- *
- *   hpForLevel(L)  = 11 + 9.3·L   (a floor-10 "regular" monster, level ≈14, → ~150 hp)
- *   dmgForLevel(L) = 2 + 1.5·L
- *
- * with a per-role multiplier (weak/standard/tough/elite/ranged/boss) applied
- * on top and hand-rounded. A BOSS runs several levels ahead of its own
- * floor's fodder (not just a bigger multiplier) so it reads as a real step
- * up rather than a reskinned regular. This fixed the floor-5 Abyssal Titan
- * (620→~330 hp) and floor-10 Cyclops (1500→500 hp) spikes the old flat table
- * had — see `monsterBalance.md` for the full worked table.
- *
- * `resist` fields are omitted here and computed once below via `resistFor`
- * (family × level) rather than hand-duplicated per kind.
- */
-const MONSTER_BASE: Record<MonsterKind, MonsterDef> = {
-  // ── floor 1 — weak cave beasts (headline level ≈2-3) ──
-  crawler: { hp: 15, dmg: 3, level: 1, species: 'wolf', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monCrawler' },
-  molerat: { hp: 15, dmg: 3, level: 1, species: 'beast', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monMolerat' },
-  gnome: { hp: 15, dmg: 3, level: 1, species: 'beast', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monGnome' },
-  lurker: { hp: 30, dmg: 5, level: 2, species: 'wolf', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monLurker' },
-  goblin: { hp: 41, dmg: 8, level: 2, species: 'beast', family: 'humanoid', dmgType: 'strike', tactic: 'flanker', nameKey: 'monGoblin' },
-  guardian: { hp: 55, dmg: 8, level: 3, species: 'beast', family: 'beast', dmgType: 'blunt', tactic: 'fighter', nameKey: 'monGuardian' },
-  goblinWarrior: { hp: 55, dmg: 9, level: 3, species: 'beast', family: 'humanoid', dmgType: 'strike', tactic: 'flanker', nameKey: 'monGoblinWarrior' },
-  // ── floor 2 — mountain (headline level ≈3-4) ──
-  warg: { hp: 39, dmg: 7, level: 3, species: 'wolf', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monWarg' },
-  ogre: { hp: 67, dmg: 9, level: 4, species: 'beast', family: 'beast', dmgType: 'blunt', tactic: 'fighter', nameKey: 'monOgre' },
-  // ── floor 3 — forest, smarter (headline level ≈4-6) ──
-  stalker: { hp: 48, dmg: 8, level: 4, species: 'wolf', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monStalker' },
-  bandit: { hp: 48, dmg: 8, level: 4, species: 'human', family: 'humanoid', dmgType: 'strike', tactic: 'fighter', nameKey: 'monBandit' },
-  // ranged now (was melee) — a ~10 m poison-bolt skirmisher, see tickDragonflies
-  dragonfly: { hp: 41, dmg: 10, level: 4, species: 'beast', family: 'beast', dmgType: 'magic', tactic: 'wolf', nameKey: 'monDragonfly' },
-  marauder: { hp: 67, dmg: 13, level: 5, species: 'human', family: 'humanoid', dmgType: 'strike', tactic: 'master', nameKey: 'monMarauder' },
-  thornyBear: { hp: 81, dmg: 12, level: 5, species: 'beast', family: 'beast', dmgType: 'blunt', tactic: 'fighter', nameKey: 'monThornyBear' },
-  goblinElite: { hp: 77, dmg: 14, level: 6, species: 'beast', family: 'humanoid', dmgType: 'strike', tactic: 'flanker', nameKey: 'monGoblinElite' },
-  // ── floor 4 — crypt undead (headline level ≈6-7) ──
-  wight: { hp: 94, dmg: 13, level: 6, species: 'beast', family: 'undead', dmgType: 'blunt', tactic: 'fighter', nameKey: 'monWight' },
-  revenant: { hp: 106, dmg: 15, level: 7, species: 'beast', family: 'undead', dmgType: 'pierce', tactic: 'fighter', nameKey: 'monRevenant' },
-  // ── floor 5 — the abyss + its BOSS (headline level ≈7-8, boss 13) ──
-  hellhound: { hp: 106, dmg: 14, level: 7, species: 'wolf', family: 'beast', dmgType: 'magic', tactic: 'wolf', nameKey: 'monHellhound' },
-  dreadKnight: { hp: 98, dmg: 18, level: 8, species: 'human', family: 'humanoid', dmgType: 'strike', tactic: 'master', nameKey: 'monDreadKnight' },
-  shadowBear: { hp: 120, dmg: 16, level: 8, species: 'beast', family: 'beast', dmgType: 'blunt', tactic: 'master', nameKey: 'monShadowBear' },
-  abyssalTitan: { hp: 330, dmg: 35, level: 13, species: 'beast', family: 'construct', dmgType: 'blunt', tactic: 'master', nameKey: 'monAbyssalTitan' },
-  // ── floor 6 — the Mycelium Deeps + its spore BOSS (headline level ≈8-9, boss 14) ──
-  sporeling: { hp: 85, dmg: 14, level: 8, species: 'wolf', family: 'beast', dmgType: 'magic', tactic: 'wolf', nameKey: 'monSporeling' },
-  myconid: { hp: 133, dmg: 18, level: 9, species: 'beast', family: 'beast', dmgType: 'magic', tactic: 'fighter', nameKey: 'monMyconid' },
-  sporeColossus: { hp: 353, dmg: 37, level: 14, species: 'beast', family: 'construct', dmgType: 'magic', tactic: 'master', nameKey: 'monSporeColossus' },
-  // ── floor 7 — the Caldera + its molten BOSS (headline level ≈10-11, boss 16) ──
-  magmaHound: { hp: 104, dmg: 17, level: 10, species: 'wolf', family: 'beast', dmgType: 'magic', tactic: 'wolf', nameKey: 'monMagmaHound' },
-  orcScout: { hp: 104, dmg: 17, level: 10, species: 'beast', family: 'humanoid', dmgType: 'strike', tactic: 'flanker', nameKey: 'monOrcScout' },
-  emberWraith: { hp: 158, dmg: 22, level: 11, species: 'beast', family: 'undead', dmgType: 'magic', tactic: 'master', nameKey: 'monEmberWraith' },
-  orcShaman: { hp: 96, dmg: 20, level: 11, species: 'beast', family: 'humanoid', dmgType: 'magic', tactic: 'wolf', nameKey: 'monOrcShaman' },
-  moltenColossus: { hp: 400, dmg: 42, level: 16, species: 'beast', family: 'construct', dmgType: 'blunt', tactic: 'master', nameKey: 'monMoltenColossus' },
-  // ── floor 8 — the Frozen Waste + its Ice Golem BOSS (headline level ≈11-12, boss 17) ──
-  iceWolf: { hp: 113, dmg: 19, level: 11, species: 'wolf', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monIceWolf' },
-  iceBear: { hp: 172, dmg: 23, level: 12, species: 'beast', family: 'beast', dmgType: 'blunt', tactic: 'fighter', nameKey: 'monIceBear' },
-  iceGolem: { hp: 423, dmg: 45, level: 17, species: 'beast', family: 'construct', dmgType: 'blunt', tactic: 'master', nameKey: 'monIceGolem' },
-  // ── new bestiary — orc/thornyBear/shadowBear ALSO reused on floor 10 as-is
-  //    (deliberate: not every spawn on a floor needs to be at its peak level —
-  //    familiar weaker foes mixed with the new ones read as natural pacing) ──
-  orc: { hp: 198, dmg: 26, level: 14, species: 'beast', family: 'humanoid', dmgType: 'strike', tactic: 'fighter', nameKey: 'monOrc' },
-  // a bigger, darker warg — the game's first "same sprite, higher stats"
-  // reuse (see MonsterKind's comment): no new art, just size + tint + a
-  // proper floor-10 level.
-  direWolf: { hp: 141, dmg: 23, level: 14, species: 'wolf', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monDireWolf' },
-  // ── floor 9 — the rotting mire (headline level ≈13, "boss" is construct-tier) ──
-  swamprat: { hp: 132, dmg: 22, level: 13, species: 'beast', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monSwamprat' },
-  harpy: { hp: 112, dmg: 24, level: 13, species: 'beast', family: 'beast', dmgType: 'magic', tactic: 'wolf', nameKey: 'monHarpy' }, // ranged — shoots bio-arcane bolts
-  swampGolem: { hp: 270, dmg: 30, level: 15, species: 'beast', family: 'construct', dmgType: 'blunt', tactic: 'fighter', nameKey: 'monSwampGolem' },
-  // ── floor 10 — the Cyclops Highlands BOSS (bespoke AI in tickCyclops: AOE club
-  //    slam up close, predicted boulder tosses at range, throw-RAGE when kited) ──
-  cyclops: { hp: 500, dmg: 50, level: 20, species: 'beast', family: 'construct', dmgType: 'blunt', tactic: 'master', nameKey: 'monCyclops' },
-  // ── floor 11 — the Hollow Bloom + its Matriarch BOSS (headline level ≈15-17, boss 22) ──
-  sporeCrawler: { hp: 118, dmg: 20, level: 15, species: 'wolf', family: 'beast', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monSporeCrawler' },
-  sporeBat: { hp: 108, dmg: 19, level: 15, species: 'beast', family: 'beast', dmgType: 'pierce', tactic: 'flanker', nameKey: 'monSporeBat' },
-  // stationary spore-cloud lobber — never melee-charges, see tickGasbagFungus
-  gasbagFungus: { hp: 150, dmg: 24, level: 16, species: 'beast', family: 'beast', dmgType: 'magic', tactic: 'wolf', nameKey: 'monGasbagFungus' },
-  myconiteKnight: { hp: 210, dmg: 30, level: 17, species: 'beast', family: 'humanoid', dmgType: 'blunt', tactic: 'fighter', nameKey: 'monMyconiteKnight' },
-  fungalMatriarch: { hp: 560, dmg: 56, level: 22, species: 'beast', family: 'construct', dmgType: 'magic', tactic: 'master', nameKey: 'monFungalMatriarch' },
-  // ── undead crypt trio (crypt floors 4-5): a sword-and-board risen warrior, a
-  //    staff-caster necromancer, and a bony wolf skirmisher ──
-  skeleton: { hp: 90, dmg: 13, level: 6, species: 'beast', family: 'undead', dmgType: 'strike', tactic: 'fighter', nameKey: 'monSkeleton' },
-  skeletonWolf: { hp: 85, dmg: 13, level: 6, species: 'wolf', family: 'undead', dmgType: 'pierce', tactic: 'wolf', nameKey: 'monSkeletonWolf' },
-  skeletonMage: { hp: 80, dmg: 16, level: 7, species: 'beast', family: 'undead', dmgType: 'magic', tactic: 'wolf', nameKey: 'monSkeletonMage' },
-  // ── the mire's armored reptile (floor 9): a battering-ram gator, scaled + venomous ──
-  saurian: { hp: 135, dmg: 23, level: 13, species: 'beast', family: 'beast', dmgType: 'pierce', tactic: 'fighter', nameKey: 'monSaurian' },
-  // ── SET-PIECE BOSSES — run well ahead of their floor's fodder (per monsterBalance.md).
-  //    The Dragon is the game's new apex (past the Matriarch's 560/level-22). ──
-  slimeKing: { hp: 360, dmg: 34, level: 14, species: 'beast', family: 'construct', dmgType: 'blunt', tactic: 'master', nameKey: 'monSlimeKing' },
-  hydra: { hp: 460, dmg: 46, level: 18, species: 'beast', family: 'construct', dmgType: 'magic', tactic: 'master', nameKey: 'monHydra' },
-  dragon: { hp: 640, dmg: 62, level: 24, species: 'beast', family: 'construct', dmgType: 'magic', tactic: 'master', nameKey: 'monDragon' }
-}
-/** The bestiary consumers actually read: `MONSTER_BASE` + each kind's derived
- *  `resist` (family × level, see `resistFor`) folded in once here. */
-const MONSTER: Record<MonsterKind, MonsterDef & { resist: Record<DamageType, number> }> =
-  Object.fromEntries(
-    (Object.entries(MONSTER_BASE) as Array<[MonsterKind, MonsterDef]>).map(([k, d]) => [k, { ...d, resist: resistFor(d.family, d.level) }])
-  ) as Record<MonsterKind, MonsterDef & { resist: Record<DamageType, number> }>
-/** Per-kind sprite override (dedicated art) — falls back to the species sprite.
- *  w/h are the world-space slab size in metres (aspect ≈ the sprite's). */
-const MONSTER_SPRITE: Partial<Record<MonsterKind, { tex: string; walk: string; back?: string; w: number; h: number }>> = {
-  iceWolf: { tex: 'monster-icewolf', walk: 'monster-icewolf-walk', back: 'monster-icewolf-back', w: 1.6, h: 1.0 },
-  iceBear: { tex: 'monster-icebear', walk: 'monster-icebear-walk', back: 'monster-icebear-back', w: 2.5, h: 1.7 },
-  lurker: { tex: 'monster-lurker', walk: 'monster-lurker-walk', back: 'monster-lurker-back', w: 1.4, h: 1.8 },
-  goblin: { tex: 'monster-goblin', walk: 'monster-goblin-walk', back: 'monster-goblin-back', w: 1.0, h: 1.3 },
-  gnome: { tex: 'monster-gnome', walk: 'monster-gnome-walk', back: 'monster-gnome-back', w: 0.8, h: 1.1 },
-  molerat: { tex: 'monster-molerat', walk: 'monster-molerat-walk', back: 'monster-molerat-back', w: 1.4, h: 0.85 },
-  orc: { tex: 'monster-orc', walk: 'monster-orc-walk', back: 'monster-orc-back', w: 1.8, h: 2.5 },
-  thornyBear: { tex: 'monster-thornybear', walk: 'monster-thornybear-walk', back: 'monster-thornybear-back', w: 2.4, h: 1.65 },
-  shadowBear: { tex: 'monster-shadowbear', walk: 'monster-shadowbear-walk', back: 'monster-shadowbear-back', w: 2.4, h: 1.65 },
-  dragonfly: { tex: 'monster-dragonfly', walk: 'monster-dragonfly-walk', back: 'monster-dragonfly-back', w: 2.6, h: 1.8 },
-  swamprat: { tex: 'monster-swamprat', walk: 'monster-swamprat-walk', back: 'monster-swamprat-back', w: 1.5, h: 1.0 },
-  harpy: { tex: 'monster-harpy', walk: 'monster-harpy-walk', back: 'monster-harpy-back', w: 1.9, h: 1.75 },
-  swampGolem: { tex: 'monster-swampgolem', walk: 'monster-swampgolem-walk', back: 'monster-swampgolem-back', w: 2.7, h: 2.2 },
-  cyclops: { tex: 'monster-cyclops', walk: 'monster-cyclops-walk', back: 'monster-cyclops-back', w: CYCLOPS_W, h: CYCLOPS_H },
-  goblinWarrior: { tex: 'monster-goblinwarrior', walk: 'monster-goblinwarrior-walk', back: 'monster-goblinwarrior-back', w: 1.0, h: 1.3 },
-  goblinElite: { tex: 'monster-goblinelite', walk: 'monster-goblinelite-walk', back: 'monster-goblinelite-back', w: 1.05, h: 1.35 },
-  orcScout: { tex: 'monster-orcscout', walk: 'monster-orcscout-walk', back: 'monster-orcscout-back', w: 1.7, h: 2.4 },
-  orcShaman: { tex: 'monster-orcshaman', walk: 'monster-orcshaman-walk', back: 'monster-orcshaman-back', w: 1.9, h: 2.6 },
-  // no dedicated art — the plain wolf sprite, tinted darker and scaled up
-  // (see spawnOneMonster's direWolf tint): the "reuse a monster, bigger
-  // stats" pattern the floor-10+ roster leans on going forward.
-  direWolf: { tex: 'wolf', walk: 'wolf-walk', w: 1.75, h: 1.1 },
-  // ── floor 11 — the Hollow Bloom's fungal bestiary ──
-  sporeCrawler: { tex: 'monster-sporecrawler', walk: 'monster-sporecrawler-walk', back: 'monster-sporecrawler-back', w: 1.2, h: 0.9 },
-  sporeBat: { tex: 'monster-sporebat', walk: 'monster-sporebat-walk', back: 'monster-sporebat-back', w: 1.5, h: 1.1 },
-  gasbagFungus: { tex: 'monster-gasbagfungus', walk: 'monster-gasbagfungus-walk', back: 'monster-gasbagfungus-back', w: 1.7, h: 1.7 },
-  myconiteKnight: { tex: 'monster-myconiteknight', walk: 'monster-myconiteknight-walk', back: 'monster-myconiteknight-back', w: 1.9, h: 2.3 },
-  fungalMatriarch: { tex: 'monster-fungalmatriarch', walk: 'monster-fungalmatriarch-walk', back: 'monster-fungalmatriarch-back', w: 3.6, h: 3.2 },
-  // ── dedicated art for the Crag Ogre (was falling back to the plain beast sprite) ──
-  ogre: { tex: 'monster-ogre', walk: 'monster-ogre-walk', back: 'monster-ogre-back', w: 1.9, h: 2.35 },
-  // ── undead crypt trio ──
-  skeleton: { tex: 'monster-skeleton', walk: 'monster-skeleton-walk', back: 'monster-skeleton-back', w: 1.0, h: 1.4 },
-  skeletonMage: { tex: 'monster-skeletonmage', walk: 'monster-skeletonmage-walk', back: 'monster-skeletonmage-back', w: 1.1, h: 1.55 },
-  skeletonWolf: { tex: 'monster-skeletonwolf', walk: 'monster-skeletonwolf-walk', back: 'monster-skeletonwolf-back', w: 1.7, h: 1.2 },
-  // ── the mire reptile ──
-  saurian: { tex: 'monster-saurian', walk: 'monster-saurian-walk', back: 'monster-saurian-back', w: 2.2, h: 1.25 },
-  // ── set-piece bosses (big slabs) ──
-  slimeKing: { tex: 'monster-slimeking', walk: 'monster-slimeking-walk', back: 'monster-slimeking-back', w: 3.6, h: 3.1 },
-  hydra: { tex: 'monster-hydra', walk: 'monster-hydra-walk', back: 'monster-hydra-back', w: 4.2, h: 3.7 },
-  dragon: { tex: 'monster-dragon', walk: 'monster-dragon-walk', back: 'monster-dragon-back', w: 5.3, h: 4.2 }
-}
 const xpCredited = new Set<string>() // guard: award a kill's XP exactly once
 const applyMonsterVisual = (id: string, state: TargetState): void => {
   if (state !== 'dead') return
@@ -584,7 +433,7 @@ const applyMonsterVisual = (id: string, state: TargetState): void => {
   recordKill(mkind ?? '') // credit the kill to any matching guild bounty
   // persist the kill so this monster stays dead on the next descent (anti-farm);
   // bosses/challenges are exempt and always respawn
-  if (!isChallenge && mkind && !BOSS_KINDS.has(mkind)) markMonsterKilled(floor, id)
+  if (!isChallenge && !isBeastiary && mkind && !BOSS_KINDS.has(mkind)) markMonsterKilled(floor, id)
   // XP is the main progression currency — grant it once per kill, scaled to the
   // monster's toughness (a boss ≈ a full level's worth)
   if (mkind && !xpCredited.has(id)) {
@@ -600,6 +449,17 @@ const applyMonsterVisual = (id: string, state: TargetState): void => {
     const xp = 10 * md.level
     const levels = grantXp(xp)
     lootToast(levels > 0 ? t('dream.progress.levelUp') : t('dream.progress.xpGain', { n: xp }))
+  }
+  // ARENA VICTORY (beastiary): pay the challenge purse on top of kill XP + loot,
+  // scaled to the fight's difficulty and rarity (see arenaReward)
+  if (isBeastiary && arenaFightId && id === arenaFightId && mkind) {
+    arenaFightId = null
+    const r = arenaReward(mkind)
+    addItem('itmi_gold', r.gold)
+    if (r.potions > 0) addItem('itpo_potionHp', r.potions)
+    lootToast(t('dream.beastiary.victory', { gold: r.gold }))
+    playSound('level-up', 0.07)
+    setArenaGate(false) // the fight is decided — raise the portcullis
   }
   agentSprites?.setDead(id) // fall to the ground (the manager skips dead fighters)
   agentSprites?.setTint(id, 0x8a8a8a) // corpse pallor
@@ -644,6 +504,7 @@ const rollCorpseLoot = (id: string): InvEntry[] => {
   const kind = monsterKind.get(id)
   const out: InvEntry[] = []
   const isHumanoid = !!kind && (MONSTER[kind].species === 'human' || HUMANOID_KINDS.has(kind))
+  const isUndead = !!kind && MONSTER[kind].family === 'undead'
   if (isHumanoid) {
     // HUMANOID raiders (orcs/bandits/marauders/…) carry a purse + provisions.
     out.push({ id: 'itmi_gold', count: 4 + Math.floor(rng() * 14) }) // 4–17 coins
@@ -654,6 +515,14 @@ const rollCorpseLoot = (id: string): InvEntry[] => {
     if (rng() < 0.3) out.push({ id: 'itpo_potionHp', count: 1 }) // an occasional weak potion
     // a lockpick, very rarely — TRUE humans only (orcs/goblins don't pick locks)
     if (MONSTER[kind!].species === 'human' && rng() < 0.15) out.push({ id: 'itmi_lockpick', count: 1 })
+  } else if (isUndead) {
+    // RISEN DEAD carry no flesh — grave-goods instead: a few tarnished coins and,
+    // rarely, a flask still clutched from life. (Checked AFTER humanoid so the
+    // human-undead Dread Knight keeps its richer purse.) Without this branch an
+    // undead corpse falls through to the beast branch and absurdly drops raw meat,
+    // and the whole floor-4 bone crypt is gold-dead — see level-progression-simulation.md.
+    out.push({ id: 'itmi_gold', count: 3 + Math.floor(rng() * 8) }) // 3–10 grave coins
+    if (rng() < 0.25) out.push({ id: 'itpo_potionHp', count: 1 })
   } else {
     // BEASTS carry NO gold — only raw meat. Their real value is the harvestable
     // trophies (hide/fell/horn/tail/teeth), resolved at plunder time from the
@@ -709,6 +578,7 @@ const spawnAshPile = (x: number, z: number): void => {
 }
 const reactTarget = (id: string, outcome: HitOutcome): void => {
   agentSprites?.react(id, outcome === 'parried' ? 'block' : 'hit')
+  provoked.add(id) // beastiary: a struck gallery monster fights back (incl. ranged kinds)
   chargeMonster(id) // struck monsters drop the warnings and charge at once
 }
 // commit a monster to the attack: hand it to the fight manager to pursue + hit
@@ -724,7 +594,7 @@ const chargeMonster = (id: string): void => {
   if (kind === 'dragonfly') return // ranged poison-bolt skirmisher — never melee-charges (see tickDragonflies)
   if (kind === 'orcShaman') return // stays at range hurling fireballs (see tickOrcShamans) — never melee-charges
   if (kind === 'gasbagFungus') return // a rooted turret lobbing spore clouds (see tickGasbagFungus) — never melee-charges
-  if (kind === 'cyclops') return // the boss runs its own FSM (tickCyclops), never the fight manager
+  if (kind === 'cyclops' && !isBeastiary) return // the boss runs its own FSM (tickCyclops), never the fight manager — in the beastiary it fights as a generic heavy instead
   a.state = 'charge'
   const def = MONSTER[kind]
   fightManager.add({ agent, targetId: id, tactic: TACTICS[def.tactic] ?? TACTICS.wolf!, damage: def.dmg, damageType: def.dmgType, enemy: 'player', side: 'a', lunger: LUNGERS.has(kind) })
@@ -764,7 +634,10 @@ const tickMonsterAggro = (dt: number): void => {
       agentSprites?.react(id, 'attack') // a rear-up threat gesture
       playSound('clash-2', 0.04, 0.55) // guttural warning growl
     }
-    if (dist <= CHARGE_RANGE || a.warns >= 3) chargeMonster(id)
+    // beastiary GALLERY monsters hold their ground until struck (a walkable
+    // zoo — 10 m spacing would otherwise mob the visitor); arena challengers
+    // and provoked ones keep the real charge behavior
+    if ((dist <= CHARGE_RANGE || a.warns >= 3) && (!isBeastiary || provoked.has(id) || id.startsWith('arena-'))) chargeMonster(id)
   }
 }
 // LEASH — a monster that gets dragged > LEASH_RANGE from its spawn breaks off the
@@ -846,6 +719,10 @@ const spawnOneMonster = (m: MonsterSpawn): void => {
   // the dire wolf is a plain wolf sprite reused bigger — tint it a dark
   // charcoal grey so it reads as a distinct, tougher beast at a glance
   if (m.kind === 'direWolf') agentSprites?.setTint(m.id, 0x6a6660)
+  // the three human raiders share the npc sprite — tint them apart: the
+  // marauder sun-leathered, the dread knight cold steel-blue
+  if (m.kind === 'marauder') agentSprites?.setTint(m.id, 0xd8b090)
+  if (m.kind === 'dreadKnight') agentSprites?.setTint(m.id, 0x9098b8)
   // dungeon enemies DIE at 0 HP (not the town's non-lethal knock-out rule) —
   // otherwise human-species bandits go 'ko' and stay standing until hit again
   registerTarget({ id: m.id, x: m.x, z: m.z, hpMax: def.hp, hp: def.hp, armor: 2, resist: def.resist, isHuman: false, state: 'alive', onStateChange: (s) => applyMonsterVisual(m.id, s) })
@@ -854,7 +731,7 @@ const spawnOneMonster = (m: MonsterSpawn): void => {
   monsterAgents.set(m.id, agent)
   // the cyclops boss never joins the warn/charge/leash FSM — its arena AI
   // (tickCyclops) owns facing, movement and attacks outright
-  if (m.kind !== 'cyclops') monAggro.set(m.id, { state: 'idle', warns: 0, timer: 0, sx: m.x, sz: m.z, lastPDist: 0, fleeTimer: 0, reengaged: false })
+  if (m.kind !== 'cyclops' || isBeastiary) monAggro.set(m.id, { state: 'idle', warns: 0, timer: 0, sx: m.x, sz: m.z, lastPDist: 0, fleeTimer: 0, reengaged: false })
   // generous focus radius so AIMING at a monster focuses it (→ name + HP bar);
   // the ~40° view cone still restricts it to the one under the crosshair
   registerInteractable({ id: `mob-${m.id}`, kind: 'npc', x: m.x, z: m.z, labelY: cfg.h, radius: 16, focusName: () => t(`dream.dungeon.${def.nameKey}`) })
@@ -864,6 +741,7 @@ const spawnOneMonster = (m: MonsterSpawn): void => {
 const spawnMonsters = (w: DungeonWorld): void => {
   fightManager.init({
     playerPos: () => ({ x: engine?.player.x ?? 0, z: engine?.player.z ?? 0 }),
+    playerYaw: () => engine?.player.yaw ?? 0,
     damagePlayer: (raw, damageType) => { if (godMode) return; combat?.damagePlayer(raw, damageType) },
     playerAttacking: () => combatRef.value?.attacking ?? false,
     onFighterAttack: (id) => agentSprites?.react(id, 'attack'),
@@ -874,7 +752,7 @@ const spawnMonsters = (w: DungeonWorld): void => {
     // a monster the player already slew stays dead across descents (anti-farm);
     // it only comes back once a midnight rolls its floor for a respawn. Bosses
     // and challenge arenas are exempt — they always repopulate.
-    if (!isChallenge && !BOSS_KINDS.has(m.kind) && isMonsterKilled(floor, m.id)) continue
+    if (!isChallenge && !isBeastiary && !BOSS_KINDS.has(m.kind) && isMonsterKilled(floor, m.id)) continue
     spawnOneMonster(m)
   }
 }
@@ -1007,6 +885,7 @@ const interactChest = (id: string): void => {
     if (res.kind === 'unlockedWithKey') toast(t('dream.mobsi.keyUsed'))
     showChestContents(id)
   } else if (res.kind === 'lockedPickable') {
+    if (playerStats.value.skills.lockpicking < 1) { playSvm('SVM_LOCKPICKING_NEED_LEARN'); return } // must learn lockpicking first (Tropher)
     if (countOf('itmi_lockpick') > 0) {
       lockpickTarget.value = id
       lockpickSequence.value = mobsiDef(id)?.lock?.sequence ?? 'LRRL'
@@ -1223,7 +1102,7 @@ const chopTree = (tr: DungeonTree): void => {
   swingAxe()
   if (axeHitTimer) clearTimeout(axeHitTimer)
   axeHitTimer = window.setTimeout(() => {
-    playSound('stone-cut', 0.05, 0.55 + Math.random() * 0.15) // pitched down = wood, not stone
+    playSound('axe-chop', 0.06, 0.92 + Math.random() * 0.16) // steel biting wood (scripts/audio/gen-axe-chop.mjs)
     const res = chopStep(tr.id)
     if (res.kind === 'felled') { fellTree(tr); return }
     if (res.kind !== 'yield') return
@@ -1268,7 +1147,8 @@ const setupContentEntities = (w: DungeonWorld): void => {
     prompt: () => `[E] ${t('dream.dungeon.leave')}`,
     onInteract: () => travelTo('town')
   })
-  registerInteractable({
+  // the beastiary has nowhere to descend to — only the return portal
+  if (!isBeastiary) registerInteractable({
     id: 'portal-next', kind: 'mobsi', x: w.exit.x, z: w.exit.z, labelY: 3, radius: 2.6,
     focusName: () => t('dream.dungeon.portalNext'),
     prompt: () => `[E] ${t('dream.dungeon.descend')}`,
@@ -1361,6 +1241,37 @@ const tickCage = (dt: number): void => {
   if (cageOpen && allCampBanditsDead() && !knowsDia('DIA_HOSTAGE_RESCUE') && !dialogueActive.value && dHost < 3) openHostageDialog()
 }
 
+// ─── beastiary: the arena postsign board + the challenge fight ──────────────
+const openArenaBoard = (): void => {
+  showArenaBoard.value = true
+  if (document.pointerLockElement) document.exitPointerLock()
+}
+const startArenaFight = (kind: MonsterKind): void => {
+  showArenaBoard.value = false
+  if (!engine) return
+  // a previous challenger still standing is put down first (no double duels);
+  // null the fight id BEFORE the hit so the old kill pays no arena purse
+  if (arenaFightId) {
+    const prev = arenaFightId
+    arenaFightId = null
+    const tg = getTarget(prev)
+    if (tg && tg.state === 'alive') applyHit(tg, tg.hp + 999, false)
+  }
+  const L = BEASTIARY_LAYOUT
+  const id = `arena-${++arenaSeq}`
+  // the player steps just inside the gate, facing the pit centre
+  engine.player.x = L.gateInside.x
+  engine.player.z = L.gateInside.z
+  engine.player.yaw = 0 // forward = −z → toward the challenger
+  arenaFightId = id
+  spawnOneMonster({ id, kind, x: L.arenaSpawn.x, z: L.arenaSpawn.z })
+  provoked.add(id) // ranged kinds open fire immediately in the pit
+  chargeMonster(id)
+  setArenaGate(true) // the portcullis falls — no one leaves until it's settled
+  toast(t('dream.beastiary.fightStarted', { name: t(`dream.dungeon.${MONSTER[kind].nameKey}`) }))
+  playSound('clash-3', 0.06, 0.6)
+}
+
 const descend = (): void => {
   // clearing a rank-up CHALLENGE (reaching its exit) ranks the adventurer up
   if (isChallenge) {
@@ -1408,7 +1319,7 @@ const projectEnemyBars = (): void => {
   enemyBars.value = p.visible ? [{ id: tid, hp: tg.hp, hpMax: tg.hpMax, x: p.xPct, y: p.yPct }] : []
 }
 
-const anyPanelOpen = computed(() => showInventory.value || showSheet.value || showJournal.value || showSettings.value || showMap.value || showBook.value || showContainer.value || showLockpick.value || dialogueActive.value || dead.value)
+const anyPanelOpen = computed(() => showInventory.value || showSheet.value || showJournal.value || showSettings.value || showMap.value || showBook.value || showContainer.value || showLockpick.value || dialogueActive.value || showArenaBoard.value || dead.value)
 const onCanvasClick = (): void => {
   if (isTouch || anyPanelOpen.value) return
   if (document.pointerLockElement !== canvasRef.value) canvasRef.value?.requestPointerLock()
@@ -1419,6 +1330,13 @@ const onExitGame = (): void => { showSettings.value = false; void router.push('/
 const onPlayerDeath = (): void => {
   dead.value = true
   stopGameplay()
+  // The guild hauls you out before the monsters finish the job (Aria's signup
+  // deal) — for a fee of 10% of your gold. Gold is the `itmi_gold` inventory item
+  // (see inventory.ts `goldCount`/`addGold`), NOT the vestigial stat. Dock it now,
+  // flag the rescue, and WorldScene spawns you at the receptionist for her comment.
+  const goldLost = Math.floor(goldCount.value * 0.1)
+  if (goldLost > 0) addGold(-goldLost)
+  setPendingRescue(goldLost)
   window.setTimeout(() => { playerStats.value.hp = effectiveStat('hpMax'); void router.push('/world') }, 2600)
 }
 
@@ -1534,6 +1452,7 @@ const tickHarpies = (dt: number): void => {
   const p = engine.player
   for (const id of monsterIds) {
     if (monsterKind.get(id) !== 'harpy') continue
+    if (isBeastiary && !provoked.has(id) && !id.startsWith('arena-')) continue // gallery truce until struck
     const tg = getTarget(id), agent = monsterAgents.get(id)
     if (!tg || tg.state !== 'alive' || !agent) continue
     const dx = p.x - agent.x, dz = p.z - agent.z, dist = Math.hypot(dx, dz)
@@ -1595,6 +1514,7 @@ const tickDragonflies = (dt: number): void => {
   const p = engine.player
   for (const id of monsterIds) {
     if (monsterKind.get(id) !== 'dragonfly') continue
+    if (isBeastiary && !provoked.has(id) && !id.startsWith('arena-')) continue // gallery truce until struck
     const tg = getTarget(id), agent = monsterAgents.get(id)
     if (!tg || tg.state !== 'alive' || !agent) continue
     const dx = p.x - agent.x, dz = p.z - agent.z, dist = Math.hypot(dx, dz)
@@ -1659,6 +1579,7 @@ const tickOrcShamans = (dt: number): void => {
   const p = engine.player
   for (const id of monsterIds) {
     if (monsterKind.get(id) !== 'orcShaman') continue
+    if (isBeastiary && !provoked.has(id) && !id.startsWith('arena-')) continue // gallery truce until struck
     const tg = getTarget(id), agent = monsterAgents.get(id)
     if (!tg || tg.state !== 'alive' || !agent) continue
     const dx = p.x - agent.x, dz = p.z - agent.z, dist = Math.hypot(dx, dz)
@@ -1720,6 +1641,7 @@ const tickGasbagFungus = (dt: number): void => {
   const p = engine.player
   for (const id of monsterIds) {
     if (monsterKind.get(id) !== 'gasbagFungus') continue
+    if (isBeastiary && !provoked.has(id) && !id.startsWith('arena-')) continue // gallery truce until struck
     const tg = getTarget(id), agent = monsterAgents.get(id)
     if (!tg || tg.state !== 'alive' || !agent) continue
     const dx = p.x - agent.x, dz = p.z - agent.z, dist = Math.hypot(dx, dz)
@@ -2115,6 +2037,7 @@ const MOVE_CODES = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDow
  *  it. Mirrors `anyPanelOpen` minus showSettings (the toggle in onGameKey closes
  *  it), map/book (swallowed at the top of onGameKey) and dead (not a panel). */
 const closeEscTopPanel = (): boolean => {
+  if (showArenaBoard.value) { showArenaBoard.value = false; return true }
   if (showContainer.value) { showContainer.value = false; return true }
   if (showLockpick.value) { showLockpick.value = false; return true }
   if (showInventory.value) { showInventory.value = false; return true }
@@ -2136,6 +2059,9 @@ const onGameKey = (e: KeyboardEvent): void => {
   }
   // struggling out of a bog snare: every movement-key press (incl. auto-repeat) counts
   if (trapped.value && MOVE_CODES.has(e.code)) { lastStruggleAt = performance.now(); return }
+  // level editor (beastiary): G places the selected object, Q/E rotate the preview
+  if (isBeastiary && editorMode.value && e.code === 'KeyG') { e.preventDefault(); const n = placeSelected(); toast(n ? `Placed ${n}` : 'Pick an object from the palette'); return }
+  if (isBeastiary && editorMode.value && (e.code === 'KeyQ' || e.code === 'KeyE')) { e.preventDefault(); rotatePreview(e.code === 'KeyE' ? 90 : -90); return }
   const action = actionForEvent(e)
   if (!action || action === 'camera' || action === 'sprint' || action === 'lookBack') return
   const exitLock = (v: boolean): void => { if (v && document.pointerLockElement) document.exitPointerLock() }
@@ -2233,7 +2159,10 @@ onMounted(() => {
         torchPhase += dt * 9
         world!.torches.forEach((fl, i) => { (fl.material as THREE.MeshBasicMaterial).opacity = 0.8 + 0.2 * Math.sin(torchPhase + i) })
       } else {
-        setSkyTime(th === 'mountain' ? 0.55 : th === 'swamp' ? 0.7 : th === 'highlands' ? 0.5 : 0.12) // dusk in the peaks, gloomy murk over the mire, golden light on the highlands, day in the forest
+        // dusk in the peaks, gloomy murk over the mire, golden light on the
+        // highlands, day in the forest — and bright day over the beastiary so
+        // every monster design reads clearly in the gallery
+        setSkyTime(isBeastiary ? 0.18 : th === 'mountain' ? 0.55 : th === 'swamp' ? 0.7 : th === 'highlands' ? 0.5 : 0.12)
       }
       tickLavaBurn(dt) // standing in a lava sea sears the player
       tickMoveScale() // bog wading slows, the sprint plant speeds — composed
@@ -2253,22 +2182,23 @@ onMounted(() => {
       cyFx?.update(dt) // shockwaves, dust, shards
       // fog of war: uncover the maze around the player + feed the live minimap.
       // Challenge instances are ephemeral (different layout) — don't fog them.
-      if (!isChallenge) {
+      if (!isChallenge && !isBeastiary) {
         const p = engine!.player
         revealFog(floor, p.x, p.z, FOG_REVEAL_RADIUS)
         miniPose.value = { x: p.x, z: p.z, yaw: p.yaw }
       }
+      if (isBeastiary) { tickEditorPreview(); tickArenaGate(dt) } // editor ghost + the arena portcullis
     },
     onFocusChange,
     onFocusScreen,
     onAfterRender: projectEnemyBars
-  }, () => (isChallenge ? buildChallenge(chType, chTier) : buildDungeonWorld(floor)))
+  }, () => (isBeastiary ? buildBeastiaryWorld() : isChallenge ? buildChallenge(chType, chTier) : buildDungeonWorld(floor)))
   world = engine.getWorld() as DungeonWorld
   if (import.meta.env.DEV) validateWorld(`dungeon-f${floor}`, world.colliders)
   colliderOverlay = makeColliderOverlay(world.colliders)
   colliderOverlay.visible = showColliders.value
   world.group.add(colliderOverlay)
-  if (!isChallenge) recordFloor(floor)
+  if (!isChallenge && !isBeastiary) recordFloor(floor)
   agentSprites = new AgentSpriteSet(world.group, world.billboards)
   agentSprites.setSurfaces(world.surfaces ?? []) // NPCs stand on raised floors
   // arrive INSIDE the level, facing AWAY from the portal into the new area.
@@ -2299,6 +2229,23 @@ onMounted(() => {
   }
   spawnMonsters(world)
   setupContentEntities(world)
+  if (isBeastiary) {
+    // the arena challenge board in front of the gate → the opponent menu
+    const S = BEASTIARY_LAYOUT.sign
+    registerInteractable({
+      id: 'arena-postsign', kind: 'mobsi', x: S.x, z: S.z, labelY: 2.5, radius: 3.4,
+      focusName: () => t('dream.beastiary.signName'),
+      prompt: () => `[E] ${t('dream.beastiary.signPrompt')}`,
+      onInteract: openArenaBoard
+    })
+    // grab the portcullis node out of the built arena prop
+    arenaGate = world.props.get('arena')?.getObjectByName('arena-portcullis') ?? null
+    // the beastiary is EDITABLE: bind the level editor ("copoc" toggles it) so
+    // the arena & postsign props can be (re)placed and saved like any scene
+    bindEditor(engine, 'beastiary')
+    restorePlacements()
+    editorDispose = installEditorListener((on) => { toast(on ? 'Level editor ON — pick an object, aim, press G' : 'Level editor OFF'); if (on && document.pointerLockElement) document.exitPointerLock() })
+  }
   if (hasBanditCamp) { DIA_HOSTAGE.forEach(registerDialogue); setupBanditCamp(world) }
   // picked spots stay gone (and regrow on schedule) across reloads, see forageState.ts
   const foragePrefix = isChallenge ? `ch-${chType}-${chTier}` : `d${floor}`
@@ -2320,10 +2267,10 @@ onMounted(() => {
     monsters: () => allTargets().map((tg) => ({ id: tg.id, hp: tg.hp, state: tg.state, x: Math.round(tg.x), z: Math.round(tg.z) })),
     combat: () => combatRef.value,
     playerHp: () => playerStats.value.hp,
-    fighters: () => fightManager.all().map((f) => ({ id: f.targetId, active: f.active, x: Math.round(f.agent.x), z: Math.round(f.agent.z) })),
+    fighters: () => fightManager.all().map((f) => ({ id: f.targetId, active: f.active, x: Math.round(f.agent.x), z: Math.round(f.agent.z), counts: f.vars.counts })),
     give: (id: string, n = 1) => addItem(id, n),
     equip: (id: string) => equipItem(id),
-    learn: (skill: 'skinning' | 'hornCutting', v = 1) => setSkill(skill, v),
+    learn: (skill: SkillId, v = 1) => setSkill(skill, v),
     previewLoot: (id: string) => rollCorpseLoot(id),
     // leash-test debug hooks
     aggro: () => [...monAggro.entries()].map(([id, a]) => ({ id, state: a.state, sx: Math.round(a.sx), sz: Math.round(a.sz), fleeTimer: +a.fleeTimer.toFixed(2) })),
@@ -2333,6 +2280,10 @@ onMounted(() => {
     kill: (id: string) => { const tg = getTarget(id); if (tg && tg.state === 'alive') applyHit(tg, tg.hp + 999, false) },
     heal: () => { playerStats.value.hp = effectiveStat('hpMax') },
     god: (on = true) => { godMode = on },
+    // ── beastiary QA hooks ──
+    openArenaBoard,
+    startArenaFight: (kind: string) => { if (kind in MONSTER) startArenaFight(kind as MonsterKind) },
+    arenaFight: () => (arenaFightId ? { id: arenaFightId, hp: Math.round(getTarget(arenaFightId)?.hp ?? 0) } : null),
     // ── floor-10 boss QA hooks (headless fight verification) ──
     cy: () => ({ mode: cyMode, t: +cyT.toFixed(2), dur: +cyDur.toFixed(2), rage: +cyRage.toFixed(2), gates: cyGatesDown, gateAnim: +cyGateAnim.toFixed(2), door: cyDoorOpen, boulders: cyBoulders.length, spent: cySpent.length }),
     // fire a test arrow into the boss at height y (weak-point zone check)
@@ -2352,7 +2303,7 @@ onMounted(() => {
   window.addEventListener('keydown', onGameKey, { capture: true })
 
   // per-world STARTUP hook — scripted spawns / events for this floor (or trial)
-  runWorldStartup(isChallenge ? 'challenge' : 'dungeon', {
+  runWorldStartup(isBeastiary ? 'beastiary' : isChallenge ? 'challenge' : 'dungeon', {
     variant: isChallenge ? `${chType}-${chTier}` : floor,
     playerLevel: playerStats.value.level,
     deepestFloor: deepestFloor.value,
@@ -2373,6 +2324,11 @@ onUnmounted(() => {
   stopAmbientMusic()
   clearBuffs() // a timed buff must not survive the scene that granted it
   cheatDispose?.()
+  editorDispose?.()
+  if (isBeastiary) clearEditor()
+  arenaGate = null
+  arenaGateClosed = false
+  arenaGateCollider = null
   clearSvm()
   offTravel()
   offSpellReadied()
@@ -2450,7 +2406,7 @@ void mobsiState
         div.dg-spellname.absolute.left-0.right-0.text-center.pointer-events-none(v-if="readiedSpellName" style="top:calc(3.2rem + env(safe-area-inset-top,0px))") {{ readiedSpellName }}
 
       //- always-on fog-of-war minimap (dungeon floors only; hidden behind panels)
-      MiniMap(v-if="!isChallenge && !anyPanelOpen" :floor="floor" :x="miniPose.x" :z="miniPose.z" :yaw="miniPose.yaw")
+      MiniMap(v-if="!isChallenge && !isBeastiary && !anyPanelOpen" :floor="floor" :x="miniPose.x" :z="miniPose.z" :yaw="miniPose.yaw")
 
       //- focus (enemy name / chest / portal)
       div.absolute.text-center(v-if="focusScreen.visible" class="-translate-x-1/2 -translate-y-full" :style="{ left: focusScreen.x + '%', top: focusScreen.y + '%' }")
@@ -2530,6 +2486,9 @@ void mobsiState
     SettingsMenu(:open="showSettings" @close="showSettings = false" @exit="onExitGame")
     ContainerPanel(:open="showContainer" :mobsi-id="containerTarget" :loot-only="!!containerTarget && containerTarget.startsWith('corpse-')" :title-key="containerTarget && containerTarget.startsWith('corpse-') ? 'dream.dungeon.plunder' : 'dream.mobsi.chest'" :title-name="containerTitleName" @close="onContainerClose" @taken="toast")
     LockpickPanel(:open="showLockpick" :sequence="lockpickSequence" @close="showLockpick = false" @unlocked="onLockpickUnlocked" @feedback="toast")
+    //- the beastiary's arena challenge board + its level-editor palette
+    ArenaBoardPanel(:open="showArenaBoard" @close="showArenaBoard = false" @fight="startArenaFight")
+    LevelEditorPanel(v-if="isBeastiary && editorMode")
     //- the rescued hostage's conversation (floor 3) — drives itself off dialogue state
     DialogueBox
 

@@ -21,7 +21,10 @@ export type AttributeId =
 export type SkillId =
   | 'oneHand' | 'twoHand' | 'bow' | 'crossbow' // mastery % (0-100)
   | 'sneak' | 'acrobatics' | 'pickpocket' | 'lockpicking' // talents (0/1 or tiers)
-  | 'skinning' | 'hornCutting' // hunting-trophy talents (harvest hides / horns)
+  // per-trophy harvest talents — each trophy type is its own skill (split out of
+  // the old single `skinning`), taught one at a time with its own how-to dialog.
+  | 'teethCutting' | 'clawCutting' | 'furCutting' | 'wingCutting' | 'hideSkinning' // hide/skin covers scales too
+  | 'hornCutting' | 'hearthCutting' | 'poisonMilking' // horns / construct-hearths (+gems) / venom sacs
   | 'tanning' | 'hardening' // leather-working talents (skin → leather → hardened)
   | 'armorCraft' // armour crafting, tiered 1..3 (light / medium / heavy)
   | 'scrollwriting' // the base scroll-writing SKILL (Haynold teaches it); the craft
@@ -70,8 +73,14 @@ const DEFAULT_STATS: PlayerStatsData = {
     acrobatics: 0,
     pickpocket: 0,
     lockpicking: 0,
-    skinning: 0,
+    teethCutting: 0,
+    clawCutting: 0,
+    furCutting: 0,
+    wingCutting: 0,
+    hideSkinning: 0,
     hornCutting: 0,
+    hearthCutting: 0,
+    poisonMilking: 0,
     tanning: 0,
     hardening: 0,
     armorCraft: 0,

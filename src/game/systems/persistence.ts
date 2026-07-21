@@ -14,6 +14,7 @@ import { reloadMerchants } from './trade'
 import { reloadCrime } from './crime'
 import { reloadQuests } from './quests'
 import { reloadApprentice } from './apprentice'
+import { reloadPickpocket } from './pickpocket'
 import { reloadChapter } from './chapter'
 import { reloadClock } from '../clock'
 
@@ -45,6 +46,7 @@ export const reloadAllGameSystems = (): void => {
   reloadCrime()
   reloadQuests()
   reloadApprentice()
+  reloadPickpocket()
   reloadChapter()
   reloadClock()
 }

@@ -68,7 +68,13 @@ export default {
       'acrobatics': 'Nhào lộn',
       'pickpocket': 'Móc túi',
       'lockpicking': 'Cạy khóa',
-      'skinning': 'Lột da',
+      'teethCutting': 'Cắt răng',
+      'clawCutting': 'Cắt vuốt',
+      'furCutting': 'Cắt lông',
+      'wingCutting': 'Cắt cánh',
+      'hideSkinning': 'Lột da',
+      'hearthCutting': 'Cắt tim',
+      'poisonMilking': 'Lấy nọc độc',
       'hornCutting': 'Cắt sừng',
       'tanning': 'Thuộc da',
       'hardening': 'Làm cứng da',
@@ -248,6 +254,10 @@ export default {
         'name': 'Thử thách của thợ giáp Dorn',
         'e1': 'Thợ giáp Dorn đánh giá một người qua tay nghề, không qua lời nói. Ông muốn tám tấm da — lột từ những con thú tôi tự săn và tự lột, và lột cho sạch.',
         'done': 'Tôi mang cho Dorn tám tấm da sạch từ con mồi của chính mình. Ông thấy đôi tay tôi đáng để dạy và sẽ bảo đảm cho tôi.'
+      },
+      'apprenticeship': {
+        'name': 'Con đường của người học việc',
+        'e1': 'Hội trưởng Aria bảo tôi rằng kẻ thám hiểm không nghề ngỗng thì tay không mà xuống lòng sâu. Để giành được trang bị tốt hơn và một khởi đầu nhẹ nhàng hơn, tôi nên chứng tỏ mình trước các thợ thủ công trong thị trấn và làm việc cho họ. Khi ba vị thầy bảo lãnh cho tôi, một người sẽ nhận tôi làm học việc.'
       }
     },
     'note': {
@@ -258,6 +268,10 @@ export default {
       'runecraft': {
         'name': 'Chế tác rune',
         'text': 'Các pháp sư trong tháp đã dạy ta con đường rune. Các bước:\n\n1. Một rune bắt đầu từ CÔNG THỨC — chỉ pháp sư tinh thông trường phái phép đó mới dạy được (lửa, băng, sét, triệu hồi, hồi máu — mỗi bậc thầy giữ công thức riêng).\n2. Gom một ĐÁ RUNE TRỐNG và nguyên liệu của công thức.\n3. Tại BÀN THỜ RUNE — mô hình thiên thể bằng đồng trong tháp pháp sư — khắc phép vào đá.\n4. Rune hoàn thành là vĩnh viễn: nó rút mana của ta bao nhiêu lần tùy ta trả nổi, nhưng chỉ trong những vòng phép ta đã tinh thông.\n\nMẹo: các thầy dạy vòng phép cũng bán lời thẩm định — hãy hỏi vòng kế tiếp tốn bao nhiêu điểm học tập.'
+      },
+      'trainers': {
+        'name': 'Những người thầy của hội',
+        'text': 'Những người thầy của hội rèn giũa tôi để lấy điểm học tập, thứ tôi kiếm được nhờ lên cấp khi hạ quái vật:\n\n• Theodor — sức mạnh, cùng kiếm một tay và hai tay.\n• Leoniras — sự nhanh nhẹn, cùng cung và nỏ.\n• Konstantin — mana, cùng các vòng phép thuật.\n\nTôi tìm thấy họ ở đây, tại Hội Mạo Hiểm Giả.'
       }
     },
     'trade': {
@@ -393,6 +407,51 @@ export default {
       'poiCamp': 'Trại thợ săn',
       'poiOak': 'Cây Sồi Lớn',
       'plunder': 'Cướp bóc'
+    },
+    'beastiary': {
+      'title': 'Sách quái vật',
+      'signName': 'Bảng đấu trường',
+      'signPrompt': 'Chọn đối thủ',
+      'boardTitle': 'Thử thách đấu trường',
+      'fight': 'Chiến đấu trong đấu trường',
+      'fightStarted': '{name} bước vào đấu trường!',
+      'victory': 'Thắng trận đấu trường! Túi thưởng: {gold} vàng',
+      'level': 'Cấp',
+      'hp': 'Máu',
+      'damage': 'Sát thương',
+      'xp': 'XP tiêu diệt',
+      'resists': 'Kháng',
+      'weakVs': 'Yếu trước',
+      'strongVs': 'Kháng tốt',
+      'behavior': 'Lối đánh',
+      'abilities': 'Kỹ năng',
+      'loot': 'Chiến lợi phẩm',
+      'trophies': 'Chiến tích',
+      'reward': 'Phần thưởng đấu trường',
+      'familyBeast': 'Dã thú',
+      'familyHumanoid': 'Dạng người',
+      'familyUndead': 'Xác sống',
+      'familyConstruct': 'Cấu trúc thể',
+      'dmgBlunt': 'Chấn động',
+      'dmgStrike': 'Chém',
+      'dmgPierce': 'Đâm',
+      'dmgMagic': 'Phép thuật',
+      'tacticWolf': 'Thợ săn bầy đàn — lượn quanh và đánh vào sườn.',
+      'tacticFlanker': 'Đánh tạt sườn — luồn qua thế thủ và cắn từ bên hông.',
+      'tacticFighter': 'Đấu sĩ — áp sát trực diện và trao đổi đòn nặng.',
+      'tacticMaster': 'Bậc thầy vũ khí — nhử đòn, đỡ gạt và trừng phạt mọi sơ hở.',
+      'tacticRookie': 'Lính mới — vung vẩy vụng về, nhiều sơ hở.',
+      'abilityMelee': 'Đòn cận chiến',
+      'abilityLunge': 'Đòn lao tới',
+      'abilityBoss': 'Trùm',
+      'abilityBolts': 'Lơ lửng và bắn tên phép',
+      'abilityPoisonBolts': 'Phun tên độc từ xa',
+      'abilityFireballs': 'Ném cầu lửa từ xa',
+      'abilitySporeClouds': 'Ném đám mây bào tử phát nổ',
+      'abilityCyclops': 'Đập chùy và ném đá tảng',
+      'lootHumanoid': 'Túi vàng và lương thực',
+      'lootUndead': 'Vài đồng xu mộ xỉn màu',
+      'lootBeast': 'Thịt sống; chiến tích cho thợ săn lành nghề'
     },
     'guild': {
       'title': 'Hội Nhà Thám Hiểm',

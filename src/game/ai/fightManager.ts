@@ -89,6 +89,10 @@ export interface Fighter {
    *  `strafe`, so several of them spread around the player from different
    *  angles rather than mirroring each other. */
   flankDir?: 1 | -1
+  /** Consecutive `flank` moves without a strike — the commit counter that
+   *  stops a flanker from circling forever (see the conversion in
+   *  tickFighter: reached the flank/rear, or 2 full arcs → attack). */
+  consecFlanks?: number
   /** A NATURAL lunger — a heavy predator (thorny bear / warg) that leaps into a
    *  heavy lunge the moment it is in range while approaching, not only to punish
    *  kiting. Non-lungers lunge only when the target is fleeing. */
@@ -104,6 +108,11 @@ export interface Fighter {
 export interface FightManagerHooks {
   /** Player world position (for enemy = 'player'). */
   playerPos: () => { x: number; z: number }
+  /** Player facing yaw (0 = −z), if the scene provides it — lets a FLANKER
+   *  know when it has actually reached the player's flank/rear and should
+   *  stop circling and strike. Optional: without it the flanker still
+   *  commits after two full flank moves. */
+  playerYaw?: () => number
   /** Deal raw damage to the player (routed through block/resist in P3). */
   damagePlayer: (raw: number, damageType?: DamageType) => void
   /** True while the player is mid-swing (fighter counter window). */
@@ -256,6 +265,26 @@ class FightManager {
       tactic: f.tactic,
       rng: Math.random
     })
+    // FLANKER COMMIT — the arc must END in a strike. A flanker that keeps
+    // rolling `flank` would orbit a braced player forever (the goblin
+    // "circles and never attacks" defect): once it has reached the player's
+    // flank/rear (≳70° off their facing), or finished two full flank moves,
+    // its next flank converts into the attack the circling was FOR.
+    if (move === 'flank') {
+      f.consecFlanks = (f.consecFlanks ?? 0) + 1
+      const onFlank = ((): boolean => {
+        if (f.enemy !== 'player' || !this.hooks?.playerYaw) return false
+        const yaw = this.hooks.playerYaw()
+        const fx = -Math.sin(yaw), fz = -Math.cos(yaw) // player forward
+        const dx = f.agent.x - ep.x, dz = f.agent.z - ep.z
+        const d = Math.hypot(dx, dz) || 1
+        return (dx * fx + dz * fz) / d < 0.35 // beside or behind the player
+      })()
+      if (!f.hold && dist <= reach && tokenFree && (onFlank || (f.consecFlanks ?? 0) > 2)) {
+        move = 'attack'
+      }
+    }
+    if (move === 'attack' || move === 'whirl' || move === 'lunge') f.consecFlanks = 0
     // menace-only fighters close in and posture but never land a blow
     if (f.hold && (move === 'attack' || move === 'whirl')) move = 'close'
     f.vars.currentMove = move

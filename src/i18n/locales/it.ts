@@ -68,7 +68,13 @@ export default {
       'acrobatics': 'Acrobazia',
       'pickpocket': 'Borseggio',
       'lockpicking': 'Scassinare',
-      'skinning': 'Scuoiatura',
+      'teethCutting': 'Taglio denti',
+      'clawCutting': 'Taglio artigli',
+      'furCutting': 'Taglio pelliccia',
+      'wingCutting': 'Taglio ali',
+      'hideSkinning': 'Scuoiatura',
+      'hearthCutting': 'Taglio cuore',
+      'poisonMilking': 'Mungitura veleno',
       'hornCutting': 'Taglio corna',
       'tanning': 'Concia',
       'hardening': 'Indurimento del cuoio',
@@ -248,6 +254,10 @@ export default {
         'name': 'La prova dell\'armaiolo Dorn',
         'e1': 'L\'armaiolo Dorn giudica un uomo dal lavoro, non dalle parole. Vuole otto pelli, tolte a bestie che ho cacciato e scuoiato io stesso, e prese pulite.',
         'done': 'Ho portato a Dorn otto pelli pulite delle mie prede. Ha giudicato le mie mani degne d\'essere istruite e garantirà per me.'
+      },
+      'apprenticeship': {
+        'name': 'La via dell\'apprendista',
+        'e1': 'La maestra di gilda Aria mi ha detto che un cercatore senza mestiere scende nel profondo a mani nude. Per guadagnarmi equipaggiamento migliore e un inizio più agevole, dovrei dimostrare il mio valore agli artigiani della città e svolgere il loro lavoro. Quando tre maestri garantiranno per me, uno mi prenderà come apprendista.'
       }
     },
     'note': {
@@ -258,6 +268,10 @@ export default {
       'runecraft': {
         'name': 'Creazione di rune',
         'text': 'I maghi della torre mi hanno insegnato la via delle rune. I passi:\n\n1. Una runa comincia da una RICETTA — solo un mago esperto in quella scuola di magia può insegnarla (fuoco, ghiaccio, fulmine, evocazione, cura — ogni maestro custodisce la propria).\n2. Procurati una PIETRA RUNICA VUOTA e gli ingredienti della ricetta.\n3. Al SANTUARIO DELLE RUNE — il planetario d’ottone nella torre dei maghi — lega l’incantesimo alla pietra.\n4. Una runa compiuta è per sempre: attinge al mio mana ogni volta che posso pagarlo, ma solo entro i cerchi magici che ho appreso.\n\nConsiglio: i maestri dei cerchi vendono anche il loro giudizio — chiedi quanto costa il prossimo cerchio in punti apprendimento.'
+      },
+      'trainers': {
+        'name': 'I maestri della gilda',
+        'text': 'I maestri della gilda mi addestrano in cambio di punti apprendimento, che guadagno salendo di livello uccidendo mostri:\n\n• Theodor — la forza, e la lama a una e due mani.\n• Leoniras — la destrezza, e l\'arco e la balestra.\n• Konstantin — il mana, e i cerchi della magia.\n\nLi trovo qui, nella Gilda degli Avventurieri.'
       }
     },
     'trade': {
@@ -393,6 +407,51 @@ export default {
       'poiCamp': 'Campo di cacciatori',
       'poiOak': 'La Grande Quercia',
       'plunder': 'Saccheggia'
+    },
+    'beastiary': {
+      'title': 'Bestiario',
+      'signName': 'Cartello dell’arena',
+      'signPrompt': 'Scegli un avversario',
+      'boardTitle': 'Sfide dell’arena',
+      'fight': 'Combatti nell’arena',
+      'fightStarted': '{name} entra nell’arena!',
+      'victory': 'Vittoria nell’arena! Borsa: {gold} oro',
+      'level': 'Livello',
+      'hp': 'Vita',
+      'damage': 'Danno',
+      'xp': 'PE per uccisione',
+      'resists': 'Resistenze',
+      'weakVs': 'Debole contro',
+      'strongVs': 'Forte contro',
+      'behavior': 'Comportamento',
+      'abilities': 'Abilità',
+      'loot': 'Bottino',
+      'trophies': 'Trofei',
+      'reward': 'Ricompensa dell’arena',
+      'familyBeast': 'Bestia',
+      'familyHumanoid': 'Umanoide',
+      'familyUndead': 'Non morto',
+      'familyConstruct': 'Costrutto',
+      'dmgBlunt': 'Contundente',
+      'dmgStrike': 'Fendente',
+      'dmgPierce': 'Perforante',
+      'dmgMagic': 'Magia',
+      'tacticWolf': 'Cacciatore di branco: ti accerchia e colpisce ai fianchi.',
+      'tacticFlanker': 'Fiancheggiatore: aggira la tua guardia e morde di lato.',
+      'tacticFighter': 'Attaccabrighe: preme frontalmente e scambia colpi pesanti.',
+      'tacticMaster': 'Maestro d’armi: finta, para e punisce ogni apertura.',
+      'tacticRookie': 'Novellino: colpi goffi con lunghe aperture.',
+      'abilityMelee': 'Attacchi in mischia',
+      'abilityLunge': 'Attacco in balzo',
+      'abilityBoss': 'Boss',
+      'abilityBolts': 'Aleggia e scaglia dardi arcani',
+      'abilityPoisonBolts': 'Sputa dardi velenosi a distanza',
+      'abilityFireballs': 'Scaglia palle di fuoco a distanza',
+      'abilitySporeClouds': 'Lancia nubi di spore',
+      'abilityCyclops': 'Mazzate e massi scagliati',
+      'lootHumanoid': 'Una borsa d’oro e provviste',
+      'lootUndead': 'Poche monete funebri annerite',
+      'lootBeast': 'Carne cruda; trofei per un cacciatore esperto'
     },
     'guild': {
       'title': 'Gilda degli Avventurieri',

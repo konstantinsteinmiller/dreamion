@@ -12,6 +12,7 @@ import { RICH_PROPS } from './rich'
 import { HOUSING_PROPS } from './housing'
 import { ARCADE_PROPS } from './arcade'
 import { CAGE_PROPS } from './cage'
+import { ARENA_PROPS } from './arena'
 import type { G2Prop } from './kit'
 
 /**
@@ -33,7 +34,8 @@ const RAW_PROPS: G2Prop[] = [
   ...RICH_PROPS,
   ...HOUSING_PROPS,
   ...ARCADE_PROPS,
-  ...CAGE_PROPS
+  ...CAGE_PROPS,
+  ...ARENA_PROPS
 ]
 
 // a few generic ids (barrel, crate, oreHeap…) exist in more than one category —

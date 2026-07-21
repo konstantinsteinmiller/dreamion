@@ -95,6 +95,12 @@ export interface GameEventMap {
    */
   'door:pick': { id: string }
   /**
+   * A pickpocket attempt was CAUGHT (the dex check failed). WorldScene turns the
+   * target NPC (spot id) hostile via `registerAssault`, which draws weapons, calls
+   * the same-guild NPCs to assist, and levies the town fine (→ wanted state).
+   */
+  'pickpocket:caught': { spotId: string }
+  /**
    * SPELLCRAFT (declared by the scene-wiring side; systems/spellcraft.ts owns
    * the CustomSpell shape — if that module later lands its own declarations,
    * keep a single copy). Emitted by SpellCraftPanel's [Test spell]: the scene

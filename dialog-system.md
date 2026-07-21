@@ -212,8 +212,15 @@ Each spoken line's audio lives at **either** of these (checked in this order):
 ```
 public/speech/<locale>/<npcId>/<LINE_ID>.ogg      ← organised, per-NPC folder
 public/speech/<locale>/<LINE_ID>.ogg              ← FLAT — just drop it in the locale folder
-public/speech/<locale>/svm/<SVM_ID>.ogg           ← ambient SVM lines (or flat, as above)
+public/speech/<locale>/svm/<voiceId>/<SVM_ID>.ogg ← ambient SVM lines, per-VOICE folder
+public/speech/<locale>/svm/<SVM_ID>.ogg           ← …or flat under svm/ (or the locale root)
 ```
+
+> **Auto-generate placeholders (local, free TTS):** `pnpm voice-over:setup` then
+> `pnpm voice-over:generate` renders every missing en/de line with a distinct
+> Piper voice per character (cast in `src/game/data/voices.ts`) — see
+> **`voice-over-workflow.md`**. Drop production recordings on top of the same
+> paths anytime; they win and are never overwritten.
 
 - `<locale>` follows the player's language (`en`, `de`, …), falling back to
   `en`. Record English into `public/speech/en/`.

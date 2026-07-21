@@ -1768,6 +1768,7 @@ const setupStation9 = (world: GauntletWorld): void => {
   // fight manager: NPCs attack the player through the P3 damage pipeline
   fightManager.init({
     playerPos: () => ({ x: engine?.player.x ?? 0, z: engine?.player.z ?? 0 }),
+    playerYaw: () => engine?.player.yaw ?? 0,
     damagePlayer: (raw) => combat?.damagePlayer(raw),
     playerAttacking: () => combatRef.value?.attacking ?? false,
     onFighterAttack: (id) => agentSprites?.react(id, 'attack'),

@@ -91,6 +91,8 @@ export const G2_QUESTS_KEY = 'g2_quests'
 // Which of the five masters have vouched for the player, and the ONE job the
 // player has committed to (final once chosen).
 export const G2_APPRENTICE_KEY = 'g2_apprentice'
+// Spot ids the player has already attempted to pickpocket (systems/pickpocket.ts).
+export const G2_PICKPOCKET_KEY = 'g2_pickpocket'
 // Chapter number (systems/chapter.ts).
 export const G2_CHAPTER_KEY = 'g2_chapter'
 // Rebindable key bindings: action → KeyboardEvent code (systems/keybinds.ts).

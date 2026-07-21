@@ -68,7 +68,13 @@ export default {
       'acrobatics': 'Akrobasi',
       'pickpocket': 'Yankesicilik',
       'lockpicking': 'Kilit açma',
-      'skinning': 'Deri yüzme',
+      'teethCutting': 'Diş kesme',
+      'clawCutting': 'Pençe kesme',
+      'furCutting': 'Kürk kesme',
+      'wingCutting': 'Kanat kesme',
+      'hideSkinning': 'Deri yüzme',
+      'hearthCutting': 'Kalp kesme',
+      'poisonMilking': 'Zehir sağma',
       'hornCutting': 'Boynuz kesme',
       'tanning': 'Tabaklama',
       'hardening': 'Deri sertleştirme',
@@ -248,6 +254,10 @@ export default {
         'name': 'Zırhçı Dorn’un Sınavı',
         'e1': 'Zırhçı Dorn bir adamı sözüne değil, işine göre tartar. Sekiz post istiyor — kendi avlayıp kendi yüzdüğüm hayvanlardan, temiz alınmış.',
         'done': 'Dorn’a kendi avımdan sekiz temiz post götürdüm. Ellerimi eğitilmeye değer buldu ve bana kefil olacak.'
+      },
+      'apprenticeship': {
+        'name': 'Çırağın Yolu',
+        'e1': 'Lonca ustası Aria bana, zanaatı olmayan bir kâşifin derinliklere elleri boş indiğini söyledi. Daha iyi teçhizat ve daha yumuşak bir başlangıç hak etmek için, kasabanın zanaatkârlarına kendimi kanıtlamalı ve onların işini yapmalıyım. Üç usta bana kefil olduğunda, biri beni çırak olarak alacak.'
       }
     },
     'note': {
@@ -258,6 +268,10 @@ export default {
       'runecraft': {
         'name': 'Rün yapımı',
         'text': 'Kulenin büyücüleri bana rün yolunu öğretti. Adımlar:\n\n1. Bir rün TARİFLE başlar — onu ancak o büyü okulunda usta bir büyücü öğretebilir (ateş, buz, yıldırım, çağırma, şifa — her usta kendininkini saklar).\n2. BOŞ BİR RÜN TAŞI ve tarifin malzemelerini topla.\n3. RÜN SUNAĞINDA — büyücü kulesindeki pirinç gökküre düzeneğinde — büyüyü taşa bağla.\n4. Bitmiş bir rün sonsuza dektir: manamı ödeyebildiğim sürece tekrar tekrar kullanılır, ama yalnızca ustalaştığım büyü çemberleri içinde.\n\nİpucu: çember öğretmenleri hükümlerini de satar — bir sonraki çemberin kaç öğrenme puanı ettiğini sor.'
+      },
+      'trainers': {
+        'name': 'Loncanın Öğretmenleri',
+        'text': 'Loncanın öğretmenleri beni Öğrenme Puanları karşılığında eğitir; bu puanları canavar öldürüp seviye atlayarak kazanırım:\n\n• Theodor — güç, ayrıca tek ve çift elli kılıç.\n• Leoniras — çeviklik, ayrıca yay ve tatar yayı.\n• Konstantin — mana, ayrıca büyü çemberleri.\n\nOnları burada, Maceracılar Loncası\'nda bulurum.'
       }
     },
     'trade': {
@@ -393,6 +407,51 @@ export default {
       'poiCamp': 'Avcı kampı',
       'poiOak': 'Ulu Meşe',
       'plunder': 'Yağmala'
+    },
+    'beastiary': {
+      'title': 'Canavar Kitabı',
+      'signName': 'Arena Panosu',
+      'signPrompt': 'Rakip seç',
+      'boardTitle': 'Arena Meydan Okumaları',
+      'fight': 'Arenada savaş',
+      'fightStarted': '{name} arenaya giriyor!',
+      'victory': 'Arena zaferi! Kese: {gold} altın',
+      'level': 'Seviye',
+      'hp': 'Can',
+      'damage': 'Hasar',
+      'xp': 'Öldürme TP',
+      'resists': 'Dirençler',
+      'weakVs': 'Zayıf olduğu',
+      'strongVs': 'Dirençli olduğu',
+      'behavior': 'Davranış',
+      'abilities': 'Yetenekler',
+      'loot': 'Ganimet',
+      'trophies': 'Ganimet parçaları',
+      'reward': 'Arena ödülü',
+      'familyBeast': 'Canavar',
+      'familyHumanoid': 'İnsansı',
+      'familyUndead': 'Hortlak',
+      'familyConstruct': 'Yapıntı',
+      'dmgBlunt': 'Ezici',
+      'dmgStrike': 'Kesici',
+      'dmgPierce': 'Delici',
+      'dmgMagic': 'Büyü',
+      'tacticWolf': 'Sürü avcısı — etrafında döner, yanlardan saldırır.',
+      'tacticFlanker': 'Yandan saldıran — savunmanı dolaşıp yandan ısırır.',
+      'tacticFighter': 'Dövüşçü — doğrudan üstüne gelir, ağır darbeler savurur.',
+      'tacticMaster': 'Silah ustası — aldatır, savuşturur ve her açığı cezalandırır.',
+      'tacticRookie': 'Acemi — uzun açıklar veren hantal savruşlar.',
+      'abilityMelee': 'Yakın dövüş saldırıları',
+      'abilityLunge': 'Atılma saldırısı',
+      'abilityBoss': 'Patron',
+      'abilityBolts': 'Süzülür ve gizemli oklar fırlatır',
+      'abilityPoisonBolts': 'Uzaktan zehirli oklar tükürür',
+      'abilityFireballs': 'Uzaktan ateş topları fırlatır',
+      'abilitySporeClouds': 'Patlayan spor bulutları savurur',
+      'abilityCyclops': 'Topuz darbeleri ve fırlatılan kayalar',
+      'lootHumanoid': 'Bir kese altın ve erzak',
+      'lootUndead': 'Birkaç kararmış mezar parası',
+      'lootBeast': 'Çiğ et; usta avcıya ganimet parçaları'
     },
     'guild': {
       'title': 'Maceracılar Loncası',

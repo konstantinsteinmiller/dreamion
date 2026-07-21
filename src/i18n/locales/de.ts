@@ -100,7 +100,13 @@ export default {
       'acrobatics': 'Akrobatik',
       'pickpocket': 'Taschendiebstahl',
       'lockpicking': 'Schlösserknacken',
-      'skinning': 'Häuten',
+      'teethCutting': 'Zähne schneiden',
+      'clawCutting': 'Klauen schneiden',
+      'furCutting': 'Fell schneiden',
+      'wingCutting': 'Flügel schneiden',
+      'hideSkinning': 'Häuten',
+      'hearthCutting': 'Herz schneiden',
+      'poisonMilking': 'Gift melken',
       'hornCutting': 'Hörner schneiden',
       'tanning': 'Gerben',
       'hardening': 'Lederhärten',
@@ -280,9 +286,22 @@ export default {
         'name': 'Die Prüfung des Rüstungsmachers Dorn',
         'e1': 'Rüstungsmacher Dorn misst einen Mann an seiner Arbeit, nicht an seinem Wort. Er will acht Felle — von Bestien, die ich selbst erlegt und abgezogen habe, und sauber abgezogen.',
         'done': 'Ich brachte Dorn acht saubere Felle von meinen eigenen Beutetieren. Er befand meine Hände für lehrwürdig und wird für mich bürgen.'
+      },
+      'apprenticeship': {
+        'name': 'Der Weg des Lehrlings',
+        'e1': 'Gildenmeisterin Aria sagte mir, ein Schatzgräber ohne Handwerk steigt mit bloßen Händen in die Tiefe. Um bessere Ausrüstung und einen leichteren Anfang zu verdienen, sollte ich mich vor den Handwerkern der Stadt bewähren und ihre Arbeit tun. Sobald drei Meister für mich bürgen, nimmt mich einer als Lehrling auf.'
+      },
+      'officerLoan': {
+        'name': 'Das Darlehen des Offiziers',
+        'e1': 'Ich hatte kein Gold für meine Strafe, also beglich sie der Offizier der Wache aus seiner eigenen Truhe — {n} Gold — und strich das Buch als bezahlt. Eine einmalige Gnade. Ich schulde ihm jede Münze davon und muss es ihm in der Kaserne zurückzahlen.',
+        'done': 'Ich habe dem Offizier der Wache alles zurückgezahlt. Die Truhe vergisst mich.'
       }
     },
     'note': {
+      'honestWork': {
+        'name': 'Ehrliche Arbeit — Holzfällen',
+        'text': 'Pleite und gesucht, und das eine Darlehen des Offiziers schon verbraucht — da setzte er mich an ehrliche Arbeit. Er gab mir eine Holzfälleraxt. Das Geschäft:\n\n1. Vor den Stadtmauern steht Holz. Mit der Axt im Gepäck schlage einen Baum ([E]), um ihn zu fällen und zu HOLZSTÄMMEN zu zerhauen.\n2. Bring die Stämme zurück zum Offizier der Wache in die Kaserne.\n3. Er zahlt 10 Gold je Stamm, an seinem Tisch gezählt.\n\nEr kauft nur, solange ich wirklich blank bin — genug, um mich aus Schuld oder Strafe zu graben, kein Auskommen. Habe ich wieder Münzen, sind die Händler das bessere Geschäft.'
+      },
       'scrollwriting': {
         'name': 'Zauberschriftrollen schreiben',
         'text': 'Haynold lehrte mich die Kunst, Zauberschriftrollen zu schreiben. Die Schritte:\n\n1. Jede Schriftrolle beginnt mit einem REZEPT — lies eine Rezeptrolle, um es zu lernen (kaufe oder finde sie; Haynold verkauft einige).\n2. Besorge eine leere Schriftrolle und die Zutaten des Rezepts.\n3. Zerstoße die Zutaten im Mörser und vermenge sie mit etwas Alkohol vom Schreibtisch zu magischer Tinte.\n4. Zeichne am Schreibtisch die Rune des Zaubers aus dem Rezept, um die Schriftrolle zu schreiben.\n\nTipp: Eine geschriebene Schriftrolle ist einmalig, kostet aber nur einen Bruchteil des Manas des Zaubers — hebe dir ein paar für schwere Kämpfe auf.'
@@ -290,6 +309,10 @@ export default {
       'runecraft': {
         'name': 'Runen erschaffen',
         'text': 'Die Magier des Turms lehrten mich den Pfad der Runen. Die Schritte:\n\n1. Eine Rune beginnt mit einem REZEPT — nur ein Magier, der in dieser Schule der Magie bewandert ist, kann es lehren (Feuer, Eis, Blitz, Beschwörung, Heilung — jeder Meister hütet sein eigenes).\n2. Besorge einen LEEREN RUNENSTEIN und die Zutaten des Rezepts.\n3. Binde am RUNENSCHREIN — dem messingnen Planetarium im Magierturm — den Zauber in den Stein.\n4. Eine fertige Rune ist für immer: Sie zehrt von meinem Mana, so oft ich es zahlen kann, doch nur innerhalb der Magierkreise, die ich gemeistert habe.\n\nTipp: Die Lehrer der Kreise verkaufen auch ihr Urteil — frag, was der nächste Kreis an Lernpunkten kostet.'
+      },
+      'trainers': {
+        'name': 'Die Lehrmeister der Gilde',
+        'text': 'Die Lehrmeister der Gilde schulen mich für Lernpunkte, die ich verdiene, indem ich durch Monsterjagd aufsteige:\n\n• Theodor — Stärke sowie die ein- und zweihändige Klinge.\n• Leoniras — Geschick sowie Bogen und Armbrust.\n• Konstantin — Mana sowie die Magiekreise.\n\nIch finde sie hier in der Abenteurergilde.'
       }
     },
     'trade': {
@@ -430,6 +453,51 @@ export default {
       'cageUnlock': 'Käfig aufschließen', 'cageLockedNoKey': 'Verschlossen — die Banditen haben den Schlüssel', 'cageOpened': 'Die Käfigtür schwingt auf.', 'cageNeedKey': 'Du brauchst den Käfigschlüssel.',
       'hostageQuest': 'Das gefangene Mädchen', 'hostageStart': 'Banditen halten ein junges Mädchen in ihrem Waldlager gefangen. Streck sie nieder, nimm den Schlüssel und befrei sie.', 'hostageDone': 'Ich habe das Mädchen aus dem Käfig der Banditen befreit. Sie findet allein nach Hause.',
       'plunder': 'Plündern'
+    },
+    'beastiary': {
+      'title': 'Bestiarium',
+      'signName': 'Arena-Aushang',
+      'signPrompt': 'Gegner wählen',
+      'boardTitle': 'Arena-Herausforderungen',
+      'fight': 'In der Arena kämpfen',
+      'fightStarted': '{name} betritt die Arena!',
+      'victory': 'Arenasieg! Börse: {gold} Gold',
+      'level': 'Stufe',
+      'hp': 'Leben',
+      'damage': 'Schaden',
+      'xp': 'Tötungs-EP',
+      'resists': 'Widerstände',
+      'weakVs': 'Schwach gegen',
+      'strongVs': 'Stark gegen',
+      'behavior': 'Verhalten',
+      'abilities': 'Fähigkeiten',
+      'loot': 'Beute',
+      'trophies': 'Trophäen',
+      'reward': 'Arenalohn',
+      'familyBeast': 'Bestie',
+      'familyHumanoid': 'Humanoid',
+      'familyUndead': 'Untot',
+      'familyConstruct': 'Konstrukt',
+      'dmgBlunt': 'Wucht',
+      'dmgStrike': 'Hieb',
+      'dmgPierce': 'Stich',
+      'dmgMagic': 'Magie',
+      'tacticWolf': 'Rudeljäger — umkreist dich und schlägt von der Flanke zu.',
+      'tacticFlanker': 'Flankierer — huscht um deine Deckung und beißt von der Seite.',
+      'tacticFighter': 'Schläger — geht frontal ran und tauscht schwere Treffer.',
+      'tacticMaster': 'Waffenmeister — täuscht, pariert und bestraft jede Blöße.',
+      'tacticRookie': 'Grünschnabel — plumpe Schwünge mit langen Blößen.',
+      'abilityMelee': 'Nahkampfangriffe',
+      'abilityLunge': 'Sprungangriff',
+      'abilityBoss': 'Boss',
+      'abilityBolts': 'Schwebt und verschießt arkane Geschosse',
+      'abilityPoisonBolts': 'Spuckt Giftgeschosse aus der Distanz',
+      'abilityFireballs': 'Schleudert Feuerbälle aus der Distanz',
+      'abilitySporeClouds': 'Wirft platzende Sporenwolken',
+      'abilityCyclops': 'Keulenschläge und geschleuderte Felsen',
+      'lootHumanoid': 'Eine Börse Gold und Proviant',
+      'lootUndead': 'Ein paar angelaufene Grabmünzen',
+      'lootBeast': 'Rohes Fleisch; Trophäen für einen kundigen Jäger'
     },
     'guild': {
       'title': 'Abenteurergilde',

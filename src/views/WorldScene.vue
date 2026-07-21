@@ -106,6 +106,7 @@ import { deepestFloor } from '@/game/systems/dungeonProgress'
 import { poisForWorld, placePoi, removePoi, type Poi } from '@/game/systems/poi'
 import { buildPoiMarker } from '@/dream/poiMarkers'
 import { runWorldStartup } from '@/game/systems/worldStartup'
+import { pendingRescue } from '@/game/systems/rescue'
 import { endWorldTransition } from '@/use/useWorldTransition'
 // panels
 import FMuteButton from '@/components/atoms/FMuteButton.vue'
@@ -116,6 +117,9 @@ import BookOverlay from '@/components/game/BookOverlay.vue'
 import CharacterSheet from '@/components/game/CharacterSheet.vue'
 import TrainerPanel from '@/components/game/TrainerPanel.vue'
 import { TRAINERS, type TrainerInfo } from '@/game/data/trainers'
+import { TROPHY_TEACH_SKILL_IDS } from '@/game/data/dialogs/trophyTeachShared'
+import { setPpTarget } from '@/game/systems/pickpocket'
+import { pickpocketInfo } from '@/game/data/dialogs/pickpocketShared'
 import JournalPanel from '@/components/game/JournalPanel.vue'
 import DialogueBox from '@/components/game/DialogueBox.vue'
 import SvmSubtitle from '@/components/game/SvmSubtitle.vue'
@@ -514,8 +518,13 @@ const angryNpcs = new Set<string>()
 // true while the current mob means to KILL (and rob) the player, not merely beat
 // him unconscious — set by a witnessed murder, cleared when the mob stands down
 let mobLethal = false
-const WARN2_AT = 3 // 2nd warning ("...or it will hurt — a lot!") + draw + close in
-const ATTACK_AT = 8 // grace over (3 s + 5 s): rally the quarter + blades out to subdue
+// TWO spoken warnings BEFORE any steel: the first the instant they see the drawn
+// weapon, the second WARN2_AT later. WARN2_AT sits past the 3.2 s bark cooldown
+// (was 3 s → a lone guard's 2nd warning got swallowed and he seemed to attack
+// out of nowhere). Only when both warnings have gone unheeded (ATTACK_AT) do the
+// blades come out — the draw + close-in is NO LONGER folded into warning #2.
+const WARN2_AT = 4 // 2nd spoken warning
+const ATTACK_AT = 9 // grace over: two warnings given, THEN draw + close + subdue
 const HELP_RADIUS = 20 // how far the alarm carries to same-guild NPCs when the mob rallies
 // how far a hunter chases before it gives up and heads home (like a dungeon
 // monster's leash). Relentless while the blood-price is UNPAID; short once the
@@ -674,20 +683,21 @@ const tickJustice = (dt: number): void => {
     for (const a of seers) {
       if (!angryNpcs.has(a.id)) { angryNpcs.add(a.id); a.clearQueue(); a.setState(getAiState('ZS_Talk')!) }
     }
-    if (armsStage < 1) { // first warning
+    if (armsStage < 1) { // FIRST spoken warning — they hold their ground, weapons sheathed
       armsStage = 1
       const w = nearestAngry(p.x, p.z)
       if (w) emitBark(w.id, 'weaponWarn1', w.x, 1.9, w.z)
     }
-    if (armsStage < 2 && armsTimer >= WARN2_AT) { // 2nd warning, draw + close in (still holding)
+    if (armsStage < 2 && armsTimer >= WARN2_AT) { // SECOND spoken warning — still only words, no steel
       armsStage = 2
-      for (const a of seers) { engageFighter(a.id, true, false); emitBark(a.id, 'weaponWarn2', a.x, 1.9, a.z) }
+      const w = nearestAngry(p.x, p.z)
+      if (w) emitBark(w.id, 'weaponWarn2', w.x, 1.9, w.z)
     }
-    if (armsStage < 3 && armsTimer >= ATTACK_AT) { // grace over: rally the quarter + blades out
+    if (armsStage < 3 && armsTimer >= ATTACK_AT) { // two warnings unheeded: NOW draw, close in + subdue
       armsStage = 3
-      chargeRaisedArms() // fine only bites NOW — sheathing during the grace is free
+      chargeRaisedArms() // fine only bites NOW — sheathing during either warning is free
+      for (const a of seers) engageFighter(a.id, false, false) // draw + close + subdue (non-lethal)
       callForHelp() // same-guild townsfolk nearby rush in to help subdue
-      for (const id of angryNpcs) fightManager.setHold(id, false)
     }
   }
 
@@ -841,6 +851,16 @@ watch(townWanted, (wanted) => { if (!wanted) resetTownAnger() })
 // inside payTownFine itself. Also drop the murder-hunt intent so tickJustice's
 // `cause` can't re-engage this frame.
 const offFinePaid = onTownFinePaid(() => { mobLethal = false; resetTownAnger() })
+// a CAUGHT pickpocket (the dex check failed): the mark and his same-guild
+// neighbours draw on you, and the raised-arms fine marks you a wanted thief
+// (cleared at the barracks). registerAssault runs the whole mob; a "Thief!" bark
+// sells it. Fleeing calms the mob (leash), but the fine keeps NPCs from talking
+// to you — except the officer — until you pay.
+const offPickpocketCaught = gameEvents.on('pickpocket:caught', ({ spotId }) => {
+  const tg = getTarget(spotId)
+  if (tg) emitBark(spotId, 'theft', tg.x, 1.9, tg.z)
+  registerAssault(spotId)
+})
 
 // day/night overlay (same model as the gauntlet)
 const darkness = computed(() => {
@@ -1095,7 +1115,7 @@ const spawnTownNpc = (spot: NpcSpot): string => {
     // the talk/focus interactable is wrapped in a re-runnable thunk so a downed
     // NPC can drop it (letting the "[E] Plunder" body prompt win) and restore it
     // verbatim if he comes to from a knockout (see standUpNpc / ensureNpcCorpse)
-    const registerNpcTalk = (): void => registerInteractable({
+    const registerNpcTalk = () => registerInteractable({
       // wider reach than before so you can talk across a counter/table; the
       // Guildmistress sits behind the deep bar, so she gets extra range
       id: spot.id, kind: 'npc', x: spot.x, z: spot.z, y: spot.y ?? 0, labelY: 1.8, radius: isReceptionist ? 4.4 : 3.6,
@@ -1122,6 +1142,7 @@ const spawnTownNpc = (spot: NpcSpot): string => {
                 agent.clearQueue()
                 agent.setState(getAiState('ZS_Talk')!)
                 agent.yaw = Math.atan2(-(engine!.player.x - agent.x), -(engine!.player.z - agent.z))
+                setPpTarget(spot.id) // this guard is the pickpocket mark
                 startDialogue({ npcId: 'town-guard', npcName: spot.name })
                 return
               }
@@ -1148,6 +1169,7 @@ const spawnTownNpc = (spot: NpcSpot): string => {
               agent.clearQueue()
               agent.setState(getAiState('ZS_Talk')!)
               agent.yaw = Math.atan2(-(engine!.player.x - agent.x), -(engine!.player.z - agent.z))
+              setPpTarget(spot.id) // this NPC is the pickpocket mark for the pickpocket topic
               startDialogue({
                 npcId: spot.dialogue,
                 npcName: spot.name,
@@ -1271,7 +1293,7 @@ const chopTree = (tr: DreamisTree): void => {
   swingAxe()
   if (axeHitTimer) clearTimeout(axeHitTimer)
   axeHitTimer = window.setTimeout(() => {
-    playSound('stone-cut', 0.05, 0.55 + Math.random() * 0.15) // pitched DOWN off the rock-strike: wood, not stone
+    playSound('axe-chop', 0.06, 0.92 + Math.random() * 0.16) // steel biting wood (scripts/audio/gen-axe-chop.mjs)
     const res = chopStep(tr.id)
     if (res.kind === 'felled') { fellTree(tr); return }
     if (res.kind !== 'yield') return
@@ -1302,6 +1324,17 @@ const populate = (w: DreamisWorld): void => {
   // one shared street net so every NPC pathfinds + claims freepoints on it
   setStatesWaynet(w.waynet)
   for (const d of [...GAUNTLET_DIALOGUES, ...TOWN_DIALOGUES, ...NPC_DIALOGS]) registerDialogue(d)
+  // a "Pickpocket (difficulty)" topic per pickpocketable NPC (has a dialogue +
+  // real stats; skip prisoners and the fine-collecting barracks officer). The
+  // difficulty + take scale with the mark's dexterity; ppTarget (set on talk)
+  // keeps a shared-dialogue-id topic on the NPC actually being robbed.
+  for (const spot of w.npcSpots) {
+    // guards carry no per-spot dialogue id — they share the 'town-guard' talk
+    const dialogueId = spot.dialogue ?? (spot.kind === 'guard' ? 'town-guard' : null)
+    if (!dialogueId || spot.kind === 'prisoner' || spot.id === BARRACKS_OFFICER_ID) continue
+    const dex = npcLoadout(spot.kind, spot.id)?.dexterity
+    if (dex != null) registerDialogue(pickpocketInfo(spot.id, dialogueId, dex))
+  }
 
   for (const spot of w.npcSpots) spawnTownNpc(spot)
 
@@ -1332,6 +1365,7 @@ const populate = (w: DreamisWorld): void => {
       },
       onInteract: () => {
         if (doorLockedForPlayer(dr)) {
+          if (playerStats.value.skills.lockpicking < 1) { playSvm('SVM_LOCKPICKING_NEED_LEARN'); return } // learn lockpicking first (Tropher)
           // same entry rule as the dungeon's pickable chests: no picks, no panel
           if (countOf('itmi_lockpick') < 1) { toast(t('dream.mobsi.noLockpicks')); playSvm('SVM_DOOR_LOCKED'); return }
           lockpickDoor = dr
@@ -1544,6 +1578,7 @@ const onDoorPicked = (): void => {
 // hard-built town doors use (levelEditor's wireDoor emits this)
 let lockpickPlacedId: string | null = null
 const offDoorPick = gameEvents.on('door:pick', ({ id }) => {
+  if (playerStats.value.skills.lockpicking < 1) { playSvm('SVM_LOCKPICKING_NEED_LEARN'); return } // learn lockpicking first (Tropher)
   lockpickPlacedId = id
   lockpickDoor = null
   lockpickSequence.value = doorLockSequence(id)
@@ -1712,7 +1747,20 @@ const offTrainer = gameEvents.on('trainer:open', ({ id }) => {
 // Haynold's scroll-writing hand-off: the instant the scribe SKILL is bought,
 // close the learning menu and let Haynold run the immersive intro dialogue
 // (DIA_HAYNOLD_SCROLLWRITING_LEARN → first recipe scroll + journal note + quest).
+// skills whose purchase should CLOSE the panel and re-open the teacher, so the
+// teacher's important "how to do it" LEARN dialog auto-runs (the 8 trophy skills
+// + the two thief skills; Tropher teaches all of them, the Armourer the trophies).
+const TEACH_REOPEN_SKILLS = new Set<string>([...TROPHY_TEACH_SKILL_IDS, 'lockpicking', 'pickpocket'])
 const offTrainerLearned = gameEvents.on('trainer:learned', ({ id, what, recipeId }) => {
+  // Tropher / the Armourer: buying a trophy or thief skill re-opens the teacher
+  // so its important LEARN info (gated on the skill + a per-skill `taught_` flag)
+  // plays its Gothic-2 how-to once. Other purchases (tanning/hardening/…) stay
+  // in the panel so the player can keep buying the crafting chain.
+  if ((id === 'armorer' || id === 'tropher') && what && TEACH_REOPEN_SKILLS.has(what)) {
+    showTrainer.value = false
+    startDialogue({ npcId: id, npcName: TRAINERS[id]?.name ?? id })
+    return
+  }
   if (id === 'haynold' && what === 'scrollwriting') {
     showTrainer.value = false
     startDialogue({ npcId: 'haynold', npcName: TRAINERS.haynold?.name ?? 'Haynold' })
@@ -2068,6 +2116,7 @@ onMounted(() => {
   fightManager.clear()
   fightManager.init({
     playerPos: () => ({ x: engine?.player.x ?? 0, z: engine?.player.z ?? 0 }),
+    playerYaw: () => engine?.player.yaw ?? 0,
     damagePlayer: (raw, damageType) => combat?.damagePlayer(raw, damageType),
     playerAttacking: () => combatRef.value?.attacking ?? false,
     onFighterAttack: (id) => agentSprites?.react(id, 'attack'),
@@ -2086,7 +2135,16 @@ onMounted(() => {
   // spawn the player: normally at the harbour dock, but just in front of the
   // town's dungeon portal when returning up from the dungeon (one-shot flag)
   const devResume = import.meta.env.DEV ? readDevResumePos() : null
-  if (sessionStorage.getItem('dreamReturnFromDungeon')) {
+  if (pendingRescue() !== null) {
+    // GUILD RESCUE: pulled out of the dungeon before the monsters finished you —
+    // arrive at the receptionist desk, facing Guildmistress Aria for her word on
+    // the toll (see her rescue info in townDialogues + the trigger below).
+    sessionStorage.removeItem('dreamReturnFromDungeon') // a rescue supersedes the normal portal return
+    const recep = world.npcSpots.find((s) => s.id === 'guild-receptionist')
+    engine.player.x = recep?.x ?? 14
+    engine.player.z = (recep?.z ?? -56.3) + 4.3 // stand in front of the desk
+    engine.player.yaw = 0 // face the desk (−z)
+  } else if (sessionStorage.getItem('dreamReturnFromDungeon')) {
     sessionStorage.removeItem('dreamReturnFromDungeon')
     engine.player.x = world.dungeonPortal.x
     engine.player.z = world.dungeonPortal.z + 2.5
@@ -2194,6 +2252,11 @@ onMounted(() => {
     toast
   })
   endWorldTransition() // clear the between-worlds loading cover — the town is built
+  // guild dungeon-rescue: the instant the town is live, open Aria's dialogue so she
+  // comments on the toll (her rescue info auto-runs; it clears the pending rescue).
+  if (pendingRescue() !== null) {
+    window.setTimeout(() => { startDialogue({ npcId: 'guild-receptionist', npcName: 'Guildmistress Aria' }) }, 550)
+  }
 })
 
 onUnmounted(() => {
@@ -2208,6 +2271,7 @@ onUnmounted(() => {
   cheatDispose?.()
   editorDispose?.()
   offFinePaid()
+  offPickpocketCaught()
   clearEditor()
   setHouseSignResolver(null)
   clearHousing()

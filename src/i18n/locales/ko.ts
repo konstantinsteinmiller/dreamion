@@ -68,7 +68,13 @@ export default {
       'acrobatics': '곡예',
       'pickpocket': '소매치기',
       'lockpicking': '자물쇠 따기',
-      'skinning': '가죽 벗기기',
+      'teethCutting': '이빨 자르기',
+      'clawCutting': '발톱 자르기',
+      'furCutting': '털 자르기',
+      'wingCutting': '날개 자르기',
+      'hideSkinning': '가죽 벗기기',
+      'hearthCutting': '심장 자르기',
+      'poisonMilking': '독 채취',
       'hornCutting': '뿔 자르기',
       'tanning': '무두질',
       'hardening': '가죽 경화',
@@ -248,6 +254,10 @@ export default {
         'name': '갑옷장인 도른의 시험',
         'e1': '갑옷장인 도른은 말이 아니라 솜씨로 사람을 판단한다. 그는 가죽 여덟 장을 원한다 — 내가 직접 사냥하고 벗긴 짐승의 가죽을, 흠 없이 깨끗하게 벗긴 것으로.',
         'done': '내 손으로 잡은 짐승에서 벗긴 깨끗한 가죽 여덟 장을 도른에게 가져다주었다. 그는 내 손이 가르칠 만하다고 보고 나를 보증해 줄 것이다.'
+      },
+      'apprenticeship': {
+        'name': '견습생의 길',
+        'e1': '길드장 아리아는 재주 없는 탐색자는 맨손으로 심연에 내려간다고 했다. 더 나은 장비와 한결 수월한 시작을 얻으려면, 마을의 장인들 앞에서 실력을 증명하고 그들의 일을 해내야 한다. 세 명의 장인이 나를 보증하면, 그중 하나가 나를 견습생으로 받아들일 것이다.'
       }
     },
     'note': {
@@ -258,6 +268,10 @@ export default {
       'runecraft': {
         'name': '룬 제작',
         'text': '탑의 마법사들이 내게 룬의 길을 가르쳐 주었다. 순서는 이렇다.\n\n1. 룬은 제조법에서 시작한다 — 그 마법 계열에 정통한 마법사만이 가르칠 수 있다(불, 얼음, 번개, 소환, 치유 — 스승마다 저마다의 것을 간직한다).\n2. 빈 룬석과 제조법의 재료를 모은다.\n3. 룬 제단 — 마법사 탑의 놋쇠 천체 모형 — 에서 주문을 돌에 봉인한다.\n4. 완성된 룬은 영원하다. 마나를 치를 수 있는 한 얼마든지 쓸 수 있지만, 내가 통달한 마법 서클 안에서만 통한다.\n\n요령: 서클 스승들은 안목도 판다 — 다음 서클이 학습 포인트로 얼마인지 물어보라.'
+      },
+      'trainers': {
+        'name': '길드의 스승들',
+        'text': '길드의 스승들은 학습 포인트를 받고 나를 단련시킨다. 학습 포인트는 괴물을 잡아 레벨을 올려 얻는다:\n\n• 테오도르 — 힘, 그리고 한손검과 양손검.\n• 레오니라스 — 민첩, 그리고 활과 석궁.\n• 콘스탄틴 — 마나, 그리고 마법의 원.\n\n나는 이곳 모험가 길드에서 그들을 만난다.'
       }
     },
     'trade': {
@@ -393,6 +407,51 @@ export default {
       'poiCamp': '사냥꾼 야영지',
       'poiOak': '거대한 참나무',
       'plunder': '약탈'
+    },
+    'beastiary': {
+      'title': '마수도감',
+      'signName': '투기장 게시판',
+      'signPrompt': '상대 선택',
+      'boardTitle': '투기장 도전',
+      'fight': '투기장에서 싸우기',
+      'fightStarted': '{name}이(가) 투기장에 들어섭니다!',
+      'victory': '투기장 승리! 보상: 금화 {gold}닢',
+      'level': '레벨',
+      'hp': '체력',
+      'damage': '공격력',
+      'xp': '처치 경험치',
+      'resists': '저항',
+      'weakVs': '약점',
+      'strongVs': '강한 저항',
+      'behavior': '행동 방식',
+      'abilities': '능력',
+      'loot': '전리품',
+      'trophies': '트로피',
+      'reward': '투기장 보상',
+      'familyBeast': '야수',
+      'familyHumanoid': '인간형',
+      'familyUndead': '언데드',
+      'familyConstruct': '구조체',
+      'dmgBlunt': '타격',
+      'dmgStrike': '참격',
+      'dmgPierce': '관통',
+      'dmgMagic': '마법',
+      'tacticWolf': '무리 사냥꾼 — 주위를 맴돌다 측면에서 공격합니다.',
+      'tacticFlanker': '측면 공격수 — 방어를 돌아 옆에서 물어뜯습니다.',
+      'tacticFighter': '싸움꾼 — 정면으로 밀어붙이며 묵직한 타격을 주고받습니다.',
+      'tacticMaster': '무기의 달인 — 속임수와 쳐내기로 빈틈을 응징합니다.',
+      'tacticRookie': '풋내기 — 빈틈 많은 어설픈 휘두르기.',
+      'abilityMelee': '근접 공격',
+      'abilityLunge': '도약 공격',
+      'abilityBoss': '보스',
+      'abilityBolts': '공중을 떠다니며 비전 화살을 쏩니다',
+      'abilityPoisonBolts': '멀리서 독 화살을 뱉습니다',
+      'abilityFireballs': '멀리서 화염구를 던집니다',
+      'abilitySporeClouds': '터지는 포자 구름을 던집니다',
+      'abilityCyclops': '곤봉 내려찍기와 바위 던지기',
+      'lootHumanoid': '금화 주머니와 식량',
+      'lootUndead': '빛바랜 무덤 동전 몇 닢',
+      'lootBeast': '날고기; 숙련된 사냥꾼에게는 트로피'
     },
     'guild': {
       'title': '모험가 길드',

@@ -88,16 +88,19 @@ export interface TrophyDrop {
   talent: SkillId
 }
 
-const skin = (count: number): TrophyDrop => ({ item: 'itmi_skin', count, talent: 'skinning' })
-const teeth = (count: 2 | 4): TrophyDrop => ({ item: 'ittr_teeth', count, talent: 'skinning' })
-const claw = (count: 1 | 2): TrophyDrop => ({ item: 'ittr_claw', count, talent: 'skinning' })
-const fur: TrophyDrop = { item: 'ittr_fur', count: 1, talent: 'skinning' }
+// Each trophy type now gates on its OWN per-trophy skill (split out of the old
+// `skinning`/`hornCutting`). The hide/skin skill also covers scales; the hearth
+// skill also covers the rare gem (both are cut from the same construct/giant body).
+const skin = (count: number): TrophyDrop => ({ item: 'itmi_skin', count, talent: 'hideSkinning' })
+const teeth = (count: 2 | 4): TrophyDrop => ({ item: 'ittr_teeth', count, talent: 'teethCutting' })
+const claw = (count: 1 | 2): TrophyDrop => ({ item: 'ittr_claw', count, talent: 'clawCutting' })
+const fur: TrophyDrop = { item: 'ittr_fur', count: 1, talent: 'furCutting' }
 const horn = (count: 1 | 2 = 1): TrophyDrop => ({ item: 'ittr_horn', count, talent: 'hornCutting' })
-const wing: TrophyDrop = { item: 'ittr_wing', count: 1, talent: 'skinning' }
-const scale = (count: number): TrophyDrop => ({ item: 'ittr_scale', count, talent: 'skinning' })
-const hearth: TrophyDrop = { item: 'ittr_hearth', count: 1, talent: 'hornCutting' }
-const poison = (count: 1 | 4 = 1): TrophyDrop => ({ item: 'ittr_poison', count, talent: 'hornCutting' })
-const gem: TrophyDrop = { item: 'itmi_gem', count: 1, talent: 'hornCutting' }
+const wing: TrophyDrop = { item: 'ittr_wing', count: 1, talent: 'wingCutting' }
+const scale = (count: number): TrophyDrop => ({ item: 'ittr_scale', count, talent: 'hideSkinning' })
+const hearth: TrophyDrop = { item: 'ittr_hearth', count: 1, talent: 'hearthCutting' }
+const poison = (count: 1 | 4 = 1): TrophyDrop => ({ item: 'ittr_poison', count, talent: 'poisonMilking' })
+const gem: TrophyDrop = { item: 'itmi_gem', count: 1, talent: 'hearthCutting' }
 
 /** Per-monster trophy table — add entries here to give a monster new trophies. */
 export const MONSTER_TROPHIES: Partial<Record<MonsterKind, TrophyDrop[]>> = {

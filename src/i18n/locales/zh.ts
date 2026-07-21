@@ -68,7 +68,13 @@ export default {
       'acrobatics': '杂技',
       'pickpocket': '扒窃',
       'lockpicking': '撬锁',
-      'skinning': '剥皮',
+      'teethCutting': '割牙',
+      'clawCutting': '割爪',
+      'furCutting': '割毛',
+      'wingCutting': '割翼',
+      'hideSkinning': '剥皮',
+      'hearthCutting': '割心',
+      'poisonMilking': '取毒',
       'hornCutting': '割角',
       'tanning': '鞣皮',
       'hardening': '皮革硬化',
@@ -248,6 +254,10 @@ export default {
         'name': '护甲匠多恩的考验',
         'e1': '护甲匠多恩看人凭手艺，不凭空话。他要八张兽皮——得是我亲手猎杀、亲手剥下的，而且剥得干净。',
         'done': '我把亲手猎物剥下的八张干净兽皮交给了多恩。他认定我这双手值得调教，愿意为我作保。'
+      },
+      'apprenticeship': {
+        'name': '学徒之路',
+        'e1': '会长阿莉亚告诉我，没有手艺的探寻者只能空着手下到深处。为了挣得更好的装备和轻松些的起步，我该在镇上的匠人面前证明自己，替他们干活。等三位师傅为我作保，就会有一位收我为学徒。'
       }
     },
     'note': {
@@ -258,6 +268,10 @@ export default {
       'runecraft': {
         'name': '符文制作',
         'text': '塔中的法师们教会了我符文之道。步骤如下：\n\n1. 符文始于一份配方——只有精通该系魔法的法师才能传授（火焰、寒冰、闪电、召唤、治疗——每位大师都守着自己的配方）。\n2. 备好一块空白符文石和配方所需的原料。\n3. 在符文祭坛——法师塔里的黄铜浑天仪——前，把法术封入石中。\n4. 制成的符文永不磨损：只要我付得起法力，就能一次次施放，但只限于我已掌握的魔法环之内。\n\n提示：传授魔法环的导师也出售他们的判断——问问下一环要多少学习点数。'
+      },
+      'trainers': {
+        'name': '公会的授业者',
+        'text': '公会的授业者以学习点教导我，而学习点靠猎杀怪物升级来赚取：\n\n• 西奥多 — 力量，以及单手与双手的刀剑。\n• 莱奥尼拉斯 — 敏捷，以及弓与弩。\n• 康斯坦丁 — 法力，以及魔法环。\n\n我在这里，冒险者公会中找到他们。'
       }
     },
     'trade': {
@@ -393,6 +407,51 @@ export default {
       'poiCamp': '猎人营地',
       'poiOak': '巨橡树',
       'plunder': '搜刮'
+    },
+    'beastiary': {
+      'title': '魔物图鉴',
+      'signName': '竞技场告示牌',
+      'signPrompt': '选择对手',
+      'boardTitle': '竞技场挑战',
+      'fight': '在竞技场战斗',
+      'fightStarted': '{name}进入了竞技场！',
+      'victory': '竞技场获胜！奖金：{gold}金币',
+      'level': '等级',
+      'hp': '生命',
+      'damage': '伤害',
+      'xp': '击杀经验',
+      'resists': '抗性',
+      'weakVs': '弱点',
+      'strongVs': '强抗',
+      'behavior': '行为模式',
+      'abilities': '能力',
+      'loot': '战利品',
+      'trophies': '战利品部位',
+      'reward': '竞技场奖励',
+      'familyBeast': '野兽',
+      'familyHumanoid': '类人',
+      'familyUndead': '亡灵',
+      'familyConstruct': '构造体',
+      'dmgBlunt': '钝击',
+      'dmgStrike': '斩击',
+      'dmgPierce': '穿刺',
+      'dmgMagic': '魔法',
+      'tacticWolf': '群猎者——绕着你转，从侧翼下口。',
+      'tacticFlanker': '侧袭者——绕过你的防御从侧面撕咬。',
+      'tacticFighter': '斗士——正面强压，互换重击。',
+      'tacticMaster': '武器大师——虚招、格挡，惩罚每个破绽。',
+      'tacticRookie': '新手——挥舞笨拙，破绽很长。',
+      'abilityMelee': '近战攻击',
+      'abilityLunge': '扑跃攻击',
+      'abilityBoss': '首领',
+      'abilityBolts': '悬浮并射出奥术箭',
+      'abilityPoisonBolts': '远距离喷吐毒箭',
+      'abilityFireballs': '远距离投掷火球',
+      'abilitySporeClouds': '投掷爆裂孢子云',
+      'abilityCyclops': '巨棒猛砸与投掷巨石',
+      'lootHumanoid': '一袋金币和干粮',
+      'lootUndead': '几枚黯淡的墓葬钱币',
+      'lootBeast': '生肉；老练猎人还能取得战利品部位'
     },
     'guild': {
       'title': '冒险者公会',

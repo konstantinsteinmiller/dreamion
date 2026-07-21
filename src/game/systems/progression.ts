@@ -13,8 +13,12 @@ import { knowsRecipe, learnRecipe } from './cookbook'
  *   • permanent potions/tablets raise the base and therefore future tiers
  *     (why hoarding them until the trainer caps is optimal).
  *
- * XP curve: G2's engine-side 500-per-level ramp (level L→L+1 costs
- * 500×(L+1) XP; cumulative 250·L·(L+1)).
+ * XP curve: a GENTLED ramp for pacing (level L→L+1 costs 300×(L+1)+100 XP;
+ * cumulative 150·L·(L+1) + 100·L). This deliberately softens G2's steeper
+ * 500-per-level engine ramp — the old curve made a full 10-floor dungeon clear
+ * top out at only ~level 6 (see level-progression-simulation.md, Session 3), i.e.
+ * ~2.5 clears to reach L10. The shape (later levels cost more) is preserved; the
+ * magnitude is ~36% lower, so a full clear now reaches ~L8 and L10 ≈ 1.6 clears.
  */
 
 export type TrainableAttribute = 'strength' | 'dexterity' | 'manaMax'
@@ -34,7 +38,7 @@ export const LP_PER_LEVEL = 10
  */
 export const HP_PER_LEVEL = 12
 
-export const xpToNextLevel = (level: number): number => 500 * (level + 1)
+export const xpToNextLevel = (level: number): number => 300 * (level + 1) + 100
 
 /** Grant XP; handles (possibly multiple) level-ups → +10 LP and +12 max HP each.
  *  Returns how many levels were gained. */

@@ -420,5 +420,18 @@ plus a great boss challenge enemy~~
       and animations and vfx, amaze me!~~
 
 
+- [x] Beastiary and Arena
+      ~~Please build a /beastiary route, where the player can explore all monster designs and fight styles.
+      first create a huge world with each monster spawned with 10 meters of distance from each other, so the player has space to fight.
+      Also create a big ultra-HD area(placable in LevelEditor) and place the arena close to the player starting point.
+      In front of the arena put an Arena Postsign that allow to fight one specific monster in the arena, choosable from a arena menu/modal/screen after 
+      interacting with the Arena Postsign. The goal is not only to have the Arena prepared for later, but
+      also be able to check each fight tactics visually. In the Arena menu, show Monster level, monster hp, monster damage, monster type, monster weaknesses and resistances, 
+      monster special abilities, monster loot drops, monster trophies, monster behavior patterns, and any other relevant information that can help the player prepare for the fight. 
+      The player should be able to select a monster from the list and then enter the arena to fight it. 
+      After defeating the monster, the player should receive a reward based on the difficulty of the fight and the rarity of the monster.~~
+
+
+
 give me an ETA, estimated time      
 needed upfront, but don't limit yourself by this time estimation

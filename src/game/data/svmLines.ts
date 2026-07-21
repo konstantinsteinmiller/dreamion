@@ -44,6 +44,7 @@ export const SVM_LINES: SvmLine[] = [
   // the hero muttering to himself (German voice-over → …/de/svm/<id>.ogg):
   { id: 'SVM_DOOR_LOCKED', text: 'Closed!', category: 'idle' }, // locked, no lockpicks
   { id: 'SVM_LOCKPICK_BROKE', text: 'Damn it!', category: 'idle' }, // a pick snapped
+  { id: 'SVM_LOCKPICKING_NEED_LEARN', text: "I don't know how that works?", category: 'idle' }, // tried a lock unlearned
   { id: 'SVM_KNOCKED_OUT', text: 'Aargh…', category: 'combat' }, // ~2 s pained whine on a KO
 
   // ── monster aggro roars (the dungeon; drives floor-8 ice beasts) ──

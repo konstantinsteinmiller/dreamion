@@ -106,6 +106,8 @@ export const PROP_COLLIDERS: Record<string, { hw: number; hd: number; h: number;
   // ABSENT on purpose — small/thin clutter you should be able to walk past — and
   // runeCircle is a floor working you must be able to stand in.
   alchemyBench: { hw: 0.98, hd: 0.42, h: 0.95, walk: true },
+  // a cooking hearth — the masonry body blocks (chimney above is thin, ignored)
+  stove: { hw: 0.58, hd: 0.48, h: 1.1 },
   // the woodworking bench is a work surface like the counters above (jumpable).
   // Sized to the PLANK TOP (1.7 × 0.64): the leg-vice chop and its tommy bar
   // overhang the front lip and must not block, exactly as on `workbench`.
@@ -136,7 +138,9 @@ export const PROP_COLLIDERS: Record<string, { hw: number; hd: number; h: number;
   fountainNoble: { hw: 2.45, hd: 2.45, h: 0.9, walk: true },
   lanternNoble: { hw: 0.24, hd: 0.24, h: 3.0 },
   nobleTorch: { hw: 0.24, hd: 0.24, h: 1.95 },
-  woodenRowHouse: { hw: 2.7, hd: 1.9, h: 4.3 }
+  woodenRowHouse: { hw: 2.7, hd: 1.9, h: 4.3 },
+  // the arena challenge board (the arena itself is structural — parts() colliders)
+  arenaPostsign: { hw: 1.0, hd: 0.15, h: 2.5 }
 }
 
 /** Editor-placed crafting-station props → the `StationKind` whose CraftPanel
@@ -152,6 +156,7 @@ export const STATION_PROP_KINDS: Record<string, StationKind> = {
   grindstone: 'grindstone',
   alchemyBench: 'alchemy',
   cauldron: 'cauldron',
+  stove: 'cauldron', // a placed hearth cooks the same recipes as a cauldron
   workbench: 'workbench',
   woodworkBench: 'woodwork',
   tanningRack: 'tanningRack',

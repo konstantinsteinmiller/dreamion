@@ -108,8 +108,14 @@ export default {
       'acrobatics': 'Acrobatics',
       'pickpocket': 'Pickpocket',
       'lockpicking': 'Lockpicking',
-      'skinning': 'Skinning',
+      'teethCutting': 'Teeth Cutting',
+      'clawCutting': 'Claw Cutting',
+      'furCutting': 'Fur Cutting',
+      'wingCutting': 'Wing Cutting',
+      'hideSkinning': 'Hide Skinning',
       'hornCutting': 'Horn Cutting',
+      'hearthCutting': 'Hearth Cutting',
+      'poisonMilking': 'Poison Milking',
       'tanning': 'Tanning',
       'hardening': 'Leather Hardening',
       'scrollwriting': 'Scroll-Writing',
@@ -288,9 +294,22 @@ export default {
         'name': "Armourer Dorn's Trial",
         'e1': 'Armourer Dorn takes a man on his work, not his word. He wants eight skins — cut from beasts I hunted and skinned myself, and taken clean.',
         'done': 'I brought Dorn eight clean skins off my own kills. He judged my hands worth teaching and will vouch for me.'
+      },
+      'apprenticeship': {
+        'name': "The Apprentice's Path",
+        'e1': 'Guildmistress Aria told me a delver with no craft goes into the deep bare-handed. To earn better gear and a softer start, I should prove myself to the town\'s craftsmen and do their work. Once three masters vouch for me, one will take me on as an apprentice.'
+      },
+      'officerLoan': {
+        'name': "The Officer's Loan",
+        'e1': 'I had no gold to pay my fine, so the officer of the watch covered it from his own strongbox — {n} gold — and marked the book paid. A one-time mercy. I owe him every coin of it, and must repay him at the barracks.',
+        'done': 'I repaid the officer of the watch in full. The strongbox forgets me.'
       }
     },
     'note': {
+      'honestWork': {
+        'name': 'Honest Work — Lumberjacking',
+        'text': 'Broke and wanted, with the officer\'s one loan already spent, I was put to honest work. He handed me a lumberjack axe. The trade:\n\n1. There is timber past the town walls. With the axe in my pack, strike a tree ([E]) to fell it and cut it to WOOD STEMS.\n2. Bring the stems back to the officer of the watch at the barracks.\n3. He pays 10 gold per stem, counted at his desk.\n\nHe only buys while I\'m truly broke — enough to dig myself out of a debt or a fine, not a living. Once I have coin again, the merchants are the better trade.'
+      },
       'scrollwriting': {
         'name': 'Magic Scroll Writing',
         'text': 'Haynold taught me the art of writing magic scrolls. The steps:\n\n1. Every scroll starts from a RECIPE — read a recipe scroll to learn it (buy or find them; Haynold sells a few).\n2. Gather a blank scroll and the recipe\'s reagents.\n3. Grind the reagents in a mortar and mix in a little alcohol from the writing desk to make magic ink.\n4. At the writing desk, draw the spell\'s rune from the recipe to inscribe the scroll.\n\nTip: a written scroll is one-use, but costs only a fraction of the spell\'s mana — keep a few for hard fights.'
@@ -298,6 +317,10 @@ export default {
       'runecraft': {
         'name': 'Rune Making',
         'text': 'The mages of the tower taught me the rune path. The steps:\n\n1. A rune begins with a RECIPE — only a mage proficient in that school of magic can teach it (fire, ice, lightning, summoning, healing — each master keeps his own).\n2. Gather a BLANK RUNE STONE and the recipe\'s reagents.\n3. At the RUNE SHRINE — the brass orrery in the mage tower — bind the spell into the stone.\n4. A finished rune is forever: it casts off my mana as often as I can pay it, but only within the magic circles I have mastered.\n\nTip: the circle teachers also sell their judgement — ask what the next circle costs in Learning Points.'
+      },
+      'trainers': {
+        'name': "The Guild's Teachers",
+        'text': 'The guild\'s teachers train me for Learning Points, which I earn by levelling on monster kills:\n\n• Theodor — strength, and the one- and two-handed blade.\n• Leoniras — dexterity, and the bow and crossbow.\n• Konstantin — mana, and the magic circles.\n\nI find them here in the Adventurers\' Guild.'
       }
     },
     'trade': {
@@ -466,6 +489,51 @@ export default {
       'cageUnlock': 'Unlock the cage', 'cageLockedNoKey': 'Locked — the bandits have the key', 'cageOpened': 'The cage door swings open.', 'cageNeedKey': 'You need the cage key.',
       'hostageQuest': 'The Caged Girl', 'hostageStart': 'Bandits have caged a young girl in their forest camp. Cut them down, take the key, and set her free.', 'hostageDone': 'I freed the girl from the bandits\' cage. She is making her own way home.',
       'plunder': 'Plunder'
+    },
+    'beastiary': {
+      'title': 'Beastiary',
+      'signName': 'Arena Postsign',
+      'signPrompt': 'Choose an opponent',
+      'boardTitle': 'Arena Challenge Board',
+      'fight': 'Fight in the arena',
+      'fightStarted': '{name} enters the arena!',
+      'victory': 'Arena victory! Purse: {gold} gold',
+      'level': 'Level',
+      'hp': 'Health',
+      'damage': 'Damage',
+      'xp': 'Kill XP',
+      'resists': 'Resistances',
+      'weakVs': 'Weak vs',
+      'strongVs': 'Strong vs',
+      'behavior': 'Behavior',
+      'abilities': 'Abilities',
+      'loot': 'Loot',
+      'trophies': 'Trophies',
+      'reward': 'Arena reward',
+      'familyBeast': 'Beast',
+      'familyHumanoid': 'Humanoid',
+      'familyUndead': 'Undead',
+      'familyConstruct': 'Construct',
+      'dmgBlunt': 'Blunt',
+      'dmgStrike': 'Strike',
+      'dmgPierce': 'Pierce',
+      'dmgMagic': 'Magic',
+      'tacticWolf': 'Pack hunter — circles you and strikes from the flanks.',
+      'tacticFlanker': 'Flanker — darts around your guard to bite from the side.',
+      'tacticFighter': 'Brawler — presses straight in and trades heavy blows.',
+      'tacticMaster': 'Master-at-arms — feints, parries and punishes openings.',
+      'tacticRookie': 'Rookie — clumsy swings with long openings.',
+      'abilityMelee': 'Melee attacks',
+      'abilityLunge': 'Lunging leap attack',
+      'abilityBoss': 'Boss',
+      'abilityBolts': 'Hovers and looses arcane bolts',
+      'abilityPoisonBolts': 'Spits poison bolts from range',
+      'abilityFireballs': 'Hurls fireballs from range',
+      'abilitySporeClouds': 'Lobs bursting spore clouds',
+      'abilityCyclops': 'Club slams and hurled boulders',
+      'lootHumanoid': 'A purse of gold and provisions',
+      'lootUndead': 'A few tarnished grave-coins',
+      'lootBeast': 'Raw meat; trophies for a skilled hunter'
     },
     'guild': {
       'title': 'Adventurers\' Guild',

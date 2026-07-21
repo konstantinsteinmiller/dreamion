@@ -15,7 +15,7 @@ import {
 import type { DialogueChoice } from '@/game/systems/dialogue'
 import type { DialogueLine } from '@/game/defs/DialogueDef'
 import { playDialogSpeech, stopDialogSpeech } from '@/game/systems/speech'
-import { translateDialogText } from '@/game/systems/dialogueLang'
+import { translateDialogText, setDialogueLocale } from '@/game/systems/dialogueLang'
 import useUser, { DEFAULT_READ_SPEED } from '@/use/useUser'
 
 /**
@@ -29,6 +29,10 @@ import useUser, { DEFAULT_READ_SPEED } from '@/use/useUser'
 
 const { t, te, locale } = useI18n()
 const { userReadSpeed } = useUser()
+
+// mirror the UI language into the (Vue-free) dialogue localisation layer so a
+// dynamic `get text()` label can build itself in the right language
+watch(locale, (l) => setDialogueLocale(String(l)), { immediate: true })
 
 // light `{key}` interpolation for registry strings (vue-i18n does this for
 // message keys; the translation registry stores raw strings, so we do it here)

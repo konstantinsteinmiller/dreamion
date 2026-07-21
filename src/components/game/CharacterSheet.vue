@@ -67,10 +67,22 @@ const fmt = (base: number, plus: number): string => (plus > 0 ? `${base + plus} 
           span.cs-text.text-right {{ s.skills.pickpocket }}
           span.cs-text {{ t('dream.talents.lockpicking') }}
           span.cs-text.text-right {{ s.skills.lockpicking }}
-          span.cs-text {{ t('dream.talents.skinning') }}
-          span.cs-text.text-right {{ s.skills.skinning }}
+          span.cs-text {{ t('dream.talents.teethCutting') }}
+          span.cs-text.text-right {{ s.skills.teethCutting }}
+          span.cs-text {{ t('dream.talents.clawCutting') }}
+          span.cs-text.text-right {{ s.skills.clawCutting }}
+          span.cs-text {{ t('dream.talents.furCutting') }}
+          span.cs-text.text-right {{ s.skills.furCutting }}
+          span.cs-text {{ t('dream.talents.wingCutting') }}
+          span.cs-text.text-right {{ s.skills.wingCutting }}
+          span.cs-text {{ t('dream.talents.hideSkinning') }}
+          span.cs-text.text-right {{ s.skills.hideSkinning }}
           span.cs-text {{ t('dream.talents.hornCutting') }}
           span.cs-text.text-right {{ s.skills.hornCutting }}
+          span.cs-text {{ t('dream.talents.hearthCutting') }}
+          span.cs-text.text-right {{ s.skills.hearthCutting }}
+          span.cs-text {{ t('dream.talents.poisonMilking') }}
+          span.cs-text.text-right {{ s.skills.poisonMilking }}
         button.cs-btn.mt-2(@click="emit('close')") {{ t('close') }}
 </template>
 

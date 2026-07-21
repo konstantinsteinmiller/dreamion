@@ -1,5 +1,12 @@
 import type { DialogueDef } from '../../defs/DialogueDef'
-import { ARMS_FINE, KILL_FINE, townFine, townWanted, canPayTownFine, payTownFine } from '../../systems/townArms'
+import {
+  ARMS_FINE, KILL_FINE, townFine, townWanted, canPayTownFine, payTownFine,
+  canBorrowFine, borrowFine, townDebt, canRepayDebt, repayDebt,
+  canTeachLumber, markLumberTaught, canSellWood, WOOD_STEM_PRICE
+} from '../../systems/townArms'
+import { countOf, removeItem, addItem, addGold } from '../../systems/inventory'
+import { LUMBER_AXE_ITEM, STEM_ITEM } from '../../systems/lumber'
+import { startQuest, setQuestState, addNote } from '../../systems/quests'
 
 /**
  * DIA_BARRACKS_OFFICER — the officer of the watch, behind the desk at the
@@ -141,6 +148,103 @@ export const DIA_BARRACKS_OFFICER: DialogueDef[] = [
       d.say('DIA_BARRACKS_OFFICER_LAW_01 // > What counts as a crime in this town?')
       d.say('DIA_BARRACKS_OFFICER_LAW_02 // Steel out in the streets. Hands in what isn\'t yours. Blood on the stones. In that order of paperwork.')
       d.say('DIA_BARRACKS_OFFICER_LAW_03 // Keep your blade sheathed and we\'ll never speak again. Draw it, and you\'ll wish we hadn\'t ...')
+    }
+  },
+
+  // ── The one-time bail-out: he covers the fine as a LOAN (breaks the soft-lock
+  //    where a wanted, broke player can't trade to earn the fine) ──
+  {
+    id: 'DIA_BARRACKS_OFFICER_BORROW',
+    npcId,
+    nr: 8,
+    permanent: true,
+    condition: () => canBorrowFine(),
+    text: 'I can\'t pay. Is there another way?',
+    run: (d) => {
+      d.hero('DIA_BARRACKS_OFFICER_BORROW_01', 'I can\'t pay. Not a coin on me.')
+      d.npc('DIA_BARRACKS_OFFICER_BORROW_02', '(flat) Can\'t pay, can\'t leave it owing. That\'s a problem — MINE now, and I hate problems.')
+      d.npc('DIA_BARRACKS_OFFICER_BORROW_03', 'So, once — ONCE — I mark the book paid out of my own strongbox. You walk free. And you owe ME, to the last coin. Well?')
+      d.choice('DIA_BARRACKS_OFFICER_BORROW_YES // I accept. You\'ll get it back.', (c) => {
+        const lent = borrowFine() // guarded: no-op unless he can actually lend now
+        if (lent > 0) startQuest('q_officerLoan', 'quest.officerLoan.name', 'quest.officerLoan.e1', { n: lent })
+        c.hero('DIA_BARRACKS_OFFICER_BORROW_YES_01', 'Agreed. You\'ll have it back.')
+        c.npc('DIA_BARRACKS_OFFICER_BORROW_YES_02', 'See that I do. I don\'t chase debtors — I just remember them. Now get out of my sight and earn it.')
+      })
+      d.choice('DIA_BARRACKS_OFFICER_BORROW_NO // No. I\'ll find the gold myself.', (c) => {
+        c.hero('DIA_BARRACKS_OFFICER_BORROW_NO_01', 'Keep your strongbox. I\'ll find it myself.')
+        c.npc('DIA_BARRACKS_OFFICER_BORROW_NO_02', '(shrugs) Then the door\'s behind you. The sum doesn\'t wait fondly.')
+      })
+    }
+  },
+
+  // ── Repaying the loan: enough gold ──
+  {
+    id: 'DIA_BARRACKS_OFFICER_REPAY',
+    npcId,
+    nr: 9,
+    permanent: true,
+    condition: () => townDebt.value > 0 && canRepayDebt(),
+    get text() { return `I've come to repay what I owe (${townDebt.value} gold).` },
+    run: (d) => {
+      d.hero('DIA_BARRACKS_OFFICER_REPAY_01', 'Your gold. All of it.')
+      d.npc('DIA_BARRACKS_OFFICER_REPAY_02', '(counts twice) ... to the coin. Good. The strongbox forgets you — and so, near enough, do I.')
+    },
+    onFinished: () => { if (repayDebt() > 0) setQuestState('q_officerLoan', 'success', 'quest.officerLoan.done') }
+  },
+
+  // ── Repaying the loan: still short — nothing is taken ──
+  {
+    id: 'DIA_BARRACKS_OFFICER_REPAY_SHORT',
+    npcId,
+    nr: 10,
+    permanent: true,
+    condition: () => townDebt.value > 0 && !canRepayDebt(),
+    get text() { return `About the ${townDebt.value} gold I owe you ...` },
+    run: (d) => {
+      d.hero('DIA_BARRACKS_OFFICER_REPAY_SHORT_01', 'About what I owe you ...')
+      d.npc('DIA_BARRACKS_OFFICER_REPAY_SHORT_02', '(cuts in) You\'re short. To the LAST coin, I said. Come back with all of it, or don\'t come back about it at all.')
+    }
+  },
+
+  // ── Honest work: broke AGAIN after the loan → he hands over the axe + the job ──
+  {
+    id: 'DIA_BARRACKS_OFFICER_LUMBER',
+    npcId,
+    nr: 11,
+    permanent: true,
+    condition: () => canTeachLumber(),
+    text: 'I\'m broke again and can\'t pay. What now?',
+    run: (d) => {
+      d.hero('DIA_BARRACKS_OFFICER_LUMBER_01', 'Broke again. And I can\'t pay.')
+      d.npc('DIA_BARRACKS_OFFICER_LUMBER_02', '(sighs) Again. I\'ve already bled my strongbox for you once — there\'s no second loan. So you\'ll WORK.')
+      d.npc('DIA_BARRACKS_OFFICER_LUMBER_03', 'Take this axe. There\'s timber past the walls, more than the town can burn. Fell it, cut it to stems, and bring the stems here.')
+      d.npc('DIA_BARRACKS_OFFICER_LUMBER_04', 'Ten gold a stem, counted at this desk. Slow, honest, and more than a man in your boots has earned. Now get out and swing.')
+    },
+    // hand over the axe + log the job so the player can re-read how it works
+    onFinished: () => {
+      if (!canTeachLumber()) return // guard: keeps the VO recorder from firing it
+      markLumberTaught()
+      if (countOf(LUMBER_AXE_ITEM) < 1) addItem(LUMBER_AXE_ITEM, 1)
+      addNote('n_honestWork', 'note.honestWork.name', 'note.honestWork.text')
+    }
+  },
+
+  // ── Selling the wood — only while genuinely broke (see `canSellWood`) ──
+  {
+    id: 'DIA_BARRACKS_OFFICER_SELLWOOD',
+    npcId,
+    nr: 12,
+    permanent: true,
+    condition: () => canSellWood() && countOf(STEM_ITEM) > 0,
+    get text() { return `Here's the wood I cut. (${countOf(STEM_ITEM)} stems · ${countOf(STEM_ITEM) * WOOD_STEM_PRICE} gold)` },
+    run: (d) => {
+      d.hero('DIA_BARRACKS_OFFICER_SELLWOOD_01', 'Wood to sell. Cut it myself.')
+      d.npc('DIA_BARRACKS_OFFICER_SELLWOOD_02', '(counts the stems) Wood\'s wood. Ten a stem, same as the book. There\'s your gold — spend it wiser than you earn it.')
+    },
+    onFinished: () => {
+      if (!canSellWood()) return // guard: no-op under the VO recorder
+      const n = countOf(STEM_ITEM)
+      if (n > 0) { removeItem(STEM_ITEM, n); addGold(n * WOOD_STEM_PRICE) }
     }
   },
 

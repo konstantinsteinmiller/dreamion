@@ -68,7 +68,13 @@ export default {
       'acrobatics': 'Acrobatiek',
       'pickpocket': 'Zakkenrollen',
       'lockpicking': 'Sloten kraken',
-      'skinning': 'Villen',
+      'teethCutting': 'Tanden snijden',
+      'clawCutting': 'Klauwen snijden',
+      'furCutting': 'Vacht snijden',
+      'wingCutting': 'Vleugels snijden',
+      'hideSkinning': 'Villen',
+      'hearthCutting': 'Hart snijden',
+      'poisonMilking': 'Gif melken',
       'hornCutting': 'Hoorns snijden',
       'tanning': 'Looien',
       'hardening': 'Leer harden',
@@ -248,6 +254,10 @@ export default {
         'name': 'De proef van harnasmaker Dorn',
         'e1': 'Harnasmaker Dorn beoordeelt een man op zijn werk, niet op zijn woord. Hij wil acht huiden — gevild van beesten die ik zelf heb gejaagd en gevild, en schoon afgenomen.',
         'done': 'Ik bracht Dorn acht schone huiden van mijn eigen buit. Hij vond mijn handen het onderrichten waard en zal voor me instaan.'
+      },
+      'apprenticeship': {
+        'name': 'Het pad van de leerling',
+        'e1': 'Gildemeesteres Aria vertelde me dat een delver zonder ambacht met blote handen de diepte in gaat. Om betere uitrusting en een zachtere start te verdienen, moet ik mezelf bewijzen bij de ambachtslieden van de stad en hun werk doen. Zodra drie meesters voor me instaan, neemt er één me aan als leerling.'
       }
     },
     'note': {
@@ -258,6 +268,10 @@ export default {
       'runecraft': {
         'name': 'Runen maken',
         'text': 'De magiërs van de toren leerden mij het pad van de runen. De stappen:\n\n1. Een rune begint met een RECEPT — alleen een magiër die in die school van magie bedreven is, kan het leren (vuur, ijs, bliksem, oproeping, genezing — elke meester bewaart het zijne).\n2. Verzamel een BLANCO RUNENSTEEN en de ingrediënten van het recept.\n3. Bind bij het RUNENSCHRIJN — het koperen planetarium in de magiërstoren — de spreuk in de steen.\n4. Een voltooide rune is voor altijd: ze teert op mijn mana zo vaak als ik het kan betalen, maar alleen binnen de magische cirkels die ik beheers.\n\nTip: de cirkelleraren verkopen ook hun oordeel — vraag wat de volgende cirkel aan leerpunten kost.'
+      },
+      'trainers': {
+        'name': 'De leermeesters van het gilde',
+        'text': 'De leermeesters van het gilde trainen me voor Leerpunten, die ik verdien door op te klimmen met het doden van monsters:\n\n• Theodor — kracht, en het één- en tweehandige zwaard.\n• Leoniras — behendigheid, en de boog en de kruisboog.\n• Konstantin — mana, en de magiecirkels.\n\nIk vind ze hier in de Avonturiersgilde.'
       }
     },
     'trade': {
@@ -393,6 +407,51 @@ export default {
       'poiCamp': 'Jagerskamp',
       'poiOak': 'De Grote Eik',
       'plunder': 'Plunderen'
+    },
+    'beastiary': {
+      'title': 'Bestiarium',
+      'signName': 'Arenabord',
+      'signPrompt': 'Kies een tegenstander',
+      'boardTitle': 'Arena-uitdagingen',
+      'fight': 'Vecht in de arena',
+      'fightStarted': '{name} betreedt de arena!',
+      'victory': 'Arenazege! Beurs: {gold} goud',
+      'level': 'Niveau',
+      'hp': 'Leven',
+      'damage': 'Schade',
+      'xp': 'Dood-XP',
+      'resists': 'Weerstanden',
+      'weakVs': 'Zwak tegen',
+      'strongVs': 'Sterk tegen',
+      'behavior': 'Gedrag',
+      'abilities': 'Vaardigheden',
+      'loot': 'Buit',
+      'trophies': 'Trofeeën',
+      'reward': 'Arenabeloning',
+      'familyBeast': 'Beest',
+      'familyHumanoid': 'Humanoïde',
+      'familyUndead': 'Ondode',
+      'familyConstruct': 'Constructie',
+      'dmgBlunt': 'Stomp',
+      'dmgStrike': 'Houw',
+      'dmgPierce': 'Steek',
+      'dmgMagic': 'Magie',
+      'tacticWolf': 'Roedeljager — omcirkelt je en slaat toe vanaf de flanken.',
+      'tacticFlanker': 'Flankeerder — glipt om je dekking heen en bijt van opzij.',
+      'tacticFighter': 'Vechtersbaas — dringt recht op je af en deelt zware klappen uit.',
+      'tacticMaster': 'Wapenmeester — schijnbeweegt, pareert en straft elke opening af.',
+      'tacticRookie': 'Groentje — onhandige halen met lange openingen.',
+      'abilityMelee': 'Aanvallen van dichtbij',
+      'abilityLunge': 'Sprongaanval',
+      'abilityBoss': 'Baas',
+      'abilityBolts': 'Zweeft en vuurt arcane schichten af',
+      'abilityPoisonBolts': 'Spuwt gifschichten op afstand',
+      'abilityFireballs': 'Slingert vuurballen op afstand',
+      'abilitySporeClouds': 'Werpt barstende sporenwolken',
+      'abilityCyclops': 'Knotsslagen en geslingerde rotsblokken',
+      'lootHumanoid': 'Een beurs goud en proviand',
+      'lootUndead': 'Een paar dof geworden grafmunten',
+      'lootBeast': 'Rauw vlees; trofeeën voor een bekwame jager'
     },
     'guild': {
       'title': 'Avonturiersgilde',

@@ -56,6 +56,22 @@ describe('chest storage', () => {
     expect(mobsiState(id)?.loot).toEqual([])
   })
 
+  it('stores + retrieves GOLD like any item (the death-safe purse stash)', () => {
+    const id = chestMobsiId('chest', 3, 3)
+    defineMobsi({ id, kind: 'chest', loot: [] })
+    addItem('itmi_gold', 250)
+    // the whole purse goes into the chest (⤓ "store all") — carried gold is now 0
+    expect(depositLoot(id, 'itmi_gold', 250)).toBe(true)
+    expect(countOf('itmi_gold')).toBe(0)
+    expect(mobsiState(id)?.loot).toEqual([{ id: 'itmi_gold', count: 250 }])
+    // withdraw part, then the rest — coins come back to the purse intact
+    expect(withdrawLoot(id, 'itmi_gold', 100)).toBe(true)
+    expect(countOf('itmi_gold')).toBe(100)
+    expect(withdrawLoot(id, 'itmi_gold', 999)).toBe(true)
+    expect(countOf('itmi_gold')).toBe(250)
+    expect(mobsiState(id)?.loot).toEqual([])
+  })
+
   it('setChestContents overwrites runtime loot (the fill tool)', () => {
     const id = chestMobsiId('chest', 2, 2)
     defineMobsi({ id, kind: 'chest', loot: [{ id: 'itfo_bread', count: 1 }] })

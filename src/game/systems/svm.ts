@@ -1,6 +1,8 @@
 import { ref } from 'vue'
 import { SVM_LINES, type SvmLine } from '../data/svmLines'
-import { playSvmSpeech, stopSvmSpeech } from './speech'
+import { svmVoice } from '../data/voices'
+import { playSvmSpeech, stopSvmSpeech, speechLocale } from './speech'
+import { translateDialogText } from './dialogueLang'
 
 /**
  * Ambient monolog (SVM) runner. `playSvm(id)` shows a brief floating subtitle
@@ -40,18 +42,25 @@ export const playSvm = (id: string, opts: PlaySvmOpts = {}): void => {
   if (now - lastAt < (opts.throttleMs ?? 900)) return
   lastAt = now
 
-  currentSvm.value = { id, text: line.text, speaker: opts.speaker ?? '', x: opts.x, z: opts.z }
+  // localise the subtitle so it matches the (localised) voice-over — the
+  // hand-authored or machine (auto-de) German text, falling back to the English
+  // source when none exists
+  const text = translateDialogText(id, speechLocale()) ?? line.text
+  currentSvm.value = { id, text, speaker: opts.speaker ?? '', x: opts.x, z: opts.z }
   if (hideTimer != null) window.clearTimeout(hideTimer)
 
   // subtitle stays up for the voice length, or a text-length fallback
-  const fallbackMs = 1400 + line.text.length * 45
+  const fallbackMs = 1400 + text.length * 45
   const hide = (ms: number): void => {
     if (hideTimer != null) window.clearTimeout(hideTimer)
     hideTimer = window.setTimeout(() => { if (currentSvm.value?.id === id) currentSvm.value = null }, ms)
   }
   hide(fallbackMs)
   const src = opts.x !== undefined && opts.z !== undefined ? { x: opts.x, z: opts.z } : null
-  void playSvmSpeech(id, () => hide(150), 'svm', src).then((durMs) => { if (durMs) hide(durMs + 200) })
+  // SVM voice-overs live under `svm/<voiceId>/` (per Gothic-style voice); the
+  // loader falls back to a flat `svm/<id>.ogg` and the locale root, so older
+  // flat drops still play.
+  void playSvmSpeech(id, () => hide(150), `svm/${svmVoice(id)}`, src).then((durMs) => { if (durMs) hide(durMs + 200) })
 }
 
 /** Max distance (metres) at which a positional SVM's subtitle box is shown. */

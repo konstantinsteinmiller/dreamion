@@ -42,12 +42,16 @@ export const speechLocale = (): string => (userLanguage?.value || 'en').slice(0,
 export const speechUrl = (folder: string, voiceId: string): string =>
   prependBaseUrl(`/speech/${speechLocale()}/${folder ? folder + '/' : ''}${voiceId}.ogg`)
 
-/** Candidate URLs for a line, most-specific first: the per-folder path, then the
- *  FLAT locale folder (LINE_IDs are globally unique, so `speech/en/<ID>.ogg`
- *  works too — dropping files straight into `speech/<locale>/` is supported). */
+/** Candidate URLs for a line, most-specific first: the full folder, then each
+ *  PARENT folder, then the FLAT locale folder. A slashed folder (SVM's
+ *  `svm/<voiceId>`) therefore resolves `svm/<voiceId>/<ID>.ogg` first, falling
+ *  back to `svm/<ID>.ogg` and finally `speech/<locale>/<ID>.ogg` — LINE_IDs are
+ *  globally unique, so a file dropped straight into `speech/<locale>/` works too. */
 const speechCandidates = (folder: string, voiceId: string): string[] => {
-  const urls = [speechUrl('', voiceId)]
-  if (folder) urls.unshift(speechUrl(folder, voiceId))
+  const urls: string[] = []
+  const segs = folder ? folder.split('/').filter(Boolean) : []
+  for (let n = segs.length; n >= 1; n--) urls.push(speechUrl(segs.slice(0, n).join('/'), voiceId))
+  urls.push(speechUrl('', voiceId)) // flat locale folder (last resort)
   return urls
 }
 

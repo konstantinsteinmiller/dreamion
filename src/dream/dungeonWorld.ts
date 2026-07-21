@@ -51,9 +51,9 @@ export type MonsterKind =
   | 'swamprat' | 'harpy' // floor 9 (the rotting mire)
   | 'swampGolem' // floor 9 BOSS
   | 'cyclops' // floor 10 BOSS (the highlands arena)
-  // ── extra bestiary (distinct sprites). orc → floor 10; thornyBear → floor 10;
-  //    shadowBear → floor 5; dragonfly → floor 6. goblin/gnome/molerat are drawn
-  //    but not floor-placed after the roster rebalance (bestiary-only for now). ──
+  // ── extra bestiary (distinct sprites). orc → floor 10; shadowBear → floors 5 & 10
+  //    (the L8 "familiar weaker" bear); dragonfly → floor 6. goblin/gnome/molerat/
+  //    thornyBear are drawn but not floor-placed after the rebalance (bestiary-only). ──
   | 'goblin' | 'gnome' | 'molerat' | 'orc' | 'thornyBear' | 'shadowBear' | 'dragonfly'
   // ── monster-family VARIANTS — same silhouette/sprite family, different
   //    stats/gear/tactic. The reusable pattern for stretching the roster
@@ -1853,13 +1853,14 @@ const buildFloor10Highlands = (c: Ctx): { entrance: DungeonPortal; exit: Dungeon
   //    direWolf is the plain warg reskinned bigger/tougher (see MonsterKind's
   //    comment) — floor 10 is where the roster starts reusing sprites at
   //    proper floor-10 stats instead of dragging the floor-2 warg along. ──
-  // three-kind highlands roster: dire wolves (the fodder pack), thorny bears and
-  // orc warriors. The lone shadow bear was pruned — it holds the abyss (floor 5)
-  // now, so the two bear kinds don't overlap floors.
+  // three-kind highlands roster: dire wolves (the fodder pack), shadow bears and
+  // orc warriors. The bear here is the L8 SHADOW bear (also a floor-5 native) as
+  // the deliberate "familiar weaker foe" — NOT the L5 thorny bear, which read as a
+  // trivial pushover among these L14 highlanders (see level-progression-simulation.md).
   const mobSpots: Array<[number, number, MonsterKind]> = [
-    [-8, -12, 'direWolf'], [10, -14, 'direWolf'], [22, -18, 'thornyBear'],
-    [14, -26, 'orc'], [4, -30, 'direWolf'], [-12, -32, 'thornyBear'],
-    [-12, -42, 'orc'], [-2, -44, 'thornyBear'], [8, -44, 'direWolf'], [24, -34, 'orc']
+    [-8, -12, 'direWolf'], [10, -14, 'direWolf'], [22, -18, 'shadowBear'],
+    [14, -26, 'orc'], [4, -30, 'direWolf'], [-12, -32, 'shadowBear'],
+    [-12, -42, 'orc'], [-2, -44, 'shadowBear'], [8, -44, 'direWolf'], [24, -34, 'orc']
   ]
   mobSpots.forEach(([mx, mz, mk], k) => c.monsters.push({ id: `m${k + 1}`, x: mx, z: mz, kind: mk }))
   // the CYCLOPS is deliberately NOT spawned here — the arena stands empty until

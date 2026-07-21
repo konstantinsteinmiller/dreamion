@@ -68,7 +68,13 @@ export default {
       'acrobatics': 'Akrobatika',
       'pickpocket': 'Choʻntak oʻgʻriligi',
       'lockpicking': 'Qulf buzish',
-      'skinning': 'Teri shilish',
+      'teethCutting': 'Tish kesish',
+      'clawCutting': 'Tirnoq kesish',
+      'furCutting': 'Jun kesish',
+      'wingCutting': 'Qanot kesish',
+      'hideSkinning': 'Teri shilish',
+      'hearthCutting': 'Yurak kesish',
+      'poisonMilking': 'Zahar olish',
       'hornCutting': 'Shox kesish',
       'tanning': 'Teri oshlash',
       'hardening': 'Charm qattiqlash',
@@ -248,6 +254,10 @@ export default {
         'name': 'Zirhsoz Dorn sinovi',
         'e1': 'Zirhsoz Dorn odamni so‘ziga emas, ishiga qarab baholaydi. Unga sakkizta teri kerak — o‘zim ovlab, o‘zim shilagan hayvonlarning terisi, toza shilingan.',
         'done': 'Dornga o‘z o‘ljamdan sakkizta toza teri keltirdim. U qo‘llarimni o‘rgatishga arzigulik deb topdi va menga kafil bo‘ladi.'
+      },
+      'apprenticeship': {
+        'name': 'Shogird yo‘li',
+        'e1': 'Gildiya ustasi Aria menga hunari yo‘q qidiruvchi tubanlikka quruq qo‘l bilan tushishini aytdi. Yaxshiroq jihoz va yengilroq boshlanish uchun shahar hunarmandlariga o‘zimni ko‘rsatib, ularning ishini bajarishim kerak. Uch usta menga kafil bo‘lsa, biri meni shogirdlikka oladi.'
       }
     },
     'note': {
@@ -258,6 +268,10 @@ export default {
       'runecraft': {
         'name': 'Runa yasash',
         'text': 'Minora sehrgarlari menga runa yoʻlini oʻrgatishdi. Qadamlar:\n\n1. Runa RETSEPTDAN boshlanadi — uni faqat oʻsha sehr maktabini puxta egallagan sehrgar oʻrgata oladi (olov, muz, chaqmoq, chaqirish, shifo — har bir usta oʻzinikini asraydi).\n2. BOʻSH RUNA TOSHI va retsept masalliqlarini toʻpla.\n3. RUNA MEHROBIDA — sehrgarlar minorasidagi mis planetariyda — sehrni toshga bogʻla.\n4. Tayyor runa abadiy: manam yetgan sayin ishlataveraman, lekin faqat oʻzim egallagan sehr doiralari ichida.\n\nMaslahat: doira ustozlari oʻz hukmini ham sotadi — keyingi doira necha oʻrganish balli turishini soʻra.'
+      },
+      'trainers': {
+        'name': 'Gildiya ustozlari',
+        'text': 'Gildiya ustozlari meni o‘rganish ballari evaziga o‘rgatadi; bu ballarni men maxluqlarni o‘ldirib, daraja oshirib topaman:\n\n• Theodor — kuch, hamda bir va ikki qo‘llik qilich.\n• Leoniras — chaqqonlik, hamda kamon va arbalet.\n• Konstantin — mana, hamda sehr doiralari.\n\nUlarni shu yerda, Sarguzashtchilar gildiyasida topaman.'
       }
     },
     'trade': {
@@ -393,6 +407,51 @@ export default {
       'poiCamp': 'Ovchilar qoʻrgʻoni',
       'poiOak': 'Ulkan Eman',
       'plunder': 'Talon-taroj'
+    },
+    'beastiary': {
+      'title': 'Bestiariy',
+      'signName': 'Arena taxtasi',
+      'signPrompt': 'Raqib tanlang',
+      'boardTitle': 'Arena sinovlari',
+      'fight': 'Arenada jang qilish',
+      'fightStarted': '{name} arenaga chiqdi!',
+      'victory': 'Arenadagi g‘alaba! Hamyon: {gold} oltin',
+      'level': 'Daraja',
+      'hp': 'Salomatlik',
+      'damage': 'Zarar',
+      'xp': 'O‘ldirish tajribasi',
+      'resists': 'Bardoshlar',
+      'weakVs': 'Zaif tomoni',
+      'strongVs': 'Kuchli tomoni',
+      'behavior': 'Xulq-atvor',
+      'abilities': 'Qobiliyatlar',
+      'loot': 'O‘lja',
+      'trophies': 'Sovrinlar',
+      'reward': 'Arena mukofoti',
+      'familyBeast': 'Yirtqich',
+      'familyHumanoid': 'Odamsimon',
+      'familyUndead': 'Tirik o‘lik',
+      'familyConstruct': 'Tuzilma',
+      'dmgBlunt': 'Zarb',
+      'dmgStrike': 'Chopish',
+      'dmgPierce': 'Sanchish',
+      'dmgMagic': 'Sehr',
+      'tacticWolf': 'To‘da ovchisi — atrofingda aylanib, yon tomondan uradi.',
+      'tacticFlanker': 'Yon hujumchi — himoyangni aylanib o‘tib, yonboshdan tishlaydi.',
+      'tacticFighter': 'Jangari — to‘g‘ridan bosib, og‘ir zarbalar almashadi.',
+      'tacticMaster': 'Qurol ustasi — aldab, qaytarib, har bir ochiq joyni jazolaydi.',
+      'tacticRookie': 'Yangi boshlovchi — uzoq ochiq qoladigan beso‘naqay siltashlar.',
+      'abilityMelee': 'Yaqin jang hujumlari',
+      'abilityLunge': 'Sakrab hujum qilish',
+      'abilityBoss': 'Boss',
+      'abilityBolts': 'Havoda suzib, sehrli o‘qlar otadi',
+      'abilityPoisonBolts': 'Uzoqdan zaharli o‘qlar tupuradi',
+      'abilityFireballs': 'Uzoqdan olov sharlarini uloqtiradi',
+      'abilitySporeClouds': 'Portlaydigan spora bulutlarini otadi',
+      'abilityCyclops': 'Gurzi zarbalari va uloqtirilgan xarsangtoshlar',
+      'lootHumanoid': 'Oltin hamyoni va oziq-ovqat',
+      'lootUndead': 'Bir nechta xira qabr tangalari',
+      'lootBeast': 'Xom go‘sht; mohir ovchiga sovrinlar'
     },
     'guild': {
       'title': 'Sarguzashtchilar Gildiyasi',

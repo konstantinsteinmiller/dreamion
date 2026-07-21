@@ -11,20 +11,30 @@ import type { MonsterKind } from '@/dream/dungeonWorld'
 
 /**
  * Trophy acceptance: Gothic 2's per-species granularity (`B_GiveDeathInv.d`)
- * without its bug — G2 resolves trophies at DEATH time, so learning skinning
- * after a kill strands that carcass forever. We resolve at PLUNDER time.
+ * without its bug — G2 resolves trophies at DEATH time, so learning a trophy
+ * skill after a kill strands that carcass forever. We resolve at PLUNDER time.
  *
- * Eight trophy categories: ittr_teeth, ittr_claw, ittr_fur, ittr_horn,
- * ittr_wing, ittr_scale, ittr_hearth, ittr_poison (plus the older itmi_skin
- * tanning-chain drop and the itmi_gem jeweller's stone).
+ * Trophy-taking is now split into ONE skill per trophy type (each taught + its
+ * own how-to dialog): teethCutting, clawCutting, furCutting, wingCutting,
+ * hideSkinning (hide/skin AND scales), hornCutting, hearthCutting (hearth + gem),
+ * poisonMilking. A drop appears only when ITS OWN skill is >= 1.
  */
 
 /** A talent sheet with everything at 0 except the named talents. */
 const withTalents = (...ids: SkillId[]): Record<SkillId, number> =>
   Object.fromEntries(ids.map((id) => [id, 1])) as Record<SkillId, number>
 
+/** Every trophy-taking skill. */
+const TROPHY_SKILLS: SkillId[] = [
+  'teethCutting', 'clawCutting', 'furCutting', 'wingCutting',
+  'hideSkinning', 'hornCutting', 'hearthCutting', 'poisonMilking'
+]
+/** The four skills an ordinary pelted beast (bear/wolf) pays out. */
+const BEAST_SKILLS: SkillId[] = ['hideSkinning', 'teethCutting', 'clawCutting', 'furCutting']
+const learnBeast = (): void => BEAST_SKILLS.forEach((s) => setSkill(s, 1))
+
 const NONE = {} as Record<SkillId, number>
-const HUNTER = withTalents('skinning', 'hornCutting')
+const HUNTER = withTalents(...TROPHY_SKILLS) // a fully-trained trophy hunter
 
 /** Item ids (with counts) a kind yields to the given talents. */
 const yieldOf = (kind: MonsterKind, skills = HUNTER): Record<string, number> =>
@@ -35,31 +45,42 @@ beforeEach(() => {
   __resetMobsi()
   __resetTrophies()
   clearInventory()
-  for (const s of ['skinning', 'hornCutting'] as SkillId[]) setSkill(s, 0)
+  for (const s of TROPHY_SKILLS) setSkill(s, 0)
 })
 
-describe('trophies — talent gating', () => {
+describe('trophies — per-trophy talent gating', () => {
   it('an untrained player harvests NOTHING, however skinnable the beast', () => {
     for (const kind of Object.keys(MONSTER_TROPHIES) as MonsterKind[]) {
       expect(trophiesFor(kind, NONE)).toEqual([])
     }
   })
 
-  it('skinning alone yields hide/teeth/claw/fur but never the horn', () => {
-    expect(yieldOf('thornyBear', withTalents('skinning'))).toEqual({ itmi_skin: 3, ittr_teeth: 4, ittr_claw: 2, ittr_fur: 1 })
-  })
-
-  it('hornCutting alone yields the horn but never the hide', () => {
+  it('each trophy skill unlocks ONLY its own trophy on the same carcass', () => {
+    // thornyBear carries skin, teeth, claw, fur AND a horn
+    expect(yieldOf('thornyBear', withTalents('teethCutting'))).toEqual({ ittr_teeth: 4 })
+    expect(yieldOf('thornyBear', withTalents('clawCutting'))).toEqual({ ittr_claw: 2 })
+    expect(yieldOf('thornyBear', withTalents('furCutting'))).toEqual({ ittr_fur: 1 })
+    expect(yieldOf('thornyBear', withTalents('hideSkinning'))).toEqual({ itmi_skin: 3 })
     expect(yieldOf('thornyBear', withTalents('hornCutting'))).toEqual({ ittr_horn: 1 })
   })
 
-  it('one carcass feeds BOTH talents independently (as G2’s shadowbeast does)', () => {
+  it('the hide/skin skill ALSO takes scales (saurian carries only scales)', () => {
+    expect(yieldOf('saurian', withTalents('hideSkinning'))).toMatchObject({ ittr_scale: 2 })
+    expect(yieldOf('saurian', withTalents('teethCutting'))).toEqual({ ittr_teeth: 2 }) // its teeth need teethCutting
+  })
+
+  it('the hearth skill ALSO cuts the gem out (both from a construct/giant body)', () => {
+    expect(yieldOf('abyssalTitan', withTalents('hearthCutting'))).toEqual({ ittr_hearth: 1, itmi_gem: 1 })
+    expect(yieldOf('abyssalTitan', withTalents('hornCutting'))).toEqual({ ittr_horn: 1 }) // horn stays on its own skill
+  })
+
+  it('a fully-trained hunter gets EVERY trophy on the carcass', () => {
     expect(yieldOf('thornyBear', HUNTER)).toEqual({ itmi_skin: 3, ittr_teeth: 4, ittr_claw: 2, ittr_fur: 1, ittr_horn: 1 })
   })
 
-  it('a talent at 0 gates the drop; any positive tier opens it', () => {
-    expect(trophiesFor('warg', { skinning: 0 } as Record<SkillId, number>)).toEqual([])
-    expect(trophiesFor('warg', { skinning: 1 } as Record<SkillId, number>).length).toBeGreaterThan(0)
+  it('a skill at 0 gates the drop; any positive tier opens it', () => {
+    expect(trophiesFor('warg', NONE)).toEqual([])
+    expect(trophiesFor('warg', withTalents('hideSkinning'))).toEqual([{ item: 'itmi_skin', count: 2, talent: 'hideSkinning' }])
   })
 })
 
@@ -99,33 +120,34 @@ describe('trophies — per-kind counts (the granularity)', () => {
   })
 })
 
-describe('trophies — the four new categories (wing / scale / hearth / poison)', () => {
+describe('trophies — the four newer categories (wing / scale / hearth / poison)', () => {
   it('dragonfly and harpy are the only wing-bearers today', () => {
     const wingGivers = (Object.keys(MONSTER_TROPHIES) as MonsterKind[])
       .filter((k) => MONSTER_TROPHIES[k]!.some((d) => d.item === 'ittr_wing'))
     expect(wingGivers.sort()).toEqual(['dragonfly', 'harpy'])
+    expect(yieldOf('harpy', withTalents('wingCutting'))).toMatchObject({ ittr_wing: 1 })
   })
 
   it('only the scaled reptiles/dragons carry a scale trophy (saurian 2, hydra/dragon 4)', () => {
     const scaleGivers = (Object.keys(MONSTER_TROPHIES) as MonsterKind[])
       .filter((k) => MONSTER_TROPHIES[k]!.some((d) => d.item === 'ittr_scale'))
     expect(scaleGivers.sort()).toEqual(['dragon', 'hydra', 'saurian'])
-    expect(yieldOf('saurian', withTalents('skinning'))).toMatchObject({ ittr_scale: 2 })
-    expect(yieldOf('hydra', withTalents('skinning'))).toMatchObject({ ittr_scale: 4 })
-    expect(yieldOf('dragon', withTalents('skinning'))).toMatchObject({ ittr_scale: 4 })
+    expect(yieldOf('saurian', withTalents('hideSkinning'))).toMatchObject({ ittr_scale: 2 })
+    expect(yieldOf('hydra', withTalents('hideSkinning'))).toMatchObject({ ittr_scale: 4 })
+    expect(yieldOf('dragon', withTalents('hideSkinning'))).toMatchObject({ ittr_scale: 4 })
   })
 
   it('constructs and giants always yield exactly one hearth', () => {
     for (const kind of ['iceGolem', 'swampGolem', 'moltenColossus', 'sporeColossus', 'abyssalTitan', 'cyclops', 'ogre', 'fungalMatriarch'] as MonsterKind[]) {
-      expect(yieldOf(kind, withTalents('hornCutting'))).toMatchObject({ ittr_hearth: 1 })
+      expect(yieldOf(kind, withTalents('hearthCutting'))).toMatchObject({ ittr_hearth: 1 })
     }
   })
 
   it('poisonous monsters give a vial; poisonous bosses give four', () => {
-    expect(yieldOf('sporeling', withTalents('hornCutting'))).toEqual({ ittr_poison: 1 })
-    expect(yieldOf('dragonfly', withTalents('hornCutting'))).toEqual({ ittr_poison: 1 })
-    expect(yieldOf('sporeColossus', withTalents('hornCutting'))).toMatchObject({ ittr_poison: 4 })
-    expect(yieldOf('fungalMatriarch', withTalents('hornCutting'))).toMatchObject({ ittr_poison: 4 })
+    expect(yieldOf('sporeling', withTalents('poisonMilking'))).toEqual({ ittr_poison: 1 })
+    expect(yieldOf('dragonfly', withTalents('poisonMilking'))).toEqual({ ittr_poison: 1 })
+    expect(yieldOf('sporeColossus', withTalents('poisonMilking'))).toMatchObject({ ittr_poison: 4 })
+    expect(yieldOf('fungalMatriarch', withTalents('poisonMilking'))).toMatchObject({ ittr_poison: 4 })
   })
 })
 
@@ -163,7 +185,7 @@ describe('trophies — what has no hide (the species===beast bug)', () => {
 
   it('the deep colossi yield a GEM alongside their horn and hearth (the goldsmith\'s stone)', () => {
     // abyssalTitan / moltenColossus each carry a single gem, cut free with the
-    // same hornCutting that takes their horn (data/trophies.ts). sporeColossus
+    // same hearthCutting that takes their hearth (data/trophies.ts). sporeColossus
     // is also a poisonous boss, so it carries an extra 4 poison vials.
     for (const kind of ['abyssalTitan', 'moltenColossus'] as MonsterKind[]) {
       expect(yieldOf(kind)).toEqual({ ittr_horn: 1, ittr_hearth: 1, itmi_gem: 1 })
@@ -172,7 +194,7 @@ describe('trophies — what has no hide (the species===beast bug)', () => {
   })
 
   it('hasTrophies reports the table, not the talents', () => {
-    expect(hasTrophies('iceBear')).toBe(true) // even at skinning 0 — the carcass stays plunderable
+    expect(hasTrophies('iceBear')).toBe(true) // even at skill 0 — the carcass stays plunderable
     expect(hasTrophies('goblin')).toBe(false)
   })
 })
@@ -192,11 +214,11 @@ describe('trophies — resolved at PLUNDER time, not at death', () => {
     expect(lootIds(cid)).toEqual(['itfo_meat'])
   })
 
-  it('THE BUG G2 HAS: learning skinning AFTER the kill still yields the hide', () => {
+  it('THE BUG G2 HAS: learning to skin AFTER the kill still yields the hide', () => {
     const cid = killBear() // corpse is already on the ground, player is untrained
     harvestTrophies(cid, 'iceBear')
     expect(lootIds(cid)).toEqual(['itfo_meat']) // searched it, nothing to skin
-    setSkill('skinning', 1) // ...then finds a teacher
+    learnBeast() // ...then finds a teacher
     harvestTrophies(cid, 'iceBear') // and comes back to the same carcass
     expect(mobsiState(cid)?.loot).toEqual([
       { id: 'itfo_meat', count: 2 }, { id: 'itmi_skin', count: 3 }, { id: 'ittr_teeth', count: 4 },
@@ -205,7 +227,7 @@ describe('trophies — resolved at PLUNDER time, not at death', () => {
   })
 
   it('does not double-add: searching the same carcass twice yields one hide', () => {
-    setSkill('skinning', 1)
+    learnBeast()
     const cid = killBear()
     harvestTrophies(cid, 'iceBear')
     harvestTrophies(cid, 'iceBear')
@@ -217,11 +239,11 @@ describe('trophies — resolved at PLUNDER time, not at death', () => {
   })
 
   it('a NEW talent tops the carcass up without re-giving the old trophy', () => {
-    setSkill('skinning', 1)
+    learnBeast()
     const cid = killBear()
     harvestTrophies(cid, 'thornyBear')
     expect(lootIds(cid)).toEqual(['itfo_meat', 'itmi_skin', 'ittr_teeth', 'ittr_claw', 'ittr_fur'])
-    setSkill('hornCutting', 1)
+    setSkill('hornCutting', 1) // later learns to cut horns too
     harvestTrophies(cid, 'thornyBear')
     expect(lootIds(cid)).toEqual(['itfo_meat', 'itmi_skin', 'ittr_teeth', 'ittr_claw', 'ittr_fur', 'ittr_horn']) // one of each, not re-given
   })
@@ -231,13 +253,13 @@ describe('trophies — resolved at PLUNDER time, not at death', () => {
     harvestTrophies(cid, 'iceBear')
     expect(takeAllLoot(cid)).toBe(1) // the player pockets the meat and walks off
     expect(countOf('itfo_meat')).toBe(2)
-    setSkill('skinning', 1)
+    learnBeast()
     harvestTrophies(cid, 'iceBear') // returns after learning to skin
     expect(lootIds(cid)).toEqual(['itmi_skin', 'ittr_teeth', 'ittr_claw', 'ittr_fur']) // the meat is NOT resurrected
   })
 
   it('a fresh kill on a reused corpse id owes its trophies again', () => {
-    setSkill('skinning', 1)
+    learnBeast()
     const cid = killBear()
     harvestTrophies(cid, 'warg')
     takeAllLoot(cid)
@@ -251,8 +273,7 @@ describe('trophies — resolved at PLUNDER time, not at death', () => {
     const cid = 'corpse-m9'
     resetTrophyGuard(cid)
     defineMobsi({ id: cid, kind: 'chest', loot: [{ id: 'itmi_gold', count: 7 }] }, true)
-    setSkill('skinning', 1)
-    setSkill('hornCutting', 1)
+    for (const s of TROPHY_SKILLS) setSkill(s, 1)
     harvestTrophies(cid, 'bandit')
     expect(mobsiState(cid)?.loot).toEqual([{ id: 'itmi_gold', count: 7 }])
   })

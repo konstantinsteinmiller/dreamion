@@ -31,6 +31,16 @@
 /** The language the inline script text is authored in. */
 export const SOURCE_LOCALE = 'en'
 
+// The active UI locale, mirrored here (Vue-free) so a DYNAMIC label built inside
+// a `get text()` (e.g. a mage's "learn the Nth circle (X LP)", the barracks
+// fine amount) can localise ITSELF — a static translation table can't, it would
+// freeze the live number/ordinal. DialogueBox pushes the UI language in; the
+// tooling never sets it, so it defaults to the source locale (English).
+let activeLocale = SOURCE_LOCALE
+export const setDialogueLocale = (locale: string): void => { activeLocale = (locale || SOURCE_LOCALE).slice(0, 2).toLowerCase() }
+/** The active 2-letter UI locale for dynamic in-label text. */
+export const dialogueLocale = (): string => activeLocale
+
 // locale (2-letter) → (stableId → translated text)
 const tables = new Map<string, Record<string, string>>()
 

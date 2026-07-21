@@ -68,7 +68,13 @@ export default {
       'acrobatics': 'Acrobatie',
       'pickpocket': 'Vol à la tire',
       'lockpicking': 'Crochetage',
-      'skinning': 'Dépeçage',
+      'teethCutting': 'Découpe de dents',
+      'clawCutting': 'Découpe de griffes',
+      'furCutting': 'Découpe de fourrure',
+      'wingCutting': 'Découpe d\'ailes',
+      'hideSkinning': 'Dépeçage',
+      'hearthCutting': 'Découpe de cœur',
+      'poisonMilking': 'Extraction de venin',
       'hornCutting': 'Découpe de cornes',
       'tanning': 'Tannage',
       'hardening': 'Durcissement du cuir',
@@ -248,6 +254,10 @@ export default {
         'name': 'L\'épreuve de l\'armurier Dorn',
         'e1': 'L\'armurier Dorn juge un homme à son travail, pas à sa parole. Il veut huit peaux, prélevées sur des bêtes que j\'ai chassées et dépecées moi-même, et prises proprement.',
         'done': 'J\'ai apporté à Dorn huit peaux nettes de mes propres proies. Il a jugé mes mains dignes d\'être formées et se portera garant pour moi.'
+      },
+      'apprenticeship': {
+        'name': 'La voie de l\'apprenti',
+        'e1': 'La maîtresse de guilde Aria m\'a dit qu\'un fouilleur sans métier descend dans les profondeurs les mains nues. Pour gagner un meilleur équipement et un départ plus doux, je devrais faire mes preuves auprès des artisans de la ville et accomplir leur travail. Quand trois maîtres se porteront garants de moi, l\'un d\'eux me prendra comme apprenti.'
       }
     },
     'note': {
@@ -258,6 +268,10 @@ export default {
       'runecraft': {
         'name': 'Création de runes',
         'text': 'Les mages de la tour m’ont enseigné la voie des runes. Les étapes :\n\n1. Une rune commence par une RECETTE — seul un mage versé dans cette école de magie peut l’enseigner (feu, glace, foudre, invocation, soin — chaque maître garde la sienne).\n2. Réunir une PIERRE RUNIQUE VIERGE et les ingrédients de la recette.\n3. À l’AUTEL DES RUNES — le planétaire de laiton de la tour des mages — lier le sort dans la pierre.\n4. Une rune achevée est éternelle : elle puise dans mon mana aussi souvent que je peux le payer, mais seulement dans les cercles de magie que je maîtrise.\n\nAstuce : les maîtres des cercles vendent aussi leur jugement — demande ce que coûte le prochain cercle en points d’apprentissage.'
+      },
+      'trainers': {
+        'name': 'Les maîtres de la guilde',
+        'text': 'Les maîtres de la guilde m\'entraînent contre des points d\'apprentissage, que je gagne en montant de niveau sur les monstres tués :\n\n• Theodor — la force, ainsi que la lame à une et deux mains.\n• Leoniras — l\'adresse, ainsi que l\'arc et l\'arbalète.\n• Konstantin — le mana, ainsi que les cercles de magie.\n\nJe les trouve ici, à la Guilde des Aventuriers.'
       }
     },
     'trade': {
@@ -393,6 +407,51 @@ export default {
       'poiCamp': 'Camp de chasseurs',
       'poiOak': 'Le Grand Chêne',
       'plunder': 'Piller'
+    },
+    'beastiary': {
+      'title': 'Bestiaire',
+      'signName': 'Panneau de l’arène',
+      'signPrompt': 'Choisir un adversaire',
+      'boardTitle': 'Défis de l’arène',
+      'fight': 'Combattre dans l’arène',
+      'fightStarted': '{name} entre dans l’arène !',
+      'victory': 'Victoire en arène ! Bourse : {gold} or',
+      'level': 'Niveau',
+      'hp': 'Vie',
+      'damage': 'Dégâts',
+      'xp': 'XP par mise à mort',
+      'resists': 'Résistances',
+      'weakVs': 'Faible contre',
+      'strongVs': 'Fort contre',
+      'behavior': 'Comportement',
+      'abilities': 'Capacités',
+      'loot': 'Butin',
+      'trophies': 'Trophées',
+      'reward': 'Récompense d’arène',
+      'familyBeast': 'Bête',
+      'familyHumanoid': 'Humanoïde',
+      'familyUndead': 'Mort-vivant',
+      'familyConstruct': 'Construction',
+      'dmgBlunt': 'Contondant',
+      'dmgStrike': 'Taille',
+      'dmgPierce': 'Perforant',
+      'dmgMagic': 'Magie',
+      'tacticWolf': 'Chasseur de meute — vous encercle et frappe par les flancs.',
+      'tacticFlanker': 'Harceleur — contourne votre garde et mord de côté.',
+      'tacticFighter': 'Cogneur — fonce droit et échange de lourds coups.',
+      'tacticMaster': 'Maître d’armes — feinte, pare et punit chaque ouverture.',
+      'tacticRookie': 'Novice — coups maladroits aux longues ouvertures.',
+      'abilityMelee': 'Attaques de mêlée',
+      'abilityLunge': 'Attaque bondissante',
+      'abilityBoss': 'Boss',
+      'abilityBolts': 'Plane et décoche des traits arcaniques',
+      'abilityPoisonBolts': 'Crache des traits empoisonnés à distance',
+      'abilityFireballs': 'Lance des boules de feu à distance',
+      'abilitySporeClouds': 'Projette des nuages de spores',
+      'abilityCyclops': 'Coups de massue et rochers projetés',
+      'lootHumanoid': 'Une bourse d’or et des provisions',
+      'lootUndead': 'Quelques pièces funéraires ternies',
+      'lootBeast': 'Viande crue ; trophées pour un chasseur habile'
     },
     'guild': {
       'title': 'Guilde des Aventuriers',

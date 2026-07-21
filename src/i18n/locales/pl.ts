@@ -68,7 +68,13 @@ export default {
       'acrobatics': 'Akrobatyka',
       'pickpocket': 'Kradzież kieszonkowa',
       'lockpicking': 'Otwieranie zamków',
-      'skinning': 'Oprawianie',
+      'teethCutting': 'Wycinanie zębów',
+      'clawCutting': 'Wycinanie pazurów',
+      'furCutting': 'Wycinanie futra',
+      'wingCutting': 'Wycinanie skrzydeł',
+      'hideSkinning': 'Oprawianie skór',
+      'hearthCutting': 'Wycinanie serca',
+      'poisonMilking': 'Zbieranie jadu',
       'hornCutting': 'Ścinanie rogów',
       'tanning': 'Garbarstwo',
       'hardening': 'Utwardzanie skóry',
@@ -248,6 +254,10 @@ export default {
         'name': 'Próba płatnerza Dorna',
         'e1': 'Płatnerz Dorn ocenia człowieka po pracy, nie po słowach. Chce osiem skór — zdartych z bestii, które sam upolowałem i oskórowałem, i to czysto.',
         'done': 'Przyniosłem Dornowi osiem czystych skór z własnej zdobyczy. Uznał, że moje ręce warte są nauki, i za mnie poręczy.'
+      },
+      'apprenticeship': {
+        'name': 'Ścieżka ucznia',
+        'e1': 'Mistrzyni gildii Aria powiedziała mi, że poszukiwacz bez rzemiosła schodzi w głąb z gołymi rękami. By zasłużyć na lepszy ekwipunek i łagodniejszy początek, powinienem sprawdzić się u rzemieślników miasta i wykonać ich robotę. Gdy trzej mistrzowie za mnie poręczą, jeden przyjmie mnie na ucznia.'
       }
     },
     'note': {
@@ -258,6 +268,10 @@ export default {
       'runecraft': {
         'name': 'Tworzenie run',
         'text': 'Magowie z wieży nauczyli mnie ścieżki run. Kroki:\n\n1. Runa zaczyna się od PRZEPISU — nauczyć go może tylko mag biegły w danej szkole magii (ogień, lód, błyskawice, przywoływanie, leczenie — każdy mistrz strzeże swojego).\n2. Zdobądź CZYSTY KAMIEŃ RUNICZNY i składniki przepisu.\n3. Przy OŁTARZU RUN — mosiężnym planetarium w wieży magów — zwiąż zaklęcie z kamieniem.\n4. Ukończona runa jest na zawsze: czerpie z mojej many, ilekroć mogę ją opłacić, lecz tylko w obrębie kręgów magii, które opanowałem.\n\nRada: nauczyciele kręgów sprzedają też swój osąd — spytaj, ile punktów nauki kosztuje następny krąg.'
+      },
+      'trainers': {
+        'name': 'Mistrzowie gildii',
+        'text': 'Mistrzowie gildii szkolą mnie za Punkty nauki, które zdobywam, awansując na zabijaniu potworów:\n\n• Theodor — siła oraz miecz jedno- i dwuręczny.\n• Leoniras — zręczność oraz łuk i kusza.\n• Konstantin — mana oraz kręgi magii.\n\nZnajduję ich tutaj, w Gildii Poszukiwaczy Przygód.'
       }
     },
     'trade': {
@@ -393,6 +407,51 @@ export default {
       'poiCamp': 'Obóz łowców',
       'poiOak': 'Wielki Dąb',
       'plunder': 'Złup'
+    },
+    'beastiary': {
+      'title': 'Bestiariusz',
+      'signName': 'Tablica areny',
+      'signPrompt': 'Wybierz przeciwnika',
+      'boardTitle': 'Wyzwania areny',
+      'fight': 'Walcz na arenie',
+      'fightStarted': '{name} wchodzi na arenę!',
+      'victory': 'Zwycięstwo na arenie! Sakiewka: {gold} złota',
+      'level': 'Poziom',
+      'hp': 'Zdrowie',
+      'damage': 'Obrażenia',
+      'xp': 'PD za zabicie',
+      'resists': 'Odporności',
+      'weakVs': 'Słaby na',
+      'strongVs': 'Odporny na',
+      'behavior': 'Zachowanie',
+      'abilities': 'Zdolności',
+      'loot': 'Łupy',
+      'trophies': 'Trofea',
+      'reward': 'Nagroda areny',
+      'familyBeast': 'Bestia',
+      'familyHumanoid': 'Humanoid',
+      'familyUndead': 'Nieumarły',
+      'familyConstruct': 'Konstrukt',
+      'dmgBlunt': 'Obuchowe',
+      'dmgStrike': 'Cięte',
+      'dmgPierce': 'Kłute',
+      'dmgMagic': 'Magia',
+      'tacticWolf': 'Łowca stadny — okrąża cię i uderza z flanki.',
+      'tacticFlanker': 'Flankujący — omija gardę i kąsa z boku.',
+      'tacticFighter': 'Zabijaka — naciera wprost i wymienia ciężkie ciosy.',
+      'tacticMaster': 'Mistrz broni — zwodzi, paruje i karze każdą lukę.',
+      'tacticRookie': 'Żółtodziób — niezdarne zamachy z długimi odsłonięciami.',
+      'abilityMelee': 'Ataki wręcz',
+      'abilityLunge': 'Atak z doskoku',
+      'abilityBoss': 'Boss',
+      'abilityBolts': 'Unosi się i miota tajemne pociski',
+      'abilityPoisonBolts': 'Pluje jadowitymi pociskami z dystansu',
+      'abilityFireballs': 'Ciska kulami ognia z dystansu',
+      'abilitySporeClouds': 'Miota pękające chmury zarodników',
+      'abilityCyclops': 'Uderzenia maczugą i ciskane głazy',
+      'lootHumanoid': 'Sakiewka złota i prowiant',
+      'lootUndead': 'Kilka sczerniałych monet grobowych',
+      'lootBeast': 'Surowe mięso; trofea dla wprawnego łowcy'
     },
     'guild': {
       'title': 'Gildia Poszukiwaczy Przygód',

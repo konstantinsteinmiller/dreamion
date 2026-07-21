@@ -25,6 +25,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "voice-over:todo": "vitest run --config scripts/voiceover.vitest.config.ts",
+    "voice-over:setup": "vitest run --config scripts/voiceover-setup.vitest.config.ts",
+    "voice-over:generate": "vitest run --config scripts/voiceover-gen.vitest.config.ts",
     "dia:translate": "vitest run --config scripts/dialogue-translations.vitest.config.ts",
     "gen:monsters": "node scripts/gen-monsters.mjs",
     "gen:textures": "node scripts/gen-textures.mjs"

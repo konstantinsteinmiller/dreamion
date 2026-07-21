@@ -68,7 +68,13 @@ export default {
       'acrobatics': 'Akrobatik',
       'pickpocket': 'Mencopet',
       'lockpicking': 'Mencongkel kunci',
-      'skinning': 'Menguliti',
+      'teethCutting': 'Memotong gigi',
+      'clawCutting': 'Memotong cakar',
+      'furCutting': 'Memotong bulu',
+      'wingCutting': 'Memotong sayap',
+      'hideSkinning': 'Menguliti',
+      'hearthCutting': 'Memotong jantung',
+      'poisonMilking': 'Memerah bisa',
       'hornCutting': 'Memotong tanduk',
       'tanning': 'Penyamakan',
       'hardening': 'Pengerasan kulit',
@@ -248,6 +254,10 @@ export default {
         'name': 'Ujian Pembuat Zirah Dorn',
         'e1': 'Pembuat zirah Dorn menilai orang dari kerjanya, bukan kata-katanya. Ia ingin delapan kulit — dikuliti dari binatang yang kuburu dan kukuliti sendiri, dan diambil dengan bersih.',
         'done': 'Kubawakan Dorn delapan kulit bersih dari hasil buruanku sendiri. Ia menilai tanganku layak diajari dan akan menjaminku.'
+      },
+      'apprenticeship': {
+        'name': 'Jalan Sang Magang',
+        'e1': 'Ketua serikat Aria memberitahuku bahwa penjelajah tanpa keahlian turun ke kedalaman dengan tangan kosong. Untuk memperoleh perlengkapan lebih baik dan awal yang lebih ringan, aku harus membuktikan diri kepada para perajin kota dan mengerjakan pekerjaan mereka. Begitu tiga master menjaminku, salah satunya akan menerimaku sebagai magang.'
       }
     },
     'note': {
@@ -258,6 +268,10 @@ export default {
       'runecraft': {
         'name': 'Pembuatan rune',
         'text': 'Para penyihir menara mengajariku jalan rune. Langkah-langkahnya:\n\n1. Rune bermula dari RESEP — hanya penyihir yang mahir di aliran sihir itu yang bisa mengajarkannya (api, es, petir, pemanggilan, penyembuhan — tiap guru menyimpan miliknya sendiri).\n2. Kumpulkan BATU RUNE KOSONG dan bahan-bahan resep.\n3. Di ALTAR RUNE — planetarium kuningan di menara penyihir — ikat mantra ke dalam batu.\n4. Rune yang jadi bertahan selamanya: ia menyedot manaku sesering aku sanggup membayarnya, tetapi hanya dalam lingkaran sihir yang telah kukuasai.\n\nTips: para guru lingkaran juga menjual penilaian mereka — tanyakan berapa poin belajar harga lingkaran berikutnya.'
+      },
+      'trainers': {
+        'name': 'Para Guru Serikat',
+        'text': 'Para guru serikat melatihku dengan imbalan Poin belajar, yang kuperoleh dari naik level dengan membunuh monster:\n\n• Theodor — kekuatan, serta pedang satu dan dua tangan.\n• Leoniras — ketangkasan, serta busur dan busur silang.\n• Konstantin — mana, serta lingkaran sihir.\n\nAku menemukan mereka di sini, di Serikat Petualang.'
       }
     },
     'trade': {
@@ -393,6 +407,51 @@ export default {
       'poiCamp': 'Kemah pemburu',
       'poiOak': 'Ek Agung',
       'plunder': 'Jarah'
+    },
+    'beastiary': {
+      'title': 'Bestiarium',
+      'signName': 'Papan Arena',
+      'signPrompt': 'Pilih lawan',
+      'boardTitle': 'Tantangan Arena',
+      'fight': 'Bertarung di arena',
+      'fightStarted': '{name} memasuki arena!',
+      'victory': 'Menang di arena! Kantong: {gold} emas',
+      'level': 'Level',
+      'hp': 'Nyawa',
+      'damage': 'Kerusakan',
+      'xp': 'XP bunuh',
+      'resists': 'Ketahanan',
+      'weakVs': 'Lemah terhadap',
+      'strongVs': 'Kuat terhadap',
+      'behavior': 'Perilaku',
+      'abilities': 'Kemampuan',
+      'loot': 'Jarahan',
+      'trophies': 'Trofi',
+      'reward': 'Hadiah arena',
+      'familyBeast': 'Binatang buas',
+      'familyHumanoid': 'Humanoid',
+      'familyUndead': 'Mayat hidup',
+      'familyConstruct': 'Konstruk',
+      'dmgBlunt': 'Tumpul',
+      'dmgStrike': 'Tebasan',
+      'dmgPierce': 'Tusukan',
+      'dmgMagic': 'Sihir',
+      'tacticWolf': 'Pemburu kawanan — mengitarimu dan menyerang dari sisi.',
+      'tacticFlanker': 'Pengapit — menyelinap melewati pertahananmu dan menggigit dari samping.',
+      'tacticFighter': 'Petarung — mendesak lurus dan bertukar pukulan berat.',
+      'tacticMaster': 'Ahli senjata — mengecoh, menangkis, dan menghukum setiap celah.',
+      'tacticRookie': 'Pemula — ayunan canggung dengan celah panjang.',
+      'abilityMelee': 'Serangan jarak dekat',
+      'abilityLunge': 'Serangan terjang',
+      'abilityBoss': 'Bos',
+      'abilityBolts': 'Melayang dan menembakkan panah gaib',
+      'abilityPoisonBolts': 'Menyemburkan panah racun dari jauh',
+      'abilityFireballs': 'Melemparkan bola api dari jauh',
+      'abilitySporeClouds': 'Melontarkan awan spora yang meledak',
+      'abilityCyclops': 'Hantaman gada dan batu besar yang dilempar',
+      'lootHumanoid': 'Kantong emas dan bekal',
+      'lootUndead': 'Beberapa koin kubur kusam',
+      'lootBeast': 'Daging mentah; trofi bagi pemburu terampil'
     },
     'guild': {
       'title': 'Guild Petualang',

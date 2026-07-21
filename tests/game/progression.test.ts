@@ -20,17 +20,17 @@ beforeEach(() => {
 })
 
 describe('XP / level-ups', () => {
-  it('level L→L+1 costs 500×(L+1) XP and grants exactly 10 LP', () => {
-    expect(xpToNextLevel(0)).toBe(500)
-    expect(xpToNextLevel(1)).toBe(1000)
-    expect(grantXp(500)).toBe(1)
+  it('level L→L+1 costs 300×(L+1)+100 XP and grants exactly 10 LP', () => {
+    expect(xpToNextLevel(0)).toBe(400)
+    expect(xpToNextLevel(1)).toBe(700)
+    expect(grantXp(400)).toBe(1)
     expect(playerStats.value.level).toBe(1)
     expect(playerStats.value.lp).toBe(10)
     expect(playerStats.value.xp).toBe(0)
   })
 
-  it('multi-level grants stack (500+1000 = 2 levels → 20 LP)', () => {
-    grantXp(1500)
+  it('multi-level grants stack (400+700 = 2 levels → 20 LP)', () => {
+    grantXp(1100)
     expect(playerStats.value.level).toBe(2)
     expect(playerStats.value.lp).toBe(20)
   })

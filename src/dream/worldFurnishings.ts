@@ -69,7 +69,11 @@ const faceCenter = (px: number, pz: number, cx: number, cz: number): number =>
 // jump 16→22 clears the committed editor override's version (21 in
 // data/world-placements.json): WORLD_FURNISH_VERSION is max(base, override), so
 // a base of 17 would have collapsed to the already-seen 21 and never re-seeded.
-const WORLD_FURNISH_BASE_VERSION = 22
+// v23: the guild kitchen HEARTH ('guild-stove', a `stove` cook prop) and the
+// scribe's WRITING TABLE ('gd-scribe', a `writingTable` scrollDesk) are no
+// longer hard-built in dreamisWorld.ts — they ship as movable GUILD placements
+// so the player can rearrange them; existing saves must re-seed to receive them.
+const WORLD_FURNISH_BASE_VERSION = 23
 
 // ── The Anchor (tavern/inn), building at (12,13), door at x12/z17 ──────────────
 const TAVERN: Placement[] = [
@@ -202,6 +206,9 @@ const GUILD: Placement[] = [
   p('tapestry', 22.4, -57.5, S, 'gd-ban2'),
   // — the QUEST BOARD on the WEST wall, facing east into the hall —
   p('noticeBoard', 4.1, -45, E, 'gd-board'),
+  // — the SW kitchen nook: a cooking hearth (movable now) + the scribe's desk —
+  p('stove', 8.4, -40.9, S, 'guild-stove'), // firebox faces +z into the room; a `cauldron` cook station
+  p('writingTable', 4.1, -53.3, E, 'gd-scribe'), // scrollDesk against the west wall, drawer facing east
   // — a grand HEARTH on the west wall, records shelf back-against the wall,
   //   and a fine noble table in the cosy west lounge; arms racks on the east —
   p('fireplace', 4.0, -51, E, 'gd-fire'),

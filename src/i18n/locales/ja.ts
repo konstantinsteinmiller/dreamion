@@ -68,7 +68,13 @@ export default {
       'acrobatics': 'アクロバット',
       'pickpocket': 'スリ',
       'lockpicking': '解錠',
-      'skinning': '皮剥ぎ',
+      'teethCutting': '牙切り',
+      'clawCutting': '爪切り',
+      'furCutting': '毛皮切り',
+      'wingCutting': '翼切り',
+      'hideSkinning': '皮剥ぎ',
+      'hearthCutting': '心臓切り',
+      'poisonMilking': '毒採取',
       'hornCutting': '角切り',
       'tanning': 'なめし',
       'hardening': '革の硬化',
@@ -248,6 +254,10 @@ export default {
         'name': '鎧職人ドルンの試練',
         'e1': '鎧職人ドルンは、口ではなく仕事で人を計る。彼が求めるのは八枚の皮――自分で狩り、自分で剥いだ獣の皮を、傷なくきれいに剥いだものだ。',
         'done': '自ら仕留めた獣から剥いだきれいな皮を八枚、ドルンに届けた。彼は私の手を仕込むに値すると認め、保証してくれる。'
+      },
+      'apprenticeship': {
+        'name': '弟子の道',
+        'e1': 'ギルド長のアリアいわく、手に職のない探索者は素手で深部へ降りるという。より良い装備と楽な滑り出しを得るには、町の職人たちに腕を認めさせ、その仕事をこなすべきだ。三人の親方が私の保証人となれば、そのうちの一人が私を弟子に取る。'
       }
     },
     'note': {
@@ -258,6 +268,10 @@ export default {
       'runecraft': {
         'name': 'ルーン作り',
         'text': '塔の魔法使いたちからルーンの道を教わった。手順は次の通り。\n\n1. ルーンはレシピから始まる——その魔法系統に通じた魔法使いだけが教えられる(火、氷、雷、召喚、治癒——それぞれの師が己のレシピを守っている)。\n2. 無地のルーン石とレシピの材料を集める。\n3. ルーンの祭壇——魔法使いの塔にある真鍮の天球儀——で、呪文を石に封じる。\n4. 完成したルーンは永遠だ。マナを払える限り何度でも放てるが、修めた魔法円の範囲でしか使えない。\n\nヒント:円の師たちは見立ても売っている——次の円が学習ポイントでいくらか尋ねてみるといい。'
+      },
+      'trainers': {
+        'name': 'ギルドの師範',
+        'text': 'ギルドの師範たちは学習ポイントと引き換えに私を鍛えてくれる。学習ポイントは魔物を倒してレベルを上げることで得られる：\n\n• テオドール — 力、そして片手と両手の剣。\n• レオニラス — 器用さ、そして弓と石弓。\n• コンスタンティン — マナ、そして魔法の環。\n\n彼らはここ、冒険者ギルドで見つかる。'
       }
     },
     'trade': {
@@ -393,6 +407,51 @@ export default {
       'poiCamp': '狩人の野営地',
       'poiOak': '大樫の木',
       'plunder': '略奪する'
+    },
+    'beastiary': {
+      'title': '魔物図鑑',
+      'signName': '闘技場の掲示板',
+      'signPrompt': '対戦相手を選ぶ',
+      'boardTitle': '闘技場の挑戦',
+      'fight': '闘技場で戦う',
+      'fightStarted': '{name}が闘技場に現れた！',
+      'victory': '闘技場で勝利！ 報酬: 金貨{gold}枚',
+      'level': 'レベル',
+      'hp': '体力',
+      'damage': '攻撃力',
+      'xp': '討伐経験値',
+      'resists': '耐性',
+      'weakVs': '弱点',
+      'strongVs': '強い耐性',
+      'behavior': '行動様式',
+      'abilities': '能力',
+      'loot': '戦利品',
+      'trophies': 'トロフィー',
+      'reward': '闘技場の報酬',
+      'familyBeast': '獣',
+      'familyHumanoid': '人型',
+      'familyUndead': 'アンデッド',
+      'familyConstruct': '構造体',
+      'dmgBlunt': '打撃',
+      'dmgStrike': '斬撃',
+      'dmgPierce': '刺突',
+      'dmgMagic': '魔法',
+      'tacticWolf': '群れの狩人 — 周囲を回り込み側面から襲う。',
+      'tacticFlanker': '側面攻撃型 — 防御をかいくぐり横から噛みつく。',
+      'tacticFighter': '喧嘩屋 — 正面から押し込み重い一撃を交わし合う。',
+      'tacticMaster': '武芸の達人 — フェイントと受け流しで隙を突く。',
+      'tacticRookie': '新米 — 隙だらけの不器用な振り回し。',
+      'abilityMelee': '近接攻撃',
+      'abilityLunge': '跳びかかり攻撃',
+      'abilityBoss': 'ボス',
+      'abilityBolts': '浮遊して魔力の矢を放つ',
+      'abilityPoisonBolts': '遠くから毒の矢を吐く',
+      'abilityFireballs': '遠くから火球を投げつける',
+      'abilitySporeClouds': '弾ける胞子雲を投げる',
+      'abilityCyclops': '棍棒の叩きつけと岩の投擲',
+      'lootHumanoid': '金貨の袋と食料',
+      'lootUndead': 'くすんだ墓銭が数枚',
+      'lootBeast': '生肉。腕利きの狩人にはトロフィーも'
     },
     'guild': {
       'title': '冒険者ギルド',

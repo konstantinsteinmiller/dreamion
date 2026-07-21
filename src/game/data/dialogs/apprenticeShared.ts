@@ -1,4 +1,5 @@
 import type { DialogueDef } from '../../defs/DialogueDef'
+import { startQuest, setQuestState } from '../../systems/quests'
 import {
   type MasterId,
   MASTER_IDS,
@@ -81,6 +82,10 @@ export const apprenticeAskInfos = (
         d.hero(PFX + '_ASK_01', 'Take me on as your apprentice.')
 
         const job = currentJob()
+        // The apprenticeship arc is one umbrella journal quest; opening it from ANY
+        // master's ask mirrors the receptionist's "Where do I start?" opener (both
+        // idempotent, both gated to before you've committed). See townDialogues.ts.
+        if (job === null) startQuest('q_apprenticeship', 'quest.apprenticeship.name', 'quest.apprenticeship.e1')
         // ── already committed to another master ──
         if (job !== null && job !== masterId) {
           d.npc(
@@ -127,6 +132,7 @@ export const apprenticeAskInfos = (
           a.hero(PFX + '_COMMIT_01', 'Take me on. I\'ll learn your trade.')
           const res = chooseJob(masterId)
           if (res.ok) {
+            setQuestState('q_apprenticeship', 'success') // arc complete — close the umbrella quest (no extra entry needed)
             a.npc(
               PFX + '_COMMIT_YES',
               '(nods) Good. You wanted ' + masterName + '\'s trade — now you\'ll sweat for it. Grab an apron; we start when I say, and not before.'

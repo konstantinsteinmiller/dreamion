@@ -70,3 +70,6 @@ __screenshots__/
 /src-tauri/plugins/tauri-plugin-levelplay/ios/Frameworks/
 /src/assets/art/
 scripts/music/.dmusic-cache/
+
+# Piper TTS voice models (downloaded by voice-over:setup)
+tools/piper/

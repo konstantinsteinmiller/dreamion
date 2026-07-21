@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { itemDef, GOLD_ID } from '@/game/data/items'
+import { itemDef } from '@/game/data/items'
 import { mobsiStore, withdrawLoot, depositLoot, takeAllLoot } from '@/game/systems/mobsi'
 import { inventory } from '@/game/systems/inventory'
 import { prependBaseUrl } from '@/utils/function'
@@ -12,8 +12,10 @@ import useSounds from '@/use/useSound'
  * Container storage screen — a two-pane transfer (G2's chest ↔ inventory
  * exchange). LEFT is the chest, RIGHT is what the player carries; a row moves
  * items between them. Click = 1, Shift+click = 10, the ⏏/⤓ button = the whole
- * stack. Gold is never storable. This is real personal storage: it only
- * relocates owned items, never conjures any (that is the LevelEditor's job).
+ * stack. GOLD is storable too (the ⤓ "store all" moves the whole purse): coins
+ * stashed in a chest are safe from the death/robbery that strips what the player
+ * CARRIES, but can't be spent until withdrawn. This is real personal storage: it
+ * only relocates owned items, never conjures any (that is the LevelEditor's job).
  */
 const props = defineProps<{ open: boolean; mobsiId: string | null; titleKey?: string; titleName?: string; lootOnly?: boolean }>()
 const emit = defineEmits<{ close: []; taken: [text: string] }>()
@@ -22,7 +24,9 @@ const { t } = useI18n()
 const { playSound } = useSounds()
 
 const chest = computed(() => (props.mobsiId ? mobsiStore.value[props.mobsiId]?.loot ?? [] : []))
-const bag = computed(() => inventory.value.filter((e) => e.id !== GOLD_ID))
+// the whole pack, GOLD included — coins can be stashed in a chest to protect
+// them from a death/robbery (they just can't be spent while stored)
+const bag = computed(() => inventory.value)
 
 const iconSrc = (id: string): string => {
   const def = itemDef(id)

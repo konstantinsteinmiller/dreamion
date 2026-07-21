@@ -68,7 +68,13 @@ export default {
       'acrobatics': 'Acrobacia',
       'pickpocket': 'Bater carteira',
       'lockpicking': 'Arrombamento',
-      'skinning': 'Esfola',
+      'teethCutting': 'Corte de dentes',
+      'clawCutting': 'Corte de garras',
+      'furCutting': 'Corte de pelo',
+      'wingCutting': 'Corte de asas',
+      'hideSkinning': 'Esfola',
+      'hearthCutting': 'Corte de coração',
+      'poisonMilking': 'Extração de veneno',
       'hornCutting': 'Corte de chifres',
       'tanning': 'Curtimento',
       'hardening': 'Endurecimento de couro',
@@ -248,6 +254,10 @@ export default {
         'name': 'A prova do armeiro Dorn',
         'e1': 'O armeiro Dorn julga um homem pelo trabalho, não pela palavra. Quer oito peles — tiradas de feras que eu mesmo cacei e esfolei, e retiradas limpas.',
         'done': 'Levei ao Dorn oito peles limpas das minhas próprias presas. Julgou minhas mãos dignas de aprender e vai responder por mim.'
+      },
+      'apprenticeship': {
+        'name': 'O caminho do aprendiz',
+        'e1': 'A mestra da guilda Aria me disse que um explorador sem ofício desce às profundezas de mãos vazias. Para merecer equipamento melhor e um começo mais brando, eu deveria provar meu valor aos artesãos da cidade e fazer o trabalho deles. Quando três mestres responderem por mim, um me tomará como aprendiz.'
       }
     },
     'note': {
@@ -258,6 +268,10 @@ export default {
       'runecraft': {
         'name': 'Criação de runas',
         'text': 'Os magos da torre me ensinaram o caminho das runas. Os passos:\n\n1. Uma runa começa com uma RECEITA — só um mago versado naquela escola de magia pode ensiná-la (fogo, gelo, raio, invocação, cura — cada mestre guarda a sua).\n2. Reúna uma PEDRA RÚNICA EM BRANCO e os ingredientes da receita.\n3. No SANTUÁRIO DAS RUNAS — o planetário de latão na torre dos magos — prenda o feitiço à pedra.\n4. Uma runa pronta é para sempre: consome meu mana sempre que eu puder pagá-lo, mas só dentro dos círculos de magia que domino.\n\nDica: os mestres dos círculos também vendem seu julgamento — pergunte quanto custa o próximo círculo em pontos de aprendizado.'
+      },
+      'trainers': {
+        'name': 'Os mestres da guilda',
+        'text': 'Os mestres da guilda me treinam por pontos de aprendizado, que ganho subindo de nível ao matar monstros:\n\n• Theodor — a força, e a lâmina de uma e de duas mãos.\n• Leoniras — a destreza, e o arco e a besta.\n• Konstantin — a mana, e os círculos de magia.\n\nEncontro-os aqui, na Guilda dos Aventureiros.'
       }
     },
     'trade': {
@@ -393,6 +407,51 @@ export default {
       'poiCamp': 'Acampamento de caçadores',
       'poiOak': 'O Grande Carvalho',
       'plunder': 'Saquear'
+    },
+    'beastiary': {
+      'title': 'Bestiário',
+      'signName': 'Placa da arena',
+      'signPrompt': 'Escolha um oponente',
+      'boardTitle': 'Desafios da arena',
+      'fight': 'Lutar na arena',
+      'fightStarted': '{name} entra na arena!',
+      'victory': 'Vitória na arena! Bolsa: {gold} de ouro',
+      'level': 'Nível',
+      'hp': 'Vida',
+      'damage': 'Dano',
+      'xp': 'XP por abate',
+      'resists': 'Resistências',
+      'weakVs': 'Fraco contra',
+      'strongVs': 'Forte contra',
+      'behavior': 'Comportamento',
+      'abilities': 'Habilidades',
+      'loot': 'Saque',
+      'trophies': 'Troféus',
+      'reward': 'Recompensa da arena',
+      'familyBeast': 'Fera',
+      'familyHumanoid': 'Humanoide',
+      'familyUndead': 'Morto-vivo',
+      'familyConstruct': 'Constructo',
+      'dmgBlunt': 'Contundente',
+      'dmgStrike': 'Corte',
+      'dmgPierce': 'Perfurante',
+      'dmgMagic': 'Magia',
+      'tacticWolf': 'Caçador de matilha — cerca você e ataca pelos flancos.',
+      'tacticFlanker': 'Flanqueador — contorna sua guarda e morde de lado.',
+      'tacticFighter': 'Brigão — avança direto e troca golpes pesados.',
+      'tacticMaster': 'Mestre de armas — finta, apara e pune cada abertura.',
+      'tacticRookie': 'Novato — golpes desajeitados com longas aberturas.',
+      'abilityMelee': 'Ataques corpo a corpo',
+      'abilityLunge': 'Ataque em salto',
+      'abilityBoss': 'Chefe',
+      'abilityBolts': 'Paira e dispara projéteis arcanos',
+      'abilityPoisonBolts': 'Cospe projéteis venenosos à distância',
+      'abilityFireballs': 'Arremessa bolas de fogo à distância',
+      'abilitySporeClouds': 'Lança nuvens de esporos',
+      'abilityCyclops': 'Golpes de clava e pedras arremessadas',
+      'lootHumanoid': 'Uma bolsa de ouro e provisões',
+      'lootUndead': 'Algumas moedas fúnebres embaçadas',
+      'lootBeast': 'Carne crua; troféus para um caçador hábil'
     },
     'guild': {
       'title': 'Guilda dos Aventureiros',
