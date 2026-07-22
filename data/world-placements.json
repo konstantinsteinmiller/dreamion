@@ -1,6 +1,6 @@
 {
   "world": {
-    "version": 32,
+    "version": 37,
     "added": [
       {
         "propId": "plankTable",
@@ -83,14 +83,6 @@
         "rot": 0,
         "y": 0,
         "seedId": "ed-housesign-2"
-      },
-      {
-        "propId": "houseSign",
-        "x": -49.82287135681708,
-        "z": -24.37198120600019,
-        "rot": 1.5707963267948966,
-        "y": 0,
-        "seedId": "ed-housesign-1"
       },
       {
         "propId": "woodworkBench",
@@ -488,6 +480,102 @@
         "rot": 20.31563249321401,
         "y": 0,
         "seedId": "ed-quenchtrough-1"
+      },
+      {
+        "propId": "alchemyBench",
+        "x": -19.70280082992128,
+        "z": -13.791976785352846,
+        "rot": 0,
+        "y": 0,
+        "seedId": "ed-alchemybench-2"
+      },
+      {
+        "propId": "alchemyBench",
+        "x": -24.65252294646466,
+        "z": -13.775303918290074,
+        "rot": 0,
+        "y": 0,
+        "seedId": "ed-alchemybench-1"
+      },
+      {
+        "propId": "alchemyBench",
+        "x": 3.754418675131655,
+        "z": -41.13115960487373,
+        "rot": 1.5707963267948966,
+        "y": 0,
+        "seedId": "ed-alchemybench-3"
+      },
+      {
+        "propId": "bed",
+        "x": -18.410428690656165,
+        "z": -10.741753289742924,
+        "rot": 4.71238898038469,
+        "y": 0,
+        "seedId": "ed-bed-1"
+      },
+      {
+        "propId": "wardrobe",
+        "x": -17.577013768597617,
+        "z": -12.545005049305589,
+        "rot": 4.71238898038469,
+        "y": 0,
+        "seedId": "ed-wardrobe-4"
+      },
+      {
+        "propId": "wardrobe",
+        "x": -19.624152373586952,
+        "z": -8.108568606931152,
+        "rot": 9.42477796076938,
+        "y": 0,
+        "seedId": "ed-wardrobe-3"
+      },
+      {
+        "propId": "plankTable",
+        "x": -18.147472647613558,
+        "z": -8.230972686796838,
+        "rot": 0,
+        "y": 0,
+        "seedId": "ed-planktable-2"
+      },
+      {
+        "propId": "chair",
+        "x": -18.1979132929802,
+        "z": -9.04147760266378,
+        "rot": -0.0349065850398866,
+        "y": 0,
+        "seedId": "ed-chair-1"
+      },
+      {
+        "propId": "scrollRack",
+        "x": -26.45914209379964,
+        "z": -12.200312624983734,
+        "rot": 1.5707963267948966,
+        "y": 0,
+        "seedId": "ed-scrollrack-2"
+      },
+      {
+        "propId": "chimney",
+        "x": -26.202690974180697,
+        "z": -9.383807992227686,
+        "rot": 7.853981633974482,
+        "y": 0,
+        "seedId": "ed-chimney-1"
+      },
+      {
+        "propId": "richHouseC",
+        "x": -111.94660781704326,
+        "z": -50.20502368402469,
+        "rot": 7.853981633974483,
+        "y": 6,
+        "seedId": "ed-richhousec-3"
+      },
+      {
+        "propId": "richHouseE",
+        "x": -111.45891860055399,
+        "z": -22.14928045452404,
+        "rot": 7.853981633974483,
+        "y": 6,
+        "seedId": "ed-richhousee-2"
       }
     ],
     "moved": [
@@ -500,81 +588,44 @@
         "y": 3
       },
       {
-        "propId": "lectern",
-        "x": 3.9216317809396997,
-        "z": -49.28035551367193,
+        "propId": "shelfBig",
+        "x": -26.454222087334855,
+        "z": -10.707589538306818,
         "rot": 1.5707963267948966,
-        "seedId": "gd-bookstand",
-        "y": 0
-      },
-      {
-        "propId": "fireplace",
-        "x": 3.6755286618344805,
-        "z": -50.85361367090802,
-        "rot": 1.5707963267948966,
-        "seedId": "gd-fire",
-        "y": 0
-      },
-      {
-        "propId": "bookshelf",
-        "x": 3.5260906114874198,
-        "z": -56.97729083392352,
-        "rot": 1.5707963267948966,
-        "seedId": "gd-records",
+        "seedId": "al-shelf",
         "y": 0
       },
       {
         "propId": "barrel",
-        "x": 6.846192722729478,
-        "z": -57.29169712078722,
+        "x": -23.80050893700692,
+        "z": -8.26355822179175,
         "rot": 0,
-        "seedId": "gd-keg2",
+        "seedId": "ct-barrel-10",
+        "loot": [
+          {
+            "id": "stew",
+            "count": 1
+          }
+        ],
         "y": 0
       },
       {
-        "propId": "wineRack",
-        "x": 8.587125907985039,
-        "z": -57.410081046752225,
+        "propId": "barrel",
+        "x": -24.6467902759709,
+        "z": -8.45422976181718,
         "rot": 0,
-        "seedId": "gd-wine",
-        "y": 0
-      },
-      {
-        "propId": "shelfBig",
-        "x": 19.81843559824819,
-        "z": -57.4366819497856,
-        "rot": 0,
-        "seedId": "gd-backbar",
-        "y": 0
-      },
-      {
-        "propId": "fatBarrel",
-        "x": 21.169645204136017,
-        "z": -56.998022038164194,
-        "rot": 0,
-        "seedId": "gd-keg1",
-        "y": 0
-      },
-      {
-        "propId": "armorRack",
-        "x": 24.13093875259781,
-        "z": -57.06541461965437,
-        "rot": -1.5707963267948966,
-        "seedId": "gd-armor",
-        "y": 0
-      },
-      {
-        "propId": "weaponRack",
-        "x": 24.43870737720086,
-        "z": -54.09856334884851,
-        "rot": -1.5707963267948966,
-        "seedId": "gd-rack",
+        "seedId": "al-barrel",
         "y": 0
       }
     ],
     "removed": [
-      "gd-board",
       "gm-s4a"
     ]
+  },
+  "gauntlet": {
+    "version": 1,
+    "added": [],
+    "moved": [],
+    "removed": []
   }
 }

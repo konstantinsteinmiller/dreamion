@@ -205,10 +205,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
 .ce-has { background: #2a3a1c66; }
 .ce-icon { width: 26px; height: 26px; image-rendering: pixelated; flex: none; }
 .ce-name { flex: 1; font-size: 0.82rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ce-id { font-size: 0.66rem; opacity: 0.5; font-family: monospace; }
+.ce-id { font-size: 0.66rem; opacity: 0.5; font-family: var(--font-ui); }
 .ce-step { display: flex; align-items: center; gap: 0.2rem; flex: none; }
-.ce-qty { min-width: 1.8rem; text-align: center; font-family: monospace; font-size: 0.82rem; }
-.ce-btn { font-family: 'Courier New', ui-monospace, monospace; font-weight: 700; font-size: 0.72rem; color: #e8d8b4; background: rgba(60,48,28,0.85); border: 1px solid rgba(232,178,58,0.45); border-radius: 4px; padding: 0.15rem 0.5rem; cursor: pointer; }
+.ce-qty { min-width: 1.8rem; text-align: center; font-family: var(--font-ui); font-size: 0.82rem; }
+.ce-btn { font-family: var(--font-ui); font-weight: 700; font-size: 0.72rem; color: #e8d8b4; background: rgba(60,48,28,0.85); border: 1px solid rgba(232,178,58,0.45); border-radius: 4px; padding: 0.15rem 0.5rem; cursor: pointer; }
 .ce-btn:hover { background: rgba(90,72,40,0.9); }
 .ce-mini { padding: 0.1rem 0.4rem; }
 .ce-hint { padding: 0.4rem 0.8rem; font-size: 0.64rem; opacity: 0.55; border-top: 1px solid #4a3420; }

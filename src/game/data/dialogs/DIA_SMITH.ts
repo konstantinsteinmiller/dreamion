@@ -1,10 +1,12 @@
 import type { DialogueDef, DialogueApi } from '../../defs/DialogueDef'
+import { gameEvents } from '../../events'
 import { startQuest, setQuestState } from '../../systems/quests'
 import { grantApproval, hasApproval, isApprenticeOf } from '../../systems/apprentice'
 import { inventory } from '../../systems/inventory'
 import { itemDef } from '../../data/items'
 import { isSelfSourcedItem, jobSellRate } from '../../systems/trade'
 import { apprenticeAskInfos } from './apprenticeShared'
+import { playerStats } from '../../stats'
 
 /**
  * DIA_SMITH — Smith Gorlan, the town smithy in the Artisans' district (his
@@ -81,6 +83,41 @@ export const DIA_SMITH: DialogueDef[] = [
       d.npc('DIA_SMITH_TRADE_02', 'Blades, and the odd tool. Honest steel, honest price — I do not haggle and I do not cheat. Look.')
       d.trade()
     }
+  },
+
+  // ── The teaching topic — his thirteen weapon patterns (Gothic-2 flow:
+  //    he answers first, the trainer menu opens from `onFinished`) ──
+  {
+    id: 'DIA_SMITH_TEACH',
+    npcId,
+    nr: 2,
+    permanent: true,
+    text: 'Teach me to forge weapons. (Learn)',
+    run: (d) => {
+      d.hero('DIA_SMITH_TEACH_01', 'Teach me to forge weapons.')
+      d.npc('DIA_SMITH_TEACH_02', 'Hm. My PATTERNS. Thirteen of them — five swords, five for the axe-and-maul men, three lances. Each one costs you learning, and the finest of every line I keep for my own apprentice.')
+      d.npc('DIA_SMITH_TEACH_03', 'The work is four honest steps, same as ever: three ore to a bar at the FORGE. Bar to blade at the ANVIL. The glowing piece into the TROUGH — steel that is not quenched is a bent nail waiting to happen.')
+      d.npc('DIA_SMITH_TEACH_04', 'Then the wheel puts the edge on, and THEN it is a weapon. Skip a step and I will hear about it from whoever buries you. So — which pattern?')
+      d.end()
+    },
+    onFinished: () => { gameEvents.emit('trainer:open', { id: 'smith' }) }
+  },
+
+  // ── His two GATHERING talents — a miner's eye + a woodsman's, 2 LP each, each
+  //    DOUBLING the per-swing haul. Opens the same trainer menu as the patterns. ──
+  {
+    id: 'DIA_SMITH_TEACH_CRAFT',
+    npcId,
+    nr: 2,
+    permanent: true,
+    text: 'Teach me to work ore and wood. (Learn)',
+    run: (d) => {
+      d.hero('DIA_SMITH_CRAFT_01', 'Teach me to work ore and wood.')
+      d.npc('DIA_SMITH_CRAFT_02', 'Hm. You swing a pick like a man beating a carpet — all sweat, half the ore. (gruff) There is a CRAFT to it. Read the seam, strike where the rock wants to break. Same with a trunk.')
+      d.npc('DIA_SMITH_CRAFT_03', 'Two things I can put behind your eyes — a miner\'s and a woodsman\'s. Learn either and you carry twice the haul off the same sweat. Costs you learning, mind. Nothing worth knowing comes free.')
+      d.end()
+    },
+    onFinished: () => { gameEvents.emit('trainer:open', { id: 'smith' }) }
   },
 
   // ── THE PROVING: the "looking for work" opener + fetch offer (stage 0 → 1) ──
@@ -188,6 +225,41 @@ export const DIA_SMITH: DialogueDef[] = [
       d.hero('DIA_SMITH_TRADE_TALK_01', 'How is a sword made?')
       d.npc('DIA_SMITH_TRADE_TALK_02', 'From the ground up. Ore to the forge, smelt it to steel. Heat it, hammer it to a blade on the anvil, then grind the edge on the wheel.')
       d.npc('DIA_SMITH_TRADE_TALK_03', 'Four honest steps, no shortcuts. Skip one and you carry a length of scrap that gets you killed. Do it right and it keeps you alive.')
+    }
+  },
+
+  // ── MINING how-to — auto-runs ONCE the first time you speak to him after
+  //    buying the Mining talent (his yield tips, in-world) ──
+  {
+    id: 'DIA_SMITH_LEARN_MINING',
+    npcId,
+    nr: 97,
+    important: true,
+    permanent: true,
+    text: '…',
+    condition: (d) => playerStats.value.skills.mining >= 1 && !d.getFlag('taught_mining', false),
+    run: (d) => {
+      d.npc('DIA_LEARN_MINING_01', 'Now you have the eye for it. Do not hammer the rock\'s FACE — find the fault, the crack the mountain already put there, and strike THAT. The ore falls into your hand instead of dust in your eye.')
+      d.npc('DIA_LEARN_MINING_02', 'Twice the metal off every seam now. So work a vein clean before you wander off — a patient pick empties the wall, a greedy one leaves half of it for the next fool.')
+      d.setFlag('taught_mining', true)
+      d.end()
+    }
+  },
+
+  // ── TREE-CUTTING how-to — auto-runs ONCE after buying the Tree Cutting talent ──
+  {
+    id: 'DIA_SMITH_LEARN_TREECUTTING',
+    npcId,
+    nr: 96,
+    important: true,
+    permanent: true,
+    text: '…',
+    condition: (d) => playerStats.value.skills.treeCutting >= 1 && !d.getFlag('taught_treeCutting', false),
+    run: (d) => {
+      d.npc('DIA_LEARN_TREECUTTING_01', 'Timber is the same trade as ore, only softer. Cut the NOTCH deep on the side it leans, then let the tree\'s own weight fell it. Flail at the bark like a townsman and you waste half the log in splinters.')
+      d.npc('DIA_LEARN_TREECUTTING_02', 'Done right, twice the wood off every trunk. Done wrong — a bruised shin and a blunt axe, and you paid me for the privilege.')
+      d.setFlag('taught_treeCutting', true)
+      d.end()
     }
   },
 

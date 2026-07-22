@@ -11,6 +11,7 @@ import {
   registerTranslator,
   resolveDynamicMessage
 } from '@/i18n'
+import { spellItemNameParts } from '@/game/data/spells'
 import { LANGUAGES } from '@/utils/enums'
 import { initAds } from '@/use/useAds'
 import { installGamePauseAudio } from '@/use/useGamePauseAudio'
@@ -356,8 +357,22 @@ const bootstrap = async () => {
       : { en: initialMsgs },
     missingWarn: false,
     fallbackWarn: false,
-    // dynamic player content (custom-spell item names) — see registerDynamicMessage
-    missing: (_locale: string, key: string) => resolveDynamicMessage(key) ?? key
+    missing: (_locale: string, key: string) => {
+      // dynamic player content (custom-spell item names) — see registerDynamicMessage
+      const dyn = resolveDynamicMessage(key)
+      if (dyn != null) return dyn
+      // COMPOSE a built-in rune/scroll item name from its (active-locale) spell
+      // name + a "Rune"/"Scroll" suffix, so every rune/scroll resolves in every
+      // language without hand-authoring `<spell> Rune` for each spell × locale.
+      if (key.startsWith('dream.items.')) {
+        const parts = spellItemNameParts(key.slice('dream.items.'.length))
+        if (parts) return i18n.global.t(
+          parts.kind === 'rune' ? 'dream.items.spellRune' : 'dream.items.spellScroll',
+          { name: i18n.global.t(`dream.spells.${parts.spellKey}`) }
+        )
+      }
+      return key
+    }
   })
 
   // Expose the live translator to non-component modules (e.g. placed-house door

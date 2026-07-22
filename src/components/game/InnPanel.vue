@@ -35,9 +35,9 @@ const { t } = useI18n()
   border: 2px solid rgba(202, 162, 58, 0.5)
   border-radius: 0.6rem
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.75)
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
 *
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
 .inn-title
   font-weight: 700
   color: #e8b23a

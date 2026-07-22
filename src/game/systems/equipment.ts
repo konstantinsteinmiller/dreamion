@@ -5,6 +5,7 @@ import { itemDef, migrateItemId } from '../data/items'
 import type { BonusAttr, DamageType } from '../defs/ItemDef'
 import { playerStats } from '../stats'
 import { countOf } from './inventory'
+import { buffAttrBonus, buffResistBonus } from './buffs'
 
 /**
  * Equipment slots — Gothic's skeletal attachment slots reduced to their
@@ -56,20 +57,24 @@ export const equipBonuses = computed<Record<BonusAttr, number>>(() => {
   return sum
 })
 
-/** Effective attribute = persisted base + equipment modifiers. */
+/** Effective attribute = persisted base + equipment modifiers + timed battle
+ *  draughts (see buffs.ts — the damage potion raises strength/dexterity here,
+ *  so melee damage, the character sheet and every other consumer agree). */
 export const effectiveStat = (attr: BonusAttr): number => {
   const base = attr === 'strength' ? playerStats.value.strength
     : attr === 'dexterity' ? playerStats.value.dexterity
     : attr === 'hpMax' ? playerStats.value.hpMax
     : playerStats.value.manaMax
-  return base + equipBonuses.value[attr]
+  return base + equipBonuses.value[attr] + buffAttrBonus(attr)
 }
 
 /** Sum of `resist` fields across all equipped items — the per-damage-type
- *  mirror of `equipBonuses` above. A monster's attack resolves against
+ *  mirror of `equipBonuses` above — plus the stoneskin draught's flat bonus
+ *  (buffs.ts). A monster's attack resolves against
  *  `totalResist.value[itsDamageType]` (see `usePlayerCombat.ts#damagePlayer`). */
 export const totalResist = computed<Record<DamageType, number>>(() => {
-  const sum: Record<DamageType, number> = { blunt: 0, strike: 0, pierce: 0, magic: 0 }
+  const buff = buffResistBonus()
+  const sum: Record<DamageType, number> = { blunt: buff, strike: buff, pierce: buff, magic: buff }
   for (const slot of EQUIP_SLOTS) {
     const id = equipped.value[slot]
     if (!id) continue

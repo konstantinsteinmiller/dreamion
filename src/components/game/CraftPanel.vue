@@ -41,7 +41,7 @@ const nameOf = (id: string): string => {
  * every lookup in this file goes through `recipes` and simply can't find one.
  */
 const recipes = computed(() =>
-  props.station ? recipesForStation(props.station).filter((r) => !r.learned || knowsRecipe(r.id)) : []
+  props.station ? recipesForStation(props.station).filter((r) => (!r.learned && !r.learnedWith) || knowsRecipe(r.learnedWith ?? r.id)) : []
 )
 const craftable = (recipeId: string): boolean => {
   const r = recipes.value.find((x) => x.id === recipeId)
@@ -117,7 +117,7 @@ const doCraft = (recipeId: string): void => {
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7)
 
 .cr-title
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   color: #e8b23a
   font-size: 0.95rem
@@ -163,7 +163,7 @@ const doCraft = (recipeId: string): void => {
   text-shadow: 0 0 6px rgba(139, 91, 255, 0.8)
 
 .cr-text, .cr-name, .cr-count
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.78rem
   color: #e8e2d0
@@ -182,7 +182,7 @@ const doCraft = (recipeId: string): void => {
 // the talent note wraps onto its own line under the inputs → output row
 .cr-locked
   flex: 1 0 100%
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.66rem
   text-align: left
@@ -220,7 +220,7 @@ const doCraft = (recipeId: string): void => {
   filter: grayscale(1) brightness(0.6)
 
 .cr-btn
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.78rem
   color: #e8e2d0

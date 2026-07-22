@@ -4,6 +4,7 @@ import { __resetEpicState } from '@/use/useEpicState'
 import { resetPlayerStats, playerStats, setAttribute } from '@/game/stats'
 import { addItem, countOf, clearInventory } from '@/game/systems/inventory'
 import { craft, canCraft, availableRecipes, sleepUntil } from '@/game/systems/crafting'
+import { learnRecipe } from '@/game/systems/cookbook'
 import { recipeDef } from '@/game/data/recipes'
 import { clockHour, setClock } from '@/game/clock'
 
@@ -46,6 +47,10 @@ describe('crafting recipes', () => {
   it('alchemy consumes the exact ingredients', () => {
     addItem('itfo_herb', 2)
     addItem('itmi_flask', 1)
+    // the essence brew is GRANTED by Vera's basics talk now (learned: true) —
+    // unlearned it must refuse, learned it brews
+    expect(craft('brewHealing', 'alchemy').ok).toBe(false)
+    learnRecipe('brewHealing')
     expect(craft('brewHealing', 'alchemy')).toMatchObject({ ok: true, output: 'itpo_potionHp' })
     expect(countOf('itfo_herb')).toBe(0)
     expect(countOf('itmi_flask')).toBe(0)

@@ -1355,17 +1355,6 @@ export const buildDreamisWorld = (): DreamisWorld => {
     box(group, null, x + 0.5, 0.74, z + 0.16, 0.08, 0.32, 0.08, furnDark) // crank
     stations.push({ id, kind: 'grindstone', x, z: z + 0.6, nameKey: 'dream.craft.grindstone' })
   }
-  const addAlchemyTable = (id: string, x: number, z: number): void => {
-    box(group, colliders, x, 0.68, z, 1.7, 0.12, 0.85, furnMid) // bench top
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(group, null, x + sx * 0.76, 0.34, z + sz * 0.34, 0.1, 0.68, 0.1, furnDark)
-    // a distillation set: a green flask over a burner + a glass retort + phials
-    const flask = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), flat(0x5fae7a)); flask.position.set(x - 0.45, 0.97, z); group.add(flask)
-    box(group, null, x - 0.45, 0.8, z, 0.05, 0.14, 0.05, flat(0xaee0ff)) // glass neck
-    const f = buildFire(group, x - 0.45, z, 0.1); f.position.y = 0.72 // burner
-    const retort = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), flat(0xaee0ff)); retort.position.set(x + 0.3, 0.9, z + 0.05); group.add(retort)
-    for (const [bx, c] of [[0.1, 0x8a2f24], [0.55, 0x2f4a7a], [0.35, 0x3d7a3c]] as const) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.2, 6), flat(c)); b.position.set(x + bx, 0.86, z + 0.3); group.add(b) }
-    stations.push({ id, kind: 'alchemy', x, z: z + 0.72, nameKey: 'dream.craft.alchemy' })
-  }
   const addOven = (id: string, x: number, z: number, front: -1 | 1 = 1): void => {
     box(group, colliders, x, 0.65, z, 1.3, 1.3, 1.0, firebrickMat) // brick oven body
     box(group, null, x, 1.36, z, 1.42, 0.14, 1.12, ironMat) // iron top plate
@@ -1470,8 +1459,8 @@ export const buildDreamisWorld = (): DreamisWorld => {
   addStove('stove-mayor', -11, -35.6, 1)
   // Smithy (−22,0) — INTERACTABLE forge + anvil + grindstone
   addForge('st-forge', -25, -2, 1); addAnvil('st-anvil', -23, -1.9); addGrindstone('st-grind', -19.5, -1.9)
-  // Alchemist (−22,−11) — INTERACTABLE alchemy bench
-  addAlchemyTable('st-alchemy', -22, -12.6)
+  // (Vera's alchemy bench is now a MOVABLE LevelEditor placement — the old
+  //  hard-coded st-alchemy table was removed to avoid a duplicate)
   // Armoury (22,0) — the LEATHER stations, so the Armourer teaches the trophy/
   // leather talents AND you can work them at his bench. Both stand along the BACK
   // (−z) wall, the one strip of the room nothing else uses: the interior runs
@@ -1484,9 +1473,8 @@ export const buildDreamisWorld = (): DreamisWorld => {
   addWorkbench('st-workbench', 26.2, -3) // east wall (inner face x27.35) → 0.43 m; fitting table x1 25 → 0.48 m
   // Tavern (12,13) — the functional brick oven, tucked into the NE kitchen corner
   addOven('st-oven', 15.0, 10.6, 1)
-  // Adventurers' Guild (14,−48) — a workshop nook in the SW of the hall: an
-  // alchemy bench for brewing + a kitchen hearth for cooking between quests
-  addAlchemyTable('st-guild-alchemy', 5.4, -42.6)
+  // Adventurers' Guild (14,−48) — the guild's alchemy bench is now a MOVABLE
+  // LevelEditor placement too; the old hard-coded st-guild-alchemy was removed.
   // the guild kitchen HEARTH ('guild-stove') and the scribe's WRITING TABLE
   // ('gd-scribe') are now MOVABLE LevelEditor placements (worldFurnishings GUILD
   // list) — a placed `stove`/`writingTable` keeps its cooking / scroll-desk

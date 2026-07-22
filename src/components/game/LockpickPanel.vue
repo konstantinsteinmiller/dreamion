@@ -134,7 +134,7 @@ onUnmounted(() => {
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7)
 
 .lp-title, .lp-text
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   color: #e8e2d0
   text-shadow: 1px 1px 0 #000
@@ -221,7 +221,7 @@ onUnmounted(() => {
   box-shadow: 0 0 6px rgba(232, 178, 58, 0.7)
 
 .lp-btn
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 1.1rem
   color: #e8e2d0

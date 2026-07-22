@@ -180,7 +180,7 @@ onUnmounted(() => {
   justify-content: center;
   background: radial-gradient(ellipse at center, rgba(8, 6, 14, 0.72), rgba(2, 1, 4, 0.92));
   pointer-events: auto;
-  font-family: 'Cinzel', Georgia, serif;
+  font-family: var(--font-display);
 }
 .stones-panel {
   position: relative;
@@ -216,7 +216,7 @@ onUnmounted(() => {
   margin: 0;
   max-width: 34ch;
   text-align: center;
-  font-family: Georgia, serif;
+  font-family: var(--font-serif);
   font-size: clamp(0.72rem, 1.9vmin, 0.92rem);
   line-height: 1.4;
   color: rgba(210, 200, 230, 0.8);
@@ -288,7 +288,7 @@ onUnmounted(() => {
   line-height: 1;
 }
 .stones-moves-label {
-  font-family: Georgia, serif;
+  font-family: var(--font-serif);
   font-size: 0.68rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -305,7 +305,7 @@ onUnmounted(() => {
   border: 1px solid rgba(120, 240, 224, 0.5);
   background: linear-gradient(180deg, rgba(46, 120, 114, 0.9), rgba(24, 70, 66, 0.9));
   color: #eafffb;
-  font-family: 'Cinzel', Georgia, serif;
+  font-family: var(--font-display);
   font-size: clamp(0.78rem, 2vmin, 0.98rem);
   letter-spacing: 0.04em;
   cursor: pointer;

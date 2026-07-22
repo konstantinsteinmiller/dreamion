@@ -66,6 +66,10 @@ export type UseEffect =
    * `systems/buffs.ts`. Re-using refreshes the timer rather than stacking.
    */
   | { kind: 'sprint'; ms: number; mult: number }
+  /** Vera's battle draughts (buffs.ts): timed +strength/+dexterity, or timed
+   *  flat resist vs every damage type. Re-drinking refreshes, never stacks. */
+  | { kind: 'buffAttack'; ms: number; amount: number }
+  | { kind: 'buffDefense'; ms: number; amount: number }
   | { kind: 'permStrength'; amount: number }
   | { kind: 'permDexterity'; amount: number }
   | { kind: 'permHpMax'; amount: number }

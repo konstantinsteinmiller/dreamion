@@ -17,8 +17,10 @@ import { gt } from '@/i18n'
  * and stitch the result onto a man so it comes back. Talks about materials the
  * way other people talk about the weather — constantly, and with opinions.
  *
- * He teaches the entire hide chain: `skinning`, `hornCutting`, `tanning`,
- * `hardening` and the tiered `armorCraft` (light → medium → heavy).
+ * He teaches the entire hide chain: the trophy-taking skills, `tanning`,
+ * `hardening` — and his nine armour PATTERNS (recipes for LP, crafted at a
+ * forge): the leather line, the adventurer line, and the three hero
+ * masterworks he keeps for his committed apprentice. See armorer-job.md.
  *
  * He deliberately never says his own name — the world spot's display name is
  * set in `dreamisWorld.ts` and these lines must not contradict it.
@@ -67,10 +69,28 @@ export const DIA_ARMORER: DialogueDef[] = [
       d.hero('DIA_ARMORER_TEACH_01', 'Can you teach me something?')
       d.npc('DIA_ARMORER_TEACH_02', 'Hm. Soft hands. I teach leather work and armour-making — the whole road, beast to buckle. Whether YOU walk it is another matter.')
       d.npc('DIA_ARMORER_TEACH_03', 'Taking a skin off a carcass without ruining it. Cutting a horn free clean. Tanning a hide into leather, and hardening it.')
-      d.npc('DIA_ARMORER_TEACH_04', 'And if your hands stop shaking, building armour out of it — light, then medium, then heavy. So. What\'ll it be?')
+      d.npc('DIA_ARMORER_TEACH_04', 'And if your hands stop shaking — my PATTERNS. Nine of them, leather to plate, each one paid for in learning. The last three I teach nobody but my own apprentice. So. What\'ll it be?')
       d.end()
     },
     onFinished: () => { gameEvents.emit('trainer:open', { id: 'armorer' }) }
+  },
+
+  // ── The nine patterns — what each line is and where the work happens ──
+  {
+    id: 'DIA_ARMORER_PATTERNS',
+    npcId,
+    nr: 6,
+    permanent: true,
+    text: 'Tell me about your patterns.',
+    run: (d) => {
+      d.hero('DIA_ARMORER_PATTERNS_01', 'These patterns of yours — what am I looking at?')
+      d.npc('DIA_ARMORER_PATTERNS_02', 'Three lines, three pieces each. Leather first — light, medium, hardened. Any fool with a rack and some patience can walk that far.')
+      d.npc('DIA_ARMORER_PATTERNS_03', 'Then the adventurer pieces: hardened hide riveted on a steel frame. You will be smelting steel or buying it off Gorlan, and cutting fur and claw off things that object to it.')
+      d.npc('DIA_ARMORER_PATTERNS_04', '(taps the doorpost) The last three are masterworks, and they stay in this house — apprentice only. A robe that shrugs off spellfire. A ranger\'s leather no arrow likes. And a knight\'s plate.')
+      d.npc('DIA_ARMORER_PATTERNS_05', 'The plate wants SCALES, boy. And scales grow on nothing friendly.')
+      d.hero('DIA_ARMORER_PATTERNS_06', 'And where do I do the work?')
+      d.npc('DIA_ARMORER_PATTERNS_07', 'The forge — mine outside the door, or Gorlan\'s, I care not. Fire sets the rivets. The rack tans, the forge builds. Remember the order and you will not embarrass us both.')
+    }
   },
 
   // ── Flavour: the craftsman explains his trade ──

@@ -81,6 +81,10 @@ export const G2_DIALOGUE_KEY = 'g2_dialogue'
 export const G2_MERCHANTS_KEY = 'g2_merchants'
 // Merchant gold pools: merchantId → number (systems/trade.ts).
 export const G2_MERCHANT_GOLD_KEY = 'g2_merchant_gold'
+// Alchemist Vera's bespoke restock bookkeeping: { lastDay, ranks[] } — the last
+// in-game day her daily brew/gather was applied + which guild-rank milestones
+// (C/B/A/SS) already granted their one-time bonus (systems/trade.ts#veraRestock).
+export const G2_VERA_KEY = 'g2_vera_restock'
 // Crime registry: factionId → { theft, assault, murder, hostile, lockout }.
 export const G2_CRIME_KEY = 'g2_crime'
 // Town "raised arms" justice: { fine, kills } — owed at the barracks.
@@ -93,6 +97,8 @@ export const G2_QUESTS_KEY = 'g2_quests'
 export const G2_APPRENTICE_KEY = 'g2_apprentice'
 // Spot ids the player has already attempted to pickpocket (systems/pickpocket.ts).
 export const G2_PICKPOCKET_KEY = 'g2_pickpocket'
+// Party membership, unlocked-companion quests + burned trust (systems/party.ts).
+export const G2_PARTY_KEY = 'g2_party'
 // Chapter number (systems/chapter.ts).
 export const G2_CHAPTER_KEY = 'g2_chapter'
 // Rebindable key bindings: action → KeyboardEvent code (systems/keybinds.ts).

@@ -35,7 +35,7 @@ import { lootToasts } from '@/use/useLootToasts'
   }
 }
 .loot-bubble {
-  font-family: 'Courier New', ui-monospace, monospace;
+  font-family: var(--font-ui);
   font-weight: 700;
   font-size: 0.75rem;
   color: #1a1a22;

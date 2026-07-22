@@ -12,6 +12,7 @@ wavedash-dist
 itch-dist
 dist_electron
 video
+scripts/trailer
 __electron
 electron/dist
 electron/dist-demo

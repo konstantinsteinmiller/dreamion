@@ -46,7 +46,7 @@ import SleepOverlay from '@/components/game/SleepOverlay.vue'
 import { createPlayerCombat, type PlayerCombat, type ProjectileSpawn } from '@/game/usePlayerCombat'
 import { allTargets, applyHit, resistOf, isLethalType, type HitOutcome } from '@/game/combat/targets'
 import type { DamageType } from '@/game/defs/ItemDef'
-import { rangedDamage, spellDamage } from '@/game/systems/combat'
+import { rangedDamage, spellDamage, piercedResist } from '@/game/systems/combat'
 import { spellDef } from '@/game/data/spells'
 import { fightManager, TACTICS } from '@/game/ai/fightManager'
 import { spawnSummonAlly, type SummonedAlly } from '@/game/ai/summonAlly'
@@ -110,6 +110,8 @@ import { deepestFloor } from '@/game/systems/dungeonProgress'
 import { poisForWorld, placePoi, removePoi, type Poi } from '@/game/systems/poi'
 import { buildPoiMarker } from '@/dream/poiMarkers'
 import { runWorldStartup, worldVisitCount, setWorldFlag } from '@/game/systems/worldStartup'
+import { bindPartyScene, unbindPartyScene, tickParty, partyCompanionShoot, notePlayerHitCompanion, partyBodies } from '@/game/systems/partyScene'
+import { betrayCompanion } from '@/game/systems/party'
 import { pendingRescue } from '@/game/systems/rescue'
 import { endWorldTransition } from '@/use/useWorldTransition'
 // panels
@@ -127,6 +129,8 @@ import { pickpocketInfo } from '@/game/data/dialogs/pickpocketShared'
 import JournalPanel from '@/components/game/JournalPanel.vue'
 import DialogueBox from '@/components/game/DialogueBox.vue'
 import SvmSubtitle from '@/components/game/SvmSubtitle.vue'
+import DamageNumbers from '@/components/game/DamageNumbers.vue'
+import { showHitAt, setSelfAnchor } from '@/game/systems/damageNumbers'
 import TradePanel from '@/components/game/TradePanel.vue'
 import SettingsMenu from '@/components/game/SettingsMenu.vue'
 
@@ -365,8 +369,25 @@ watch(() => combatRef.value?.swingTick ?? 0, (v, o) => {
   if (vmSwingTimer) clearTimeout(vmSwingTimer)
   vmSwingTimer = window.setTimeout(() => { vmSwinging.value = false }, 260)
 })
+// FLOATING DAMAGE NUMBER — project a world impact point to screen (white normal /
+// orange crit); a melee hit resolves the target position from its id.
+const floatDmg = (x: number, y: number, z: number, value: number, crit: boolean): void => {
+  if (!engine || value <= 0) return
+  const p = engine.projectToScreen(x, y, z)
+  if (p.visible) showHitAt(p.xPct, p.yPct, value, crit)
+}
+const floatDmgAt = (targetId: string, value: number, crit: boolean): void => {
+  const tg = getTarget(targetId)
+  if (!tg) return
+  const it = getInteractable(targetId) ?? getInteractable(`mob-${targetId}`)
+  floatDmg(tg.x, (it?.labelY ?? 1.6) * 0.8, tg.z, value, crit)
+}
+
 const reactTarget = (id: string, outcome: HitOutcome): void => {
   agentSprites?.react(id, outcome === 'parried' ? 'block' : 'hit')
+  // striking a party COMPANION: remember whose hand it was — a resulting
+  // KO/death then burns the trust forever (partyScene's state hook)
+  notePlayerHitCompanion(id)
   // a landed blow on a peaceful townsperson is an ASSAULT — the street mobs the
   // aggressor to knock him out. A fatal blow ('dead') escalates to a murder hunt
   // instead, handled by the victim's death hook (handleNpcDeath).
@@ -473,13 +494,13 @@ const updateProjectiles = (dt: number): void => {
       if (dx * dx + dy * dy + dz * dz > 0.5) continue
       let dmg = 0
       const projType: DamageType = pr.payload.type === 'arrow' ? 'pierce' : 'magic'
-      if (pr.payload.type === 'arrow') dmg = rangedDamage(effectiveStat('dexterity'), pr.payload.weaponDamage, resistOf(target, 'pierce')).damage
+      if (pr.payload.type === 'arrow') dmg = rangedDamage(effectiveStat('dexterity'), pr.payload.weaponDamage, piercedResist(resistOf(target, 'pierce'), pr.payload.armorPierce)).damage
       else { const sp = spellDef(pr.payload.spellId); if (sp) dmg = spellDamage(sp.damage, resistOf(target, 'magic')).damage }
       // arrow (pierce) & spell (magic) are lethal types → a killing blow KILLS
       // the NPC outright rather than knocking out (see targets.ts#isLethalType)
       const outcome = applyHit(target, dmg, false, undefined, projType)
       reactTarget(target.id, outcome)
-      toast(`-${dmg}${outcome === 'dead' ? ' ✝' : ''}`)
+      floatDmg(pr.mesh.position.x, pr.mesh.position.y, pr.mesh.position.z, dmg, false) // arrows/spells → white
       playSound('clash-1', 0.03, pr.payload.type === 'spell' ? 1.5 : 1.1)
       removeProjectile(i)
       break
@@ -864,6 +885,8 @@ const offFinePaid = onTownFinePaid(() => { mobLethal = false; resetTownAnger() }
 const offPickpocketCaught = gameEvents.on('pickpocket:caught', ({ spotId }) => {
   const tg = getTarget(spotId)
   if (tg) emitBark(spotId, 'theft', tg.x, 1.9, tg.z)
+  // caught with a hand in a COMPANION's purse: the trust is gone for good
+  if (betrayCompanion(spotId)) toast(t('dream.party.betrayedToast'))
   registerAssault(spotId)
 })
 
@@ -1303,8 +1326,10 @@ const chopTree = (tr: DreamisTree): void => {
     const res = chopStep(tr.id)
     if (res.kind === 'felled') { fellTree(tr); return }
     if (res.kind !== 'yield') return
-    addItem(res.itemId, 1)
-    lootToast(t('dream.lumber.got', { item: t(`dream.items.${itemDef(res.itemId)?.nameKey ?? res.itemId}`) }))
+    // the Tree Cutting talent (Gorlan) DOUBLES the wood a successful chop yields
+    const qty = playerStats.value.skills.treeCutting >= 1 ? 2 : 1
+    addItem(res.itemId, qty)
+    lootToast(t('dream.lumber.got', { item: t(`dream.items.${itemDef(res.itemId)?.nameKey ?? res.itemId}`) }) + (qty > 1 ? ' ×2' : ''))
     if (res.felled) { toast(t('dream.lumber.felled')); fellTree(tr) }
   }, AXE_HIT_MS)
   if (axeCooldownTimer) clearTimeout(axeCooldownTimer)
@@ -2228,7 +2253,7 @@ watch(dialogueActive, (active) => {
 let stopAutosave: (() => void) | null = null
 
 const DEV_RESUME_KEY = 'dream_dev_resume_world'
-interface DevResume { x: number; z: number; yaw: number }
+interface DevResume { x: number; y?: number; z: number; yaw: number }
 const readDevResumePos = (): DevResume | null => {
   try {
     const raw = sessionStorage.getItem(DEV_RESUME_KEY)
@@ -2241,13 +2266,17 @@ const saveDevResumePos = (): void => {
   if (!import.meta.env.DEV || !engine) return
   try {
     const p = engine.player
-    sessionStorage.setItem(DEV_RESUME_KEY, JSON.stringify({ x: p.x, z: p.z, yaw: p.yaw }))
+    // `y` too, so a reload on raised terrain (West Terrace) lands back up there
+    sessionStorage.setItem(DEV_RESUME_KEY, JSON.stringify({ x: p.x, y: p.y, z: p.z, yaw: p.yaw }))
   } catch { /* storage full / unavailable — non-fatal */ }
 }
 
 onMounted(() => {
   const canvas = canvasRef.value
   if (!canvas) return
+  // third-person: the player's own hit/heal numbers pop off the avatar (else the
+  // HP-bar corner). Reads `engine` lazily — assigned later in this handler.
+  setSelfAnchor(() => engine?.playerScreenAnchor() ?? null)
   // Gothic-2 Khorinis day theme, converted to a seamless quiet loop.
   startAmbientMusic('town')
   if (import.meta.env.DEV) window.addEventListener('beforeunload', saveDevResumePos)
@@ -2286,6 +2315,7 @@ onMounted(() => {
       if (summonAlly) { summonAlly.tick(dt); if (summonAlly.done) summonAlly = null }
       tickDoors()
       tickBarks()
+      tickParty(dt) // companions: mezzanine chatter or the follow/fight loop
       tickLightOrb() // the spellcraft light-orb follows the player while it lasts
       tickHerald(dt) // the fountain herald preaches about the evil in the dungeon
       tickBoardRefresh() // roam >50 m from the notice board → new quests appear
@@ -2316,7 +2346,7 @@ onMounted(() => {
     findSpellTarget,
     onTargetReact: reactTarget,
     onFeedback: (key) => toast(t(`dream.combat.${key}`)),
-    onOutcome: (outcome, damage, crit) => { if (outcome === 'hit' || outcome === 'ko' || outcome === 'dead') toast(`${crit ? '✦ ' : ''}-${damage}${outcome === 'dead' ? ' ✝' : outcome === 'ko' ? ' · KO' : ''}`) },
+    onOutcome: (outcome, damage, crit, targetId) => { if ((outcome === 'hit' || outcome === 'ko' || outcome === 'dead') && targetId) floatDmgAt(targetId, damage, crit) },
     onPlayerDeath: handlePlayerDefeat
   })
   combatRef.value = combat
@@ -2332,7 +2362,9 @@ onMounted(() => {
     damagePlayer: (raw, damageType) => combat?.damagePlayer(raw, damageType),
     playerAttacking: () => combatRef.value?.attacking ?? false,
     onFighterAttack: (id) => agentSprites?.react(id, 'attack'),
-    onFighterShoot: (id) => shootArrowAtPlayer(id),
+    // a party companion's shot resolves in partyScene (ally → monster); every
+    // other archer in town is shooting at the PLAYER
+    onFighterShoot: (id) => { if (!partyCompanionShoot(id)) shootArrowAtPlayer(id) },
     playSound: (n, r, p) => playSound(n, r, p),
     worldColliders: () => world?.colliders ?? [] // no hitting through walls
   })
@@ -2342,6 +2374,18 @@ onMounted(() => {
   bindEditor(engine, 'world')
   registerContainerLootBase('world', WORLD_CONTAINER_LOOT)
   populate(world)
+  // the five adventurers: guild-mezzanine idlers, or followers if in the party
+  bindPartyScene({
+    sceneKey: 'world',
+    sprites: agentSprites,
+    worldGroup: world.group,
+    colliders: world.colliders,
+    surfaces: world.surfaces ?? [],
+    playerPos: () => ({ x: engine?.player.x ?? 0, z: engine?.player.z ?? 0 }),
+    playSound: (n, r, p) => playSound(n, r, p),
+    toast,
+    texts: () => ({ talk: t('dream.actions.talk'), betrayed: t('dream.party.betrayedToast') })
+  })
   worldMonstersSleep() // seed the night state for whatever hour we loaded into
   for (const poi of poisForWorld(WORLD_ID)) addPoiMarker(poi) // restore saved markers
   // spawn the player: normally at the harbour dock, but just in front of the
@@ -2357,6 +2401,7 @@ onMounted(() => {
     // (highest priority: a load reboot supersedes every other spawn flow)
     engine.player.x = loadedSpawn.x
     engine.player.z = loadedSpawn.z
+    if (loadedSpawn.y != null) engine.player.y = loadedSpawn.y // land back on raised terrain
     engine.player.yaw = loadedSpawn.yaw
   } else if (pendingRescue() !== null) {
     // GUILD RESCUE: pulled out of the dungeon before the monsters finished you —
@@ -2384,6 +2429,7 @@ onMounted(() => {
     // across town. Resume the last live position instead (session-scoped, dev-only).
     engine.player.x = devResume.x
     engine.player.z = devResume.z
+    if (devResume.y != null) engine.player.y = devResume.y // land back on raised terrain
     engine.player.yaw = devResume.yaw
   } else {
     engine.player.x = world.spawn.x
@@ -2396,7 +2442,7 @@ onMounted(() => {
   ;(window as unknown as Record<string, unknown>).__dreamEngine = engine
   // saves anchor to the live position; the background autosave runs while the
   // sim is live (skipped whenever a panel/menu pauses play)
-  setScenePosProvider(() => engine ? ({ route: 'dreamis', x: engine.player.x, z: engine.player.z, yaw: engine.player.yaw }) : null)
+  setScenePosProvider(() => engine ? ({ route: 'dreamis', x: engine.player.x, y: engine.player.y, z: engine.player.z, yaw: engine.player.yaw }) : null)
   stopAutosave = startAutosave({
     isBlocked: () => !isLive.value,
     title: () => t('dream.save.auto'),
@@ -2427,6 +2473,7 @@ onMounted(() => {
   ;(window as unknown as Record<string, unknown>).__town = {
     // QA: replay the prologue cinematic on demand (also: /world#/?intro=1)
     intro: () => { void runIntroCinematic() },
+    party: () => partyBodies(),
     introState: () => ({ active: introActive.value, running: introRunning, fade: introFade.value, bars: introBars.value }),
     agents: () => npcAgents.map((a) => ({ id: a.id, x: a.x, z: a.z, yaw: a.yaw, anim: a.anim, state: a.currentStateId, wp: a.routineWp })),
     setHour: (h: number) => setClock(h, 5),
@@ -2502,6 +2549,8 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  setSelfAnchor(null) // stop resolving self-numbers against this scene's engine
+  unbindPartyScene() // companion bodies are scene-owned; party STATE persists
   // a mid-prologue scene swap: stop the shot loops cold; finishIntro's guard
   // then no-ops so nothing touches the disposed engine (the intro will simply
   // replay on the next fresh arrival)
@@ -2675,6 +2724,7 @@ onUnmounted(() => {
     SettingsMenu(:open="showSettings" @close="showSettings = false" @exit="onExitGame" @saved="toast(t('dream.save.savedSlot'))")
     DialogueBox
     SvmSubtitle
+    DamageNumbers
     TradePanel
     ContainerPanel(:open="showContainer" :mobsi-id="containerTarget" :loot-only="isCorpseTarget" :title-name="containerTitleName" :title-key="isCorpseTarget ? 'dream.dungeon.plunder' : containerTarget && containerTarget.startsWith('chest') ? 'dream.mobsi.chest' : containerTarget && containerTarget.includes('barrel') ? 'dream.mobsi.barrel' : 'dream.mobsi.crate'" @close="showContainer = false" @taken="toast")
     ChestEditorModal(:open="showChestEditor" :initial="chestEditorInitial" @update="onChestLoot" @close="showChestEditor = false")
@@ -2740,7 +2790,7 @@ onUnmounted(() => {
   bottom: calc(2.6vh + env(safe-area-inset-bottom, 0px))
   z-index: 70
   padding: 0.35rem 0.9rem
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-size: 0.85rem
   color: #f3e4c0
   background: rgba(10, 8, 4, 0.55)
@@ -2761,7 +2811,7 @@ onUnmounted(() => {
   filter: drop-shadow(1px 1px 0 #000)
 .dg-ammo
   margin-left: 0.3rem
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 1.1rem
   color: #f3e4c0
@@ -2963,7 +3013,7 @@ onUnmounted(() => {
     transform: rotate(-11deg) translateY(-2%)
 
 .world-text, .world-text :deep(*)
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: clamp(0.8rem, 2.4vmin, 1.05rem)
   color: #f2f2ee
@@ -2992,7 +3042,7 @@ onUnmounted(() => {
     margin-top: -1px
 
 .world-bubble
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.8rem
   color: #1a1a22
@@ -3002,7 +3052,7 @@ onUnmounted(() => {
   padding: 0.2rem 0.6rem
 
 .world-focus-name
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.85rem
   color: #f2f2ee
@@ -3010,14 +3060,14 @@ onUnmounted(() => {
   white-space: nowrap
 
 .world-focus-prompt
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.72rem
   color: #e8b23a
   text-shadow: 1px 1px 0 #000
 
 .world-focus-debug
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.7rem
   color: #4aa8ff
@@ -3072,7 +3122,7 @@ onUnmounted(() => {
   position: absolute
   top: -0.05rem
   left: 0.15rem
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.55rem
   color: #e8b23a
@@ -3085,7 +3135,7 @@ onUnmounted(() => {
   position: absolute
   bottom: 0
   right: 0.2rem
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.6rem
   color: #fff
@@ -3098,7 +3148,7 @@ onUnmounted(() => {
   background: rgba(232, 178, 58, 0.85)
   border: 2px solid #fff
   color: #0a0a10
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 1.1rem
 
@@ -3115,14 +3165,14 @@ onUnmounted(() => {
   border-radius: 0.7rem
   box-shadow: 0 14px 50px rgba(0, 0, 0, 0.8)
 .poi-title
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   color: #e8b23a
   font-size: 1rem
   text-align: center
   text-shadow: 1px 1px 0 #000
 .poi-field
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.9rem
   color: #f2f2ee
@@ -3134,7 +3184,7 @@ onUnmounted(() => {
   &:focus
     border-color: #e8b23a
 .poi-btn
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.85rem
   color: #e8e2d0

@@ -26,7 +26,9 @@ export const canCraft = (recipe: RecipeDef, station: StationKind): CraftResult =
   if (recipe.station !== station) return { ok: false, reason: 'wrongStation' }
   // a scroll-taught recipe you never read is not merely blocked — CraftPanel
   // hides it outright, so this guard is the model-side backstop
-  if (recipe.learned && !knowsRecipe(recipe.id)) return { ok: false, reason: 'notLearned' }
+  // `learnedWith` chains gate off ANOTHER recipe id (the taught anvil pattern
+  // unlocks its quench/grind steps) — see RecipeDef.learnedWith
+  if ((recipe.learned || recipe.learnedWith) && !knowsRecipe(recipe.learnedWith ?? recipe.id)) return { ok: false, reason: 'notLearned' }
   if (recipe.talent && playerStats.value.skills[recipe.talent.id] < recipe.talent.min) {
     return { ok: false, reason: 'talent' }
   }

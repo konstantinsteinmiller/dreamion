@@ -395,14 +395,14 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
   box-shadow: -8px 0 24px rgba(0, 0, 0, 0.6)
 
 .inv-title
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 1rem
   color: #e8b23a
   text-shadow: 1px 1px 0 #000
 
 .inv-text
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.78rem
   color: #e8e2d0
@@ -415,7 +415,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
   color: #6fd08a
 
 .inv-btn
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.8rem
   color: #e8e2d0
@@ -454,7 +454,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
   position: absolute
   bottom: -0.15rem
   right: -0.15rem
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.58rem
   color: #0a0a10
@@ -494,7 +494,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
   top: 0
   left: 0
   right: 0
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.5rem
   letter-spacing: 0.03em
@@ -507,7 +507,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
 
 .inv-equipped-badge
   display: inline-block
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.6rem
   color: #0a1a0a
@@ -528,7 +528,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
   top: 0.08rem
   right: 0.12rem
   min-width: 0.85rem
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.6rem
   line-height: 1
@@ -556,7 +556,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
   position: absolute
   bottom: 0.05rem
   right: 0.2rem
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.62rem
   color: #fff

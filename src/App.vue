@@ -184,7 +184,7 @@ const plattformText = computed(() => getPlattformText())
 
 <style lang="sass">
 *
-  font-family: 'Angry', sans-serif
+  font-family: var(--font-title)
   user-select: none
   outline: none
   // Standard

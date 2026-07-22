@@ -155,14 +155,14 @@ const potionName = computed(() => {
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7)
 
 .ab-title
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   color: #e8b23a
   font-size: 1rem
   text-shadow: 1px 1px 0 #000
 
 .ab-name
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   color: #e8b23a
   font-size: 0.9rem
@@ -173,14 +173,14 @@ const potionName = computed(() => {
   font-size: 0.7rem
 
 .ab-text
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.78rem
   color: #e8e2d0
   text-shadow: 1px 1px 0 #000
 
 .ab-label
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.66rem
   letter-spacing: 0.08em
@@ -203,7 +203,7 @@ const potionName = computed(() => {
   display: flex
   align-items: center
   gap: 0.3rem
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.72rem
   color: #e8e2d0
@@ -234,7 +234,7 @@ const potionName = computed(() => {
   border-radius: 0.35rem
 
 .ab-chip
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.64rem
   color: #e8e2d0
@@ -252,7 +252,7 @@ const potionName = computed(() => {
   padding-top: 0.4rem
 
 .ab-fight
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.85rem
   color: #1a1208

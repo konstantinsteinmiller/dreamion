@@ -3,7 +3,7 @@ import { getState, setState } from '@/use/useEpicState'
 import { DREAM_DUNGEON_KEY } from '@/keys'
 
 /** How many dungeon floors exist. */
-export const MAX_FLOOR = 11
+export const MAX_FLOOR = 12
 
 const load = (): number => {
   const raw = getState<number>(DREAM_DUNGEON_KEY, 1)

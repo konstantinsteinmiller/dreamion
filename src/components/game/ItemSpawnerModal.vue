@@ -227,7 +227,7 @@ onUnmounted(() => {
 .spawner-id {
   font-size: 0.7rem;
   opacity: 0.55;
-  font-family: monospace;
+  font-family: var(--font-ui);
 }
 .spawner-empty {
   padding: 1rem;

@@ -176,7 +176,7 @@ const onImportFile = async (e: Event): Promise<void> => {
   gap: 0.55rem
   width: 100%
   text-align: left
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   color: #e8e2d0
   background: rgba(50, 40, 24, 0.8)
   border: 1px solid rgba(232, 178, 58, 0.4)
@@ -238,7 +238,7 @@ const onImportFile = async (e: Event): Promise<void> => {
 
 .sv-input
   flex: 1
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.86rem
   color: #0a0a10
@@ -262,7 +262,7 @@ const onImportFile = async (e: Event): Promise<void> => {
 
 .sv-tool
   flex: 1
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.74rem
   color: #e8e2d0
@@ -275,7 +275,7 @@ const onImportFile = async (e: Event): Promise<void> => {
     border-color: #e8b23a
 
 .sv-empty
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-size: 0.78rem
   color: #b8b2a0
   padding: 0.4rem 0.2rem

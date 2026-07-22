@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { tiledMaterial, cutoutMaterial } from './textures'
-import { box, crossSprite, buildNightSky, makeRng, type DreamWorld, type Aabb, type ForageKind } from './worldKit'
+import { box, crossSprite, buildNightSky, makeRng, type DreamWorld, type Aabb, type ForageKind, type WalkSurface } from './worldKit'
+import { spiralRamp, discSurfaces, orientBox } from './towerKit'
 import { buildFire } from './fireMesh'
 import { buildCage, CAGE } from './g2props/cage'
 import { buildPortal } from './portalMesh'
@@ -71,7 +72,11 @@ export type MonsterKind =
   // ── SET-PIECE BOSSES (boss-only: high level, dedicated art + VFX, seeded into
   //    the bestiary showcase and ready to drop into an arena floor) ──
   | 'hydra' | 'dragon' | 'slimeKing'
-export interface MonsterSpawn { id: string; x: number; z: number; kind: MonsterKind }
+/** `y` = the floor height the monster stands on (elevated tower platforms /
+ *  ramps). Omitted = 0 (ground) — every pre-tower floor is unaffected. It seeds
+ *  the agent's `y` so `surfaceHeightAt` resolves the RIGHT stacked surface, not
+ *  the lowest one under (x,z). */
+export interface MonsterSpawn { id: string; x: number; z: number; kind: MonsterKind; y?: number }
 /** A chest lock. `sequence` = a Left/Right lockpick pattern (needs picks/DEX);
  *  `keyId` = an item that opens it (found elsewhere on the floor). */
 export interface ChestLock { sequence?: string; keyId?: string }
@@ -79,7 +84,11 @@ export interface ChestLock { sequence?: string; keyId?: string }
  *  guaranteed-drop role as `keyDrops` below). Typed inline for the same reason
  *  as `VeinKind`: the dream layer keeps no dependency on the game layer. */
 export interface DungeonChest { id: string; x: number; z: number; valuable: boolean; lock?: ChestLock; fixedLoot?: Array<{ id: string; count: number }> }
-export interface DungeonPortal { x: number; z: number }
+/** `y` = the height the portal's interactable sits at (floor 12's summit exit is
+ *  ~61 m up). Omitted = ground; the scene passes it to the interactable so
+ *  `findFocus` only triggers it at that elevation, not from a lower stacked
+ *  platform sharing the same (x,z). */
+export interface DungeonPortal { x: number; z: number; y?: number }
 export interface DungeonPoi { x: number; z: number; name: string }
 /** A bog snare (floor 9): stepping inside its radius traps the player until they
  *  struggle free (mash the movement keys) — see the scene's trap handler. */
@@ -104,7 +113,7 @@ export interface DungeonTree { id: string; x: number; z: number; kind: 'oak' | '
 
 export interface DungeonWorld extends DreamWorld {
   floor: number
-  theme: 'cave' | 'mountain' | 'forest' | 'crypt' | 'depths' | 'fungal' | 'volcano' | 'glacier' | 'swamp' | 'highlands' | 'bloomhollow'
+  theme: 'cave' | 'mountain' | 'forest' | 'crypt' | 'depths' | 'fungal' | 'volcano' | 'glacier' | 'swamp' | 'highlands' | 'bloomhollow' | 'tower'
   entrance: DungeonPortal
   exit: DungeonPortal
   monsters: MonsterSpawn[]
@@ -149,6 +158,10 @@ interface Ctx {
   traps: DungeonTrap[]
   keyDrops: DungeonWorld['keyDrops']
   props: Map<string, THREE.Object3D>
+  /** Walkable elevated surfaces — ramps/stairs + platform floors (floor 12's
+   *  spiral tower). Empty on every grounded floor; consumed by player physics,
+   *  monster AI, sprites and the party via `world.surfaces`. */
+  surfaces: WalkSurface[]
   bounds: Aabb
   rnd: () => number
   /** Plant a mineable ore seam at (x,z) — builds the rock + registers the spawn. */
@@ -337,7 +350,7 @@ const makeCtx = (seed: number, veinPrefix = 'd'): Ctx => {
   const rnd = makeRng(seed)
   const c: Ctx = {
     group, colliders, billboards, torches, pois: [], monsters: [], chests: [], forage: [], veins, trees, hazards: [],
-    slowZones: [], traps: [], keyDrops: [], props: new Map(),
+    slowZones: [], traps: [], keyDrops: [], props: new Map(), surfaces: [],
     bounds: { x0: -40, z0: -70, x1: 40, z1: 8 }, rnd,
     vein: (x, z, kind, yields = VEIN_YIELDS[kind]) => {
       const mesh = buildVeinMesh(group, colliders, rnd, x, z, kind)
@@ -2113,6 +2126,191 @@ const buildFloor11Bloom = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPort
 /** Post-build: turn a subset of a floor's chests into LOCKED chests. Floors
  *  4/6/7/9 → pickable (an LR lockpick pattern); 5/8 → key-locked, with the key
  *  dropped by a monster on the SAME floor (`keyDrops`, resolved by the scene). */
+/**
+ * FLOOR 12 — THE ASCENDANT SPIRE.
+ *
+ * A wall-less spiral TOWER: a great fluted stone column at the axis, ringed by
+ * twenty stacked round combat platforms, joined by ONE continuous WIDE spiral
+ * ramp of stone stairs winding up the outside. No shell, no roof — the whole
+ * climb is open to the fog-shrouded void, lit by a brazier on every landing.
+ * The player fights up the stairs and across each landing (1-2 waiting foes
+ * apiece), the difficulty rising with the altitude, to the summit (the 20th
+ * platform ~61 m up) where a dragon guards the exit portal.
+ *
+ * Geometry is the mage tower's kit (`towerKit`) inverted and scaled: platforms
+ * fill the centre (not a void), the ramp winds OUTSIDE them (not inside a
+ * wall), and the ramp is 2.6 m half-width — wide enough to brawl on. Every
+ * ramp segment and platform disc is pushed into `c.surfaces` (the newly-wired
+ * elevated-walk array), so the player, monsters and party all climb it. Monster
+ * spawns carry their platform height in `y` so they stand on the right storey.
+ */
+const buildFloor12Tower = (c: Ctx): { entrance: DungeonPortal; exit: DungeonPortal } => {
+  const CX = 0, CZ = -34
+  const LEVELS = 20
+  const STOREY = 3.2
+  const rPlat = 6.0 // platform (landing) radius
+  const halfW = 2.6 // ramp half-width — a 5.2 m stair you can fight on
+  const rRamp = rPlat + halfW // ramp centre-line: its inner edge meets the platform rim
+  const rOuter = rRamp + halfW // ramp outer edge (open to the void)
+  const theta0 = Math.PI
+  const SIDES = 48
+  const heights = Array.from({ length: LEVELS }, (_, i) => i * STOREY)
+  const yTop = heights[LEVELS - 1]! // 60.8 — the summit platform
+  const revs = (LEVELS - 1) * 0.5 // half a turn between landings → 9.5 total revolutions
+  const dTheta = revs * Math.PI * 2
+  // unwrapped spiral angle where the ramp stands at a landing's height (its exit);
+  // compass bearing for cutting the rim gap
+  const exitU = (i: number): number => theta0 + (heights[i]! / yTop) * dTheta
+  const exitA = (i: number): number => ((exitU(i) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)
+  const angDiff = (a: number, b: number): number => { let d = Math.abs(a - b) % (Math.PI * 2); if (d > Math.PI) d = Math.PI * 2 - d; return d }
+
+  // ── ultra-HD masonry: dressed arcane stone for the structure, flagstone
+  //    treads/landings, a dark iron for braziers (a flat accent, per kit rules) ──
+  const colStone = tiledMaterial('mage-tower-wall', 6, 12)
+  const paving = tiledMaterial('floor-paving', 4, 4)
+  const rimStone = tiledMaterial('wall-stone', 3, 1)
+  const tread = tiledMaterial('cobble', 3, 2)
+  const railMat = tiledMaterial('wall-stone', 1, 1)
+  const iron = flat(0x241c16)
+
+  // a rotated stone segment + a matching height-aware collider (rim parapets,
+  // outer ramp rail) — the mage-tower railRing pattern, restated for stone.
+  const wallSeg = (wx: number, wz: number, a: number, chord: number, thick: number, y: number, h: number, mat: THREE.Material, solid = true): void => {
+    const tx = -Math.sin(a), tz = Math.cos(a), nx = Math.cos(a), nz = Math.sin(a)
+    const seg = box(c.group, null, wx, y + h / 2, wz, chord, h, thick, mat)
+    orientBox(seg, new THREE.Vector3(tx, 0, tz), new THREE.Vector3(nx, 0, nz))
+    if (!solid) return
+    const xs: number[] = [], zs: number[] = []
+    for (const sL of [-chord / 2, chord / 2]) for (const sT of [-thick / 2, thick / 2]) { xs.push(wx + tx * sL + nx * sT); zs.push(wz + tz * sL + nz * sT) }
+    c.colliders.push({ x0: Math.min(...xs), z0: Math.min(...zs), x1: Math.max(...xs), z1: Math.max(...zs), y0: y, y1: y + h, wall: true })
+  }
+
+  // ── ground base so the void has a floor (fog swallows it past ~78 m anyway) ──
+  c.floorPatch(CX, CZ, 52, 52, tiledMaterial('basalt-rock', 14, 14))
+
+  // ── the central column: a fluted stone pillar, full-height collider, capstone ──
+  const rCol = 1.95
+  const colH = yTop + 4
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(rCol * 0.84, rCol, colH, SIDES), colStone)
+  shaft.position.set(CX, colH / 2, CZ)
+  c.group.add(shaft)
+  c.colliders.push({ x0: CX - 1.38, z0: CZ - 1.38, x1: CX + 1.38, z1: CZ + 1.38 }) // solid at every storey
+  for (let r = 0; r < 8; r++) { // vertical flute ribs
+    const a = (r / 8) * Math.PI * 2
+    const rib = box(c.group, null, CX + Math.cos(a) * rCol, colH / 2, CZ + Math.sin(a) * rCol, 0.2, colH, 0.2, colStone)
+    orientBox(rib, new THREE.Vector3(-Math.sin(a), 0, Math.cos(a)), new THREE.Vector3(Math.cos(a), 0, Math.sin(a)))
+  }
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(rCol + 0.7, 3.2, SIDES), rimStone)
+  cap.position.set(CX, colH + 1.6, CZ)
+  c.group.add(cap)
+
+  // ── the twenty landings ──
+  const parN = Math.round(SIDES / 3) // parapet chord count (coarser than the disc — still reads round)
+  heights.forEach((h, i) => {
+    const eA = exitA(i)
+    // flagstone slab
+    const slab = new THREE.Mesh(new THREE.CylinderGeometry(rPlat, rPlat, 0.3, SIDES), paving)
+    slab.position.set(CX, h - 0.15, CZ)
+    c.group.add(slab)
+    // corbels bracing the slab back to the column so it doesn't read as floating
+    if (i > 0) for (let j = 0; j < 6; j++) {
+      const a = (j / 6) * Math.PI * 2
+      const cb = box(c.group, null, CX + Math.cos(a) * (rPlat / 2), h - 0.55, CZ + Math.sin(a) * (rPlat / 2), rPlat, 0.4, 0.34, rimStone)
+      orientBox(cb, new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), new THREE.Vector3(-Math.sin(a), 0, Math.cos(a)))
+    }
+    // the walkable landing (lap the ramp inner edge so there's no gap to fall through)
+    discSurfaces(c.surfaces, CX, CZ, rPlat + 0.18, h)
+    // rim parapet — a stone balustrade, cut open only at the ramp exit
+    const pChord = 2 * rPlat * Math.sin(Math.PI / parN) + 0.06
+    for (let k = 0; k < parN; k++) {
+      const a = (k / parN) * Math.PI * 2
+      if (angDiff(a, eA) < 0.5) continue // the way onto the stairs — never fence it
+      wallSeg(CX + Math.cos(a) * rPlat, CZ + Math.sin(a) * rPlat, a, pChord, 0.3, h, 0.95, rimStone)
+    }
+    // a brazier on the far side from the exit (never in the doorway you climb through)
+    const ba = eA + Math.PI
+    const bx = CX + Math.cos(ba) * (rPlat - 1.5), bz = CZ + Math.sin(ba) * (rPlat - 1.5)
+    const lvl = new THREE.Group()
+    lvl.position.y = h
+    c.group.add(lvl)
+    box(lvl, null, bx, 0.35, bz, 0.5, 0.7, 0.5, iron) // brazier bowl on a foot
+    box(lvl, null, bx, 0.72, bz, 0.34, 0.14, 0.34, iron)
+    buildFire(lvl, bx, bz, 0.36).position.y = 0.72
+    lightPool(lvl, bx, bz, rPlat * 0.95, 0xffb060, 0.17) // warm fill on the flagstones
+  })
+
+  // ── the continuous WIDE spiral stair, its inner rail cut open at each landing ──
+  spiralRamp(c.group, c.surfaces, CX, CZ, rRamp, halfW, 0, yTop, theta0, revs, 24, tread, railMat, heights.map((h, i) => exitU(i)))
+  // ── an outer balustrade so a brawl doesn't spill you off the open edge ──
+  {
+    const OSEG = Math.round(revs * 16)
+    for (let s = 0; s <= OSEG; s++) {
+      const t = (s / OSEG) * dTheta
+      const a = theta0 + t
+      const y = (t / dTheta) * yTop
+      const wx = CX + Math.cos(a) * rOuter, wz = CZ + Math.sin(a) * rOuter
+      if (s % 2 === 0) box(c.group, null, wx, y + 0.5, wz, 0.14, 1.0, 0.14, railMat) // baluster post
+      // top rung between posts
+      if (s < OSEG) {
+        const t2 = ((s + 1) / OSEG) * dTheta, a2 = theta0 + t2, y2 = (t2 / dTheta) * yTop
+        const wx2 = CX + Math.cos(a2) * rOuter, wz2 = CZ + Math.sin(a2) * rOuter
+        const mx = (wx + wx2) / 2, mz = (wz + wz2) / 2, my = (y + y2) / 2
+        const len = Math.hypot(wx2 - wx, wz2 - wz, y2 - y) * 1.05
+        const rung = box(c.group, null, mx, my + 0.95, mz, len, 0.12, 0.12, railMat)
+        orientBox(rung, new THREE.Vector3(wx2 - wx, y2 - y, wz2 - wz), new THREE.Vector3(Math.cos(a), 0, Math.sin(a)))
+      }
+    }
+  }
+
+  // ── portals: entrance on the ground landing, exit at the SUMMIT (elevated) ──
+  const entrance: DungeonPortal = { x: CX, z: CZ + (rPlat - 1.2), y: 0 }
+  c.portal(entrance.x, entrance.z, 0x3aa0ff) // blue — back to Dreamis, at ground
+  const exA = exitA(LEVELS - 1)
+  const exit: DungeonPortal = { x: CX + Math.cos(exA + Math.PI) * (rPlat - 1.9), z: CZ + Math.sin(exA + Math.PI) * (rPlat - 1.9), y: yTop }
+  const summit = new THREE.Group() // lift the exit gate to the top platform
+  summit.position.y = yTop
+  c.group.add(summit)
+  buildPortal(summit, null, exit.x, exit.z, 0x9a4aff) // violet — the way on, whatever waits above
+
+  // ── the wardens of the spire: 1-2 per landing, rising in menace with height;
+  //    a dragon crowns the summit. Placed near the crossing line so the climber
+  //    must meet them. Each carries its landing height in `y`. ──
+  const ring: MonsterKind[][] = [
+    ['skeleton'], ['skeleton', 'skeletonWolf'], ['revenant'], ['skeletonMage', 'skeleton'],
+    ['dreadKnight'], ['wight', 'skeletonWolf'], ['revenant', 'skeletonMage'], ['dreadKnight'],
+    ['emberWraith'], ['stalker', 'wight'], ['orc'], ['dreadKnight', 'emberWraith'],
+    ['orcShaman', 'stalker'], ['shadowBear'], ['orc', 'wight'], ['emberWraith', 'orcShaman'],
+    ['shadowBear', 'orc'], ['dreadKnight', 'emberWraith'] // landings 1..18
+  ]
+  let mid = 0
+  for (let i = 1; i <= 18; i++) {
+    const kinds = ring[i - 1]!
+    const h = heights[i]!
+    const eA = exitA(i)
+    kinds.forEach((kind, j) => {
+      // spread the foes across the crossing chord (from the exit toward centre)
+      const a = eA + Math.PI + (j - (kinds.length - 1) / 2) * 0.7
+      const r = 3.4 - j * 0.6
+      c.monsters.push({ id: `m${++mid}`, x: CX + Math.cos(a) * r, z: CZ + Math.sin(a) * r, kind, y: h })
+    })
+  }
+  // the summit: a dragon at the exit + a last orc honour-guard
+  c.monsters.push({ id: 'boss', x: CX + Math.cos(exA) * 2.6, z: CZ + Math.sin(exA) * 2.6, kind: 'dragon', y: yTop })
+  c.monsters.push({ id: `m${++mid}`, x: CX + Math.cos(exA + Math.PI) * 3.2, z: CZ + Math.sin(exA + Math.PI) * 3.2, kind: 'orc', y: yTop })
+
+  // King's Sorrel + tier-3 plants on the ground landing (deep-only reagents; the
+  // dragon's hoard is the summit reward — chests aren't elevation-aware, so they
+  // stay on the ground landing rather than being mislaid at y=0 up top)
+  c.forage.push(
+    { kind: 'kingsSorrel', x: CX + 3.6, z: CZ - 2.2 },
+    { kind: 'healRoot', x: CX - 3.4, z: CZ + 2.6 },
+    { kind: 'manaRoot', x: CX + 2.4, z: CZ + 3.4 }
+  )
+
+  c.bounds = { x0: CX - 13.5, z0: CZ - 13.5, x1: CX + 13.5, z1: CZ + 13.5 }
+  return { entrance, exit }
+}
+
 const applyFloorLocks = (c: Ctx, floor: number): void => {
   const seq = (len: number): string => Array.from({ length: len }, () => (c.rnd() < 0.5 ? 'L' : 'R')).join('')
   if (floor === 4 || floor === 6 || floor === 7 || floor === 9 || floor === 10 || floor === 11) {
@@ -2141,9 +2339,10 @@ export const buildDungeonWorld = (floor = 1): DungeonWorld => {
   else if (floor === 9) { theme = 'swamp'; ends = buildFloor9Swamp(c) }
   else if (floor === 10) { theme = 'highlands'; ends = buildFloor10Highlands(c) }
   else if (floor === 11) { theme = 'bloomhollow'; ends = buildFloor11Bloom(c) }
+  else if (floor === 12) { theme = 'tower'; ends = buildFloor12Tower(c) }
   else { theme = 'cave'; ends = buildFloor1Cave(c) }
   applyFloorLocks(c, floor) // lock a subset of chests (pick / key) per the floor rules
-  if (theme === 'mountain' || theme === 'forest' || theme === 'glacier' || theme === 'swamp' || theme === 'highlands') buildNightSky(c.group) // open-air floors get a sky
+  if (theme === 'mountain' || theme === 'forest' || theme === 'glacier' || theme === 'swamp' || theme === 'highlands' || theme === 'tower') buildNightSky(c.group) // open-air floors get a sky
   return {
     group: c.group,
     colliders: c.colliders,
@@ -2167,6 +2366,7 @@ export const buildDungeonWorld = (floor = 1): DungeonWorld => {
     slowZones: c.slowZones,
     traps: c.traps,
     keyDrops: c.keyDrops,
-    props: c.props
+    props: c.props,
+    surfaces: c.surfaces
   }
 }

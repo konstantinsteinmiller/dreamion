@@ -59,7 +59,7 @@ const owned = (propId: string): number => (housingVersion.value, ownedFurniture(
   border: 1px solid #6a5330
   border-radius: 6px
   padding: 0.5rem
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   color: #e8e2d0
   z-index: 50
 .he-head

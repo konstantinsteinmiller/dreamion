@@ -4,6 +4,7 @@ import { effectiveStat } from '../../systems/equipment'
 import { townWanted } from '../../systems/townArms'
 import { gameEvents } from '../../events'
 import { dialogueLocale } from '../../systems/dialogueLang'
+import { betrayCompanion } from '../../systems/party'
 import {
   pickpocketTier, pickpocketGold, pickpocketSucceeds,
   pickpocketDone, markPickpocketDone, ppTarget, type PickpocketTier
@@ -61,6 +62,9 @@ export const pickpocketInfo = (spotId: string, dialogueId: string, npcDex: numbe
           const gold = pickpocketGold(tier)
           a.giveItem('itmi_gold', gold)
           markPickpocketDone(spotId) // the topic is gone forever now
+          // robbing a COMPANION burns him forever, clean lift or not — he
+          // counts his purse sooner or later, and he knows your hands
+          betrayCompanion(spotId)
           a.hero('DIA_PP_WIN_' + spotId, '(lifts ' + gold + ' gold, clean and unseen)')
         } else {
           markPickpocketDone(spotId) // caught — no second try on this mark

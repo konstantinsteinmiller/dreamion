@@ -72,14 +72,32 @@ describe("Vera's trainer table", () => {
     }
   })
 
-  it('does not teach the free starter brew (brewHealing)', () => {
+  it('does not teach the free essence brews (Vera GRANTS both in the basics talk)', () => {
     expect(alchemist.offers.some((o) => o.recipeId === 'brewHealing')).toBe(false)
+    expect(alchemist.offers.some((o) => o.recipeId === 'brewMana')).toBe(false)
   })
 
-  it('scales cost with potency — a plain brew is cheaper than a permanent elixir', () => {
+  it('scales cost with potency — extracts 1 LP, big/battle 2 LP, permanent elixirs 5 LP', () => {
     const cost = (id: string): number => alchemist.offers.find((o) => o.recipeId === id)!.cost!
-    expect(cost('brewMana')).toBeLessThan(cost('brewElixirStr'))
-    expect(cost('brewStrongHealing')).toBeLessThan(cost('brewElixirHp'))
+    expect(cost('brewExtractHp')).toBe(1)
+    expect(cost('brewExtractMana')).toBe(1)
+    expect(cost('brewBigHealing')).toBe(2)
+    expect(cost('brewBigMana')).toBe(2)
+    expect(cost('brewAttack')).toBe(2)
+    expect(cost('brewDefense')).toBe(2)
+    expect(cost('brewElixirStr')).toBe(5)
+    expect(cost('brewElixirDex')).toBe(5)
+    expect(cost('brewElixirHp')).toBe(5)
+    expect(cost('brewElixirMana')).toBe(5)
+    expect(cost('brewExtractHp')).toBeLessThan(cost('brewBigHealing'))
+    expect(cost('brewBigHealing')).toBeLessThan(cost('brewElixirHp'))
+  })
+
+  it('every permanent-elixir recipe demands the legendary King\'s Sorrel', () => {
+    for (const id of ['brewElixirStr', 'brewElixirDex', 'brewElixirHp', 'brewElixirMana']) {
+      const def = recipeDef(id)!
+      expect(def.inputs.some((i) => i.id === 'itfo_kingsSorrel' && i.count >= 1)).toBe(true)
+    }
   })
 
   it('every offered recipe resolves to a real learnable alchemy recipe', () => {

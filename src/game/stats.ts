@@ -26,6 +26,7 @@ export type SkillId =
   | 'teethCutting' | 'clawCutting' | 'furCutting' | 'wingCutting' | 'hideSkinning' // hide/skin covers scales too
   | 'hornCutting' | 'hearthCutting' | 'poisonMilking' // horns / construct-hearths (+gems) / venom sacs
   | 'tanning' | 'hardening' // leather-working talents (skin → leather → hardened)
+  | 'mining' | 'treeCutting' // gathering talents (Gorlan): each DOUBLES its per-swing yield
   | 'armorCraft' // armour crafting, tiered 1..3 (light / medium / heavy)
   | 'scrollwriting' // the base scroll-writing SKILL (Haynold teaches it); the craft
   // gate. Individual scroll recipes are ALSO learned per-recipe (recipe scrolls /
@@ -83,6 +84,8 @@ const DEFAULT_STATS: PlayerStatsData = {
     poisonMilking: 0,
     tanning: 0,
     hardening: 0,
+    mining: 0,
+    treeCutting: 0,
     armorCraft: 0,
     scrollwriting: 0,
     // merged over old saves by `load` below, exactly like scrollwriting was

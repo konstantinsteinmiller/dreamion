@@ -120,6 +120,47 @@ that group, re-run the affected assemble stages — never recapture everything.
 - Endcard: `logo_512x512.png` on black (logo already contains the name — add no
   duplicate title) + tagline + "Play free in your browser".
 
+## Gameplay-trailer mode (v2 — `rig2.mjs` / `record2.mjs` / `assemble2.mjs`)
+
+For REAL-GAMEPLAY footage (third-person hero on screen, actual combat), use the
+v2 rig instead of the ghost camera. Built for `dreamion-trailer2.mp4` (2026-07).
+
+- **Hero drive**: don't no-op physics — steer the real player: per-frame yaw
+  easing toward waypoints + `engine.setTouchMove(0, gait)` (real collisions,
+  walk anim); `toggleCamera()` for third person. Combat via the combat object
+  (`__dungeon.combat().setMode/attack/fireRanged/selectSpellItem/beginCharge/
+  releaseCast`) — key/mouse synthesis works too but the direct calls are the
+  reliable path. Spell hotbar slots are EMPTY by default: `selectSpellItem`
+  readies a rune directly (Digit4 does nothing).
+- **VT patch v2** also virtualizes setTimeout/setInterval in manual mode (bow
+  loose + cast timers stay frame-exact) and fakes `document.pointerLockElement`
+  (combat mousedown gates on it) + fires `pointerlockchange` (kills the
+  "Click to look around" hint).
+- **Record against `vite preview` (port 2077), not the dev server** — user HMR
+  reloads kill captures mid-shot; the QA hooks (`__dungeon`/`__town`/
+  `__dreamEngine`) are NOT dev-gated so the prod build has them. `__dreamQA`/
+  `__saves` ARE dev-only. Seed `dream_world_startup` visits in localStorage or
+  the ship-intro cinematic hijacks the town mount and swallows keys.
+- **Staging**: `__dungeon.stat(name, v)` sets attributes (added for trailers);
+  `moveAgent` + `forceCharge` stages melee brawls — do NOT forceCharge for
+  bow/spell floors (point-blank chaos), stage at 10-15 m instead. Per-floor
+  weapon variety: swords/axes/hammer/morningstar, bows/crossbow,
+  fire/ice/thunder/firestorm runes.
+- **Third-person camera traps** (each cost a retake): the trailing camera sits
+  4.2 m OPPOSITE the aim — keep the hero ≥5.5 m from walls/closed gates or the
+  camera ends up inside them (portcullis bars across the lens); steep upward
+  aim at a close colossal boss tips the camera into empty sky (hold 12-16 m,
+  gravity-compensated eye aim y≈9.4 at 15 m, chest aim y≈5 when close); the
+  boss's target id is **`'boss'`** (hp is balance-dependent — never match on
+  hp); an unresolved `aim.boss` MUST no-op, never write NaN into yaw (NaN
+  camera = black frames with live HUD, the #1 wasted-take cause); teleports
+  set x/z only — a mid-stair teleport strands the hero UNDER the raised deck;
+  STAIR CLIMBS clip the trailing camera through the flights — shoot them with
+  the per-shot `firstPerson: true` option (user-approved for the castle scenes).
+- Evening variants: `__town.setHour(19)` + ~1.5 s settle; villagers mid-walk to
+  the tavern read as a living city. Keep HUD for dungeon/boss (gameplay
+  authenticity), hide it for town beauty shots.
+
 ## Known traps (each cost a retake once)
 
 - Vite dev server can reload the page mid-capture ("Execution context destroyed") —

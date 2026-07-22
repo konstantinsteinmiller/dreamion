@@ -150,11 +150,13 @@ export const PROP_COLLIDERS: Record<string, { hw: number; hd: number; h: number;
  *  prop in this map becomes a FUNCTIONAL station: outside editor mode its [E]
  *  emits `craft:open` and the scene opens the same panel the hard-built town
  *  `world.stations` use (see WorldScene / GauntletScene). Props absent here
- *  (bellows, smelter, quench trough, ore heap…) stay decorative. */
+ *  (bellows, smelter, ore heap…) stay decorative. */
 export const STATION_PROP_KINDS: Record<string, StationKind> = {
   forge: 'forge',
   anvil: 'anvil',
   grindstone: 'grindstone',
+  // the quenching trough backs the weapon chain's QUENCH step (glowing → blunt)
+  quenchTrough: 'quench',
   alchemyBench: 'alchemy',
   cauldron: 'cauldron',
   stove: 'cauldron', // a placed hearth cooks the same recipes as a cauldron

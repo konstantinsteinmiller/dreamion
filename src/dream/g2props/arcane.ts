@@ -43,6 +43,58 @@ const phial = (g: THREE.Object3D, x: number, y: number, z: number, c: number, s 
   sphere(g, x, y + 0.14 * s, z, 0.014 * s, glow(c, 0.5), 6, 5) // sheen off the shoulder
 }
 
+// ── the four BREWED-POTION bottle models ─────────────────────────────────────
+// 3D echoes of the inventory icon families (scripts/textures/alchemy-icons.mjs)
+// so the bench glassware matches the potions the player actually brews. Body is
+// the liquid colour (tinted glass, like `phial`), each with its family's tell:
+// extract side-bulb, big strap band, boost wax seal, stat gold collar + stopper.
+const BOTTLE_NECK = 0xb4bcc8 // pale clear-glass neck / faceted stopper
+const BOTTLE_CORK = 0x6b4f2e
+
+/** EXTRACT — a slim graduated vial with a small round side-retort bulb. */
+const extractBottle = (g: THREE.Object3D, x: number, y: number, z: number, liquid: number, s = 1): void => {
+  const body = flat(liquid)
+  cyl(g, x, y + 0.028 * s, z, 0.03 * s, 0.036 * s, 0.056 * s, 8, body) // flared foot
+  cyl(g, x, y + 0.125 * s, z, 0.029 * s, 0.031 * s, 0.15 * s, 8, body) // slim column
+  cyl(g, x, y + 0.215 * s, z, 0.019 * s, 0.024 * s, 0.05 * s, 6, flat(BOTTLE_NECK)) // clear neck
+  cyl(g, x, y + 0.245 * s, z, 0.023 * s, 0.023 * s, 0.02 * s, 6, tex('wood-dark')) // cork
+  sphere(g, x + 0.045 * s, y + 0.075 * s, z, 0.03 * s, body, 8, 6) // side retort bulb
+  sphere(g, x + 0.05 * s, y + 0.085 * s, z + 0.02 * s, 0.008 * s, glow(liquid, 0.5), 6, 5) // bulb glint
+}
+
+/** BIG — a wide-bellied field flask with a leather strap band across the equator. */
+const bigBottle = (g: THREE.Object3D, x: number, y: number, z: number, liquid: number, s = 1): void => {
+  const body = flat(liquid)
+  sphere(g, x, y + 0.085 * s, z, 0.072 * s, body, 12, 9) // round belly
+  cyl(g, x, y + 0.16 * s, z, 0.024 * s, 0.032 * s, 0.05 * s, 6, flat(BOTTLE_NECK)) // short neck
+  cyl(g, x, y + 0.195 * s, z, 0.03 * s, 0.03 * s, 0.028 * s, 6, tex('wood-dark')) // heavy cork
+  cyl(g, x, y + 0.085 * s, z, 0.078 * s, 0.078 * s, 0.024 * s, 12, flat(BOTTLE_CORK)) // strap band
+  sphere(g, x - 0.032 * s, y + 0.11 * s, z + 0.03 * s, 0.009 * s, glow(liquid, 0.5), 6, 5) // sheen
+}
+
+/** BOOST — an angular cut-glass diamond flask with a wax-sealed stopper. */
+const boostBottle = (g: THREE.Object3D, x: number, y: number, z: number, liquid: number, wax: number, s = 1): void => {
+  const body = flat(liquid)
+  cone(g, x, y + 0.14 * s, z, 0.066 * s, 0.10 * s, 8, body) // upper facet (apex up)
+  const low = cone(g, x, y + 0.05 * s, z, 0.066 * s, 0.08 * s, 8, body) // lower facet
+  low.rotation.x = Math.PI // apex down → a cut-glass diamond
+  cyl(g, x, y + 0.205 * s, z, 0.018 * s, 0.024 * s, 0.05 * s, 6, flat(BOTTLE_NECK)) // neck
+  sphere(g, x, y + 0.23 * s, z, 0.027 * s, flat(wax), 8, 6) // wax seal blob
+  sphere(g, x - 0.03 * s, y + 0.105 * s, z + 0.035 * s, 0.008 * s, glow(liquid, 0.6), 6, 5) // facet glint
+}
+
+/** STAT — the ornate permanent-boost decanter: gold foot + collar, faceted stopper. */
+const statBottle = (g: THREE.Object3D, x: number, y: number, z: number, liquid: number, s = 1): void => {
+  const body = flat(liquid)
+  const gold = flat(BRASS)
+  cyl(g, x, y + 0.02 * s, z, 0.046 * s, 0.056 * s, 0.03 * s, 10, gold) // gold foot ring
+  sphere(g, x, y + 0.10 * s, z, 0.068 * s, body, 12, 9) // belly
+  cyl(g, x, y + 0.175 * s, z, 0.026 * s, 0.04 * s, 0.06 * s, 8, body) // fluted shoulder → neck
+  cyl(g, x, y + 0.21 * s, z, 0.031 * s, 0.031 * s, 0.022 * s, 8, gold) // gold collar
+  sphere(g, x, y + 0.245 * s, z, 0.028 * s, flat(BOTTLE_NECK), 8, 6) // faceted glass stopper
+  sphere(g, x, y + 0.115 * s, z + 0.052 * s, 0.012 * s, glow(0xfff2c0, 0.85), 6, 5) // star glint
+}
+
 /** A rolled parchment scroll lying along its axis, tied with a cord. */
 const scroll = (
   g: THREE.Object3D, x: number, y: number, z: number, len = 0.3, r = 0.028
@@ -79,49 +131,110 @@ const alembicRig = (g: THREE.Object3D, x: number, y: number, z: number, s = 1): 
 }
 
 // ── 1. Alchemy Bench ─────────────────────────────────────────────────────────
-/** The reusable version of the town Alchemist's workstation: a stone-topped
- *  trestle bench with a brick burner niche, a working alembic, a mortar and a
- *  back-rail of reagent phials. `kind: 'mob'` marks it an interactive station. */
+/** The ULTRA-HD alchemy lab — the brewing station of Vera's house and the
+ *  guild. A granite-topped oak laboratory bench: sunken brick firebox with a
+ *  sooted splash-back driving a working alembic, a coil condenser dripping
+ *  into a catch basin, a two-post reagent shelf (properly JOINED to the top —
+ *  no floating boards), drawer, balance scale, mortar, open formula ledger and
+ *  drying herb bundles. `kind: 'mob'` marks it an interactive station. */
 const buildAlchemyBench = (): THREE.Group => {
   const g = grp()
   const dark = tex('wood-dark')
   const oak = tex('furniture-wood')
   const stone = tex('granite-grey', 2, 1)
   const brick = tex('brick-firebox')
+  const iron = tex('iron-forge')
   const H = 0.86
-  // heavy granite worktop on an oak apron
+  // ── carcass: heavy granite slab on an oak apron with a real drawer ──
   box(g, 0, H, 0, 1.9, 0.09, 0.78, stone)
-  box(g, 0, H - 0.09, 0, 1.78, 0.1, 0.7, oak)
-  // trestle legs: splayed A-frames at both ends, tied by a stretcher
-  for (const sx of [-0.78, 0.78]) {
-    for (const sz of [-0.28, 0.28]) {
-      const l = cyl(g, sx + (sz > 0 ? 0.05 : -0.05), (H - 0.14) / 2, sz, 0.05, 0.065, H - 0.14, 8, dark)
-      l.rotation.x = sz > 0 ? -0.14 : 0.14
+  box(g, 0, H - 0.02, 0, 1.94, 0.025, 0.82, stone) // drip edge overhanging the apron
+  box(g, 0, H - 0.1, 0, 1.78, 0.12, 0.7, oak)
+  box(g, 0.42, H - 0.1, 0.352, 0.5, 0.09, 0.012, dark) // drawer face, front right
+  sphere(g, 0.42, H - 0.1, 0.365, 0.016, flat(BRASS), 6, 5) // brass knob
+  // ── trestles: A-frame legs that MEET the apron, tied feet, long stretcher ──
+  for (const sx of [-0.74, 0.74]) {
+    for (const sz of [-0.26, 0.26]) {
+      const l = cyl(g, sx + (sz > 0 ? 0.04 : -0.04), (H - 0.16) / 2 + 0.02, sz * 0.82, 0.045, 0.06, H - 0.12, 8, dark)
+      l.rotation.x = sz > 0 ? -0.16 : 0.16
     }
-    box(g, sx, 0.5, 0, 0.09, 0.07, 0.62, dark) // end brace
+    box(g, sx, H - 0.19, 0, 0.11, 0.06, 0.56, dark) // trestle head the legs join into
+    box(g, sx, 0.035, 0, 0.13, 0.07, 0.66, dark) // foot sled — plants the A-frame
   }
-  box(g, 0, 0.26, 0, 1.5, 0.08, 0.09, dark) // long stretcher
-  // brick burner niche let into the left of the top, with a small live flame
-  box(g, -0.62, H + 0.09, 0, 0.34, 0.1, 0.34, brick)
-  cyl(g, -0.62, H + 0.15, 0, 0.11, 0.13, 0.04, 10, tex('iron-forge')) // trivet ring
-  buildFire(g, -0.62, 0, 0.1).position.y = H + 0.14
-  sphere(g, -0.62, H + 0.24, 0, 0.11, glow(EMBER, 0.28), 6, 5)
+  box(g, 0, 0.22, 0, 1.42, 0.08, 0.09, dark) // long stretcher tying the sleds
+  // ── the FIREBOX, left: brick surround sunk flush, sooted splash-back ──
+  box(g, -0.62, H + 0.075, 0, 0.36, 0.07, 0.36, brick) // low brick curb (flush, not perched)
+  box(g, -0.62, H + 0.26, -0.325, 0.4, 0.44, 0.05, brick) // splash-back panel
+  box(g, -0.62, H + 0.40, -0.30, 0.34, 0.16, 0.02, flat(0x241d18)) // soot shadow on the panel
+  cyl(g, -0.62, H + 0.13, 0, 0.11, 0.13, 0.05, 10, iron) // trivet ring
+  for (const a of [0.5, 2.6, 4.7]) { // three trivet feet
+    cyl(g, -0.62 + Math.cos(a) * 0.1, H + 0.115, Math.sin(a) * 0.1, 0.012, 0.012, 0.05, 6, iron)
+  }
+  buildFire(g, -0.62, 0, 0.1).position.y = H + 0.12
+  sphere(g, -0.62, H + 0.22, 0, 0.11, glow(EMBER, 0.28), 6, 5)
+  lightPool(g, -0.62, 0.28, 0.5, EMBER, 0.12) // warm spill on the floor in front
   // the still working over the burner
-  alembicRig(g, -0.62, H + 0.16, 0, 0.9)
-  // granite mortar + pestle mid-bench
-  cyl(g, 0.12, H + 0.11, 0.14, 0.09, 0.06, 0.13, 12, stone)
-  cyl(g, 0.12, H + 0.18, 0.14, 0.075, 0.075, 0.015, 12, flat(0x4a3a2c)) // ground reagent
-  const pestle = cyl(g, 0.18, H + 0.19, 0.14, 0.018, 0.03, 0.16, 8, stone)
+  alembicRig(g, -0.62, H + 0.15, 0, 0.9)
+  // ── coil condenser, right of the still: a worm of copper descending into a
+  //    catch basin — the piece that says LABORATORY, not kitchen ──
+  const copper = tex('gold-plate')
+  cyl(g, -0.28, H + 0.34, -0.12, 0.016, 0.016, 0.3, 8, copper).rotation.z = Math.PI / 2.6 // feed pipe from the still head
+  for (let i = 0; i < 5; i++) { // the worm: five descending rings
+    const t = cyl(g, -0.13, H + 0.30 - i * 0.055, -0.12, 0.05, 0.05, 0.018, 10, copper)
+    t.rotation.x = Math.PI / 2
+    t.rotation.z = i * 0.5
+  }
+  cyl(g, -0.13, H + 0.05, -0.12, 0.055, 0.07, 0.05, 10, stone) // catch basin
+  cyl(g, -0.13, H + 0.075, -0.12, 0.045, 0.045, 0.012, 10, flat(0x7fe0a0)) // distillate pooling
+  // ── mid-bench working clutter ──
+  cyl(g, 0.14, H + 0.1, 0.16, 0.09, 0.06, 0.13, 12, stone) // granite mortar
+  cyl(g, 0.14, H + 0.165, 0.16, 0.072, 0.072, 0.015, 12, flat(0x4a3a2c)) // ground reagent
+  const pestle = cyl(g, 0.21, H + 0.18, 0.16, 0.018, 0.03, 0.16, 8, stone)
   pestle.rotation.z = 0.9
-  // an open ledger of formulae + a scale weight
-  box(g, 0.5, H + 0.07, 0.2, 0.3, 0.05, 0.22, tex('leather'))
-  plane(g, 0.5, H + 0.1, 0.2, 0.28, 0.2, texD('parchment')).rotation.x = -Math.PI / 2
-  cyl(g, 0.78, H + 0.09, 0.2, 0.05, 0.06, 0.09, 8, tex('iron-forge'))
-  // back rail of reagent phials so the bench reads as stocked
-  box(g, 0.35, H + 0.3, -0.32, 1.16, 0.04, 0.14, oak) // phial shelf
-  box(g, 0.35, H + 0.16, -0.32, 1.16, 0.05, 0.04, dark) // shelf bracket
-  const tinct = [0x8fd67a, 0xd66a6a, 0x6a9cd6, 0xd6c46a, 0xb07ad6, 0x6ad6c4]
-  for (let i = 0; i < 6; i++) phial(g, -0.16 + i * 0.18, H + 0.32, -0.32, tinct[i]!, 0.75)
+  // balance scale: post, beam, two chained pans (brass)
+  cyl(g, 0.62, H + 0.19, -0.05, 0.014, 0.03, 0.28, 8, iron) // post
+  box(g, 0.62, H + 0.33, -0.05, 0.3, 0.014, 0.014, flat(BRASS)) // beam
+  for (const px of [0.49, 0.75]) {
+    cyl(g, px, H + 0.27, -0.05, 0.003, 0.003, 0.11, 4, flat(BRASS)) // hang wire
+    cyl(g, px, H + 0.21, -0.05, 0.045, 0.035, 0.018, 10, flat(BRASS)) // pan
+  }
+  sphere(g, 0.75, H + 0.23, -0.05, 0.016, iron, 6, 5) // a weight sitting in one pan
+  // open formula ledger (leather boards + parchment leaves)
+  const ledger = grp()
+  box(ledger, 0, 0.025, 0, 0.3, 0.05, 0.22, tex('leather'))
+  plane(ledger, 0, 0.055, 0, 0.28, 0.2, texD('parchment')).rotation.x = -Math.PI / 2
+  box(ledger, 0, 0.058, 0, 0.008, 0.006, 0.2, flat(0x8a2020)) // ribbon marker down the spine
+  ledger.position.set(0.42, H + 0.045, 0.2)
+  ledger.rotation.y = -0.22
+  g.add(ledger)
+  // ── reagent shelf: two turned posts JOIN it to the worktop (nothing floats) ──
+  const shelfY = H + 0.34
+  box(g, 0.35, shelfY, -0.32, 1.16, 0.045, 0.16, oak) // shelf board
+  box(g, 0.35, shelfY + 0.11, -0.36, 1.16, 0.05, 0.02, dark) // back gallery rail
+  for (const px of [-0.16, 0.86]) {
+    cyl(g, px, (H + shelfY) / 2 + 0.01, -0.32, 0.026, 0.034, shelfY - H - 0.02, 8, dark) // turned post
+    sphere(g, px, shelfY + 0.035, -0.32, 0.03, dark, 8, 6) // post cap
+  }
+  // stocked with the four brewed-potion families (icon liquid hues, alchemy-icons.mjs)
+  const bz = -0.32, by = shelfY + 0.02, bs = 0.72
+  extractBottle(g, -0.10, by, bz, 0x3050c8, bs) // mana extract (blue)
+  extractBottle(g, 0.06, by, bz, 0xc03030, bs) // health extract (red)
+  bigBottle(g, 0.23, by, bz, 0x3050c8, bs) // big mana flask
+  boostBottle(g, 0.41, by, bz, 0xe07818, 0xc86018, bs) // draught of fury (orange, orange wax)
+  boostBottle(g, 0.58, by, bz, 0x8858c8, 0x7040a8, bs) // draught of stoneskin (purple, purple wax)
+  statBottle(g, 0.76, by, bz, BRASS, bs) // gold strength-elixir decanter — the centrepiece
+  // two finished bottles left standing on the worktop (top surface at H+0.045),
+  // clear of the mortar (0.14,0.16), ledger (0.42,0.2) and candle (0.88,0.12)
+  bigBottle(g, 0.14, H + 0.035, 0.3, 0xc03030, 0.6) // big healing, front-left
+  extractBottle(g, 0.66, H + 0.045, 0.3, 0x3050c8, 0.58) // a mana extract cooling
+  // drying herb bundles hanging from the shelf underside
+  for (const [hx, htex] of [[-0.02, 'plant-heal-2'], [0.3, 'plant-mana-2'], [0.62, 'plant-heal-1']] as const) {
+    cyl(g, hx, shelfY - 0.05, -0.3, 0.004, 0.004, 0.06, 4, flat(0x9a8259)) // twine
+    const bundle = plane(g, hx, shelfY - 0.16, -0.3, 0.16, 0.2, cut(htex))
+    bundle.rotation.z = Math.PI // hung head-down to dry
+  }
+  // candle at the far right, wax-dripped, with a soft glow
+  cyl(g, 0.88, H + 0.1, 0.12, 0.022, 0.028, 0.11, 8, flat(0xe8dcc0))
+  sphere(g, 0.88, H + 0.17, 0.12, 0.02, glow(0xffc878, 0.7), 6, 5)
   return g
 }
 

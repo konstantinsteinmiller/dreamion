@@ -333,6 +333,21 @@ export const SPELLS: Readonly<Record<string, SpellDef>> = {
   }
 }
 
+/** Map a rune/scroll ITEM id back to the spell it embodies, for COMPOSING its
+ *  display name from the (already-translated) spell name + a "Rune"/"Scroll"
+ *  suffix — instead of hand-authoring `<spell> Rune`/`<spell> Scroll` for every
+ *  spell × every locale. The i18n `missing` handler (main.ts) uses this so a
+ *  rune/scroll with no explicit `dream.items.<id>` key still resolves in every
+ *  language. Built once from the static SPELLS (custom-spell items use the
+ *  player-content path instead — see registerDynamicMessage). */
+const SPELL_ITEM_NAME_PARTS = new Map<string, { spellKey: string; kind: 'rune' | 'scroll' }>()
+for (const s of Object.values(SPELLS)) {
+  if (s.runeItem) SPELL_ITEM_NAME_PARTS.set(s.runeItem, { spellKey: s.nameKey, kind: 'rune' })
+  if (s.scrollItem) SPELL_ITEM_NAME_PARTS.set(s.scrollItem, { spellKey: s.nameKey, kind: 'scroll' })
+}
+export const spellItemNameParts = (itemId: string): { spellKey: string; kind: 'rune' | 'scroll' } | null =>
+  SPELL_ITEM_NAME_PARTS.get(itemId) ?? null
+
 /** Every spell id, grouped by teaching tree (fire → ice → lightning → light →
  *  summoning). Used by the gauntlet test loadout + the trade/craft ordering. */
 export const SPELL_TREES: Readonly<Record<SpellCategory, string[]>> = {

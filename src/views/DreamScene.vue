@@ -404,8 +404,8 @@ onUnmounted(() => {
   image-rendering: crisp-edges
 
 .dream-text, .dream-text :deep(*)
-  // beat the app-wide `* { font-family: 'Angry' }` rule on child nodes too
-  font-family: 'Courier New', ui-monospace, monospace
+  // beat the app-wide `* { font-family: var(--font-title) }` default on child nodes too
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: clamp(0.8rem, 2.4vmin, 1.05rem)
   color: #f2f2ee
@@ -430,7 +430,7 @@ onUnmounted(() => {
     clip-path: polygon(0 0, 30% 0, 30% 100%, 0 100%, 70% 0, 100% 0, 100% 100%, 70% 100%)
 
 .dream-focus-name
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.85rem
   color: #f2f2ee
@@ -438,7 +438,7 @@ onUnmounted(() => {
   white-space: nowrap
 
 .dream-focus-prompt
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.72rem
   color: #e8b23a
@@ -469,12 +469,12 @@ onUnmounted(() => {
   background: rgba(232, 178, 58, 0.85)
   border: 2px solid #fff
   color: #0a0a10
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 1.1rem
 
 .dream-bubble
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: clamp(0.75rem, 2.2vmin, 0.95rem)
   color: #1a1a22

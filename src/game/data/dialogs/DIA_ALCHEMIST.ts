@@ -2,6 +2,8 @@ import type { DialogueDef } from '../../defs/DialogueDef'
 import { gameEvents } from '../../events'
 import { grantApproval, hasApproval } from '../../systems/apprentice'
 import { startQuest, setQuestState, hasQuest, questState } from '../../systems/quests'
+import { knowsRecipe, learnRecipe } from '../../systems/cookbook'
+import { gt } from '../../../i18n'
 import { apprenticeAskInfos } from './apprenticeShared'
 
 /** Vera's proving quest: she tests whether the player truly knows their herbs
@@ -46,17 +48,39 @@ export const DIA_ALCHEMIST: DialogueDef[] = [
     }
   },
 
+  // ── The free basics: she hands over both essence recipes with open disdain —
+  //    they are beneath charging for. One-shot; gone once told. ──
+  {
+    id: 'DIA_ALCHEMIST_BASICS',
+    npcId,
+    nr: 2,
+    text: 'Show me the basics of alchemy.',
+    condition: () => !knowsRecipe('brewHealing') || !knowsRecipe('brewMana'),
+    run: (d) => {
+      d.hero('DIA_ALCHEMIST_BASICS_01', 'Show me the basics of alchemy.')
+      d.npc('DIA_ALCHEMIST_BASICS_02', '(waves at the bench) The basics are free — charging for them would be beneath me. Two clean herbs, one flask, steady heat. Essence of healing.')
+      d.npc('DIA_ALCHEMIST_BASICS_03', 'Mana nettle instead, same flask, same patience. Essence of mana. Any farmhand manages it by the third try.')
+      d.npc('DIA_ALCHEMIST_BASICS_04', 'There. Now you know what every herb woman on this coast knows. The CRAFT begins where the free lessons end.')
+    },
+    onFinished: () => {
+      learnRecipe('brewHealing')
+      learnRecipe('brewMana')
+      gameEvents.emit('toast', { text: gt('dream.craft.learnedRecipe', { recipe: gt('dream.craft.brewHealing') }) })
+      gameEvents.emit('toast', { text: gt('dream.craft.learnedRecipe', { recipe: gt('dream.craft.brewMana') }) })
+    }
+  },
+
   // ── The teaching topic — the user's flow, in her voice ──
   {
     id: 'DIA_ALCHEMIST_TEACH',
     npcId,
-    nr: 2,
+    nr: 3,
     permanent: true,
     text: 'What can you teach me? (Learn)',
     run: (d) => {
       d.hero('DIA_ALCHEMIST_TEACH_01', 'What can you teach me?')
       d.npc('DIA_ALCHEMIST_TEACH_02', 'Teach YOU? Any farmhand can bruise a herb into a healing draught. Everything after that is craft — mine.')
-      d.npc('DIA_ALCHEMIST_TEACH_03', 'Mana in a flask, a strong healing brew, and — if you last that long — the permanent elixirs. Strength, dexterity, life, mana.')
+      d.npc('DIA_ALCHEMIST_TEACH_03', 'Extracts that double an essence, the big field flasks, draughts for battle — and if you last that long, the permanent elixirs. Strength, dexterity, life, mana.')
       d.npc('DIA_ALCHEMIST_TEACH_04', 'Every recipe costs Learning Points, and you brew it yourself at the alchemy bench. I do not repeat myself. So — what will it be?')
       d.end()
     },
@@ -67,7 +91,7 @@ export const DIA_ALCHEMIST: DialogueDef[] = [
   {
     id: 'DIA_ALCHEMIST_TRADE',
     npcId,
-    nr: 3,
+    nr: 4,
     permanent: true,
     text: 'Show me your wares. (Trade)',
     run: (d) => {
@@ -81,7 +105,7 @@ export const DIA_ALCHEMIST: DialogueDef[] = [
   {
     id: 'DIA_ALCHEMIST_ELIXIRS',
     npcId,
-    nr: 4,
+    nr: 5,
     permanent: true,
     text: 'What is a permanent elixir?',
     run: (d) => {
@@ -95,7 +119,7 @@ export const DIA_ALCHEMIST: DialogueDef[] = [
   {
     id: 'DIA_ALCHEMIST_FLASKS',
     npcId,
-    nr: 5,
+    nr: 6,
     permanent: true,
     text: 'Why do you sell the flasks?',
     run: (d) => {
@@ -109,7 +133,7 @@ export const DIA_ALCHEMIST: DialogueDef[] = [
   {
     id: 'DIA_ALCHEMIST_PROVE',
     npcId,
-    nr: 6,
+    nr: 7,
     permanent: true,
     text: 'I want to earn my place at your bench.',
     condition: () => !hasApproval('alchemist') && !hasQuest('q_apprentice_alchemist'),
@@ -134,7 +158,7 @@ export const DIA_ALCHEMIST: DialogueDef[] = [
   {
     id: 'DIA_ALCHEMIST_PROVE_WAIT',
     npcId,
-    nr: 6,
+    nr: 7,
     permanent: true,
     text: 'About your herbs…',
     condition: (d) =>
@@ -150,7 +174,7 @@ export const DIA_ALCHEMIST: DialogueDef[] = [
   {
     id: 'DIA_ALCHEMIST_PROVE_DONE',
     npcId,
-    nr: 6,
+    nr: 7,
     text: 'Here — five healing herbs, five fire herbs.',
     condition: (d) =>
       questState('q_apprentice_alchemist') === 'running' &&

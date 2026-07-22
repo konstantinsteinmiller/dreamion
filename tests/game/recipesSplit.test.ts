@@ -17,8 +17,21 @@ const EXPECTED_IDS = [
   'heatSteel',
   'forgeBlade',
   'grindBlade',
+  // Smith Gorlan's weapon chain (data/weaponsmith.ts): the iron bar + the
+  // smith→quench→grind triplet for each of the 13 taught patterns
+  'forgeIronBar',
+  ...['SwordLong', 'Broadsword', 'BastardSword', 'Claymore', 'Zweihander',
+    'AxeHand', 'MorningStar', 'AxeBattle', 'AxeWar', 'WarMaul',
+    'LanceIron', 'Halberd', 'WarPike'
+  ].flatMap((k) => [`smith${k}`, `quench${k}`, `grind${k}`]),
   'brewHealing',
   'brewMana',
+  'brewExtractHp',
+  'brewExtractMana',
+  'brewBigHealing',
+  'brewBigMana',
+  'brewAttack',
+  'brewDefense',
   'brewStrongHealing',
   'brewElixirStr',
   'brewElixirDex',
@@ -40,6 +53,14 @@ const EXPECTED_IDS = [
   'craftArmorLight',
   'craftArmorMedium',
   'craftArmorHeavy',
+  // Armourer Dorn's forge patterns: the adventurer line + the three
+  // apprentice-only hero masterworks (all `learned`, taught for LP)
+  'craftArmorAdventLight',
+  'craftArmorAdvent',
+  'craftArmorAdventPro',
+  'craftArmorHeroRobe',
+  'craftArmorHeroLeather',
+  'craftArmorHeroKnight',
   // Jeweler Isolde's workbench chain (data/recipes/jewelry.ts): three open
   // bands + her two apprentice-only masterworks
   'craftRingStr',
@@ -84,7 +105,7 @@ const EXPECTED_IDS = [
   'runecraftHeal'
 ].sort()
 
-const LEARNABLE_ALCHEMY = ['brewMana', 'brewStrongHealing', 'brewElixirStr', 'brewElixirDex', 'brewElixirHp', 'brewElixirMana']
+const LEARNABLE_ALCHEMY = ['brewExtractHp', 'brewExtractMana', 'brewStrongHealing', 'brewBigHealing', 'brewBigMana', 'brewAttack', 'brewDefense', 'brewElixirStr', 'brewElixirDex', 'brewElixirHp', 'brewElixirMana']
 
 describe('recipe split', () => {
   it('RECIPES still contains exactly the id set it did before the split', () => {
@@ -110,11 +131,12 @@ describe('alchemy recipes are learnable (except the starter brew)', () => {
     }
   })
 
-  it('brewHealing stays free (no learned flag)', () => {
-    expect(recipeDef('brewHealing')?.learned).toBeUndefined()
+  it('brewHealing is learned-gated (Vera GRANTS it in the basics talk, no LP)', () => {
+    expect(recipeDef('brewHealing')?.learned).toBe(true)
+    expect(recipeDef('brewMana')?.learned).toBe(true)
   })
 
-  it('alchemyRecipeIds() returns exactly those 6 in teach order', () => {
+  it('alchemyRecipeIds() returns exactly the LP-taught brews in teach order', () => {
     expect(alchemyRecipeIds()).toEqual(LEARNABLE_ALCHEMY)
   })
 })

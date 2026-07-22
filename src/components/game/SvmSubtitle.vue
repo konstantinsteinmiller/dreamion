@@ -52,7 +52,7 @@ onBeforeUnmount(() => { if (raf) cancelAnimationFrame(raf) })
   background: rgba(8, 7, 12, 0.6)
   backdrop-filter: blur(2px)
   border: 1px solid rgba(255, 255, 255, 0.08)
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-size: clamp(0.8rem, 2vmin, 1rem)
   text-align: center
   text-shadow: 1px 1px 0 #000

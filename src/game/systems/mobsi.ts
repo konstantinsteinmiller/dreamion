@@ -4,6 +4,8 @@ import { G2_MOBSI_KEY } from '@/keys'
 import type { InvEntry } from './inventory'
 import { addItem, countOf, removeItem } from './inventory'
 import { itemDef, migrateItemId } from '../data/items'
+import { partyShareGold } from './party'
+import { partyRaidLootActive } from './partyScene'
 
 /**
  * MOBSI state layer — Gothic's interactive-object state machines reduced to
@@ -168,7 +170,11 @@ export const withdrawLoot = (id: string, itemId: string, count = 1): boolean => 
   if (!st || !entry || count <= 0) return false
   const n = Math.min(count, entry.count)
   if (n <= 0) return false
-  addItem(itemId, n)
+  // RAID gold splits across the party: the full stack leaves the chest, the
+  // player pockets his share — the companions "carry" the rest. Dungeon-only
+  // (partyRaidLootActive), so town storage chests are never tithed.
+  const credited = itemId === 'itmi_gold' && partyRaidLootActive() ? partyShareGold(n) : n
+  addItem(itemId, credited)
   const loot = st.loot
     .map((e) => (e.id === itemId ? { ...e, count: e.count - n } : e))
     .filter((e) => e.count > 0)
@@ -197,7 +203,9 @@ export const takeAllLoot = (id: string): number => {
   if (!st) return 0
   let taken = 0
   for (const entry of st.loot) {
-    addItem(entry.id, entry.count)
+    // same raid-gold tithe as withdrawLoot — the party splits found coin
+    const credited = entry.id === 'itmi_gold' && partyRaidLootActive() ? partyShareGold(entry.count) : entry.count
+    addItem(entry.id, credited)
     taken += 1
   }
   patch(id, { loot: [] })

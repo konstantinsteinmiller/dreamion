@@ -41,24 +41,47 @@ const sword = (g: THREE.Object3D, x: number, z: number, len: number): void => {
 }
 
 // ── 1. Anvil ─────────────────────────────────────────────────────────────────
+/** Ultra-HD rebuild (the Blacksmith's anvil backs the weapon-pattern chain's
+ *  anvil step). Structurally CONSISTENT top to bottom: every course rests on
+ *  the one below (stump → end-grain cap → base plate → waist → face), the
+ *  horn roots INSIDE the face block instead of floating ahead of it, and the
+ *  old "hot-metal glint" (an anvil is cold iron) gave way to a polished
+ *  working face, hardy + pritchel holes, and the smith's resting tools. */
 const buildAnvil = (): THREE.Group => {
   const g = grp()
   const oak = tex('furniture-wood')
+  const dark = tex('wood-dark')
   const iron = tex('iron-forge')
-  // thick oak stump
-  cyl(g, 0, 0.30, 0, 0.30, 0.34, 0.60, 12, oak)
-  cyl(g, 0, 0.61, 0, 0.30, 0.30, 0.03, 12, tex('wood-dark')) // end grain rim
-  // anvil: base → waist → face
-  box(g, 0, 0.66, 0, 0.52, 0.09, 0.30, iron) // base plate
-  box(g, 0, 0.74, 0, 0.28, 0.09, 0.18, iron) // waist
-  box(g, 0, 0.83, 0, 0.66, 0.11, 0.28, iron) // face
-  // forward horn (tapering cone pointing +z)
-  const horn = cone(g, 0, 0.845, 0.30, 0.12, 0.34, 10, iron)
-  horn.rotation.x = Math.PI / 2
-  // rear heel step
-  box(g, 0, 0.80, -0.24, 0.30, 0.06, 0.14, iron)
-  // a hot-metal glint on the face
-  box(g, 0.12, 0.895, 0.02, 0.14, 0.015, 0.10, flat(EMBER))
+  // the polished working face — hardened steel, brighter than the body
+  const faceSteel = (tex('iron-forge') as THREE.MeshBasicMaterial).clone()
+  faceSteel.color.setHex(0xcfd4da)
+
+  // oak stump: waisted trunk, iron band near the top, dark end-grain cap
+  cyl(g, 0, 0.28, 0, 0.31, 0.36, 0.56, 12, oak)
+  cyl(g, 0, 0.5, 0, 0.325, 0.325, 0.06, 12, iron) // shrink-fit band
+  cyl(g, 0, 0.565, 0, 0.305, 0.305, 0.025, 12, dark) // end grain (top 0.578)
+  // anvil body — each course seats on the last
+  box(g, 0, 0.615, 0, 0.54, 0.07, 0.34, iron) // base plate (0.58..0.65)
+  box(g, 0, 0.7, 0, 0.3, 0.1, 0.2, iron) // waist (0.65..0.75)
+  box(g, 0, 0.8, 0.02, 0.62, 0.1, 0.26, iron) // face block (0.75..0.85)
+  box(g, 0, 0.856, 0.02, 0.6, 0.014, 0.24, faceSteel) // polished top plate
+  // hardy + pritchel holes on the heel end of the face
+  box(g, -0.2, 0.866, 0.02, 0.05, 0.006, 0.05, flat(0x17191c))
+  box(g, -0.11, 0.866, 0.02, 0.028, 0.006, 0.028, flat(0x17191c))
+  // horn: rooted inside the face block, tapering out over the +z edge
+  const horn = cone(g, 0, 0.8, 0.28, 0.105, 0.32, 10, iron)
+  horn.rotation.x = Math.PI / 2 // tip at z 0.44, base buried at z 0.12
+  // heel step off the back of the face
+  box(g, 0, 0.79, -0.17, 0.26, 0.07, 0.13, iron)
+  // the smith's tools at rest: hammer on the face, tongs leaning on the stump
+  box(g, 0.17, 0.895, 0.05, 0.15, 0.065, 0.065, iron) // hammer head
+  const haft = cyl(g, 0.3, 0.96, 0.05, 0.019, 0.022, 0.32, 6, dark)
+  haft.rotation.z = -1.05 // haft angling up off the face edge
+  for (const s of [0, 0.12]) { // tongs: two crossed reins against the stump
+    const rein = cyl(g, -0.3 + s * 0.3, 0.34, 0.2 + s, 0.012, 0.012, 0.58, 5, iron)
+    rein.rotation.z = 0.4 - s * 0.9
+    rein.rotation.x = -0.12
+  }
   return g
 }
 
@@ -346,29 +369,79 @@ const buildWeaponRack = (): THREE.Group => {
 }
 
 // ── 10. Tanning Rack ─────────────────────────────────────────────────────────
+/** Ultra-HD rebuild. The old rack's legs rotated the WRONG way (tops spread
+ *  apart into a V), so the ridge beam floated in mid-air between them and the
+ *  hide/pegs attached to nothing. This one is COMPUTED: each A-side's leg pair
+ *  meets exactly at the apex, the ridge lies lashed in the joints, the hide is
+ *  laced to the frame with visible cords, and the trade dresses the scene —
+ *  a half-scraped patch, a spare hide over the ridge end, the tanbark pail
+ *  and the scraper. All bodies textured; `flat()` only for the thin cords. */
 const buildTanningRack = (): THREE.Group => {
   const g = grp()
   const wood = tex('wood-dark')
+  const oak = tex('furniture-wood')
   // double-sided: the stretched hide is a thin plane and must read from BOTH
   // faces (the rack is walkable all the way around) — `tex` culls the back.
   const leather = texD('leather')
-  // A-frame: two leaning post pairs joined by a top beam
-  for (const sx of [-0.6, 0.6]) {
-    const front = box(g, sx, 0.7, 0.22, 0.08, 1.5, 0.08, wood)
-    front.rotation.x = 0.22
-    const back = box(g, sx, 0.7, -0.22, 0.08, 1.5, 0.08, wood)
-    back.rotation.x = -0.22
+  const cord = flat(0xcfb98a) // rawhide lacing (accent-thin)
+
+  // ── the A-frame, joints computed so they actually meet ──
+  const FOOT = 0.46 // each foot's z-stance from the frame plane
+  const APEX = 1.46 // where a leg pair meets
+  const RIDGE_Y = APEX - 0.1 // the ridge lies IN the joint, not on top of it
+  const legLen = Math.hypot(APEX, FOOT) + 0.06 // a whisker past the apex (real poles cross)
+  const tilt = Math.atan2(FOOT, APEX)
+  for (const sx of [-0.62, 0.62]) {
+    for (const s of [1, -1]) {
+      const leg = box(g, sx, APEX / 2, (s * FOOT) / 2, 0.09, legLen, 0.09, wood)
+      leg.rotation.x = -s * tilt // feet apart, tops together — an A, not a V
+    }
+    // rope lashing wrapped around the apex joint
+    const lash = cyl(g, sx, APEX - 0.04, 0, 0.075, 0.075, 0.14, 7, oak)
+    lash.rotation.z = Math.PI / 2
   }
-  box(g, 0, 1.36, 0, 1.36, 0.09, 0.09, wood) // ridge beam
-  box(g, 0, 0.2, 0, 1.3, 0.07, 0.07, wood) // ground tie
-  // stretched hide (slightly sagging) laced between the posts
-  plane(g, 0, 0.85, 0, 1.0, 1.1, leather)
-  // lacing pegs / cords along the edges
-  const iron = tex('iron-forge')
-  for (const py of [0.4, 0.7, 1.0, 1.28]) for (const sx of [-0.52, 0.52]) {
-    const peg = cyl(g, sx, py, 0, 0.012, 0.012, 0.14, 5, iron)
-    peg.rotation.z = Math.PI / 2
+  // ridge beam resting in the two lashed crotches, ends proud of the frame
+  const ridge = cyl(g, 0, RIDGE_Y, 0, 0.05, 0.05, 1.5, 8, oak)
+  ridge.rotation.z = Math.PI / 2
+  // front cross-brace nailed across the leg pair (sits flush on the slope)
+  const braceY = 0.42
+  box(g, 0, braceY, FOOT * (1 - braceY / APEX) + 0.05, 1.34, 0.07, 0.06, wood)
+  // low stringer under the hide for the bottom lacing
+  box(g, 0, 0.12, 0, 1.36, 0.07, 0.07, wood)
+
+  // ── the hide, laced into the frame plane ──
+  plane(g, 0, 0.82, 0, 0.96, 0.92, leather)
+  // half-scraped patch — a lighter pass just proud of the hide face
+  const scraped = (texD('leather') as THREE.MeshBasicMaterial).clone()
+  scraped.color.setHex(0xd8c9a6)
+  plane(g, -0.1, 0.9, 0.012, 0.5, 0.42, scraped)
+  // lacing cords: top edge → ridge, bottom edge → stringer, sides → legs
+  const lace = (x1: number, y1: number, z1: number, x2: number, y2: number, z2: number): void => {
+    const len = Math.hypot(x2 - x1, y2 - y1, z2 - z1)
+    const c = cyl(g, (x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2, 0.009, 0.009, len, 4, cord)
+    // aim the cylinder's y-axis down the cord
+    c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x2 - x1, y2 - y1, z2 - z1).normalize())
   }
+  for (const lx of [-0.36, 0, 0.36]) lace(lx, 1.28, 0, lx * 1.2, RIDGE_Y, 0) // top edge up to the ridge
+  for (const lx of [-0.3, 0.3]) lace(lx, 0.36, 0, lx * 1.6, 0.155, 0) // bottom edge down to the stringer
+  for (const s of [-1, 1]) {
+    lace(s * 0.48, 1.05, 0, s * 0.585, 1.12, 0) // sides out to the near leg
+    lace(s * 0.48, 0.62, 0, s * 0.6, 0.55, 0)
+  }
+
+  // ── the trade's dressing ──
+  // a spare raw hide folded over the ridge's proud end
+  for (const s of [1, -1]) {
+    const fold = plane(g, 0.64, RIDGE_Y - 0.17, s * 0.09, 0.24, 0.34, leather)
+    fold.rotation.x = -s * 0.5 // both faces fall outward from the beam
+  }
+  // tanbark pail at the foot of the frame
+  cyl(g, -0.52, 0.13, 0.34, 0.095, 0.11, 0.26, 9, oak)
+  cyl(g, -0.52, 0.265, 0.34, 0.08, 0.08, 0.012, 9, tex('wood-dark')) // the bark mash filling
+  // the scraper leaning against the cross-brace: iron blade on an oak haft
+  const haft = cyl(g, 0.45, 0.28, 0.42, 0.018, 0.02, 0.52, 6, oak)
+  haft.rotation.x = -0.5
+  box(g, 0.45, 0.05, 0.53, 0.1, 0.05, 0.03, tex('iron-forge'))
   return g
 }
 
@@ -428,5 +501,7 @@ export const SMITHY_PROPS: G2Prop[] = [
   { id: 'oreHeap', name: 'Ore Pile', usage: 'Raw ore waiting to be smelted.', kind: 'decor', category: 'nature', footprint: 0.7, build: buildOreHeap },
   { id: 'weaponRack', name: 'Weapon Rack', usage: 'A rack of swords and spears.', kind: 'decor', category: 'arms', footprint: 0.7, build: buildWeaponRack },
   { id: 'tanningRack', name: 'Tanning Rack', usage: 'Stretch and cure hides into leather.', kind: 'decor', category: 'crafting', footprint: 0.8, build: buildTanningRack },
-  { id: 'quenchTrough', name: 'Quenching Trough', usage: 'Plunge hot steel to temper it.', kind: 'decor', category: 'crafting', footprint: 0.9, build: buildQuenchTrough }
+  // a real STATION since the weapon chain: backs the `quench` step (glowing →
+  // blunt weapon, STATION_PROP_KINDS) — 'mob' so its [E] reads as usable
+  { id: 'quenchTrough', name: 'Quenching Trough', usage: 'Plunge hot steel to temper it.', kind: 'mob', category: 'crafting', footprint: 0.9, build: buildQuenchTrough }
 ]

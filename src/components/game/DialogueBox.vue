@@ -66,8 +66,31 @@ const choiceText = (c: DialogueChoice): string => {
 const revealed = ref('') // the characters shown so far
 const fullLine = ref('') // the whole line — rendered invisibly to lock the box size
 let typeTimer: number | null = null
+let typeIndex = 0 // reveal position in fullLine — hoisted so the rate can change MID-LINE
 let advanceTimer: number | null = null
 let lineToken = 0 // guards against a stale timer advancing a newer line
+
+// stage/sound INSTRUCTIONS — (parenthetical) directions and *asterisk* cues —
+// reveal INSTANTLY (the whole segment in one tick), never typed letter-by-letter:
+// the voice-over doesn't speak them, so typing them out only delays the spoken
+// words and lets the audio run ahead of the text. `instrStarts` maps each
+// instruction's start index in `fullLine` → its end (exclusive).
+const INSTRUCTION_RE = /\([^)]*\)|\*[^*]*\*/g
+let instrStarts = new Map<number, number>()
+let voicePaced = false // this line's reveal is paced to its VO clip, not userReadSpeed
+const computeSegments = (full: string): void => {
+  instrStarts = new Map()
+  INSTRUCTION_RE.lastIndex = 0
+  for (let m: RegExpExecArray | null; (m = INSTRUCTION_RE.exec(full)); ) instrStarts.set(m.index, m.index + m[0].length)
+}
+/** TEXT chars still to reveal from the cursor — instructions don't count (instant),
+ *  so this is what the voice-over pacing is spread across. */
+const textCharsRemaining = (): number => {
+  const full = fullLine.value
+  let n = 0
+  for (let i = typeIndex; i < full.length; ) { const e = instrStarts.get(i); if (e != null) { i = e; continue } i++; n++ }
+  return n
+}
 
 const clearTimers = (): void => {
   if (typeTimer != null) { window.clearInterval(typeTimer); typeTimer = null }
@@ -80,6 +103,30 @@ const clearTimers = (): void => {
 // typewriter reveal: exactly `userReadSpeed` chars/second (a left click hurries
 // it to the end; right-click / Esc skips the whole line — see the handlers below)
 const typeMs = (): number => Math.max(6, Math.round(1000 / userReadSpeed.value))
+// (Re)start the typewriter for the CURRENT line, continuing from wherever it has
+// revealed to (`typeIndex`) at the CURRENT userReadSpeed. Called at line start AND
+// whenever the player changes the reading-speed setting mid-line (see the watch
+// below), so the Settings slider takes effect immediately on the line on screen —
+// not only on the next one. Without this restart the interval delay is fixed at
+// line-start and a mid-conversation change reads as "no impact".
+const runTypewriter = (msPerChar?: number): void => {
+  if (typeTimer != null) { window.clearInterval(typeTimer); typeTimer = null }
+  const full = fullLine.value
+  const delay = Math.max(6, Math.round(msPerChar ?? typeMs()))
+  typeTimer = window.setInterval(() => {
+    // instant-reveal any (stage)/*sound* instruction sitting at the cursor — a
+    // whole segment per pass, so it never eats typing time or trails the voice
+    for (let e = instrStarts.get(typeIndex); e != null; e = instrStarts.get(typeIndex)) {
+      revealed.value += full.slice(typeIndex, e); typeIndex = e
+    }
+    if (typeIndex >= full.length) {
+      if (typeTimer != null) { window.clearInterval(typeTimer); typeTimer = null }
+      if (lineVoiceless) scheduleHold?.(0) // anchored to the real end of typing
+      return
+    }
+    revealed.value += full[typeIndex++] // one spoken TEXT char
+  }, delay)
+}
 // A no-voice line holds READ_HOLD after the typewriter REALLY finishes (the
 // reveal interval drifts, so a precomputed length×speed estimate would eat
 // into the reading pause) — the box never vanishes mid-write and always
@@ -101,6 +148,8 @@ watch([currentLine, locale], ([line]) => {
   const token = ++lineToken
   const full = lineText(line)
   fullLine.value = full // reserve the final box size up-front
+  computeSegments(full) // find the instant-reveal instruction segments
+  voicePaced = false
   revealed.value = ''
   const advance = (): void => { if (token === lineToken && currentLine.value === line) advanceDialogue() }
   // `remainingChars` lets a quick-finish click keep the un-hurried pace: the
@@ -110,16 +159,10 @@ watch([currentLine, locale], ([line]) => {
     if (advanceTimer != null) window.clearTimeout(advanceTimer)
     advanceTimer = window.setTimeout(advance, remainingChars * typeMs() + READ_HOLD)
   }
-  // typewriter
-  let i = 0
-  typeTimer = window.setInterval(() => {
-    if (i >= full.length) {
-      if (typeTimer != null) { window.clearInterval(typeTimer); typeTimer = null }
-      if (lineVoiceless) scheduleHold?.(0) // anchored to the real end of typing
-      return
-    }
-    revealed.value += full[i++]
-  }, typeMs())
+  // typewriter — reveal at the player's current reading speed (restartable so a
+  // live setting change re-paces THIS line; see runTypewriter + the watch below)
+  typeIndex = 0
+  runTypewriter()
 
   // start the voice-over. If a clip is PLAYING → advance only when it FINISHES
   // ('ended' → advance); a generous safety timer (well past the clip) guards
@@ -134,10 +177,23 @@ watch([currentLine, locale], ([line]) => {
       if (typeTimer == null) scheduleHold?.(0)
       return
     }
+    // VOICED: re-pace the reveal so the remaining spoken TEXT finishes WITH the
+    // clip — the words keep up with the (often fast) TTS instead of trailing it.
+    // Instructions are already instant, so they don't count against the clip's
+    // time. The reading-speed setting governs only voiceless lines.
+    if (durMs > 0) {
+      const remaining = textCharsRemaining()
+      if (remaining > 0) { voicePaced = true; runTypewriter(durMs / remaining) }
+    }
     if (advanceTimer != null) window.clearTimeout(advanceTimer)
     advanceTimer = window.setTimeout(advance, durMs > 0 ? durMs + 2500 : 30000)
   })
 })
+
+// A live change to the reading-speed setting (Settings → Gameplay) re-paces the
+// line CURRENTLY being typed — but NOT a voice-paced line, whose reveal is tied
+// to its clip's duration (the setting governs voiceless lines only).
+watch(userReadSpeed, () => { if (typeTimer != null && !voicePaced) runTypewriter() })
 
 // SKIP the current line — cut the voice + typewriter and advance to the next
 // (right-click or Esc while a line is playing).
@@ -155,6 +211,7 @@ const finishOrAdvance = (): void => {
   if (revealed.value.length < fullLine.value.length) {
     const remaining = fullLine.value.length - revealed.value.length
     if (typeTimer != null) { window.clearInterval(typeTimer); typeTimer = null }
+    typeIndex = fullLine.value.length // fully revealed — a speed change won't re-type it
     revealed.value = fullLine.value // show the rest instantly; a VO keeps playing
     // no voice: the killed typewriter can no longer schedule the hold — do it
     // here, paced as if typing had run on (the reveal click buys reading time,
@@ -258,7 +315,7 @@ watch(dialogueActive, (active) => { if (!active) { clearTimers(); stopDialogSpee
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6), 0 0 18px rgba(232, 178, 58, 0.25)
 
 .dlg-speaker
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.85rem
   letter-spacing: 0.05em
@@ -278,7 +335,7 @@ watch(dialogueActive, (active) => { if (!active) { clearTimers(); stopDialogSpee
   text-align: left
 
 .dlg-line
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: clamp(1rem, 3vmin, 1.35rem)
   color: #f2f2ee
@@ -304,7 +361,7 @@ watch(dialogueActive, (active) => { if (!active) { clearTimers(); stopDialogSpee
   text-shadow: 2px 2px 0 #000, 0 0 10px rgba(240, 192, 64, 0.35)
 
 .dlg-hint
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-size: 0.7rem
   color: #f2f2ee
   opacity: 0.5
@@ -314,7 +371,7 @@ watch(dialogueActive, (active) => { if (!active) { clearTimers(); stopDialogSpee
   display: flex
   align-items: center
   gap: 0.6rem
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: clamp(0.85rem, 2.2vmin, 1.05rem)
   color: #e8e2d0

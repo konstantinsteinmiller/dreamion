@@ -1,6 +1,6 @@
 import type { SkillId } from '../stats'
 import type { TrainableAttribute } from '../systems/progression'
-import { alchemyRecipeIds } from './recipes'
+import { alchemyRecipeIds, ARMOR_RECIPE_OFFERS, SMITH_RECIPE_OFFERS } from './recipes'
 
 /**
  * Teachers — the people who train the player for Learning Points.
@@ -50,16 +50,22 @@ export interface TrainerInfo {
   offers: TrainerOffer[]
 }
 
-/** LP price per alchemy recipe Vera teaches — the two plain brews are cheap, the
- *  four permanent elixirs cost more (the Hp/Mana ones are the fussiest recipes,
- *  so they top the scale). */
+/** LP price per alchemy recipe Vera teaches. The essence brews are FREE (her
+ *  basic-knowledge talk) and thus absent here; extracts are the cheap entry,
+ *  the big flasks and battle draughts sit mid-scale, and the four permanent
+ *  stat elixirs top it — a lifelong +5 is worth a training session. */
 const ALCHEMY_RECIPE_COST: Record<string, number> = {
-  brewMana: 2,
-  brewStrongHealing: 3,
+  brewExtractHp: 1,
+  brewExtractMana: 1,
+  brewStrongHealing: 1,
+  brewBigHealing: 2,
+  brewBigMana: 2,
+  brewAttack: 2,
+  brewDefense: 2,
   brewElixirStr: 5,
   brewElixirDex: 5,
-  brewElixirHp: 6,
-  brewElixirMana: 6
+  brewElixirHp: 5,
+  brewElixirMana: 5
 }
 
 /** The 8 per-trophy harvest talents — one skill per trophy type, each 1 LP and
@@ -129,7 +135,28 @@ export const TRAINERS: Record<string, TrainerInfo> = {
       ...TROPHY_OFFERS, // the Armourer also teaches every trophy-taking skill
       { kind: 'talent', what: 'tanning', cost: 1, maxTier: 1 },
       { kind: 'talent', what: 'hardening', cost: 2, maxTier: 1 },
-      { kind: 'talent', what: 'armorCraft', cost: 2, maxTier: 3 }
+      // his nine armour PATTERNS (recipes → cookbook, crafted at a forge):
+      // leather → adventurer → the hero masterworks. Seven at 1 LP, the
+      // second-strongest at 2, the apex plate at 3; the hero pieces only for
+      // his committed apprentice. Replaces the old tiered `armorCraft` talent.
+      ...ARMOR_RECIPE_OFFERS.map((o) => ({ kind: 'recipe' as const, ...o }))
+    ]
+  },
+  // Smith Gorlan — his thirteen weapon patterns (5 swords, 5 axes & mauls,
+  // 3 lances; data/weaponsmith.ts). Each pattern is the ANVIL step of the
+  // forge → anvil → quench → grindstone chain; buying it unlocks the whole
+  // chain for that weapon (`learnedWith`). Per line the second-strongest
+  // costs 2 LP and the strongest 3, both apprentice-only — the smith
+  // apprentice's ladder to climb.
+  smith: {
+    id: 'smith',
+    name: 'Smith Gorlan',
+    // his weapon patterns PLUS two GATHERING talents (2 LP each): a miner's and a
+    // woodsman's eye, each DOUBLING the per-swing yield of its action.
+    offers: [
+      ...SMITH_RECIPE_OFFERS.map((o) => ({ kind: 'recipe' as const, ...o })),
+      { kind: 'talent' as const, what: 'mining', cost: 2, maxTier: 1 },
+      { kind: 'talent' as const, what: 'treeCutting', cost: 2, maxTier: 1 }
     ]
   },
   // Alchemist Vera — she teaches her brews. Each recipe is a once-only `recipe`

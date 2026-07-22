@@ -15,8 +15,13 @@ describe('STATION_PROP_KINDS (editor-placed crafting stations)', () => {
     forge: 'forge',
     anvil: 'anvil',
     grindstone: 'grindstone',
+    // the quenching trough backs the weapon chain's quench step
+    quenchTrough: 'quench',
     alchemyBench: 'alchemy',
     cauldron: 'cauldron',
+    // the masonry stove backs the same cooking station as the cauldron (see
+    // buildStove in g2props/smithy.ts — grill/stew exactly like the guild hearth)
+    stove: 'cauldron',
     workbench: 'workbench',
     woodworkBench: 'woodwork',
     tanningRack: 'tanningRack',

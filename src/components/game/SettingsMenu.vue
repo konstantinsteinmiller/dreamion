@@ -238,7 +238,7 @@ const bindLabel = (a: BindAction): string => {
   box-shadow: 0 14px 50px rgba(0, 0, 0, 0.8)
 
 .set-title
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   color: #e8b23a
   font-size: 1.1rem
@@ -247,7 +247,7 @@ const bindLabel = (a: BindAction): string => {
   margin-bottom: 0.3rem
 
 .set-btn
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.9rem
   color: #e8e2d0
@@ -276,14 +276,14 @@ const bindLabel = (a: BindAction): string => {
 
 .set-label
   flex: 1
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.8rem
   color: #e8e2d0
   text-shadow: 1px 1px 0 #000
 
 .set-chip
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.72rem
   color: #e8e2d0
@@ -304,14 +304,14 @@ const bindLabel = (a: BindAction): string => {
 .set-val
   width: 2.2rem
   text-align: right
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.78rem
   color: #e8b23a
 
 .set-key
   min-width: 4rem
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.74rem
   color: #e8e2d0
@@ -329,7 +329,7 @@ const bindLabel = (a: BindAction): string => {
   border-color: #7fd6ff
 
 .set-note
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-size: 0.78rem
   color: #b8b2a0
   padding: 0.5rem 0.2rem

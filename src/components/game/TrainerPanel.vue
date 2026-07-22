@@ -172,14 +172,14 @@ const buy = (offer: TrainerOffer, amount: 1 | 5): void => {
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7)
 
 .tp-title
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   color: #e8b23a
   font-size: 0.95rem
   text-shadow: 1px 1px 0 #000
 
 .tp-text
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.8rem
   color: #e8e2d0
@@ -190,7 +190,7 @@ const buy = (offer: TrainerOffer, amount: 1 | 5): void => {
   font-size: 0.7rem
 
 .tp-btn
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.7rem
   color: #e8e2d0

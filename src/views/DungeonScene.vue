@@ -18,9 +18,11 @@ import { lootToast } from '@/use/useLootToasts'
 import { mobileCheck, prependBaseUrl } from '@/utils/function'
 import { detailLevel, detailAssetSuffix } from '@/use/useDetailLevel'
 import { registerInteractable, unregisterInteractable, clearInteractables, getInteractable, type Interactable } from '@/game/interactables'
-import { playerStats, setSkill, type SkillId } from '@/game/stats'
+import { playerStats, setSkill, setAttribute, type SkillId, type MutableStat } from '@/game/stats'
 import { setPendingRescue } from '@/game/systems/rescue'
 import { grantXp } from '@/game/systems/progression'
+import { bindPartyScene, unbindPartyScene, tickParty, partyCompanionShoot, notePlayerHitCompanion, partyBodies } from '@/game/systems/partyScene'
+import { partyShareXp } from '@/game/systems/party'
 import { markMonsterKilled, isMonsterKilled } from '@/game/systems/dungeonRespawn'
 import { effectiveStat, equipItem, equipped } from '@/game/systems/equipment'
 import { goldCount, addGold, addItem, countOf } from '@/game/systems/inventory'
@@ -28,7 +30,7 @@ import { itemDef, JOB_REAGENTS } from '@/game/data/items'
 import { hasTrophies, harvestTrophies, resetTrophyGuard } from '@/game/data/trophies'
 import { createPlayerCombat, type PlayerCombat, type ProjectileSpawn } from '@/game/usePlayerCombat'
 import { registerTarget, getTarget, allTargets, applyHit, clearTargets, resistOf, type TargetState, type CombatTarget, type HitOutcome } from '@/game/combat/targets'
-import { rangedDamage, spellDamage } from '@/game/systems/combat'
+import { rangedDamage, spellDamage, piercedResist } from '@/game/systems/combat'
 import type { DamageType } from '@/game/defs/ItemDef'
 import { spellDef } from '@/game/data/spells'
 import { buildSpellMesh, orientSpell } from '@/dream/spellVfx'
@@ -74,6 +76,8 @@ import { runWorldStartup, type StartupSpawnOpts } from '@/game/systems/worldStar
 import { endWorldTransition } from '@/use/useWorldTransition'
 import FMuteButton from '@/components/atoms/FMuteButton.vue'
 import SvmSubtitle from '@/components/game/SvmSubtitle.vue'
+import DamageNumbers from '@/components/game/DamageNumbers.vue'
+import { showHitAt, setSelfAnchor } from '@/game/systems/damageNumbers'
 import { playSvm, clearSvm } from '@/game/systems/svm'
 import { setSvmListener } from '@/game/systems/speech'
 import TouchControls from '@/components/game/TouchControls.vue'
@@ -114,10 +118,10 @@ const isChallenge = chType0 === 'labyrinth' || chType0 === 'bandit' || chType0 =
 const chType = (isChallenge ? chType0 : 'labyrinth') as ChallengeType
 const chTier = Math.max(1, Number(chTier0) || 1)
 const chNameKey = chType === 'beast' ? 'dream.guild.chBeast' : chType === 'bandit' ? (chTier >= 3 ? 'dream.guild.chWarlord' : chTier === 2 ? 'dream.guild.chBanditCamp' : 'dream.guild.chBandit') : 'dream.guild.chLabyrinth'
-const theme = isBeastiary ? 'highlands' : isChallenge ? (chType === 'beast' ? 'cave' : 'crypt') : floor === 2 ? 'mountain' : floor === 3 ? 'forest' : floor === 4 ? 'crypt' : floor === 5 ? 'depths' : floor === 6 ? 'fungal' : floor === 7 ? 'volcano' : floor === 8 ? 'glacier' : floor === 9 ? 'swamp' : floor === 10 ? 'highlands' : floor === 11 ? 'bloomhollow' : 'cave'
+const theme = isBeastiary ? 'highlands' : isChallenge ? (chType === 'beast' ? 'cave' : 'crypt') : floor === 2 ? 'mountain' : floor === 3 ? 'forest' : floor === 4 ? 'crypt' : floor === 5 ? 'depths' : floor === 6 ? 'fungal' : floor === 7 ? 'volcano' : floor === 8 ? 'glacier' : floor === 9 ? 'swamp' : floor === 10 ? 'highlands' : floor === 11 ? 'bloomhollow' : floor === 12 ? 'tower' : 'cave'
 // enclosed floors (cave/crypt/abyss/fungal/volcano/bloomhollow) get the dark, glow-lit treatment
 const themeCave = theme === 'cave' || theme === 'crypt' || theme === 'depths' || theme === 'fungal' || theme === 'volcano' || theme === 'bloomhollow'
-const THEME_NAME: Record<string, string> = { cave: 'dream.dungeon.themeCave', mountain: 'dream.dungeon.themeMountain', forest: 'dream.dungeon.themeForest', crypt: 'dream.dungeon.themeCrypt', depths: 'dream.dungeon.themeDepths', fungal: 'dream.dungeon.themeFungal', volcano: 'dream.dungeon.themeVolcano', glacier: 'dream.dungeon.themeGlacier', swamp: 'dream.dungeon.themeSwamp', highlands: 'dream.dungeon.themeHighlands', bloomhollow: 'dream.dungeon.themeBloomhollow' }
+const THEME_NAME: Record<string, string> = { cave: 'dream.dungeon.themeCave', mountain: 'dream.dungeon.themeMountain', forest: 'dream.dungeon.themeForest', crypt: 'dream.dungeon.themeCrypt', depths: 'dream.dungeon.themeDepths', fungal: 'dream.dungeon.themeFungal', volcano: 'dream.dungeon.themeVolcano', glacier: 'dream.dungeon.themeGlacier', swamp: 'dream.dungeon.themeSwamp', highlands: 'dream.dungeon.themeHighlands', bloomhollow: 'dream.dungeon.themeBloomhollow', tower: 'dream.dungeon.themeTower' }
 const floorTitle = computed(() => isBeastiary ? `⚔ ${t('dream.beastiary.title')}` : isChallenge ? `⚜ ${t(chNameKey)}` : `${t('dream.dungeon.floorLabel')} ${floor} · ${t(THEME_NAME[theme] ?? 'dream.dungeon.themeCave')}`)
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
@@ -341,11 +345,11 @@ const updateProjectiles = (dt: number): void => {
       const dx = target.x - pr.mesh.position.x, dy = 0.9 - pr.mesh.position.y, dz = target.z - pr.mesh.position.z
       if (dx * dx + dy * dy + dz * dz > 0.5) continue
       let dmg = 0
-      if (pr.payload.type === 'arrow') dmg = rangedDamage(effectiveStat('dexterity'), pr.payload.weaponDamage, resistOf(target, 'pierce')).damage
+      if (pr.payload.type === 'arrow') dmg = rangedDamage(effectiveStat('dexterity'), pr.payload.weaponDamage, piercedResist(resistOf(target, 'pierce'), pr.payload.armorPierce)).damage
       else { const sp = spellDef(pr.payload.spellId); if (sp) dmg = spellDamage(sp.damage, resistOf(target, 'magic')).damage }
       const outcome = applyHit(target, dmg, false)
       reactTarget(target.id, outcome)
-      toast(`-${dmg}${outcome === 'dead' ? ' ✝' : ''}`)
+      floatDmg(pr.mesh.position.x, pr.mesh.position.y, pr.mesh.position.z, dmg, false) // arrows/spells don't crit → white
       playSound('clash-1', 0.03, pr.payload.type === 'spell' ? 1.5 : 1.1)
       removeProjectile(i)
       break
@@ -449,7 +453,9 @@ const applyMonsterVisual = (id: string, state: TargetState): void => {
     // from XP as the roster grows. A boss's level already runs well ahead of
     // its floor's fodder (see MONSTER_BASE), so it still pays out ≈ a level's
     // worth without a separate boss-XP rule.
-    const xp = 10 * md.level
+    // …then SPLIT across the party: raiding with companions divides the take
+    // evenly (the toast shows the player's actual cut)
+    const xp = partyShareXp(10 * md.level)
     const levels = grantXp(xp)
     lootToast(levels > 0 ? t('dream.progress.levelUp') : t('dream.progress.xpGain', { n: xp }))
   }
@@ -489,7 +495,7 @@ const applyMonsterVisual = (id: string, state: TargetState): void => {
   const kind = monsterKind.get(id)
   const corpseName = kind ? t(`dream.dungeon.${MONSTER[kind].nameKey}`) : t('dream.dungeon.plunder')
   registerInteractable({
-    id: `plunder-${id}`, kind: 'mobsi', x: tg.x, z: tg.z, labelY: 0.5, radius: 2,
+    id: `plunder-${id}`, kind: 'mobsi', x: tg.x, z: tg.z, y: monsterAgents.get(id)?.y ?? 0, labelY: 0.5, radius: 2,
     focusName: () => corpseName,
     prompt: () => `[E] ${t('dream.dungeon.plunder')}`,
     onInteract: () => {
@@ -587,6 +593,7 @@ const spawnAshPile = (x: number, z: number): void => {
 }
 const reactTarget = (id: string, outcome: HitOutcome): void => {
   agentSprites?.react(id, outcome === 'parried' ? 'block' : 'hit')
+  notePlayerHitCompanion(id) // friendly fire on a companion counts as the player's hand
   provoked.add(id) // beastiary: a struck gallery monster fights back (incl. ranged kinds)
   chargeMonster(id) // struck monsters drop the warnings and charge at once
 }
@@ -703,16 +710,41 @@ const tickLeash = (dt: number): void => {
 }
 // spawn ONE monster into the live world (used both by the initial world-build
 // loop and by scripted world-startup spawns — see `startupSpawnMonster`)
+// Push a spawn point OUT of any rock/boulder/vein/wall collider it overlaps
+// (min-penetration eject, the same rule the agent uses while moving), clearing
+// the monster's own half-width by `r`. A stationary idle monster never runs
+// resolveWalls, so without this a spawn that happens to land on a mined seam or
+// boulder would sit EMBEDDED in the rock forever — the inconsistency reported on
+// floor 1. Runs a few passes so a corner between two colliders resolves too.
+const resolveSpawn = (x: number, z: number, r: number): { x: number; z: number } => {
+  const cols = world?.colliders ?? []
+  for (let pass = 0; pass < 4; pass++) {
+    let moved = false
+    for (const c of cols) {
+      // overhead-only colliders (mezzanine rails) never trap a ground monster
+      if (c.y0 !== undefined && c.y1 !== undefined && (c.y1 <= 0.05 || c.y0 >= 1.7)) continue
+      const cx = Math.max(c.x0, Math.min(x, c.x1))
+      const cz = Math.max(c.z0, Math.min(z, c.z1))
+      const dx = x - cx, dz = z - cz
+      const d2 = dx * dx + dz * dz
+      if (d2 >= r * r) continue
+      moved = true
+      if (d2 > 1e-6) { const d = Math.sqrt(d2); x = cx + (dx / d) * r; z = cz + (dz / d) * r }
+      else { // centre inside the box — eject along the nearest face
+        const left = x - c.x0, right = c.x1 - x, near = z - c.z0, far = c.z1 - z
+        const mmin = Math.min(left, right, near, far)
+        if (mmin === left) x = c.x0 - r
+        else if (mmin === right) x = c.x1 + r
+        else if (mmin === near) z = c.z0 - r
+        else z = c.z1 + r
+      }
+    }
+    if (!moved) break
+  }
+  return { x, z }
+}
 const spawnOneMonster = (m: MonsterSpawn): void => {
   const def = MONSTER[m.kind]
-  // dungeon raiders are threats — the default human speed (run 3.4) let a
-  // walking player (4) escape; give them enough legs to press an attack
-  const agent = new NpcAgent({ id: m.id, x: m.x, z: m.z, waynet: new Waynet(), species: def.species, ...(def.species === 'human' ? { walkSpeed: 2.6, runSpeed: 5.0 } : {}) })
-  // give the monster the world's walls so it slides along them instead of
-  // phasing through while circling the player (fightManager calls resolveWalls);
-  // town NPCs already get this in WorldScene, dungeon monsters previously did not
-  agent.colliders = world?.colliders ?? []
-  agent.surfaces = world?.surfaces ?? []
   const boss = BOSS_KINDS.has(m.kind)
   // dedicated per-kind art wins; otherwise fall back to the species sprite
   const ov = MONSTER_SPRITE[m.kind]
@@ -721,6 +753,18 @@ const spawnOneMonster = (m: MonsterSpawn): void => {
     : def.species === 'beast'
       ? { tex: 'beast', walk: 'beast', w: boss ? 4.0 : 2.0, h: boss ? 2.8 : 1.3 } // the boss looms huge
       : { tex: 'npc', walk: 'npc-walk', w: 0.95, h: 1.55, back: 'npc-back' })
+  // never spawn embedded in a rock — clear the monster's own half-width off any
+  // collider. The beastiary's gallery placements are deliberate (monsters stand
+  // ON pedestals), so they're left exactly where the layout puts them.
+  const sp = isBeastiary ? { x: m.x, z: m.z } : resolveSpawn(m.x, m.z, Math.max(0.5, cfg.w * 0.42))
+  // dungeon raiders are threats — the default human speed (run 3.4) let a
+  // walking player (4) escape; give them enough legs to press an attack
+  const agent = new NpcAgent({ id: m.id, x: sp.x, z: sp.z, y: m.y ?? 0, waynet: new Waynet(), species: def.species, ...(def.species === 'human' ? { walkSpeed: 2.6, runSpeed: 5.0 } : {}) })
+  // give the monster the world's walls so it slides along them instead of
+  // phasing through while circling the player (fightManager calls resolveWalls);
+  // town NPCs already get this in WorldScene, dungeon monsters previously did not
+  agent.colliders = world?.colliders ?? []
+  agent.surfaces = world?.surfaces ?? []
   // human raiders (bandits/marauders) carry a real sword that swings on attack
   agentSprites?.add(agent, cfg.tex, cfg.walk, cfg.w, cfg.h, cfg.back, def.species === 'human' ? 'weapon-sword' : undefined)
   // the Frozen Waste's fallback beasts are tinted icy; dedicated sprites carry their own colour
@@ -732,16 +776,16 @@ const spawnOneMonster = (m: MonsterSpawn): void => {
   //  colour — the old shared-npc tint hacks are gone)
   // dungeon enemies DIE at 0 HP (not the town's non-lethal knock-out rule) —
   // otherwise human-species bandits go 'ko' and stay standing until hit again
-  registerTarget({ id: m.id, x: m.x, z: m.z, hpMax: def.hp, hp: def.hp, armor: 2, resist: def.resist, isHuman: false, state: 'alive', onStateChange: (s) => applyMonsterVisual(m.id, s) })
+  registerTarget({ id: m.id, x: sp.x, z: sp.z, hpMax: def.hp, hp: def.hp, armor: 2, resist: def.resist, isHuman: false, state: 'alive', onStateChange: (s) => applyMonsterVisual(m.id, s) })
   // NOT handed to the fight manager yet — it holds ground and warns until the
   // aggro FSM (tickMonsterAggro) decides it's time to charge
   monsterAgents.set(m.id, agent)
   // the cyclops boss never joins the warn/charge/leash FSM — its arena AI
   // (tickCyclops) owns facing, movement and attacks outright
-  if (m.kind !== 'cyclops' || isBeastiary) monAggro.set(m.id, { state: 'idle', warns: 0, timer: 0, sx: m.x, sz: m.z, lastPDist: 0, fleeTimer: 0, reengaged: false })
+  if (m.kind !== 'cyclops' || isBeastiary) monAggro.set(m.id, { state: 'idle', warns: 0, timer: 0, sx: sp.x, sz: sp.z, lastPDist: 0, fleeTimer: 0, reengaged: false })
   // generous focus radius so AIMING at a monster focuses it (→ name + HP bar);
   // the ~40° view cone still restricts it to the one under the crosshair
-  registerInteractable({ id: `mob-${m.id}`, kind: 'npc', x: m.x, z: m.z, labelY: cfg.h, radius: 16, focusName: () => t(`dream.dungeon.${def.nameKey}`) })
+  registerInteractable({ id: `mob-${m.id}`, kind: 'npc', x: sp.x, z: sp.z, y: m.y ?? 0, labelY: cfg.h, radius: 16, focusName: () => t(`dream.dungeon.${def.nameKey}`) })
   monsterIds.push(m.id)
   monsterKind.set(m.id, m.kind)
 }
@@ -752,6 +796,8 @@ const spawnMonsters = (w: DungeonWorld): void => {
     damagePlayer: (raw, damageType) => { if (godMode) return; combat?.damagePlayer(raw, damageType) },
     playerAttacking: () => combatRef.value?.attacking ?? false,
     onFighterAttack: (id) => agentSprites?.react(id, 'attack'),
+    // the only ranged fighters down here are party companions (mage/archer)
+    onFighterShoot: (id) => { partyCompanionShoot(id) },
     playSound: (n, r, p) => playSound(n, r, p),
     worldColliders: () => w.colliders // no hitting through walls
   })
@@ -1034,8 +1080,10 @@ const mineVein = (v: DungeonVein): void => {
     const res = mineStep(v.id)
     if (res.kind === 'depleted') { retireVein(v); return }
     if (res.kind !== 'yield') return
-    addItem(res.itemId, 1)
-    lootToast(t('dream.mining.got', { item: t(`dream.items.${itemDef(res.itemId)?.nameKey ?? res.itemId}`) }))
+    // the Mining talent (Gorlan) DOUBLES the ore a successful strike breaks loose
+    const qty = playerStats.value.skills.mining >= 1 ? 2 : 1
+    addItem(res.itemId, qty)
+    lootToast(t('dream.mining.got', { item: t(`dream.items.${itemDef(res.itemId)?.nameKey ?? res.itemId}`) }) + (qty > 1 ? ' ×2' : ''))
     if (res.remaining <= 0) {
       if (res.destroyed) { toast(t('dream.mining.collapsed')); playSound('stone-cut', 0.06, 0.4); shatterVein(v) }
       else retireVein(v) // spent seam — may replenish once after REPLENISH_DAYS
@@ -1116,8 +1164,10 @@ const chopTree = (tr: DungeonTree): void => {
     const res = chopStep(tr.id)
     if (res.kind === 'felled') { fellTree(tr); return }
     if (res.kind !== 'yield') return
-    addItem(res.itemId, 1)
-    lootToast(t('dream.lumber.got', { item: t(`dream.items.${itemDef(res.itemId)?.nameKey ?? res.itemId}`) }))
+    // the Tree Cutting talent (Gorlan) DOUBLES the wood a successful chop yields
+    const qty = playerStats.value.skills.treeCutting >= 1 ? 2 : 1
+    addItem(res.itemId, qty)
+    lootToast(t('dream.lumber.got', { item: t(`dream.items.${itemDef(res.itemId)?.nameKey ?? res.itemId}`) }) + (qty > 1 ? ' ×2' : ''))
     if (res.felled) { toast(t('dream.lumber.felled')); fellTree(tr) }
   }, AXE_HIT_MS)
   if (axeCooldownTimer) clearTimeout(axeCooldownTimer)
@@ -1152,14 +1202,14 @@ const setupContentEntities = (w: DungeonWorld): void => {
     })
   }
   registerInteractable({
-    id: 'portal-town', kind: 'mobsi', x: w.entrance.x, z: w.entrance.z, labelY: 3, radius: 2.6,
+    id: 'portal-town', kind: 'mobsi', x: w.entrance.x, z: w.entrance.z, y: w.entrance.y, labelY: 3, radius: 2.6,
     focusName: () => t('dream.dungeon.portalTown'),
     prompt: () => `[E] ${t('dream.dungeon.leave')}`,
     onInteract: () => travelTo('town')
   })
   // the beastiary has nowhere to descend to — only the return portal
   if (!isBeastiary) registerInteractable({
-    id: 'portal-next', kind: 'mobsi', x: w.exit.x, z: w.exit.z, labelY: 3, radius: 2.6,
+    id: 'portal-next', kind: 'mobsi', x: w.exit.x, z: w.exit.z, y: w.exit.y, labelY: 3, radius: 2.6,
     focusName: () => t('dream.dungeon.portalNext'),
     prompt: () => `[E] ${t('dream.dungeon.descend')}`,
     onInteract: descend
@@ -1324,9 +1374,25 @@ const projectEnemyBars = (): void => {
   const tg = tid ? getTarget(tid) : undefined
   if (!tg || tg.state === 'dead') { if (enemyBars.value.length) enemyBars.value = []; return }
   const it = getInteractable(fid)
-  const headY = (it?.labelY ?? 1.8) + 0.4 // just above the name label
+  const headY = (it?.y ?? 0) + (it?.labelY ?? 1.8) + 0.4 // just above the name label (+ elevation on the tower)
   const p = engine.projectToScreen(tg.x, headY, tg.z)
   enemyBars.value = p.visible ? [{ id: tid, hp: tg.hp, hpMax: tg.hpMax, x: p.xPct, y: p.yPct }] : []
+}
+
+// FLOATING DAMAGE NUMBER — project a world impact point to screen and pop the
+// number there (white normal / orange crit); replaces the old damage toasts.
+const floatDmg = (x: number, y: number, z: number, value: number, crit: boolean): void => {
+  if (!engine || value <= 0) return
+  const p = engine.projectToScreen(x, y, z)
+  if (p.visible) showHitAt(p.xPct, p.yPct, value, crit)
+}
+// a melee hit only knows the target id — resolve its position + a chest-height
+// emit point from the live target + its focus label.
+const floatDmgAt = (targetId: string, value: number, crit: boolean): void => {
+  const tg = getTarget(targetId)
+  if (!tg) return
+  const it = getInteractable(`mob-${targetId}`)
+  floatDmg(tg.x, (it?.y ?? 0) + (it?.labelY ?? 1.6) * 0.8, tg.z, value, crit)
 }
 
 const anyPanelOpen = computed(() => showInventory.value || showSheet.value || showJournal.value || showSettings.value || showMap.value || showBook.value || showContainer.value || showLockpick.value || dialogueActive.value || showArenaBoard.value || dead.value)
@@ -2036,7 +2102,7 @@ const cyclopsProjectileHit = (pr: { mesh: THREE.Object3D; payload: ProjectileSpa
     // the crit announces itself: white-hot eye flash + a reeling stagger
     cyRig?.flashEye()
     cyFx?.flash(pos.x, pos.y, pos.z, 0xffffff, 1.6, 0.35)
-    toast(`✦✦ -${dmg}${outcome === 'dead' ? ' ✝' : ''}`)
+    floatDmg(pos.x, pos.y, pos.z, dmg, true) // eye weak-point → orange crit
     playSound('clash-1', 0.06, 1.8)
     if (outcome !== 'dead' && cyStaggerCd <= 0) {
       cyStaggerCd = CY.STAGGER_CD
@@ -2046,7 +2112,7 @@ const cyclopsProjectileHit = (pr: { mesh: THREE.Object3D; payload: ProjectileSpa
       playSvm('SVM_MONSTER_AGGRO', { throttleMs: 800, x: target.x, z: target.z }) // a howl of pain
     }
   } else {
-    toast(`${zone === 'head' ? '✦ ' : ''}-${dmg}${outcome === 'dead' ? ' ✝' : ''}`)
+    floatDmg(pos.x, pos.y, pos.z, dmg, zone === 'head') // head weak-point → orange crit; body → white
     playSound('clash-1', 0.03, zone === 'head' ? 1.4 : 1.1)
   }
   return true
@@ -2137,6 +2203,9 @@ let torchPhase = 0
 onMounted(() => {
   const canvas = canvasRef.value
   if (!canvas) return
+  // third-person: the player's own hit/heal numbers pop off the avatar (else the
+  // HP-bar corner). Reads `engine` lazily — it's assigned later in this handler.
+  setSelfAnchor(() => engine?.playerScreenAnchor() ?? null)
   // Gothic-2 Xardas-tower theme, converted to a seamless quiet loop.
   startAmbientMusic('dungeon')
   engine = new DreamEngine(canvas, [], {
@@ -2171,9 +2240,10 @@ onMounted(() => {
       }
       for (const f of fightManager.all()) { const tg = getTarget(f.targetId); if (tg && tg.state !== 'dead') { tg.x = f.agent.x; tg.z = f.agent.z } }
       // keep monster focus interactables on their agents
-      for (const id of monsterIds) { const it = getInteractable(`mob-${id}`); const agent = monsterAgents.get(id); if (it && agent) { it.x = agent.x; it.z = agent.z } }
+      for (const id of monsterIds) { const it = getInteractable(`mob-${id}`); const agent = monsterAgents.get(id); if (it && agent) { it.x = agent.x; it.z = agent.z; it.y = agent.y } }
       agentSprites?.setCamera(engine!.player.x, engine!.player.z)
       agentSprites?.update(dt)
+      tickParty(dt) // companions heel along the walked path + engage ≤15 m
       thirdPersonView.value = engine!.isThirdPerson()
       const th = world?.theme
       if (th === 'cave' || th === 'crypt' || th === 'depths' || th === 'fungal' || th === 'volcano' || th === 'bloomhollow') {
@@ -2222,6 +2292,23 @@ onMounted(() => {
   if (!isChallenge && !isBeastiary) recordFloor(floor)
   agentSprites = new AgentSpriteSet(world.group, world.billboards)
   agentSprites.setSurfaces(world.surfaces ?? []) // NPCs stand on raised floors
+  // the party raids along: companions spawn at the entrance beside the player
+  // and follow through every portal (each floor remounts this scene — the
+  // party STATE persists, the bodies respawn here). Not in the beastiary
+  // gallery: it is a menagerie, not a raid.
+  if (!isBeastiary) {
+    bindPartyScene({
+      sceneKey: 'dungeon',
+      sprites: agentSprites,
+      worldGroup: world.group,
+      colliders: world.colliders,
+      surfaces: world.surfaces ?? [],
+      playerPos: () => ({ x: engine?.player.x ?? 0, z: engine?.player.z ?? 0 }),
+      playSound: (n, r, p) => playSound(n, r, p),
+      toast,
+      texts: () => ({ talk: t('dream.actions.talk'), betrayed: t('dream.party.betrayedToast') })
+    })
+  }
   // arrive INSIDE the level, facing AWAY from the portal into the new area.
   // Labyrinths open to +X (a lit entry corridor is carved there); biome floors
   // open to −Z. Spawn a couple of metres in along the facing direction.
@@ -2234,6 +2321,7 @@ onMounted(() => {
   if (loadedSpawn) {
     engine.player.x = loadedSpawn.x
     engine.player.z = loadedSpawn.z
+    if (loadedSpawn.y != null) engine.player.y = loadedSpawn.y // land back on raised terrain
     engine.player.yaw = loadedSpawn.yaw
   }
   // saves anchor here (beastiary is a gallery, not a place worth saving —
@@ -2241,7 +2329,7 @@ onMounted(() => {
   if (!isBeastiary) {
     setScenePosProvider(() => engine ? ({
       route: 'dungeon', floor, ...(isChallenge ? { ch: String(route.query.ch) } : {}),
-      x: engine.player.x, z: engine.player.z, yaw: engine.player.yaw
+      x: engine.player.x, y: engine.player.y, z: engine.player.z, yaw: engine.player.yaw
     }) : null)
     stopAutosave = startAutosave({
       isBlocked: () => !isLive.value || dead.value,
@@ -2257,7 +2345,7 @@ onMounted(() => {
     findSpellTarget,
     onTargetReact: reactTarget,
     onFeedback: (key) => toast(t(`dream.combat.${key}`)),
-    onOutcome: (outcome, damage, crit) => { if (outcome === 'hit' || outcome === 'ko' || outcome === 'dead') toast(`${crit ? '✦ ' : ''}-${damage}${outcome === 'dead' ? ' ✝' : outcome === 'ko' ? ' · KO' : ''}`) },
+    onOutcome: (outcome, damage, crit, targetId) => { if ((outcome === 'hit' || outcome === 'ko' || outcome === 'dead') && targetId) floatDmgAt(targetId, damage, crit) },
     onPlayerDeath
   })
   combatRef.value = combat
@@ -2306,13 +2394,19 @@ onMounted(() => {
   engine.setCameraKeys(bindToken('camera'), bindToken('lookBack'), [bindToken('sprint')])
   ;(window as unknown as Record<string, unknown>).__dreamEngine = engine
   ;(window as unknown as Record<string, unknown>).__dungeon = {
+    party: () => partyBodies(),
     monsters: () => allTargets().map((tg) => ({ id: tg.id, hp: tg.hp, state: tg.state, x: Math.round(tg.x), z: Math.round(tg.z) })),
+    // QA: raw monster positions (unrounded) + the world colliders, to verify no
+    // spawn sits embedded in a rock (see resolveSpawn).
+    monsterPos: () => allTargets().map((tg) => ({ id: tg.id, x: tg.x, z: tg.z })),
+    colliders: () => world?.colliders ?? [],
     combat: () => combatRef.value,
     playerHp: () => playerStats.value.hp,
     fighters: () => fightManager.all().map((f) => ({ id: f.targetId, active: f.active, x: Math.round(f.agent.x), z: Math.round(f.agent.z), counts: f.vars.counts })),
     give: (id: string, n = 1) => addItem(id, n),
     equip: (id: string) => equipItem(id),
     learn: (skill: SkillId, v = 1) => setSkill(skill, v),
+    stat: (name: MutableStat, v: number) => setAttribute(name, v),
     previewLoot: (id: string) => rollCorpseLoot(id),
     // leash-test debug hooks
     aggro: () => [...monAggro.entries()].map(([id, a]) => ({ id, state: a.state, sx: Math.round(a.sx), sz: Math.round(a.sz), fleeTimer: +a.fleeTimer.toFixed(2) })),
@@ -2361,7 +2455,9 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  unbindPartyScene() // companion bodies die with the scene; the party persists
   flushFog() // persist any freshly-uncovered fog before leaving the floor
+  setSelfAnchor(null) // stop resolving self-numbers against this scene's engine
   setScenePosProvider(null)
   stopAutosave?.()
   stopGameplay()
@@ -2541,6 +2637,7 @@ void mobsiState
         div.dg-text(class="!text-2xl text-[#c33]") {{ t('dream.dungeon.defeated') }}
 
     SvmSubtitle
+    DamageNumbers
     button.dg-interact.absolute.pointer-events-auto(v-if="isTouch && focusScreen.visible" style="bottom:calc(9rem + env(safe-area-inset-bottom,0px));right:calc(0.75rem + env(safe-area-inset-right,0px))" @click="engine && engine.interact()") E
     TouchControls(v-if="isTouch" :jump-label="t('dream.hints.jumpTouch')" @move="(x, y) => engine && engine.setTouchMove(x, y)" @look="(dx, dy) => engine && engine.addTouchLook(dx, dy)" @jump="engine && engine.pressJump()")
     div.absolute.pointer-events-auto(style="bottom:calc(1rem + env(safe-area-inset-bottom,0px));right:calc(0.75rem + env(safe-area-inset-right,0px))")
@@ -2641,7 +2738,7 @@ void mobsiState
   50%
     transform: rotate(-11deg) translateY(-2%)
 .dg-text, .dg-text :deep(*)
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: clamp(0.8rem, 2.4vmin, 1.05rem)
   color: #e6e2d6
@@ -2667,20 +2764,20 @@ void mobsiState
     width: 100%
     margin-top: -1px
 .dg-focus-name
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.85rem
   color: #f2ddd0
   text-shadow: 1px 1px 0 #000, -1px -1px 0 #000
   white-space: nowrap
 .dg-focus-prompt
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.72rem
   color: #e8b23a
   text-shadow: 1px 1px 0 #000
 .dg-focus-debug
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.7rem
   color: #4aa8ff
@@ -2717,7 +2814,7 @@ void mobsiState
   filter: drop-shadow(1px 1px 0 #000)
 .dg-ammo
   margin-left: 0.3rem
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 1.1rem
   color: #f3e4c0
@@ -2898,7 +2995,7 @@ void mobsiState
 .draw-pop-leave-to
   opacity: 0
 .dg-bubble
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.8rem
   color: #f4f1e4
@@ -2907,7 +3004,7 @@ void mobsiState
   border-radius: 0.4rem
   padding: 0.15rem 0.6rem
 .dg-trap-label
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 1.1rem
   letter-spacing: 0.08em
@@ -2947,7 +3044,7 @@ void mobsiState
   position: absolute
   top: -0.05rem
   left: 0.15rem
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.55rem
   color: #e8b23a
@@ -2960,7 +3057,7 @@ void mobsiState
   position: absolute
   bottom: 0
   right: 0.2rem
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.6rem
   color: #fff
@@ -2972,7 +3069,7 @@ void mobsiState
   background: rgba(232,178,58,0.85)
   border: 2px solid #fff
   color: #0a0a10
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 1.1rem
 .dg-fade-enter-active, .dg-fade-leave-active

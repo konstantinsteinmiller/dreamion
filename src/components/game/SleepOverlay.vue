@@ -42,7 +42,7 @@ const customHour = ref(8)
   min-width: 17rem
 
 .sl-title
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   color: #e8b23a
   font-size: 0.95rem
@@ -59,7 +59,7 @@ const customHour = ref(8)
   border-top: 1px solid rgba(232, 178, 58, 0.2)
 
 .sl-btn
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.85rem
   color: #e8e2d0

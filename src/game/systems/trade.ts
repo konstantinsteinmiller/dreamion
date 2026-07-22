@@ -1,6 +1,8 @@
 import { ref, computed } from 'vue'
 import { getState, setState } from '@/use/useEpicState'
-import { G2_MERCHANTS_KEY, G2_MERCHANT_GOLD_KEY } from '@/keys'
+import { G2_MERCHANTS_KEY, G2_MERCHANT_GOLD_KEY, G2_VERA_KEY } from '@/keys'
+import { clockDay } from '../clock'
+import { guildRankIdx } from './guild'
 import type { InvEntry } from './inventory'
 import { inventory, countOf, addItem, removeItem, goldCount, addGold } from './inventory'
 import { itemDef, migrateItemId, GOLD_ID } from '../data/items'
@@ -90,6 +92,78 @@ export const restockMerchant = (merchantId: string, goldMultiplier = 1): void =>
   goldStore.value = { ...goldStore.value, [merchantId]: Math.round(def.gold * Math.max(1, goldMultiplier)) }
   persist()
   persistGold()
+}
+
+// ─── ALCHEMIST VERA — bespoke daily-brew + rank-gated restock ────────────────
+// She doesn't reset like the others (chapter `restockMerchant`); instead her
+// shelf is TOPPED UP lazily whenever the player opens her trade, reflecting what
+// she'd have gathered/brewed since the last visit. Pull-based on `clockDay`, the
+// same "check on access" pattern as the guild board / dungeon respawn — so a new
+// in-game DAY (midnight) is the earliest she replenishes, and re-opening the same
+// day is a no-op. Rank milestones grant their one-time bonuses on the visit AFTER
+// the rank is reached.
+/** Daily-guaranteed empty-flask floor — she never sells below this many so the
+ *  player can't buy themselves out of every future brew (flasks are hers alone). */
+const VERA_FLASK_FLOOR = 20
+const VERA_MINOR_HERBS = ['itfo_healPlant', 'itfo_healHerb', 'itfo_manaNettle', 'itfo_manaHerb', 'itfo_swiftLeaf', 'itfo_herb']
+const VERA_ROOT_HERBS = ['itfo_healRoot', 'itfo_manaRoot'] // the top-tier (deep-only) plants — scarcer
+const VERA_ELIXIRS = ['itpo_elixirStr', 'itpo_elixirDex', 'itpo_elixirHp', 'itpo_elixirMana'] // the 4 permanent elixirs
+interface VeraState { lastDay: number; ranks: number[] }
+const randInt = (lo: number, hi: number): number => lo + Math.floor(Math.random() * (hi - lo + 1))
+
+export const veraRestock = (): void => {
+  const st = getState<VeraState>(G2_VERA_KEY, { lastDay: -1, ranks: [] })
+  const stock = ensureStock('alchemist').map((e) => ({ ...e }))
+  const entry = (id: string): InvEntry => {
+    let e = stock.find((x) => x.id === id)
+    if (!e) { e = { id, count: 0 }; stock.push(e) }
+    return e
+  }
+  let changed = false
+
+  // ── DAILY: gather herbs + brew potions (once per new in-game day) ──
+  const day = clockDay.value
+  if (day > st.lastDay) {
+    // brew accumulates across skipped days (up to the caps); herbs are a fresh
+    // gather each day regardless. Clamp the multiplier so a long absence can't
+    // overshoot before the min-cap bites.
+    const days = st.lastDay < 0 ? 1 : Math.min(4, day - st.lastDay)
+    // FLASKS: she is the ONLY source of the alchemy enabler, so top up to a
+    // floor of 20 each new day (never reduce a larger stock). This guarantees
+    // the player can never be hard-locked out of brewing by buying her out.
+    { const e = entry('itmi_flask'); e.count = Math.max(e.count, VERA_FLASK_FLOOR) }
+    // MINOR herbs → collect to a fresh 5–12 of each (never reduce what she has)
+    for (const id of VERA_MINOR_HERBS) { const e = entry(id); e.count = Math.max(e.count, randInt(5, 12)) }
+    // TOP-TIER herbs (fire root / healing root) → only 2–3, they're scarce
+    for (const id of VERA_ROOT_HERBS) { const e = entry(id); e.count = Math.max(e.count, randInt(2, 3)) }
+    // ESSENCES (the basic HP/mana potions) → brews 10/day, up to a full shelf of 30
+    for (const id of ['itpo_potionHp', 'itpo_potionMana']) { const e = entry(id); e.count = Math.min(30, e.count + 10 * days) }
+    // STRONGER potions → smaller brew + smaller cap (harder reagents, fewer buyers):
+    //   extracts (2× essence) cap 12, big potions (root-tier) cap 6
+    for (const id of ['itpo_extractHp', 'itpo_extractMana']) { const e = entry(id); e.count = Math.min(12, e.count + 4 * days) }
+    for (const id of ['itpo_potionHpBig', 'itpo_potionManaBig']) { const e = entry(id); e.count = Math.min(6, e.count + 2 * days) }
+    st.lastDay = day
+    changed = true
+  }
+
+  // ── RANK MILESTONES: each grants its bonus ONCE, on the visit after the rank
+  //    is reached. Ranks: F0 E1 D2 C3 B4 A5 S6 SS7. ──
+  const rank = guildRankIdx.value
+  const applied = new Set(st.ranks)
+  const grant = (idx: number, fn: () => void): void => {
+    if (rank >= idx && !applied.has(idx)) { fn(); applied.add(idx); changed = true }
+  }
+  // C / A / SS → one more of every permanent elixir
+  for (const idx of [3, 5, 7]) grant(idx, () => { for (const id of VERA_ELIXIRS) entry(id).count += 1 })
+  // B → another King's Sorrel + one more permanent STR and DEX elixir
+  grant(4, () => { entry('itfo_kingsSorrel').count += 1; entry('itpo_elixirStr').count += 1; entry('itpo_elixirDex').count += 1 })
+  st.ranks = [...applied]
+
+  if (changed) {
+    store.value = { ...store.value, alchemist: stock.filter((e) => e.count > 0) }
+    setState(G2_VERA_KEY, st)
+    persist()
+  }
 }
 
 // ─── active trade session ───────────────────────────────────────────────────
@@ -305,6 +379,7 @@ export const clearCarts = (): void => {
 
 export const startTrade = (merchantId: string, merchantName: string): void => {
   ensureStock(merchantId)
+  if (merchantId === 'alchemist') veraRestock() // top up her daily brew + rank bonuses
   tradeMerchantId.value = merchantId
   tradeMerchantName.value = merchantName
   clearCarts()
@@ -326,6 +401,7 @@ export const reloadMerchants = (): void => {
 export const __resetMerchants = (): void => {
   store.value = {}
   goldStore.value = {}
+  setState(G2_VERA_KEY, { lastDay: -1, ranks: [] }) // clear Vera's daily/rank bookkeeping too
   persist()
   persistGold()
 }

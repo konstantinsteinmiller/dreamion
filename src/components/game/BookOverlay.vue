@@ -139,7 +139,7 @@ transition(name="book-fade")
   max-width: 92vw;
 }
 .book-title {
-  font-family: 'Cinzel', Georgia, serif;
+  font-family: var(--font-display);
   font-size: clamp(1.1rem, 3vmin, 1.9rem);
   letter-spacing: 0.06em;
   color: #f3e4c0;
@@ -233,7 +233,7 @@ transition(name="book-fade")
   pointer-events: none;
 }
 .book-text {
-  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-family: var(--font-script);
   font-size: clamp(0.85rem, 2vmin, 1.15rem);
   line-height: 1.55;
   color: #3a2a16;
@@ -264,12 +264,12 @@ transition(name="book-fade")
 .book-btn:hover:not(:disabled) { background: rgba(80, 58, 30, 0.8); }
 .book-btn:disabled { opacity: 0.3; cursor: default; }
 .book-pageno {
-  font-family: Georgia, serif;
+  font-family: var(--font-serif);
   font-size: 0.9rem;
   color: rgba(243, 228, 192, 0.85);
 }
 .book-hint {
-  font-family: Georgia, serif;
+  font-family: var(--font-serif);
   font-size: 0.85rem;
   color: rgba(243, 228, 192, 0.7);
   text-shadow: 0 1px 3px #000;

@@ -8,6 +8,7 @@ import {
   canRankUp, rankupChallenge, startRankup, isMaxRank, type Bounty
 } from '@/game/systems/guild'
 import useSounds from '@/use/useSound'
+import { partyHasMage } from '@/game/systems/party'
 
 /**
  * The Adventurers' Guild notice board — the hub UI for the rank ladder and the
@@ -33,7 +34,13 @@ const doTurnIn = (id: string): void => {
   if (r) playSound('level-up', 0.06)
 }
 const doAbandon = (id: string): void => abandonBounty(id)
+// The E→D trial (target rankIdx 2) is a PARTY trial: guild law says no one
+// walks the stockade without a mage at his side — recruit Sylvie or Mirael
+// upstairs first. The block is here (before startRankup) so no trial state
+// is consumed by a doomed attempt.
+const needsMage = (): boolean => guildRankIdx.value + 1 === 2 && !partyHasMage()
 const doTrial = (): void => {
+  if (needsMage()) return // the template shows the requirement instead
   const ch = startRankup()
   if (ch) { emit('challenge', ch.type, ch.tier); emit('close') }
 }
@@ -65,7 +72,9 @@ const doTrial = (): void => {
               b {{ t('dream.guild.rankUp') }}
               br
               | {{ t(rankupChallenge.nameKey) }}
-            button.gd-btn.gd-btn-gold(@click="doTrial") {{ t('dream.guild.beginTrial') }}
+              //- the E→D stockade demands a mage companion in the party
+              div.gd-needmage(v-if="needsMage()") {{ t('dream.party.needMage') }}
+            button.gd-btn.gd-btn-gold(:disabled="needsMage()" @click="doTrial") {{ t('dream.guild.beginTrial') }}
           div.gd-maxrank(v-else-if="isMaxRank") {{ t('dream.guild.rankMax') }}
 
           //- ── active bounties ──
@@ -106,7 +115,7 @@ const doTrial = (): void => {
   background: rgba(40, 32, 18, 0.6)
   border-bottom: 1px solid rgba(202, 162, 58, 0.4)
 .gd-title
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   color: #e8b23a
   font-size: 1rem
@@ -120,7 +129,7 @@ const doTrial = (): void => {
 .gd-scroll
   overflow-y: auto
 *
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
 .gd-rankcard
   background: rgba(36, 40, 58, 0.5)
   border: 1px solid rgba(90, 110, 160, 0.4)
@@ -190,6 +199,11 @@ const doTrial = (): void => {
   flex: 1
   font-size: 0.8rem
   color: #f0d8b0
+// the E→D "bring a mage" requirement note
+.gd-needmage
+  margin-top: 0.25rem
+  font-size: 0.72rem
+  color: #ff6a5a
 .gd-maxrank
   text-align: center
   color: #f6d879

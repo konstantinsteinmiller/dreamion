@@ -31,7 +31,7 @@ export const SMITHING_RECIPES: RecipeDef[] = [
     nameKey: 'smeltGold',
     station: 'forge',
     inputs: [{ id: 'itmi_goldOre', count: 1 }],
-    output: { id: 'itmi_gold', count: 25 }
+    output: { id: 'itmi_gold', count: 5 }
   },
   // ── smithing chain: raw steel → heated → hammered blade → ground sword ──
   {

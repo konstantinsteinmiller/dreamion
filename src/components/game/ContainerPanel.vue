@@ -112,7 +112,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7)
 
 .ct-title
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   color: #e8b23a
   font-size: 0.95rem
@@ -132,7 +132,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
   min-width: 0
 
 .ct-col-head
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.72rem
   color: #b89a5a
@@ -158,7 +158,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
     background: rgba(232, 178, 58, 0.08)
 
 .ct-text
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.78rem
   color: #e8e2d0
@@ -175,12 +175,12 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, { capture: true }
   flex: none
 
 .ct-hint
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-size: 0.62rem
   color: rgba(232, 226, 208, 0.55)
 
 .ct-btn
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.7rem
   color: #e8e2d0

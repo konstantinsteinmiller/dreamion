@@ -368,8 +368,10 @@ plus a great boss challenge enemy~~
 - [x] fungal themed floor 11, ~~mushrooms big mushroom objects instead of trees. Be very creative, amaze me please with a unique design,
   not just the average quadratic world or quadratic labyrinths. Add themed Mushroom monsters.~~
 
-- [ ] crystal themed floor 12, crystal decorative objects everywhere. Cave like,
-  crystal golem(melee only, very weak to blunt, weak to magic, very strong vs strike) and tiny crystal golems(molerat size), crystal stalactites
+
+- [ ] a spiral structure themed floor 12, the exit portal is on the 20th floor of a tower-like structure but without walls, that consists of
+  round stairs(or ramps), similarly to the mage tower stairs, but much wider, which allows for fights on the stairs
+  . every mayor floor has a big roundish plattform with 1-2 monsters waiting for the player. ultra-HD).
 
 - [ ] water themed floor 13, water springs and natural water fountains,
   decorative objects everywhere. Decorative waterfalls, new monster, blue slime(shoots bluish water bullets vfx, magic)
@@ -379,6 +381,8 @@ plus a great boss challenge enemy~~
   fire golem shoots fireballs from a distance(runs up to ranged distance on aggro to attack with ranged spells) and switches to melee if the player comes too close.
   has a melee attack with a lava rock club(take club positioning and vfx from Cyclops, create new lava club texture model, ultra high detail).
 
+- [ ] crystal themed floor 15, crystal decorative objects everywhere. Cave like,
+  crystal golem(melee only, very weak to blunt, weak to magic, very strong vs strike) and tiny crystal golems(molerat size), crystal stalactites
 
 - [ ] full leveling up process simulation.
   I would like you to do 3 iterations of the leveling up process to test the gameplay experience
@@ -433,7 +437,7 @@ plus a great boss challenge enemy~~
 
 - [ ] Job Recipes and the Actual Items.
 
-- [ ] Trailer with claude
+- [x] Trailer with claude
   I need you to create a stunning trailer that makes people want to play the game really hard. 
   For this matter please make a lot of camera flights through the city (from a players view perspective, not from the air, in third person camera showing the player character model), 
   showing off the city and their NPC routines:
@@ -446,7 +450,9 @@ plus a great boss challenge enemy~~
   The dungeon will have 100 floors in the final game, don't mention that its only 11 right now.
   
 
-- [ ] Mining skill increases, mining skill output up to 2x. Tree cutting skill increases tree cutting output by up to 2x.
+- [ ] Mining and tree cutting skill
+  Add a Mining skill -> mining resources output doubles per swing, if successful. Tree cutting resources output doubles per swing, if successful. 
+  2 LP each skill, learnt from the smith Gorlan.  Add a new skill talent called "Mining" and "Tree Cutting" that both have and teach dialog with appropriate helpful tips to increase yield on there actions.
 
 - [x] Review all challenge dungeon floors for the adventurers guild regarding their monster placement, its levels and the monster design uniqueness like for the normal dungeon. Update all monster ultra-HD designs of summoned monsters, they should all have a unique desiqn for destinction.
 
@@ -472,7 +478,7 @@ plus a great boss challenge enemy~~
   and not prone to corruption, and should be able to handle large amounts of data without slowing down the game. 
   The save files should be stored in a dedicated folder in the user's documents or appdata folder, and should be easily accessible for backup or transfer purposes(if thats possible for a browser game).~~
 
-- [ ] Prolog
+- [x] Prolog
   ~~In order to introduce the town of Dreamis to the player in a short sequence, 
   I would like to create an intro scene where the player is sailing on a very fancy and big merchants ship. This scene 
   begins with a look on the sea and then the camera zooms in on the ship and goes to the two men Standing on the deck.
@@ -491,26 +497,78 @@ plus a great boss challenge enemy~~
   The player lands in the harbor of Dreamis after the long voyage and has to find his way, but is greeted by an NPC "Carlson" (important dialog, welcoming the player to dreamis and mentioning the 100+ floor dungeon, which is a bit attraction in Dreamis.),
   The player can ask Carlson about where to find the Adventurers guild and he will give the player directions to the guild. The player can then make his way to the guild and start his adventure.~~
 
-- [ ] more ingredients
+- [x] more ingredients
       in order for the job system to have enough versatile ingredients, add charcoal, sulfur, alcohol(high percentage), fat(harvestable from molerats at all time) as new items itmi_ 
 
-- [ ] Armourer job system and recipes
+- [x] ~~Armourer job system and recipes
       In order for the armourer apprentice to have something to strive for, Dorn needs to offer
       Armor recipes (1 LP per recipe, 2 LP for the second last stronger recipe and 3 LP for the last and strongest recipe.
       In general, I think there should be the 3 leather armor recipes, light - normal - hardened, 3 adventurer armors, light - normal - professional, and a heroes armor line like heroes knights armor, heroes leather armor(for bow users) and a "heroes mage robe" )
       Find appropriate resource requirements for each of the recipes and make sure that the player can craft them at a smithy or forge.
-      I added a forge interactable in front of Dorns house and a tanning rack. Please increase the tanning rack design quality to ultra-HD and improve its structural consistency.
+      I added a forge interactable in front of Dorns house and a tanning rack. Please increase the tanning rack design quality to ultra-HD and improve its structural consistency.~~
 
-- [ ] Smithing job system and recipes
-      In order for the smith apprentice to have something to strive for, Gorlan needs to offer
+- [x] Smithing job system and recipes
+      ~~In order for the smith apprentice to have something to strive for, Gorlan needs to offer
       Sword and Axe and Mace recipes (1 LP per recipe, 2 LP for the second last stronger recipe and 3 LP for the last and strongest recipe.
       In general, I think there should be the 5 sword recipes, 5 axe recipes, and 3 Lance recipes. Recipes range from common, uncommon, rare, epic and legendary. 
       Find appropriate resource requirements for each of the recipes and make sure that the player can craft them at a smithing stone interactable.)
       I added a Blacksmith's anvil interactable in front of Gorlan's house. 
       Please increase the Blacksmith's anvil design quality to ultra-HD and improve its structural consistency.
       The player needs first to heat up 3 iron ore into an iron bar at the forge, then he can use the iron bar to craft a sword or axe or lance at the Blacksmith's anvil.
-      and shrek the weapon in the water at the shreking interactable, then he can grind the weapon at the grindstone to make it sharp.
+      and shrek the weapon in the water at the shreking interactable, then he can grind the weapon at the grindstone to make it sharp.~~
+
+- [x] Alchemy job system and recipes
+      ~~In order for the alchemy apprentice to have something to strive for, Alchemist Vera needs to offer
+      potion recipes (heal essence and mana essence are freely learnt after talking to Vera and asking for basic alchemy knowledge
+      mana extract potion(1 LP) and health extract potion(1 LP)(new unique designs for the extract bottle, blue - mana, red - health), 
+      big mana potion(2 LP) and big health potion(2 LP)(new unique designs for the big bottle, blue - mana, red - health).
+      The player can also brew temporary boosting damage and defense potions with recipes from Vera(2 LP each)(new unique designs for the boost bottle, orangish - attack, purpleish - defense).
+      The player can also brew permanent stat boosting potions with recipes from Vera(5 LP each)(new unique designs for the stat boost bottle, goldish - strenght + 5, lightgreenish - dexterity + 5, blue - max mana + 5, darkredish - max health + 20, all need 1 legendary King's Sorrel plant)
+      Find appropriate resource requirements for each of the recipes and make sure that the player can craft them at a alchemy labs interactable.)
+      I added a alchemy labs in Vera's house. 
+      Please increase the alchemy labs design quality to ultra-HD and improve its structural consistency.
+      The player can brew potions by interacting with the alchemy lab and choosing the appropriate recipe.~~
  
 
+- [x] Party members: 
+  ~~So after ranking up to rank E, the player is allowed to join a party of other adventurers or make up his own(rank up challenge quest E->D is with a party where there is another mage accompaning the player).
+  Therefore in order to find a new party member,  
+  he has to fulfill the quest of a fellow adventurer in the Adventurers Guild or one he has met in the dungeon. Once he has finished this quest, he can then assemble a party of up to three companions by asking them to join the dungeon raid. When the player enters the dungeon, those NPCs follow him to the same dungeon floor. They also follow the player through each portal usage. If the player can talk to each of the companions and release them back to the Adventurers Guild if he deems that advantageous.
+  The advantage of having a bigger party is to be able to kill strong enemies but the downside is that you
+  have to split up the experience gained among all party members. All gold that is found in chests and through killing
+  monsters or NPCs also has to be split up by the amount of players in the team. 
+  While it can be beneficial, it is also a burden on the progression of the player's stats and level up timing.
+  If the player decides to knock out one of his team members Or even worse, robs them of their gold. This team member will not be able to join the play-us team anymore as he is angry and does not trust
+  the player, this can not be elevated by paying a fine, as the adventurer just doesn't trust the player anymore by that time.
+  Add 1 mage adventurer(attack dps, weak robes armor), one tank adventurer(heavy armor, but weak weapon skills), 1 bow using adventurer, 1 swift thief adventurer, that specializes on lockpicking, pickpocketing and dexterity weapons, 1 healer + summoner adventurer(uses only healing and summoning spells, only 1 partner summon at the same time allowed).
+  All these new adventurers are staying and chatting with each other on the 2nd floor of the adventurers guild and are "beginner"-level at first.
+  They can rank up in the guild and level up together with the player and become stronger( as they steal equal XP and gold from dungeon raids). A guild rank is impacting the type of weapons they wield (higher ranks equip higher tier weapons with more damage etc., same for mages, using higher circle rune spells.)
+  Like in Gothic 2, if an NPC is in the players party, they are following the player at a 1.5 meter distance behind the players walked path(care for blocking each other if multiple follow)
+  and assist the player in combat by shoot/casting or attacking monsters that attack the player or are in < 15 meter sight of the players party members.~~
+  
+- [x] Damage numbers
+  ~~I don't want the damage number of the players attacks and magic shown   
+  in a notification, but instead show a white slightly bigger damage     
+  number floating upwards from impact point, so if a player is hit with  
+  a normal attack, a white damage number on a black text-shadow(for      
+  contrast) is floating upwards with a slight wobble and a random 30deg  
+  angle, so that there is visual appeal and not repeated monotony. A     
+  critical hit shows in an orange damage number on black text-shadow     
+  emitted from the NPC/Monster/target hit. A heal works similarly but    
+  with a greenish colored healing number floating up on a black          
+  text-shadow. If the player is hit, a redish damage number is floating  
+  up from the bottom left quarter of the screen(random emit point        
+  around the center of the bottom left quarter). That should help seeing damage better and make it visually appealing.~~
+
+- [ ] Realistic NPC model
+      I would like to try an experiment with a realistic NPC model, that is not stylized like the current NPCs.
+      The model should have realistic proportions and textures and be kept in a rather low poly style(maximum 2000 polys), 
+      and should be rigged for animations. 
+      The NPC should have a variety of animations for idle, walking, running, attacking, and interacting 
+      with objects. The NPC does not need a facial rig for expressions, but for to the voice over text lip-syncing. 
+      The goal is to see how a realistic NPC model would fit into the game world and how it would affect the overall aesthetic of the game.
+      You have to do your absolute best and make the highest effort possible on this job. Amaze me please!
+      Create a new NPC in /gauntlet called "Real Man" (male character) with 2 basic test dialogs.
+ 
 give me an ETA, estimated time      
 needed upfront, but don't limit yourself by this time estimation

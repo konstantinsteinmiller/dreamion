@@ -153,7 +153,7 @@ transition(name="map-fade")
   cursor: default;
 }
 .map-title {
-  font-family: 'Cinzel', Georgia, serif;
+  font-family: var(--font-display);
   font-size: clamp(1.1rem, 3.2vmin, 2rem);
   letter-spacing: 0.08em;
   color: #f3e4c0;
@@ -185,7 +185,7 @@ transition(name="map-fade")
   transform: translate(-50%, -50%);
   pointer-events: none;
   white-space: nowrap;
-  font-family: 'Cinzel', Georgia, serif;
+  font-family: var(--font-display);
   font-size: clamp(0.5rem, 1.35vmin, 0.85rem);
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -203,7 +203,7 @@ transition(name="map-fade")
   50% { opacity: 0.72; }
 }
 .map-hint {
-  font-family: Georgia, serif;
+  font-family: var(--font-serif);
   font-size: 0.85rem;
   color: rgba(243, 228, 192, 0.72);
   text-shadow: 0 1px 3px #000;

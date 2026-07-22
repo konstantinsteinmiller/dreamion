@@ -96,7 +96,7 @@ const nightNow = computed(() => isNight())
   box-shadow: 0 12px 44px rgba(0, 0, 0, 0.75)
 
 .jr-title
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   color: #e8b23a
   font-size: 1rem
@@ -106,7 +106,7 @@ const nightNow = computed(() => isNight())
   display: flex
   align-items: center
   gap: 0.3rem
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.74rem
   color: #e8d59a
@@ -123,7 +123,7 @@ const nightNow = computed(() => isNight())
     color: #cfe0ff
 
 .jr-guild
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   background: rgba(40, 34, 18, 0.5)
   border: 1px solid rgba(202, 162, 58, 0.35)
   border-radius: 0.35rem
@@ -143,7 +143,7 @@ const nightNow = computed(() => isNight())
   color: #caa23a
   font-weight: 700
 .jr-tab
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.7rem
   color: #b8b2a0
@@ -163,7 +163,7 @@ const nightNow = computed(() => isNight())
   justify-content: space-between
   gap: 0.4rem
   text-align: left
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.74rem
   color: #e8e2d0
@@ -185,7 +185,7 @@ const nightNow = computed(() => isNight())
   color: #ff6a5a
 
 .jr-topic-title
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.85rem
   color: #e8b23a
@@ -196,13 +196,13 @@ const nightNow = computed(() => isNight())
   margin-bottom: 0.5rem
 
 .jr-stamp
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-size: 0.62rem
   color: #8a8470
   margin-bottom: 0.1rem
 
 .jr-text
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-size: 0.76rem
   color: #e8e2d0
   line-height: 1.35
@@ -210,13 +210,13 @@ const nightNow = computed(() => isNight())
   white-space: pre-line // honour the \n breaks in multi-step notes
 
 .jr-empty
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-size: 0.72rem
   color: #8a8470
   padding: 0.5rem
 
 .jr-btn
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.78rem
   color: #e8e2d0

@@ -29,6 +29,7 @@ import {
 import { gameEvents } from './events'
 import { BOW_MS, BOW_RELEASE } from '@/dream/bowAnim'
 import { playSvm, randomSvm } from './systems/svm'
+import { showPlayerHit, showHeal } from './systems/damageNumbers'
 
 /**
  * First-person combat controller — Gothic's weapon-mode state machine:
@@ -58,7 +59,7 @@ export interface ProjectileSpawn {
   /** Homing target id (spells lock on — design doc: 100% tracking). */
   trackTargetId?: string
   payload:
-    | { type: 'arrow'; weaponDamage: number }
+    | { type: 'arrow'; weaponDamage: number; /** fraction of the target's PIERCE resist this shot IGNORES (crossbow bolts = 0.25; arrows = 0). */ armorPierce?: number }
     | { type: 'spell'; spellId: string }
 }
 
@@ -67,7 +68,9 @@ export interface PlayerCombatOpts {
   spawnProjectile?: (spawn: ProjectileSpawn) => void
   /** Nearest lockable target for spell tracking (id) or null. */
   findSpellTarget?: () => string | null
-  onOutcome?: (outcome: HitOutcome, damage: number, crit: boolean) => void
+  /** `targetId` lets the scene project the struck target to screen for the
+   *  floating damage number (it looks up the target's position + label height). */
+  onOutcome?: (outcome: HitOutcome, damage: number, crit: boolean, targetId?: string) => void
   /** Per-target reaction so the scene can animate the specific enemy that
    *  was hit / blocked / downed (hit flash + knockback, block pose). */
   onTargetReact?: (targetId: string, outcome: HitOutcome) => void
@@ -86,11 +89,21 @@ export interface PlayerCombatOpts {
 const SWING_HIT_MS = 200
 const SWING_COOLDOWN_MS = 430
 const COMBO_WINDOW_MS = 900
-// +40% over the old 900 ms: the bow was too strong up close — its fast cadence
-// and forgiving aim let even a 0-skill archer out-DPS melee point-blank. The
-// longer reload is its downside, so committing to a shot now costs you.
-const RANGED_COOLDOWN_MS = 1260
+// Ranged RELOAD (the min gap between shots), per weapon class. A bow draws every
+// shot but recovers fast; a crossbow looses near-instantly (it is pre-spanned)
+// but then needs a LENGTHY reload — so its per-shot latency is low (great for a
+// reactive snap) while its sustained fire rate is much lower. The two together
+// (with the crossbow's higher per-shot damage + armour-pen) make bow = sustained
+// DPS vs soft targets, crossbow = burst that shreds armour.
+const BOW_COOLDOWN_MS = 1200
+const CROSSBOW_COOLDOWN_MS = 2200
 const MAX_SPREAD_RAD = 0.09 // ~5.2° at skill 0 → 0 at skill 100
+// a crossbow is braced + pre-spanned, so it aims tighter than a hand-drawn bow:
+// its spread cone is 30% narrower at any given mastery ("slightly higher accuracy").
+const CROSSBOW_SPREAD_MULT = 0.7
+// every crossbow bolt ignores this fraction of the target's PIERCE resist — the
+// armour penetration that makes bolts the pick against armoured NPCs and bosses.
+const BOLT_ARMOR_PIERCE = 0.25
 const CHARGE_MIN_MS = 350
 
 export const createPlayerCombat = (opts: PlayerCombatOpts) => {
@@ -271,7 +284,7 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
         if (outcome === 'parried') opts.playSound?.('clash-5', 0.04, 1.1)
         else if (outcome !== 'ignored') opts.playSound?.(`clash-${1 + (swingTick.value % 3)}`, 0.035, result.crit ? 0.8 : 1)
         opts.onTargetReact?.(target.id, outcome)
-        opts.onOutcome?.(outcome, result.damage, result.crit)
+        opts.onOutcome?.(outcome, result.damage, result.crit, target.id)
       }
     }, SWING_HIT_MS)
 
@@ -286,7 +299,9 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     const def = rangedDef.value
     if (mode.value !== 'ranged' || !engine || engine.isPaused() || !def) return
     const now = performance.now()
-    if (now - lastShotAt < RANGED_COOLDOWN_MS) return
+    const isBolt = def.usesAmmo === 'itmu_bolt'
+    // the crossbow's lengthy reload vs the bow's quicker recovery
+    if (now - lastShotAt < (isBolt ? CROSSBOW_COOLDOWN_MS : BOW_COOLDOWN_MS)) return
     const ammoId = def.usesAmmo
     if (!ammoId || countOf(ammoId) < 1) {
       opts.onFeedback?.('noAmmo')
@@ -296,7 +311,6 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     removeItem(ammoId, 1) // the shot is committed on the press; the arrow LEAVES at the loose
     swingTick.value++ // kicks off the bow draw animation (and the viewmodel flash)
     const weaponDamage = def.damage ?? 0
-    const isBolt = def.usesAmmo === 'itmu_bolt'
     // −80% move speed for the draw (bows only; a crossbow is pre-spanned) so an
     // archer can't kite at full sprint — you plant to shoot, restored after.
     engine.player.shootSlowUntil = now + (isBolt ? 150 : BOW_MS)
@@ -319,7 +333,8 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
       // in fight-system.md). Threshold well above the friction-decay tail.
       const moving = p.speed > 0.5
       const effSkill = moving ? skill * 0.5 : skill
-      const spread = MAX_SPREAD_RAD * (1 - Math.min(100, effSkill) / 100)
+      // a braced crossbow aims tighter than a hand-drawn bow at the same mastery
+      const spread = MAX_SPREAD_RAD * (1 - Math.min(100, effSkill) / 100) * (isBolt ? CROSSBOW_SPREAD_MULT : 1)
       const yaw = p.yaw + (Math.random() * 2 - 1) * spread
       const pitch = p.pitch + (Math.random() * 2 - 1) * spread
       const cosP = Math.cos(pitch)
@@ -329,7 +344,7 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
         speed: isBolt ? 34 : 26,
         gravity: isBolt ? 4 : 9,
         dir: { x: -Math.sin(yaw) * cosP, y: Math.sin(pitch), z: -Math.cos(yaw) * cosP },
-        payload: { type: 'arrow', weaponDamage }
+        payload: { type: 'arrow', weaponDamage, armorPierce: isBolt ? BOLT_ARMOR_PIERCE : 0 }
       })
       opts.playSound?.('clash-2', 0.025, 1.6)
     }
@@ -405,7 +420,7 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
         gameEvents.emit('spellcraft:lightorb', { duration: eff.durationSec ?? 60, color: custom.color })
       }
     })
-    if (healedTotal > 0) gameEvents.emit('toast', { text: `+${healedTotal} HP` })
+    if (healedTotal > 0) showHeal(healedTotal) // green +number floats up (was a toast)
     if (manaTotal > 0) gameEvents.emit('toast', { text: `+${manaTotal} Mana` })
     opts.playSound?.('clash-3', 0.03, damageCount > 0 ? 1.8 : 2.2)
   }
@@ -473,7 +488,7 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     if (spell.kind === 'heal') {
       const healed = Math.min(playerStats.value.hpMax, playerStats.value.hp + (spell.heal ?? 0)) - playerStats.value.hp
       setAttribute('hp', playerStats.value.hp + healed)
-      gameEvents.emit('toast', { text: `+${healed} HP` })
+      showHeal(healed) // green +number floats up (was a toast)
       opts.playSound?.('clash-3', 0.03, 2.2)
       return
     }
@@ -536,6 +551,7 @@ export const createPlayerCombat = (opts: PlayerCombatOpts) => {
     }
     const dmg = Math.max(1, rawDamage - totalResist.value[damageType])
     setAttribute('hp', playerStats.value.hp - dmg)
+    showPlayerHit(dmg) // red number floats up from the bottom-left (HP-bar) corner
     // the hero grunts on every hit ("Arghh") — a random one of the pain SVMs,
     // his own voice (non-positional), throttled so a flurry doesn't machine-gun it
     playSvm(randomSvm(['SVM_HIT_01', 'SVM_HIT_02', 'SVM_HIT_03']), { throttleMs: 450 })

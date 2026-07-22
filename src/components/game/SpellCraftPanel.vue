@@ -193,7 +193,7 @@ const test = (): void => {
   display: flex
   align-items: center
   gap: 0.4rem
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.95rem
   color: #e6dcff
@@ -210,7 +210,7 @@ const test = (): void => {
   text-shadow: 0 0 6px rgba(139, 91, 255, 0.8)
 
 .sc-text
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.78rem
   color: #e8e2d0
@@ -254,7 +254,7 @@ const test = (): void => {
   box-shadow: 0 0 8px rgba(255, 255, 255, 0.35), inset 0 0 5px rgba(255, 255, 255, 0.5)
 
 .sc-plus
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 1.2rem
   color: rgba(230, 220, 255, 0.5)
@@ -297,7 +297,7 @@ const test = (): void => {
   transform: translateX(-50%)
   width: 12rem
   padding: 0.35rem 0.5rem
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.66rem
   color: #e8e2d0
@@ -357,7 +357,7 @@ const test = (): void => {
 
 .sc-input
   flex: 1
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.78rem
   color: #e8e2d0
@@ -382,7 +382,7 @@ const test = (): void => {
   background: rgba(24, 18, 40, 0.5)
 
 .sc-tier
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.78rem
   text-shadow: 1px 1px 0 #000
@@ -404,7 +404,7 @@ const test = (): void => {
 
 // ── buttons ──────────────────────────────────────────────────────────────────
 .sc-btn
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.78rem
   color: #e8e2d0

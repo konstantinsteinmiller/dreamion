@@ -112,7 +112,7 @@ const runSave = async (): Promise<void> => {
   border: 1px solid #3a4257
   border-radius: 6px
   padding: 0.5rem
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   color: #e8ecf2
   z-index: 50
 .ed-head

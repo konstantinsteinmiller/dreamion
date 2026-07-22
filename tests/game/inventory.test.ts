@@ -124,10 +124,10 @@ describe('useItem', () => {
     expect(playerStats.value.mana).toBe(20)
   })
 
-  it('permanent elixir raises the BASE attribute (G2 +3 STR elixir)', () => {
+  it('permanent elixir raises the BASE attribute (+5 STR stat potion)', () => {
     addItem('itpo_elixirStr')
     useItem('itpo_elixirStr')
-    expect(playerStats.value.strength).toBe(13)
+    expect(playerStats.value.strength).toBe(15)
     expect(countOf('itpo_elixirStr')).toBe(0)
   })
 

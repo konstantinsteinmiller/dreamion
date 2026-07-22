@@ -21,12 +21,17 @@ import { JEWELRY_RECIPES } from './recipes/jewelry'
 import { WOODWORK_RECIPES } from './recipes/woodwork'
 import { SCROLLCRAFT_RECIPES } from './recipes/scrollcraft'
 import { RUNECRAFT_RECIPES } from './recipes/runecraft'
+import { WEAPONSMITH_RECIPES } from './recipes/weaponsmith'
 
 // Re-export the alchemy trainer helper so A4's trainer table can list the
 // learnable alchemy recipes without hard-coding them.
 export { alchemyRecipeIds } from './recipes/alchemy'
 // Same for the rune-shrine recipes the mage trainers teach.
 export { runecraftRecipeIds } from './recipes/runecraft'
+// …and Armourer Dorn's nine armour patterns (teach order + LP prices).
+export { ARMOR_RECIPE_OFFERS } from './recipes/leather'
+// …and Smith Gorlan's thirteen weapon patterns (data/weaponsmith.ts).
+export { SMITH_RECIPE_OFFERS } from './weaponsmith'
 
 export const RECIPES: RecipeDef[] = [
   ...SMITHING_RECIPES,
@@ -36,7 +41,8 @@ export const RECIPES: RecipeDef[] = [
   ...JEWELRY_RECIPES,
   ...WOODWORK_RECIPES,
   ...SCROLLCRAFT_RECIPES,
-  ...RUNECRAFT_RECIPES
+  ...RUNECRAFT_RECIPES,
+  ...WEAPONSMITH_RECIPES
 ]
 
 // ─── Dynamic recipe registry (custom spellcraft — systems/spellcraft.ts) ────

@@ -456,7 +456,7 @@ const slotStyle = (cell: { r: number; c: number }) => ({
   align-items: center;
   justify-content: center;
   padding: 16px;
-  font-family: 'Trebuchet MS', system-ui, sans-serif;
+  font-family: var(--font-sans);
   user-select: none;
   -webkit-user-select: none;
 }

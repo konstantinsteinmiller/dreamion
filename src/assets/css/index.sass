@@ -1,6 +1,27 @@
 @use './fonts'
 @use './components'
 
+// ── SINGLE-SOURCE FONT TOKENS ────────────────────────────────────────────────
+// Every font-family in the app resolves to one of these variables, so the whole
+// game's typography is changed from HERE — swap a value and it propagates
+// everywhere (see the `var(--font-*)` usages across the components).
+//   --font-ui      main game/UI text (the monospace "parchment terminal" look)
+//   --font-title   the app-wide DEFAULT (the `*` rule in App.vue) + the logo
+//   --font-serif   book / scroll / parchment body serif
+//   --font-display ornamental heading serif (Cinzel)
+//   --font-script  fancy book serif (Cormorant Garamond)
+//   --font-sans    sans UI accents (the arcade minigames)
+// NOTE: the pre-app static splash in index.html and the `@font-face` in
+// fonts.sass keep literal names — they resolve BEFORE these vars exist / they
+// DEFINE the font, so they must not reference the variables.
+:root
+  --font-ui: 'Courier New', ui-monospace, monospace
+  --font-title: 'Angry', sans-serif
+  --font-serif: Georgia, 'Times New Roman', serif
+  --font-display: 'Cinzel', Georgia, serif
+  --font-script: 'Cormorant Garamond', Georgia, serif
+  --font-sans: 'Trebuchet MS', system-ui, sans-serif
+
 /* Prevent all touch zooming and remove the 300ms delay */
 html, body
   touch-action: manipulation

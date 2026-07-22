@@ -29,12 +29,14 @@ import { registerTarget, getTarget, allTargets, applyHit, reviveTarget, combatVe
 import type { DamageType } from '@/game/defs/ItemDef'
 import { spellDef, SPELLS } from '@/game/data/spells'
 import { buildSpellMesh, orientSpell } from '@/dream/spellVfx'
-import { rangedDamage, spellDamage } from '@/game/systems/combat'
+import { rangedDamage, spellDamage, piercedResist } from '@/game/systems/combat'
 import { grantXp } from '@/game/systems/progression'
 import { tiledMaterial } from '@/dream/textures'
 import { buildChest3D } from '@/dream/chestMesh'
 import { registerDialogue, startDialogue, dialogueActive, clearDialogues } from '@/game/systems/dialogue'
 import { GAUNTLET_DIALOGUES } from '@/game/data/dialogues'
+// REALISTIC-NPC EXPERIMENT — one import; remove with src/dream/realman/
+import { spawnRealMan, type RealManInstance } from '@/dream/realman'
 import { emitBark, tickBarks, activeBarks, clearBarks } from '@/game/systems/barks'
 import { startTrade, tradeActive, closeTrade, restockMerchant } from '@/game/systems/trade'
 import { Waynet } from '@/game/ai/waynet'
@@ -71,6 +73,8 @@ import TrainerPanel from '@/components/game/TrainerPanel.vue'
 import { GAUNTLET_TRAINERS, type TrainerInfo } from '@/game/data/trainers'
 import CharacterSheet from '@/components/game/CharacterSheet.vue'
 import DialogueBox from '@/components/game/DialogueBox.vue'
+import DamageNumbers from '@/components/game/DamageNumbers.vue'
+import { showHitAt, setSelfAnchor } from '@/game/systems/damageNumbers'
 import TradePanel from '@/components/game/TradePanel.vue'
 import CraftPanel from '@/components/game/CraftPanel.vue'
 import SpellCraftPanel from '@/components/game/SpellCraftPanel.vue'
@@ -597,6 +601,20 @@ const trackTargetAnim = (id: string, x: number, z: number): void => {
 }
 
 /** React to a resolved hit on a specific target (melee or projectile). */
+// FLOATING DAMAGE NUMBER — project a world impact point to screen (white normal /
+// orange crit); a melee hit resolves the target's position from its id.
+const floatDmg = (x: number, y: number, z: number, value: number, crit: boolean): void => {
+  if (!engine || value <= 0) return
+  const p = engine.projectToScreen(x, y, z)
+  if (p.visible) showHitAt(p.xPct, p.yPct, value, crit)
+}
+const floatDmgAt = (targetId: string, value: number, crit: boolean): void => {
+  const tg = getTarget(targetId)
+  if (!tg) return
+  const it = getInteractable(`mob-${targetId}`)
+  floatDmg(tg.x, (it?.labelY ?? 1.6) * 0.8, tg.z, value, crit)
+}
+
 const reactTarget = (id: string, outcome: HitOutcome): void => {
   // striking a bestiary display wakes it into a real fight (test its combat)
   if (bestiaryIds.has(id) && outcome !== 'ignored') engageBestiary(id)
@@ -895,7 +913,7 @@ const updateProjectiles = (dt: number): void => {
       if (dx * dx + dy * dy + dz * dz > 0.42) continue
       let dmg = 0
       if (pr.payload.type === 'arrow') {
-        dmg = rangedDamage(effectiveStat('dexterity'), pr.payload.weaponDamage, resistOf(target, 'pierce')).damage
+        dmg = rangedDamage(effectiveStat('dexterity'), pr.payload.weaponDamage, piercedResist(resistOf(target, 'pierce'), pr.payload.armorPierce)).damage
       } else {
         const spell = spellDef(pr.payload.spellId)
         if (spell) dmg = spellDamage(spell.damage, resistOf(target, 'magic')).damage
@@ -903,7 +921,7 @@ const updateProjectiles = (dt: number): void => {
       const outcome = applyHit(target, dmg, false)
       reactTarget(target.id, outcome)
       projectileHits.value++
-      toast(`-${dmg}${outcome === 'ko' ? ' · KO' : outcome === 'dead' ? ' ✝' : ''}`)
+      floatDmg(pr.mesh.position.x, pr.mesh.position.y, pr.mesh.position.z, dmg, false) // arrows/spells → white
       playSound('clash-1', 0.03, pr.payload.type === 'spell' ? 1.5 : 1.1)
       if (pr.payload.type === 'arrow') {
         // the arrow sticks where it struck; recover it (1/3 crack) afterwards
@@ -1022,6 +1040,8 @@ const offTrainer = gameEvents.on('trainer:open', ({ id }) => {
 // it); same wiring as WorldScene. Despawn always fires: lifetime timer here,
 // unmount teardown below.
 let summonAlly: SummonedAlly | null = null
+// REALISTIC-NPC EXPERIMENT instance (see src/dream/realman)
+let realMan: RealManInstance | null = null
 const offSummon = gameEvents.on('spell:summon', ({ summonId, duration, x, z }) => {
   const world = engine?.getWorld() as GauntletWorld | null
   if (!world || !agentSprites) return
@@ -2072,6 +2092,9 @@ watch(detailLevel, () => engine?.resize())
 
 // ─── Lifecycle ──────────────────────────────────────────────────────────────
 onMounted(() => {
+  // third-person: the player's own hit/heal numbers pop off the avatar (else the
+  // HP-bar corner). Reads `engine` lazily — assigned later in this handler.
+  setSelfAnchor(() => engine?.playerScreenAnchor() ?? null)
   // debug/dev gate: the gauntlet never faces players
   if (!import.meta.env.DEV && !isDebug.value) {
     void router.replace('/')
@@ -2097,6 +2120,7 @@ onMounted(() => {
         tickAgents(dt)
         tickCrime(dt)
         tickLightOrb() // the spellcraft light-orb follows the player while it lasts
+        realMan?.tick(dt) // REALISTIC-NPC EXPERIMENT (src/dream/realman)
       },
       onAfterRender: projectBarks,
       onFocusChange: (f: Interactable | null) => {
@@ -2129,6 +2153,20 @@ onMounted(() => {
   setupStation4(world)
   setupStation5(world)
   setupStation6(world)
+  // ── REALISTIC-NPC EXPERIMENT ("Real Man") — remove by deleting this block
+  //    plus src/dream/realman/ (his dialogues register inside spawnRealMan) ──
+  realMan = spawnRealMan({
+    worldGroup: world.group,
+    x: stationX(6) + 4.5,
+    z: 3.5, // open ground south of the walkway — room for his showcase run
+    playerPos: () => ({ x: engine?.player.x ?? 0, z: engine?.player.z ?? 0 }),
+    talkPrompt: () => t('dream.actions.talk')
+  })
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__realman = {
+    info: () => realMan?.info(),
+    pose: (state: string | null, p = 0) => realMan?.qaPose(state as never, p),
+    demo: () => realMan?.qaDemo()
+  }
   setupStation7(world)
   setupStation8(world)
   setupStation9(world)
@@ -2144,11 +2182,9 @@ onMounted(() => {
     onTargetReact: reactTarget,
     onWeaponModeChange,
     onFeedback: (key) => toast(t(`dream.combat.${key}`)),
-    onOutcome: (outcome, damage, crit) => {
+    onOutcome: (outcome, damage, crit, targetId) => {
       if (outcome === 'parried') toast(t('dream.combat.parried'))
-      else if (outcome === 'dead' || outcome === 'ko' || outcome === 'hit') {
-        toast(`${crit ? '✦ ' : ''}-${damage}${outcome === 'ko' ? ' · KO' : outcome === 'dead' ? ' ✝' : ''}`)
-      }
+      else if ((outcome === 'dead' || outcome === 'ko' || outcome === 'hit') && targetId) floatDmgAt(targetId, damage, crit)
     },
     onPlayerDeath
   })
@@ -2248,6 +2284,9 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  setSelfAnchor(null) // stop resolving self-numbers against this scene's engine
+  realMan?.dispose() // REALISTIC-NPC EXPERIMENT
+  realMan = null
   cheatDispose?.()
   editorDispose?.()
   clearEditor()
@@ -2578,6 +2617,8 @@ onUnmounted(() => {
       @pointerdown.prevent="engine && engine.interact()"
     ) ✋
 
+    DamageNumbers
+
     TouchControls(
       v-if="isTouch"
       @move="(x, y) => engine && engine.setTouchMove(x, y)"
@@ -2684,7 +2725,7 @@ onUnmounted(() => {
   image-rendering: crisp-edges
 
 .dream-text, .dream-text :deep(*)
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: clamp(0.8rem, 2.4vmin, 1.05rem)
   color: #f2f2ee
@@ -2708,7 +2749,7 @@ onUnmounted(() => {
     clip-path: polygon(0 0, 30% 0, 30% 100%, 0 100%, 70% 0, 100% 0, 100% 100%, 70% 100%)
 
 .dream-bubble
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: clamp(0.75rem, 2.2vmin, 0.95rem)
   color: #1a1a22
@@ -2720,7 +2761,7 @@ onUnmounted(() => {
   box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45)
 
 .gauntlet-btn
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.72rem
   color: #f2f2ee
@@ -2735,7 +2776,7 @@ onUnmounted(() => {
     transform: scale(0.94)
 
 .chapter-roman
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: clamp(1.6rem, 6vmin, 3rem)
   color: #e8b23a
@@ -2743,13 +2784,13 @@ onUnmounted(() => {
   text-shadow: 3px 3px 0 #000, 0 0 30px rgba(232, 178, 58, 0.5)
 
 .chapter-tap
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-size: 0.72rem
   color: #f2f2ee
   opacity: 0.55
 
 .gauntlet-panel
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.7rem
   line-height: 1.35
@@ -2927,7 +2968,7 @@ onUnmounted(() => {
   position: absolute
   top: -0.05rem
   left: 0.15rem
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.55rem
   color: #e8b23a
@@ -2942,7 +2983,7 @@ onUnmounted(() => {
   position: absolute
   bottom: 0
   right: 0.2rem
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.6rem
   color: #fff

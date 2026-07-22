@@ -24,6 +24,7 @@ import { DIA_TOWN_GUARD } from './DIA_TOWN_GUARD'
 import { DIA_HOSTAGE } from './DIA_HOSTAGE'
 import { DIA_SAMSON } from './DIA_SAMSON'
 import { DIA_CARLSON } from './DIA_CARLSON'
+import { DIA_COMPANIONS } from './DIA_COMPANIONS'
 
 // Translation tables (parallel scripts) — a bare side-effect import registers
 // each locale's `{ ID: text }` map with the dialogue translation registry. Add a
@@ -46,6 +47,27 @@ import './DIA_TOWN_GUARD.de'
 import './DIA_HOSTAGE.de'
 import './DIA_SAMSON.de'
 import './DIA_CARLSON.de'
+import './DIA_ARMORER.de'
+// the full-coverage retro-fit: hand-authored German for every remaining NPC
+// (each overrides its machine auto-de lines) + the shared teach/apprentice text
+import './DIA_THEODOR.de'
+import './DIA_LEONIRAS.de'
+import './DIA_KONSTANTIN.de'
+import './DIA_TROPHER.de'
+import './DIA_ALCHEMIST.de'
+import './DIA_SMITH.de'
+import './DIA_TRADER.de'
+import './DIA_ISOLDE.de'
+import './DIA_BARRACKS_OFFICER.de'
+import './DIA_VYLAN.de'
+import './DIA_SERPENTIS.de'
+import './DIA_ZYRON.de'
+import './DIA_AETHERIS.de'
+import './DIA_FONTRADIS.de'
+import './DIA_RYKAR.de'
+import './trophyTeachShared.de'
+import './apprenticeShared.de'
+import './DIA_COMPANIONS.de'
 
 /**
  * Registry of the hand-authored, voice-over-ready NPC dialogs (Gothic-2 inline
@@ -101,5 +123,7 @@ export const NPC_DIALOGS: DialogueDef[] = [
   // the PROLOGUE pair — Samson's deck conversation on the intro ship, and
   // Carlson the harbour hand who receives the player at the dock
   ...DIA_SAMSON,
-  ...DIA_CARLSON
+  ...DIA_CARLSON,
+  // the five recruitable adventurers on the guild mezzanine (party system)
+  ...DIA_COMPANIONS
 ]

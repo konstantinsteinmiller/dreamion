@@ -3,9 +3,10 @@ import { playerStats, addAttribute, setAttribute, setSkill, type SkillId } from 
 import { effectiveStat } from './equipment'
 import { removeItem, countOf, addItem } from './inventory'
 import { learnRecipe } from './cookbook'
-import { startSprint } from './buffs'
+import { startSprint, startAttackBuff, startDefenseBuff } from './buffs'
 import { gameEvents } from '../events'
 import { addQuestEntry } from './quests'
+import { showHeal } from './damageNumbers'
 
 /**
  * Consuming/reading items — the TS port of Gothic's `on_state[0]` use
@@ -18,7 +19,7 @@ import { addQuestEntry } from './quests'
  */
 
 export type UseItemEffect =
-  | 'restoreHp' | 'restoreMana' | 'nourish' | 'sprint'
+  | 'restoreHp' | 'restoreMana' | 'nourish' | 'sprint' | 'buffAttack' | 'buffDefense'
   | 'permStrength' | 'permDexterity' | 'permHpMax' | 'permManaMax'
   | 'permManaMaxPct' | 'permWeaponSkillsPct'
   | 'learnRecipe' | 'read' | 'openMap' | 'openBook' | 'returnToDungeon' | 'unpackBag'
@@ -56,7 +57,9 @@ export const useItem = (id: string): UseItemResult => {
   switch (use.kind) {
     case 'restoreHp': {
       const max = effectiveStat('hpMax')
-      setAttribute('hp', Math.min(max, playerStats.value.hp + use.amount))
+      const before = playerStats.value.hp
+      setAttribute('hp', Math.min(max, before + use.amount))
+      showHeal(playerStats.value.hp - before) // green +number floats up
       break
     }
     case 'restoreMana': {
@@ -66,9 +69,9 @@ export const useItem = (id: string): UseItemResult => {
     }
     case 'nourish': {
       // food may fill BOTH pools, flat and/or percentual, in one bite
-      restored =
-        restore('hp', 'hpMax', use.hp ?? 0, use.hpPct ?? 0) +
-        restore('mana', 'manaMax', use.mana ?? 0, use.manaPct ?? 0)
+      const hpGain = restore('hp', 'hpMax', use.hp ?? 0, use.hpPct ?? 0)
+      restored = hpGain + restore('mana', 'manaMax', use.mana ?? 0, use.manaPct ?? 0)
+      showHeal(hpGain) // the HP portion floats up green (mana isn't a "heal")
       break
     }
     case 'learnRecipe':
@@ -80,6 +83,12 @@ export const useItem = (id: string): UseItemResult => {
       break
     case 'sprint':
       startSprint(use.ms, use.mult)
+      break
+    case 'buffAttack':
+      startAttackBuff(use.ms, use.amount)
+      break
+    case 'buffDefense':
+      startDefenseBuff(use.ms, use.amount)
       break
     case 'permStrength':
       addAttribute('strength', use.amount)

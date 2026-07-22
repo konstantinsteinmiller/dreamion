@@ -46,6 +46,9 @@ export interface GameEventMap {
    * (WorldScene / GauntletScene) opens the panel, exactly like `guild:open`.
    */
   'craft:open': { kind: StationKind }
+  /** Party membership changed (join/leave/betray) — partyScene.ts rebuilds the
+   *  companion bodies live (guild idler ⇄ follower). */
+  'party:changed': Record<string, never>
   /**
    * Sleep in an editor-placed BED (any prop in the `beds` category). Rest is
    * universal — every bed in the world is sleepable — but a placed bed has no

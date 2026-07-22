@@ -683,6 +683,11 @@ export class DreamEngine {
       this.camera.rotation.x = p.pitch - 0.14
       // position + orient the player avatar (facing the true movement yaw)
       if (this.avatarFront && this.avatarBack) {
+        // the avatar's vertical follows the PLAYER's own height (p.y) — jumps,
+        // steps up onto a surface — plus the walk-bob. Previously it used only
+        // p.bobOffset, so on a SPACE-jump the camera rose (eyeY has p.y) but the
+        // body stayed planted on the ground. Every rig piece hangs off this.
+        const bodyY = p.y + p.bobOffset
         // show the BACK to the camera when it trails behind the player facing
         const cfx = -Math.sin(p.yaw)
         const cfz = -Math.cos(p.yaw)
@@ -709,7 +714,7 @@ export class DreamEngine {
         const step = pose ? pose.step * 0.28 : 0
         const sfx = -Math.sin(p.yaw), sfz = -Math.cos(p.yaw) // avatar facing
         for (const av of [this.avatarFront, this.avatarBack]) {
-          av.position.set(p.x + sfx * step, p.bobOffset, p.z + sfz * step)
+          av.position.set(p.x + sfx * step, bodyY, p.z + sfz * step)
           av.rotation.y = bill
           av.rotation.z = lean
         }
@@ -741,7 +746,7 @@ export class DreamEngine {
             const sideX = rhx * sideMag, sideZ = rhz * sideMag
             this.avatarWeapon.position.set(
               p.x + sfx * fwd + sideX,
-              p.bobOffset + 1.02,
+              bodyY + 1.02,
               p.z + sfz * fwd + sideZ
             )
             this.avatarWeapon.rotation.y = bill
@@ -773,7 +778,7 @@ export class DreamEngine {
                 // its leading edge points the way the blade travels.
                 this.avatarTrail.position.set(
                   p.x + sfx * fwd + sideX * 0.6,
-                  p.bobOffset + 0.72,
+                  bodyY + 0.72,
                   p.z + sfz * fwd + sideZ * 0.6
                 )
                 this.avatarTrail.rotation.y = bill
@@ -798,7 +803,7 @@ export class DreamEngine {
             const off = 0.19
             this.avatarSheath.position.set(
               p.x + srx * off * hipSide + tcx * 0.1,
-              p.bobOffset + 0.72, // belt height on the 1.55-tall avatar (0.6 hung the hilt at mid-thigh)
+              bodyY + 0.72, // belt height on the 1.55-tall avatar (0.6 hung the hilt at mid-thigh)
               p.z + srz * off * hipSide + tcz * 0.1
             )
             this.avatarSheath.rotation.y = bill
@@ -836,7 +841,7 @@ export class DreamEngine {
             const sideOff = 0.2 * hand // toward the bow-arm side
             this.avatarBow.position.set(
               p.x + srx * sideOff + tcx * camOff,
-              p.bobOffset + 1.02 + this.bowPresentCur * 0.2 - recoil * 0.05,
+              bodyY + 1.02 + this.bowPresentCur * 0.2 - recoil * 0.05,
               p.z + srz * sideOff + tcz * camOff
             )
             this.avatarBow.rotation.y = bill
@@ -942,6 +947,17 @@ export class DreamEngine {
     this.projectVec.set(x, y, z).project(this.camera)
     const v = this.projectVec
     return { xPct: (v.x + 1) * 50, yPct: (1 - v.y) * 50, visible: v.z < 1 }
+  }
+
+  /** Screen anchor (%) for the player's OWN floating numbers (hit / heal) — the
+   *  projected CHEST of the third-person avatar so the number pops off the body.
+   *  Returns null in first-person (no body on screen — the caller falls back to
+   *  the HP-bar corner) or if the point is behind the camera. */
+  playerScreenAnchor(): { xPct: number; yPct: number } | null {
+    if (!this.thirdPerson) return null
+    const p = this.player
+    const s = this.projectToScreen(p.x, p.y + p.bobOffset + 1.0, p.z)
+    return s.visible ? { xPct: s.xPct, yPct: s.yPct } : null
   }
 
   dispose(): void {

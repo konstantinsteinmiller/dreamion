@@ -94,14 +94,14 @@ const fmt = (base: number, plus: number): string => (plus > 0 ? `${base + plus} 
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7)
 
 .cs-title
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   color: #e8b23a
   font-size: 1rem
   text-shadow: 1px 1px 0 #000
 
 .cs-text
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.8rem
   color: #e8e2d0
@@ -115,7 +115,7 @@ const fmt = (base: number, plus: number): string => (plus > 0 ? `${base + plus} 
   background: rgba(232, 178, 58, 0.3)
 
 .cs-btn
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.78rem
   color: #e8e2d0

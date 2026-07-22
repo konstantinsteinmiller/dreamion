@@ -77,7 +77,9 @@ export const MERCHANTS: Readonly<Record<string, MerchantDef>> = {
    * them brew once, while quantity still means walking down. Note that one
    * `kingsSorrel` on her shelf is one permanent elixir buyable at 500g without
    * descending — deliberate, and the reason it is 1 and not 3 (see
-   * alchemy-job.md §1, "the gate"). Stock only refills on chapter advance.
+   * alchemy-job.md §1, "the gate"). She restocks DAILY, not on chapter advance
+   * (systems/trade.ts#veraRestock): herbs + brewed potions top up each new
+   * in-game day, and empty flasks never fall below 20 so alchemy can't lock.
    */
   alchemist: {
     id: 'alchemist',
@@ -85,7 +87,7 @@ export const MERCHANTS: Readonly<Record<string, MerchantDef>> = {
     gold: 600,
     wontBuy: ['melee', 'ranged', 'ammo', 'armor'],
     stock: [
-      { id: 'itmi_flask', count: 12 }, // the enabler — every brew needs one
+      { id: 'itmi_flask', count: 20 }, // the enabler — every brew needs one; kept ≥20/day (veraRestock)
       { id: 'itpo_potionHp', count: 4 },
       { id: 'itpo_potionMana', count: 4 },
       // one of every plant: the two ladders, the sprinter, the gate, the filler
@@ -161,7 +163,7 @@ export const MERCHANTS: Readonly<Record<string, MerchantDef>> = {
       { id: 'itmi_torch', count: 4 },
       { id: 'itmu_arrow', count: 80 },
       { id: 'itmi_pickaxe', count: 1 },
-      { id: 'itmi_lumberAxe', count: 1 },
+      { id: 'itmi_lumberAxe', count: 2 },
       // cooking ingredients: rice is farmed (shop-only), berries only top up
       // what you gather in the outskirts
       { id: 'itfo_rice', count: 12 },
@@ -259,6 +261,8 @@ export const MERCHANTS: Readonly<Record<string, MerchantDef>> = {
       { id: 'itmw_axeHand', count: 2 },
       { id: 'itmw_axeBattle', count: 1 },
       { id: 'itmw_axeWar', count: 1 },
+      // a woodcutter's axe alongside the battle-axes — a tool, not a weapon
+      { id: 'itmi_lumberAxe', count: 1 },
       // DEXTERITY blades — mostly-DEX, high-crit finesse weapons (+1H handling)
       { id: 'itmw_foil', count: 2 },
       { id: 'itmw_sabre', count: 2 },
@@ -284,11 +288,23 @@ export const MERCHANTS: Readonly<Record<string, MerchantDef>> = {
       { id: 'itmw_warScythe', count: 1 },
       { id: 'itmw_warPike', count: 1 },
       { id: 'itmw_lanceDragonslayer', count: 1 },
-      // pierce — bows/crossbows + ammo
+      // pierce — the full bow + crossbow ladders (progression to floor 100) + ammo
       { id: 'itrw_bowShort', count: 2 },
       { id: 'itrw_bowLong', count: 1 },
+      { id: 'itrw_bowHunter', count: 1 },
+      { id: 'itrw_bowRecurve', count: 1 },
+      { id: 'itrw_bowWar', count: 1 },
+      { id: 'itrw_bowHorn', count: 1 },
+      { id: 'itrw_bowElven', count: 1 },
+      { id: 'itrw_bowDragon', count: 1 },
       { id: 'itrw_crossbowLight', count: 1 },
       { id: 'itrw_crossbowHeavy', count: 1 },
+      { id: 'itrw_crossbowSiege', count: 1 },
+      { id: 'itrw_crossbowArbalest', count: 1 },
+      { id: 'itrw_crossbowWindlass', count: 1 },
+      { id: 'itrw_crossbowSteel', count: 1 },
+      { id: 'itrw_crossbowBallista', count: 1 },
+      { id: 'itrw_crossbowDread', count: 1 },
       { id: 'itmu_arrow', count: 120 },
       { id: 'itmu_bolt', count: 80 }
     ]

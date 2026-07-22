@@ -62,7 +62,18 @@ export const SVM_LINES: SvmLine[] = [
   { id: 'SVM_HERALD_05', text: 'Repent! Gold won in the dark is but a chain forged around the soul!', category: 'preach' },
   { id: 'SVM_HERALD_06', text: 'I have gazed into the abyss, and the abyss has whispered my name!', category: 'preach' },
   { id: 'SVM_HERALD_07', text: 'Guard your hearts, adventurers — the deeper you go, the less of you returns.', category: 'preach' },
-  { id: 'SVM_HERALD_08', text: 'Only vigilance holds back the tide. Do not sleep! Do not forget the evil below!', category: 'preach' }
+  { id: 'SVM_HERALD_08', text: 'Only vigilance holds back the tide. Do not sleep! Do not forget the evil below!', category: 'preach' },
+
+  // ── the five adventurers, chatting on the guild mezzanine (partyScene) ──
+  { id: 'SVM_PARTY_CHAT_1', text: 'Floor six again yesterday. The wargs are getting bolder.', category: 'idle' },
+  { id: 'SVM_PARTY_CHAT_2', text: 'If the guild raised the bounty rates, I could afford a decent whetstone.', category: 'idle' },
+  { id: 'SVM_PARTY_CHAT_3', text: "I'm not saying it was a hundred floors. I'm saying nobody has counted.", category: 'idle' },
+  { id: 'SVM_PARTY_CHAT_4', text: 'One good raid. One. Then I drink for a week.', category: 'idle' },
+  { id: 'SVM_PARTY_CHAT_5', text: 'You hold the line, I take the flank. It has never once worked, but the plan is sound.', category: 'idle' },
+  // party-life barks
+  { id: 'SVM_PARTY_HEAL', text: 'Hold still — the light has you.', category: 'combat' },
+  { id: 'SVM_PARTY_SUMMON', text: 'Come through, friend. We need you.', category: 'combat' },
+  { id: 'SVM_PARTY_BETRAYED', text: 'You raise a hand against your OWN? We are done. Forever.', category: 'combat' }
 ]
 
 /** The herald's sermon lines, cycled by the town scene's preaching tick. */

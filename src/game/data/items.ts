@@ -1,5 +1,6 @@
 import type { ItemDef } from '../defs/ItemDef'
 import { SPELLS, type SpellElement } from './spells'
+import { WEAPONSMITH_ITEMS } from './weaponsmith'
 
 /**
  * JOB-SYSTEM crafting REAGENTS that turn up as uncommon LOOT — in dungeon-floor
@@ -237,6 +238,11 @@ const defs: ItemDef[] = [
   { id: 'itmw_warPike', nameKey: 'itmw_warPike', category: 'melee', value: 6200, icon: 'war-pike', damage: 145, damageType: 'pierce', range: 122, twoHanded: true, equipKind: 'melee', cond: { attr: 'strength', value: 130 } },
 
   // ── ranged (ITEM_KAT_FF) ───────────────────────────────────────────────
+  // BOWS — gate on DEXTERITY, fast sustained cadence, no armour penetration.
+  // An 8-rung ladder from the DEX-10 starter to a DEX-130 / 150-dmg apex, built
+  // for the long climb to floor 100. `usesAmmo: 'itmu_arrow'` is what marks a
+  // weapon a BOW to the combat code (vs a bolt-firing crossbow); see the
+  // `isBolt` split in usePlayerCombat (cadence/accuracy/armour-pen all key off it).
   {
     id: 'itrw_bowShort',
     nameKey: 'itrw_bowShort',
@@ -249,7 +255,6 @@ const defs: ItemDef[] = [
     cond: { attr: 'dexterity', value: 10 }, // Condition_Kurzbogen
     usesAmmo: 'itmu_arrow'
   },
-  // a taller, more powerful bow above bowShort
   {
     id: 'itrw_bowLong',
     nameKey: 'itrw_bowLong',
@@ -263,6 +268,84 @@ const defs: ItemDef[] = [
     usesAmmo: 'itmu_arrow'
   },
   {
+    id: 'itrw_bowHunter',
+    nameKey: 'itrw_bowHunter',
+    category: 'ranged',
+    value: 900,
+    icon: 'bow-hunter',
+    damage: 48,
+    damageType: 'pierce',
+    equipKind: 'ranged',
+    cond: { attr: 'dexterity', value: 40 },
+    usesAmmo: 'itmu_arrow'
+  },
+  {
+    id: 'itrw_bowRecurve',
+    nameKey: 'itrw_bowRecurve',
+    category: 'ranged',
+    value: 1500,
+    icon: 'bow-recurve',
+    damage: 68,
+    damageType: 'pierce',
+    equipKind: 'ranged',
+    cond: { attr: 'dexterity', value: 58 },
+    usesAmmo: 'itmu_arrow'
+  },
+  {
+    id: 'itrw_bowWar',
+    nameKey: 'itrw_bowWar',
+    category: 'ranged',
+    value: 2400,
+    icon: 'bow-war',
+    damage: 90,
+    damageType: 'pierce',
+    equipKind: 'ranged',
+    cond: { attr: 'dexterity', value: 76 },
+    usesAmmo: 'itmu_arrow'
+  },
+  {
+    id: 'itrw_bowHorn',
+    nameKey: 'itrw_bowHorn',
+    category: 'ranged',
+    value: 3600,
+    icon: 'bow-horn',
+    damage: 112,
+    damageType: 'pierce',
+    equipKind: 'ranged',
+    cond: { attr: 'dexterity', value: 95 },
+    usesAmmo: 'itmu_arrow'
+  },
+  {
+    id: 'itrw_bowElven',
+    nameKey: 'itrw_bowElven',
+    category: 'ranged',
+    value: 5200,
+    icon: 'bow-elven',
+    damage: 132,
+    damageType: 'pierce',
+    equipKind: 'ranged',
+    cond: { attr: 'dexterity', value: 114 },
+    usesAmmo: 'itmu_arrow'
+  },
+  {
+    id: 'itrw_bowDragon',
+    nameKey: 'itrw_bowDragon',
+    category: 'ranged',
+    value: 7200,
+    icon: 'bow-dragon',
+    damage: 150,
+    damageType: 'pierce',
+    equipKind: 'ranged',
+    cond: { attr: 'dexterity', value: 130 }, // the apex bow
+    usesAmmo: 'itmu_arrow'
+  },
+  // CROSSBOWS — gate on STRENGTH (G2 convention). A long RELOAD (cadence) but a
+  // near-instant loose, +30% tighter aim than a bow, and every bolt ignores 25%
+  // of the target's PIERCE resist (the armour-pen that makes them the pick vs
+  // armoured NPCs and bosses — see usePlayerCombat's isBolt branch + the hit
+  // sites). Higher per-shot damage than a bow at the same rung offsets the slow
+  // reload; the top rung out-hits the apex bow per shot but not per second.
+  {
     id: 'itrw_crossbowLight',
     nameKey: 'itrw_crossbowLight',
     category: 'ranged',
@@ -271,10 +354,9 @@ const defs: ItemDef[] = [
     damage: 45,
     damageType: 'pierce',
     equipKind: 'ranged',
-    cond: { attr: 'strength', value: 30 }, // G2 crossbows gate on STR
+    cond: { attr: 'strength', value: 30 },
     usesAmmo: 'itmu_bolt'
   },
-  // a heavier tier above crossbowLight
   {
     id: 'itrw_crossbowHeavy',
     nameKey: 'itrw_crossbowHeavy',
@@ -285,6 +367,78 @@ const defs: ItemDef[] = [
     damageType: 'pierce',
     equipKind: 'ranged',
     cond: { attr: 'strength', value: 48 },
+    usesAmmo: 'itmu_bolt'
+  },
+  {
+    id: 'itrw_crossbowSiege',
+    nameKey: 'itrw_crossbowSiege',
+    category: 'ranged',
+    value: 2800,
+    icon: 'crossbow-siege',
+    damage: 100,
+    damageType: 'pierce',
+    equipKind: 'ranged',
+    cond: { attr: 'strength', value: 66 },
+    usesAmmo: 'itmu_bolt'
+  },
+  {
+    id: 'itrw_crossbowArbalest',
+    nameKey: 'itrw_crossbowArbalest',
+    category: 'ranged',
+    value: 4200,
+    icon: 'crossbow-arbalest',
+    damage: 130,
+    damageType: 'pierce',
+    equipKind: 'ranged',
+    cond: { attr: 'strength', value: 84 },
+    usesAmmo: 'itmu_bolt'
+  },
+  {
+    id: 'itrw_crossbowWindlass',
+    nameKey: 'itrw_crossbowWindlass',
+    category: 'ranged',
+    value: 5800,
+    icon: 'crossbow-windlass',
+    damage: 160,
+    damageType: 'pierce',
+    equipKind: 'ranged',
+    cond: { attr: 'strength', value: 100 },
+    usesAmmo: 'itmu_bolt'
+  },
+  {
+    id: 'itrw_crossbowSteel',
+    nameKey: 'itrw_crossbowSteel',
+    category: 'ranged',
+    value: 7600,
+    icon: 'crossbow-steel',
+    damage: 190,
+    damageType: 'pierce',
+    equipKind: 'ranged',
+    cond: { attr: 'strength', value: 114 },
+    usesAmmo: 'itmu_bolt'
+  },
+  {
+    id: 'itrw_crossbowBallista',
+    nameKey: 'itrw_crossbowBallista',
+    category: 'ranged',
+    value: 9500,
+    icon: 'crossbow-ballista',
+    damage: 218,
+    damageType: 'pierce',
+    equipKind: 'ranged',
+    cond: { attr: 'strength', value: 126 },
+    usesAmmo: 'itmu_bolt'
+  },
+  {
+    id: 'itrw_crossbowDread',
+    nameKey: 'itrw_crossbowDread',
+    category: 'ranged',
+    value: 12000,
+    icon: 'crossbow-dread',
+    damage: 245,
+    damageType: 'pierce',
+    equipKind: 'ranged',
+    cond: { attr: 'strength', value: 135 }, // the apex crossbow
     usesAmmo: 'itmu_bolt'
   },
   // ── ammo (ITEM_KAT_MUN) ────────────────────────────────────────────────
@@ -369,6 +523,66 @@ const defs: ItemDef[] = [
     value: 900,
     icon: 'armor-leather-heavy',
     resist: { blunt: 6, strike: 19, pierce: 13, magic: 0 }, // total 38
+    equipKind: 'armor'
+  },
+  // ── the ADVENTURER line (Dorn's forge recipes, mid game): hardened leather
+  //    over a steel frame. First armours with any magic ward at all — a thin
+  //    one, from the oiled fire-proofing of the hide. See armorer-job.md.
+  {
+    id: 'itar_armorAdventLight',
+    nameKey: 'itar_armorAdventLight',
+    category: 'armor',
+    value: 1400,
+    icon: 'armor-advent-light',
+    resist: { blunt: 10, strike: 16, pierce: 14, magic: 4 }, // total 44
+    equipKind: 'armor'
+  },
+  {
+    id: 'itar_armorAdvent',
+    nameKey: 'itar_armorAdvent',
+    category: 'armor',
+    value: 2200,
+    icon: 'armor-advent',
+    resist: { blunt: 13, strike: 20, pierce: 17, magic: 6 }, // total 56
+    equipKind: 'armor'
+  },
+  {
+    id: 'itar_armorAdventPro',
+    nameKey: 'itar_armorAdventPro',
+    category: 'armor',
+    value: 3400,
+    icon: 'armor-advent-pro',
+    resist: { blunt: 16, strike: 24, pierce: 21, magic: 9 }, // total 70
+    equipKind: 'armor'
+  },
+  // ── the HERO line (Dorn's masterworks, apprentice-taught): three peers of
+  //    one tier split by CALLING, not by strength — the robe wards magic, the
+  //    ranger leather turns arrows, the knight plate meets steel head-on.
+  {
+    id: 'itar_armorHeroRobe',
+    nameKey: 'itar_armorHeroRobe',
+    category: 'armor',
+    value: 5200,
+    icon: 'armor-hero-robe',
+    resist: { blunt: 10, strike: 16, pierce: 14, magic: 40 }, // total 80 — THE magic ward
+    equipKind: 'armor'
+  },
+  {
+    id: 'itar_armorHeroLeather',
+    nameKey: 'itar_armorHeroLeather',
+    category: 'armor',
+    value: 5600,
+    icon: 'armor-hero-leather',
+    resist: { blunt: 18, strike: 28, pierce: 30, magic: 10 }, // total 86 — the archer's pick
+    equipKind: 'armor'
+  },
+  {
+    id: 'itar_armorHeroKnight',
+    nameKey: 'itar_armorHeroKnight',
+    category: 'armor',
+    value: 6400,
+    icon: 'armor-hero-knight',
+    resist: { blunt: 26, strike: 34, pierce: 28, magic: 6 }, // total 94 — the apex plate
     equipKind: 'armor'
   },
   // ── runes & scrolls (ITEM_KAT_RUNE) ────────────────────────────────────
@@ -596,46 +810,106 @@ const defs: ItemDef[] = [
     stackable: true,
     use: { kind: 'restoreMana', amount: 50 } // Mana_Essenz
   },
-  // ── permanent elixirs — the payoff of the alchemy chain. Every one is brewed
-  //    from King's Sorrel (see recipes.ts); none is sold. The +3 / +5 split is
-  //    G2's: an attribute point is worth more than a point of max pool, and
-  //    strength/dexterity feed damage tiers directly.
+  // ── the EXTRACT tier (G2's Extrakt): double the essence, brewed not bought.
+  //    Slim marked vials — Vera teaches the recipes for 1 LP each.
+  {
+    id: 'itpo_extractHp',
+    nameKey: 'itpo_extractHp',
+    category: 'potion',
+    value: 60, // Value_HpExtrakt
+    icon: 'potion-extract-hp',
+    stackable: true,
+    use: { kind: 'restoreHp', amount: 100 } // HP_Extrakt
+  },
+  {
+    id: 'itpo_extractMana',
+    nameKey: 'itpo_extractMana',
+    category: 'potion',
+    value: 60,
+    icon: 'potion-extract-mana',
+    stackable: true,
+    use: { kind: 'restoreMana', amount: 100 }
+  },
+  // ── the BIG tier (G2's Elixier-strength restore): the round-bellied field
+  //    flask that turns a lost fight. 2 LP recipes, root-tier plants.
+  {
+    id: 'itpo_potionHpBig',
+    nameKey: 'itpo_potionHpBig',
+    category: 'potion',
+    value: 140,
+    icon: 'potion-big-hp',
+    stackable: true,
+    use: { kind: 'restoreHp', amount: 200 }
+  },
+  {
+    id: 'itpo_potionManaBig',
+    nameKey: 'itpo_potionManaBig',
+    category: 'potion',
+    value: 140,
+    icon: 'potion-big-mana',
+    stackable: true,
+    use: { kind: 'restoreMana', amount: 200 }
+  },
+  // ── Vera's BATTLE draughts — timed buffs (see buffs.ts; not persisted).
+  //    Attack raises strength AND dexterity so every weapon school profits;
+  //    defense is flat resist against all four damage types.
+  {
+    id: 'itpo_potionAttack',
+    nameKey: 'itpo_potionAttack',
+    category: 'potion',
+    value: 120,
+    icon: 'potion-boost-attack',
+    stackable: true,
+    use: { kind: 'buffAttack', ms: 120_000, amount: 15 }
+  },
+  {
+    id: 'itpo_potionDefense',
+    nameKey: 'itpo_potionDefense',
+    category: 'potion',
+    value: 120,
+    icon: 'potion-boost-defense',
+    stackable: true,
+    use: { kind: 'buffDefense', ms: 120_000, amount: 15 }
+  },
+  // ── permanent STAT-BOOST potions — the payoff of the alchemy chain. Every
+  //    one is brewed from a legendary King's Sorrel (see recipes.ts); none is
+  //    sold. +5 to an attribute, +20 max HP (a pool point is worth less than
+  //    an attribute point, which feeds damage tiers directly).
   {
     id: 'itpo_elixirStr',
     nameKey: 'itpo_elixirStr',
     category: 'potion',
     value: 800, // Value_StrElixier
-    icon: 'elixir-str',
+    icon: 'potion-stat-str',
     stackable: true,
-    use: { kind: 'permStrength', amount: 3 } // STR_Elixier
+    use: { kind: 'permStrength', amount: 5 } // STR_Elixier
   },
   {
     id: 'itpo_elixirDex',
     nameKey: 'itpo_elixirDex',
     category: 'potion',
     value: 800, // mirrors elixirStr — G2 prices DEX_Elixier alongside it
-    icon: 'elixir-dex',
+    icon: 'potion-stat-dex',
     stackable: true,
-    use: { kind: 'permDexterity', amount: 3 }
+    use: { kind: 'permDexterity', amount: 5 }
   },
   {
     id: 'itpo_elixirHp',
     nameKey: 'itpo_elixirHp',
     category: 'potion',
     value: 1000,
-    icon: 'elixir-hp',
+    icon: 'potion-stat-hp',
     stackable: true,
     // The ONLY source of max HP besides levelling (+12/level, progression.ts).
-    // Deliberately small: a brewable stat has to stay behind the level curve or
-    // it becomes the only thing worth doing.
-    use: { kind: 'permHpMax', amount: 5 }
+    // +20 ≈ a level and a half of pool — meaningful, still behind the curve.
+    use: { kind: 'permHpMax', amount: 20 }
   },
   {
     id: 'itpo_elixirMana',
     nameKey: 'itpo_elixirMana',
     category: 'potion',
     value: 1000,
-    icon: 'elixir-mana',
+    icon: 'potion-stat-mana',
     stackable: true,
     // Mana max is otherwise LP-only (Konstantin, cap 120), so this is the one
     // way a non-caster ever widens the pool — and the one way a caster passes
@@ -1192,7 +1466,11 @@ const defs: ItemDef[] = [
     icon: 'recipe',
     stackable: true,
     use: { kind: 'learnRecipe', recipeId: 'writeScrollFireball' }
-  }
+  },
+
+  // ── weapon-smithing chain items (GENERATED from data/weaponsmith.ts): the
+  //    iron bar plus each pattern's glowing → blunt intermediates ──
+  ...WEAPONSMITH_ITEMS
 ]
 
 /**

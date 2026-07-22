@@ -15,9 +15,7 @@ outright invention (§5).
 | harvest horn | any carcass, on plunder | `hornCutting` ≥ 1 | a horned monster | `monsterHorn` ×1 |
 | tan | tanning rack | `tanning` ≥ 1 | `skin` ×3 | `leather` ×1 |
 | harden | tanning rack | `hardening` ≥ 1 | `leather` ×2 | `hardenedLeather` ×1 |
-| assemble (light) | workbench | `armorCraft` ≥ 1 | `leather` ×4 | `armorLeatherLight` (prot 18) |
-| assemble (medium) | workbench | `armorCraft` ≥ 2 | `leather` ×6 + `hardenedLeather` ×2 | `armorLeatherMedium` (prot 28) |
-| assemble (heavy) | workbench | `armorCraft` ≥ 3 | `leather` ×4 + `hardenedLeather` ×6 | `armorLeatherHeavy` (prot 38) |
+| assemble (armour) | **forge** | pattern **learned** from Dorn (LP) | see §6a | one of the nine armours |
 
 Recipes: `src/game/data/recipes.ts:98-140`. Items: `src/game/data/items.ts:139-168`
 (the armours) and `:332-339` (the materials — `skin` 6g, `leather` 14g,
@@ -267,22 +265,40 @@ sold by the Armourer in `src/game/data/trainers.ts:75-85`:
 | `hornCutting` | 2 | 1 | 2 | every `monsterHorn` drop |
 | `tanning` | 1 | 1 | 1 | `tanSkin` |
 | `hardening` | 2 | 1 | 2 | `hardenLeather` |
-| `armorCraft` | 2 **per tier** | 3 | 6 | light / medium / heavy |
 
-The whole trade costs 13 LP.
+Armour assembly is no longer a talent at all — see §6a.
 
-`armorCraft` is the only tiered talent here. `TrainerOffer.maxTier`
-(`trainers.ts:28-31`) lets it be bought three times at 2 LP each, and
-`learnTalent` (`progression.ts:107-113`) increments the skill by 1 per purchase
-and refuses at `current >= maxTier`. The tiers gate the armours through
-`RecipeDef.talent.min` (`recipes.ts:22`): light needs `min: 1`, medium `min: 2`,
-heavy `min: 3`. `canCraft` (`crafting.ts:21-23`) enforces it:
+## 6a. The nine armour patterns (recipes for LP)
 
-```ts
-if (recipe.talent && playerStats.value.skills[recipe.talent.id] < recipe.talent.min) {
-  return { ok: false, reason: 'talent' }
-}
-```
+The `armorCraft` tiered talent was RETIRED in favour of the Vera/Isolde model:
+each armour is a `learned: true` recipe (`recipes/leather.ts`), hidden from the
+CraftPanel until bought from Dorn (`TRAINERS.armorer` → `learnRecipeForLp` →
+the `g2_cookbook` blob). All nine run at a **forge** station (the fire sets the
+rivets and steel frames) — Dorn keeps one outside his door (`ed-forge-1`), and
+the smith's forge works too. The `armorCraft` SkillId still exists in stats.ts
+but nothing gates on it any more.
+
+Teach order and prices (`ARMOR_RECIPE_OFFERS`, recipes/leather.ts) — seven at
+1 LP, the second-strongest at 2, the masterwork plate at 3; the hero line is
+`apprenticeOnly`:
+
+| pattern | LP | line | output (total prot) | signature inputs |
+|---|---|---|---|---|
+| `craftArmorLight` | 1 | leather | `armorLeatherLight` (18) | 4× leather |
+| `craftArmorMedium` | 1 | leather | `armorLeatherMedium` (28) | 6× leather + 10× ironOre |
+| `craftArmorHeavy` | 1 | leather | `armorLeatherHeavy` (38) | 6× hardened + 30× ironOre |
+| `craftArmorAdventLight` | 1 | adventurer | `armorAdventLight` (44) | leather + rawSteel + 2× fur |
+| `craftArmorAdvent` | 1 | adventurer | `armorAdvent` (56) | hardened + rawSteel + 4× fur |
+| `craftArmorAdventPro` | 1 | adventurer | `armorAdventPro` (70) | hardened + heatedSteel + 2× claw |
+| `craftArmorHeroRobe` | 1 (apprentice) | hero | `armorHeroRobe` (80, magic 40) | 6× wing + 4× gem + goldOre |
+| `craftArmorHeroLeather` | 2 (apprentice) | hero | `armorHeroLeather` (86, pierce 30) | 8× fur + 4× claw + heatedSteel |
+| `craftArmorHeroKnight` | 3 (apprentice) | hero | `armorHeroKnight` (94) | 8× heatedSteel + 8× **scale** (bosses) |
+
+The hero tier is one tier, three CALLINGS: the robe wards magic (mage), the
+ranger leather turns arrows (bow), the knight plate meets steel. Trophy inputs
+(`ittr_fur` / `ittr_claw` / `ittr_wing` / `ittr_scale`) tie the patterns back
+into §2's trophy table — `ittr_scale` only drops from the Hydra and the Dragon,
+so the apex plate is gated behind boss kills, not gold.
 
 For comparison, G2 prices its trophy talents 1–5 LP by type in
 `B_GetLearnCostTalent.d:128-143` (fur 5, teeth/claws/heart 3, fire tongue and the

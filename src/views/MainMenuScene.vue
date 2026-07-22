@@ -158,7 +158,7 @@ const logoUrl = prependBaseUrl('images/logo/logo_512x512.png')
   width: 17rem
 
 .mm-btn
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 1.02rem
   text-align: left
@@ -204,7 +204,7 @@ const logoUrl = prependBaseUrl('images/logo/logo_512x512.png')
 .mm-intro-line
   max-width: 44rem
   padding: 0 2rem
-  font-family: Georgia, 'Times New Roman', serif
+  font-family: var(--font-serif)
   font-style: italic
   font-size: 1.35rem
   line-height: 1.7
@@ -215,7 +215,7 @@ const logoUrl = prependBaseUrl('images/logo/logo_512x512.png')
   position: absolute
   right: 1.6rem
   bottom: 1.4rem
-  font-family: 'Courier New', ui-monospace, monospace
+  font-family: var(--font-ui)
   font-weight: 700
   font-size: 0.8rem
   color: #8f8a7c

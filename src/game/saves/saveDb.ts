@@ -26,6 +26,10 @@ export interface SavePos {
   ch?: string
   x: number
   z: number
+  /** feet elevation — required to land back on raised terrain (e.g. the West
+   *  Terrace); without it the player restores at ground 0 under the platform and
+   *  gets shoved out. Optional so pre-elevation saves still load. */
+  y?: number
   yaw: number
 }
 

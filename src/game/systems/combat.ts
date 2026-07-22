@@ -81,6 +81,13 @@ export const rangedDamage = (dexterity: number, weaponDamage: number, resist: nu
   crit: false
 })
 
+/** A PIERCE resist reduced by a projectile's armour-penetration fraction — 0 for
+ *  a plain arrow, 0.25 for a crossbow bolt (bolts shrug off a quarter of the
+ *  target's pierce armour, so they bite deeper into armoured NPCs and bosses).
+ *  Feed the result into `rangedDamage`'s `resist` at each arrow hit site. */
+export const piercedResist = (resist: number, armorPierce = 0): number =>
+  Math.round(resist * (1 - Math.max(0, Math.min(1, armorPierce))))
+
 /** Spells: fixed base vs magic resist — NO physical floor, an equally-warded
  *  target takes exactly 0. Every element (fire/ice/lightning/…) resolves as
  *  MAGIC damage — there is no per-element resist, only one `magic` number. */

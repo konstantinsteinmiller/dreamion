@@ -160,7 +160,7 @@ export const orientBox = (mesh: THREE.Mesh, ex: THREE.Vector3, ezHint: THREE.Vec
  * shortfall still laps over the ramp's inner edge: that guarantees there is no
  * unwalkable ring between disc and ramp for the player to drop through.
  */
-const discSurfaces = (
+export const discSurfaces = (
   surfaces: WalkSurface[], cx: number, cz: number, r: number, y: number, strips = DISC_STRIPS
 ): void => {
   const s = (2 * r) / strips
