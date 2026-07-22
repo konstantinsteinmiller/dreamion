@@ -26,14 +26,23 @@ export type Rank = (typeof RANKS)[number]
 export const RANK_THRESHOLDS = [0, 40, 110, 220, 380, 600, 900, 1300]
 
 /** The rank-up CHALLENGE for climbing INTO each rank index (1..7). `type` maps
- *  to a themed dungeon instance (see buildChallengeWorld); tier scales danger. */
+ *  to a themed dungeon instance (see buildChallenge); tier scales danger.
+ *
+ * Ordered so the DIFFICULTY CLIMBS (peak mob level shown) instead of throwing the
+ * hardest early trial at a fresh recruit: the old table opened on the L6-7 undead
+ * labyrinth at rank 1, harder than the next three rank-ups. Now the first trial is
+ * the L3-4 beast den and the undead crypt waits until rank 3. Theme still varies
+ * every step, and each line keeps its internal escalation (bandit t1→t2→t3,
+ * labyrinth t1→t2, beast t1→t2).
+ *   1 beast t1 (L4) · 2 bandit t1 (L5) · 3 labyrinth t1 (L7) · 4 bandit t2 (L5,
+ *   a themed breather) · 5 beast t2 (L7) · 6 labyrinth t2 (L8) · 7 bandit t3 (L8) */
 export const RANKUP_CHALLENGES: Record<number, { type: 'labyrinth' | 'bandit' | 'beast'; tier: number; nameKey: string }> = {
-  1: { type: 'labyrinth', tier: 1, nameKey: 'dream.guild.chLabyrinth' },
-  2: { type: 'beast', tier: 1, nameKey: 'dream.guild.chBeast' },
-  3: { type: 'bandit', tier: 1, nameKey: 'dream.guild.chBandit' },
+  1: { type: 'beast', tier: 1, nameKey: 'dream.guild.chBeast' },
+  2: { type: 'bandit', tier: 1, nameKey: 'dream.guild.chBandit' },
+  3: { type: 'labyrinth', tier: 1, nameKey: 'dream.guild.chLabyrinth' },
   4: { type: 'bandit', tier: 2, nameKey: 'dream.guild.chBanditCamp' }, // Rank B: the bandit camp
-  5: { type: 'labyrinth', tier: 2, nameKey: 'dream.guild.chLabyrinth' },
-  6: { type: 'beast', tier: 2, nameKey: 'dream.guild.chBeast' },
+  5: { type: 'beast', tier: 2, nameKey: 'dream.guild.chBeast' },
+  6: { type: 'labyrinth', tier: 2, nameKey: 'dream.guild.chLabyrinth' },
   7: { type: 'bandit', tier: 3, nameKey: 'dream.guild.chWarlord' }
 }
 

@@ -206,6 +206,14 @@ export const MONSTER_SPRITE: Partial<Record<MonsterKind, { tex: string; walk: st
   goblinElite: { tex: 'monster-goblinelite', walk: 'monster-goblinelite-walk', back: 'monster-goblinelite-back', w: 1.05, h: 1.35 },
   orcScout: { tex: 'monster-orcscout', walk: 'monster-orcscout-walk', back: 'monster-orcscout-back', w: 1.7, h: 2.4 },
   orcShaman: { tex: 'monster-orcshaman', walk: 'monster-orcshaman-walk', back: 'monster-orcshaman-back', w: 1.9, h: 2.6 },
+  // ── the three human RAIDERS (floor 3 ambush, floor 5 abyss, and every guild
+  //    rank-up challenge). Each now has its OWN design so they read apart at a
+  //    glance instead of sharing the tinted town-npc body: a scruffy leather
+  //    brigand, a bare-armed bronzed marauder, and a black-plate dread knight.
+  //    The swinging sword rig + hip sheath are composited on top (species 'human'). ──
+  bandit: { tex: 'monster-bandit', walk: 'monster-bandit-walk', back: 'monster-bandit-back', w: 0.95, h: 1.6 },
+  marauder: { tex: 'monster-marauder', walk: 'monster-marauder-walk', back: 'monster-marauder-back', w: 1.05, h: 1.75 },
+  dreadKnight: { tex: 'monster-dreadknight', walk: 'monster-dreadknight-walk', back: 'monster-dreadknight-back', w: 1.1, h: 1.95 },
   // no dedicated art — the plain wolf sprite, tinted darker and scaled up
   // (see spawnOneMonster's direWolf tint): the "reuse a monster, bigger
   // stats" pattern the floor-10+ roster leans on going forward.

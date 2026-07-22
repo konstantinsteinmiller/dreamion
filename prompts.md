@@ -431,6 +431,61 @@ plus a great boss challenge enemy~~
       The player should be able to select a monster from the list and then enter the arena to fight it. 
       After defeating the monster, the player should receive a reward based on the difficulty of the fight and the rarity of the monster.~~
 
+- [ ] Job Recipes and the Actual Items.
+
+- [ ] Trailer with claude
+  ~~I need you to create a stunning trailer that makes people want to play the game really hard. For this matter please make a lot of camera flights through the city, showing off the city and their NPC routines:
+ , The Priest, The Castle, The rich Houses, the adventurers guild from inside and outside.
+  Then switch to the dungeon, showing each of the dungeon floors in a three-second camera flight, showing off the unique dungeon designs, and finish with the Cyclops Battle.
+  After you have collected all these camera flight footage scenes, assemble a full-fledged trailer that is worthy of a master expert video editor so that it has beautiful and perfectly
+  arranged music according to the scenes in the trailer and also has real nice transitions between each of the scenes that you assemble.
+  This is really an important task. You've got to amaze me and really do your absolute fucking best as it decides about the future of this game and how many people want to play it .
+  The dungeon will have 100 floors in the final game, dont mention that its only 11 right now.~~
+
+- [ ] Mining skill increases, mining skill output up to 2x. Tree cutting skill increases tree cutting output by up to 2x.
+
+- [x] Review all challenge dungeon floors for the adventurers guild regarding their monster placement, its levels and the monster design uniqueness like for the normal dungeon. Update all monster ultra-HD designs of summoned monsters, they should all have a unique desiqn for destinction.
+
+- [ ] Full fledged Save system like in Gothic 2
+  A full-fledged save and loading system Similarly to how it is implemented in Gothic with 10 dedicated slots of save space.
+  This is mainly to allow players to try different ways of play style, to choose different jobs, and so on so that they can reload their save.
+  Additionally add an automatic save system every 2.5 minutes. 
+  This save should be non-interrupting and safe while the player is playing and be in the background. 
+  In order to not compromise the automatic save already existing, create a backup before creating a new automatic save. This should prevent corruption on unforeseeable reloads or any bug that crashes the game.
+  On the '/' route ( no automatic rerouting to /world and rename the /world route to /dreamis) Create a full main menu designed with a background image and the same options as in the ESC menu but with an Additional entry at the absolute top called
+  "Start Game"(It's only used for the very first play start, which introduces the intro and then goes into the town gameplay. ).
+  You also have a Load game option which loads a game from an existing save file -> list all load files. 
+  "Save game" option in the ESC menu allows saving to 1 of 10 save slots(can be renamed with a descriptive title like in Gothic 2).
+  If the player clicks on Continue in the main menu, this option is only available if
+  there is any kind of save file, like an automatic save, a quick save, or any of the slots is filled. 
+  Clicking on an active continue option in the main menu Loads the first save available in that order:
+  1.) First, automatic save, 2.) Second, quick save, 3.) Third, slot 1 to 10
+  any save state persists the current world state into a seperate save file, which basicly includes everything in dreamion_state except for
+  Keybindings, gameplay settings, audio settins, graphics settings and other game based settings. A save file includes in particular but not
+  exhaustive: herb states(respawn timer etc.), trees, monster positions and their life/state(dead/alive/has loot or already plundered and decaying and everything related),
+  NPCs states, current NPC position in the current world, current routine, current aggro state, all quest states, journal state etc.,
+  the full player inventory etc., I think you have the general idea. The save system should be robust 
+  and not prone to corruption, and should be able to handle large amounts of data without slowing down the game. 
+  The save files should be stored in a dedicated folder in the user's documents or appdata folder, and should be easily accessible for backup or transfer purposes(if thats possible for a browser game).
+
+- [ ] Prolog
+  In order to introduce the town of Dramis to the player in a short sequence, 
+  I would like to create an intro scene where the player is sailing on a very fancy and big merchants ship. This scene 
+  begins with a look on the sea and then the camera zooms in on the ship and goes to the two men Standing on the deck.
+  The player here is one of these two men and the other one is a fellow adventurer who is seeking to join the Adventurers Guild in Dreamis. He introduces 
+  the player to the concept and also shows his excitement for the upcoming adventure to delve into the  
+  dungeon and find the biggest loot that he can come across in the whole world of Dreamion.
+  The intro is a scripted event. As soon as the camera has come back to the player and the fellow adventurer, 
+  a dialogue starts between the both and the fellow adventurer, who is called Samson First introduces himsels to the 
+  player as an Adventurer from Triantos, a distance kingdom. Samson has already explored a small dungeon in 
+  his hometown with only 15 floors until the dungeon was completed, now he seeks a greater challenge on the 
+  island of Dreamis in the same called town of Dreamis. He introduces the player to the concept of the dungeon
+  and the adventurer's guild, how it works, favorably speaks of the excitement of delving into the depths and exploring the unknown.
+  The player occasionally asks short questions for clarification.
+  After that scene, the camera zooms out and shows the ship sailing towards the island of Dreamis, and then the camera cuts to a view of the island from a distance, 
+  showing the town of Dreamis and the surrounding landscape and the Intro ends. 
+  The player lands in the harbor of Dreamis after the long voyage and has to find his way, but is greeted by an NPC "Carlson" (important dialog, welcoming the player to dreamis and mentioning the 100+ floor dungeon, which is a bit attraction in Dreamis.),
+  The player can ask Carlson about where to find the Adventurers guild and he will give the player directions to the guild. The player can then make his way to the guild and start his adventure.
 
 
 give me an ETA, estimated time      

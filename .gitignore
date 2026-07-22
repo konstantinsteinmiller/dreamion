@@ -73,3 +73,11 @@ scripts/music/.dmusic-cache/
 
 # Piper TTS voice models (downloaded by voice-over:setup)
 tools/piper/
+
+# trailer pipeline output (scripts/trailer)
+scripts/trailer/frames/
+scripts/trailer/clips/
+scripts/trailer/*.mp4
+scripts/trailer/*.wav
+scripts/trailer/*.ttf
+dreamion-trailer*.mp4

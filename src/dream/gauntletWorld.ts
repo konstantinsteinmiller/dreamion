@@ -115,7 +115,9 @@ export interface BestiaryEntry { id: string; name: string; hp: number; tex: stri
 const BESTIARY: BestiaryEntry[] = [
   { id: 'wolf', name: 'Wolf', hp: 60, tex: 'wolf', walk: 'wolf-walk', w: 1.3, h: 0.85 },
   { id: 'beast', name: 'Beast', hp: 120, tex: 'beast', walk: 'beast', w: 2.0, h: 1.3 },
-  { id: 'bandit', name: 'Bandit', hp: 80, tex: 'npc', walk: 'npc-walk', back: 'npc-back', w: 0.95, h: 1.55 },
+  { id: 'bandit', name: 'Bandit', hp: 80, tex: 'monster-bandit', walk: 'monster-bandit-walk', back: 'monster-bandit-back', w: 0.95, h: 1.6 },
+  { id: 'marauder', name: 'Marauder', hp: 130, tex: 'monster-marauder', walk: 'monster-marauder-walk', back: 'monster-marauder-back', w: 1.05, h: 1.75 },
+  { id: 'dreadknight', name: 'Dread Knight', hp: 180, tex: 'monster-dreadknight', walk: 'monster-dreadknight-walk', back: 'monster-dreadknight-back', w: 1.1, h: 1.95 },
   { id: 'icewolf', name: 'Ice Wolf', hp: 90, tex: 'monster-icewolf', walk: 'monster-icewolf-walk', back: 'monster-icewolf-back', w: 1.6, h: 1.0 },
   { id: 'icebear', name: 'Ice Bear', hp: 150, tex: 'monster-icebear', walk: 'monster-icebear-walk', back: 'monster-icebear-back', w: 2.5, h: 1.7 },
   { id: 'thornybear', name: 'Thorny Bear', hp: 130, tex: 'monster-thornybear', walk: 'monster-thornybear-walk', back: 'monster-thornybear-back', w: 2.4, h: 1.65 },

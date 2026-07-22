@@ -719,10 +719,8 @@ const spawnOneMonster = (m: MonsterSpawn): void => {
   // the dire wolf is a plain wolf sprite reused bigger — tint it a dark
   // charcoal grey so it reads as a distinct, tougher beast at a glance
   if (m.kind === 'direWolf') agentSprites?.setTint(m.id, 0x6a6660)
-  // the three human raiders share the npc sprite — tint them apart: the
-  // marauder sun-leathered, the dread knight cold steel-blue
-  if (m.kind === 'marauder') agentSprites?.setTint(m.id, 0xd8b090)
-  if (m.kind === 'dreadKnight') agentSprites?.setTint(m.id, 0x9098b8)
+  // (bandit/marauder/dreadKnight now have dedicated sprites carrying their own
+  //  colour — the old shared-npc tint hacks are gone)
   // dungeon enemies DIE at 0 HP (not the town's non-lethal knock-out rule) —
   // otherwise human-species bandits go 'ko' and stay standing until hit again
   registerTarget({ id: m.id, x: m.x, z: m.z, hpMax: def.hp, hp: def.hp, armor: 2, resist: def.resist, isHuman: false, state: 'alive', onStateChange: (s) => applyMonsterVisual(m.id, s) })

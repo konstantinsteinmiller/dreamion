@@ -102,7 +102,7 @@ describe('adventurers guild', () => {
     expect(guild.guildPoints.value).toBeGreaterThanOrEqual(guild.RANK_THRESHOLDS[1]!)
     expect(guild.canRankUp.value).toBe(true)
     const ch = guild.startRankup()
-    expect(ch).toEqual({ type: 'labyrinth', tier: 1 }) // first rank-up trial
+    expect(ch).toEqual({ type: 'beast', tier: 1 }) // first rank-up trial — the easiest den (see RANKUP_CHALLENGES)
     expect(guild.completeRankup()).toBe(true)
     expect(guild.guildRank.value).toBe('E')
     expect(guild.rankupInProgress.value).toBe(0)

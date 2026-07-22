@@ -7,6 +7,7 @@ import { useRouter } from 'vue-router'
 import { DreamEngine } from '@/dream/engine'
 import { buildDreamisWorld, type DreamisWorld, type DreamisTree, type WorldTreeKind, type NpcSpot } from '@/dream/dreamisWorld'
 import { setSkyTime } from '@/dream/worldKit'
+import { tweenRotY, DOOR_SWING_SEC } from '@/dream/tween'
 import { isGamePaused } from '@/use/useGamePause'
 import { startGameplay, stopGameplay } from '@/use/useCrazyGames'
 import useSounds, { startAmbientMusic, stopAmbientMusic } from '@/use/useSound'
@@ -882,7 +883,8 @@ const openGate = (id: string, open: boolean, silent = false): void => {
   const add = (a: (typeof gate.leaves)[number]['openAabb']): void => { if (cols.indexOf(a) < 0) cols.push(a) }
   const remove = (a: (typeof gate.leaves)[number]['openAabb']): void => { const i = cols.indexOf(a); if (i >= 0) cols.splice(i, 1) }
   for (const leaf of gate.leaves) {
-    leaf.pivot.rotation.y = open ? leaf.openRot : 0
+    // silent = world setup restoring the gate's state — snap, don't swing
+    tweenRotY(leaf.pivot, open ? leaf.openRot : 0, DOOR_SWING_SEC, silent)
     // the leaf is solid where it stands: block its OPEN spot while open, and
     // rely on the centre collider (the shut gate) while closed
     if (open) add(leaf.openAabb)
@@ -1590,7 +1592,7 @@ const setDoor = (dr: DreamisWorld['doors'][number], open: boolean, auto: boolean
   if (!rt || !world || rt.open === open) return
   rt.open = open
   rt.auto = auto
-  dr.hinge.rotation.y = open ? dr.dir * 1.3 : 0
+  tweenRotY(dr.hinge, open ? dr.dir * 1.3 : 0)
   const cols = world.colliders
   const idx = cols.indexOf(dr.aabb)
   if (open && idx >= 0) cols.splice(idx, 1) // remove the doorway blocker

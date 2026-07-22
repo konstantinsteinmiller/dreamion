@@ -9,6 +9,7 @@ import { ALL_G2_PROPS } from '@/dream/g2props'
 import type { G2Prop, PropDoorSpec } from '@/dream/g2props/kit'
 import type { WalkSurface } from '@/dream/worldKit'
 import { surfaceHeightAt } from '@/dream/worldKit'
+import { tweenRotY } from '@/dream/tween'
 import { clockHour } from '@/game/clock'
 import { isDoorLocked } from '@/game/systems/doorLocks'
 import { countOf, type InvEntry } from '@/game/systems/inventory'
@@ -218,7 +219,7 @@ const wireDoor = (placedId: string, node: THREE.Object3D, spec: PropDoorSpec, de
   const setOpen = (o: boolean): void => {
     if (o === open) return
     open = o
-    for (const h of hinges) h.obj.rotation.y = o ? h.openRot : 0
+    for (const h of hinges) tweenRotY(h.obj, o ? h.openRot : 0)
     const idx = world.colliders.indexOf(spec.aabb)
     if (o && idx >= 0) world.colliders.splice(idx, 1)
     else if (!o && idx < 0) world.colliders.push(spec.aabb)
