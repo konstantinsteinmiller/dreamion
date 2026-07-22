@@ -310,10 +310,12 @@ export const useMusic = () => {
 // gates: ad/tab suspend (registerHtmlAudio), the `isGamePaused` choke point
 // and the mobile hard-mute.
 
-export type AmbientTrack = 'town' | 'dungeon'
+export type AmbientTrack = 'town' | 'dungeon' | 'menu'
 export const AMBIENT_TRACK_FILES: Record<AmbientTrack, string> = {
   town: 'ambient-town.ogg',
-  dungeon: 'ambient-dungeon.ogg'
+  dungeon: 'ambient-dungeon.ogg',
+  // the Gothic 2 title theme, under the main menu
+  menu: 'g2-gamestart.ogg'
 }
 
 // Fraction of the user music volume the ambient loop plays at — roughly half

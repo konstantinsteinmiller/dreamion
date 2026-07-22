@@ -1075,7 +1075,18 @@ export const buildDreamisWorld = (): DreamisWorld => {
     // the barracks officer takes the fine for raising arms in town
     { id: 'barracks-officer', kind: 'guard', x: 24, z: 13.2, name: 'Barracks Officer', dialogue: 'barracks-officer' },
     { id: 'prisoner-1', kind: 'prisoner', x: 22, z: 22.5, name: 'Prisoner', routine: [r(0, 24, SIT, 'PRISON', 'SIT')] },
-    { id: 'citizen-t1', kind: 'citizen', x: 0, z: 34, name: 'Dockhand', dialogue: 'town-citizen', routine: citizenRoutine('DOCK') }
+    { id: 'citizen-t1', kind: 'citizen', x: 0, z: 34, name: 'Dockhand', dialogue: 'town-citizen', routine: citizenRoutine('DOCK') },
+    // Carlson — the harbour hand who receives new arrivals off the ships (the
+    // prologue auto-opens his greet the moment the player steps ashore, 9:00).
+    // He works the dock through the day — longer hours than a market citizen —
+    // and takes the blanket 22:00 bed at the tavern like everyone else.
+    { id: 'carlson', kind: 'citizen', x: 2.6, z: 35.6, name: 'Carlson', dialogue: 'carlson', routine: [
+      r(6, 13, STAND, 'DOCK', 'STAND'),
+      r(13, 14, SIT, 'TAVERN', 'EAT'),
+      r(14, 21, STAND, 'DOCK', 'STAND'),
+      r(21, 22, SIT, 'TAVERN', 'EAT'),
+      r(22, 6, SLEEP, 'TAVERN', 'SLEEP')
+    ] }
   )
 
   // ══ ARTISANS DISTRICT (mid-town, z ~ -8..8) ══

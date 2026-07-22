@@ -186,7 +186,7 @@ export default {
     'journal': {
       'title': 'Diario', 'active': 'Activas', 'done': 'Completadas', 'notes': 'Notas',
       'empty': 'Aún no hay nada.', 'chapter': 'Capítulo', 'chapterAdvance': 'Obelisco de capítulo',
-      'chapterNow': 'Comienza el capítulo {n}.', 'questDone': '¡Misión completada!'
+      'chapterNow': 'Comienza el capítulo {n}.', 'questDone': '¡Misión completada!', 'clock': 'Día {day} · {time}'
     },
     'quest': {
       'lostRing': {
@@ -311,7 +311,35 @@ export default {
     'save': {
       'saved': 'Guardado rápido',
       'loaded': 'Cargado rápido',
-      'none': 'Sin guardado rápido'
+      'none': 'Sin guardado rápido',
+      'savedSlot': 'Partida guardada',
+      'autosaved': 'Autoguardado',
+      'auto': 'Autoguardado',
+      'autoBak': 'Autoguardado (copia)',
+      'quick': 'Guardado rápido',
+      'saveGame': 'Guardar partida',
+      'loadGame': 'Cargar partida',
+      'mainMenu': 'Menú principal',
+      'startGame': 'Empezar partida',
+      'continueGame': 'Continuar',
+      'slotEmpty': '— vacío —',
+      'namePlaceholder': 'Nombra esta partida…',
+      'noSaves': 'Aún no hay partidas guardadas',
+      'day': 'Día {d}',
+      'level': 'Niv. {l}',
+      'locDreamis': 'Dreamis',
+      'locFloor': 'Mazmorra — Piso {f}',
+      'deleteHint': 'Borrar esta partida',
+      'deleteConfirm': '¿Seguro?',
+      'export': 'Exportar partidas',
+      'import': 'Importar partidas',
+      'imported': '{n} partida(s) importada(s)',
+      'importFailed': 'Importación fallida — no es un archivo de Dreamion',
+      'introSkip': 'Saltar',
+      'intro1': 'Los viejos reinos ya no existen. Queda Dreamis: una ciudad portuaria al borde del mundo, que vive del comercio, la pesca y el oro del Gremio.',
+      'intro2': 'Bajo la ciudad, la tierra está hueca. Cien pisos y más hacia abajo, y nadie ha visto jamás el fondo.',
+      'intro3': 'Lo que duerme abajo lo paga todo: el Gremio manda abajo a los dispuestos y compra lo que los pocos supervivientes suben.',
+      'intro4': 'Llegas con los bolsillos vacíos y sin un nombre que valga. El resto tendrás que ganártelo.'
     },
     'dungeon': {
       'portalTown': 'Portal a Dreamis',
@@ -671,6 +699,7 @@ export default {
       'itmi_rawSteel': 'Acero en bruto', 'itmi_heatedSteel': 'Acero al rojo', 'itmi_roughBlade': 'Hoja tosca',
       'itfo_herb': 'Hierba de prado', 'itmi_flask': 'Frasco vacío', 'itfo_stew': 'Guiso sustancioso',
       'itmi_pickaxe': 'Pico', 'itmi_ironOre': 'Mineral de hierro', 'itmi_goldOre': 'Mineral de oro', 'itmi_stoneChunk': 'Trozo de piedra',
+      'itmi_charcoal': 'Carbón vegetal', 'itmi_sulfur': 'Azufre', 'itmi_alcohol': 'Aguardiente fuerte', 'itmi_fat': 'Grasa animal',
       'itmi_lumberAxe': 'Hacha de leñador', 'itmi_woodStem': 'Tronco de madera', 'itmi_woodStick': 'Palos de madera',
       'itfo_rice': 'Arroz', 'itfo_berry': 'Bayas',
       'itfo_riceBread': 'Pan de arroz', 'itfo_fruitSalad': 'Macedonia de frutas', 'itfo_meatHangover': 'Resaca de carne',
@@ -785,6 +814,9 @@ export default {
       'dragLook': 'Desliza a la derecha: mirar'
     },
     'objective': 'Encuentra los fragmentos de sueño',
+    'intro': {
+      'skip': 'Saltar intro'
+    },
     'clickToLook': 'Haz clic para mirar alrededor',
     'npcLine': 'Psst… el sueño se desvanece. ¡Reúne los fragmentos brillantes!',
     'complete': {

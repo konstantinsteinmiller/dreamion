@@ -60,7 +60,12 @@ const drawBag = (S, accent, accentL, glow) => {
   return img
 }
 
+// NOTE: item icons load as `item-<icon>.png` (InventoryPanel/ContainerPanel/…),
+// and the item defs use `icon: 'bag'` / `icon: 'bag-spells'`. The texture NAME
+// must therefore carry the `item-` prefix — without it these emitted `bag.png` /
+// `bag-spells.png`, which nothing ever loaded, so both bag items showed a broken
+// icon in the inventory.
 export const textures = [
-  { name: 'bag', wrap: false, authored4x: true, draw: (S) => drawBag(S, cord, cordD, false) },
-  { name: 'bag-spells', wrap: false, authored4x: true, draw: (S) => drawBag(S, arcane, arcaneL, true) }
+  { name: 'item-bag', wrap: false, authored4x: true, draw: (S) => drawBag(S, cord, cordD, false) },
+  { name: 'item-bag-spells', wrap: false, authored4x: true, draw: (S) => drawBag(S, arcane, arcaneL, true) }
 ]

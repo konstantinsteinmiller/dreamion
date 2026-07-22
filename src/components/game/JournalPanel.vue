@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { activeQuests, finishedQuests, noteTopics, type QuestTopic } from '@/game/systems/quests'
 import { guildRank, activeBounties, bountyProgress, bountyName, type Bounty } from '@/game/systems/guild'
+import { clockDay, clockHour, clockMinute, isNight } from '@/game/clock'
 
 /**
  * Journal — Gothic's log book. Tabs (Active / Done / Notes) list quest
@@ -29,13 +30,30 @@ const current = computed(() => topics.value.find((q) => q.id === selected.value)
 const setTab = (n: Tab): void => { tab.value = n; selected.value = null }
 const bountyLabel = (b: Bounty): string =>
   t(b.type === 'kill' ? 'dream.guild.bountyKill' : 'dream.guild.bountyGather', { n: b.need, name: t(bountyName(b)) })
+
+// CURRENT date + in-game time — so the player can see how far a save has come
+// (the day count) and whether it is night, i.e. whether sleeping now would roll
+// a time-based quest trigger. Reads the clock refs so it ticks live.
+const clockText = computed(() =>
+  t('dream.journal.clock', {
+    day: clockDay.value,
+    time: `${String(clockHour.value).padStart(2, '0')}:${String(clockMinute.value).padStart(2, '0')}`
+  })
+)
+const nightNow = computed(() => isNight())
 </script>
 
 <template lang="pug">
   Transition(name="jr-fade")
     div.fixed.inset-0.flex.items-center.justify-center.p-4(v-if="open" class="z-[104] bg-black/55")
       div.jr-panel.flex.flex-col.gap-2.px-4.py-3(class="w-full max-w-lg max-h-[90vh]")
-        div.jr-title {{ t('dream.journal.title') }}
+        div.flex.items-baseline.justify-between.gap-2
+          div.jr-title {{ t('dream.journal.title') }}
+          //- current day + in-game time (with a sun/moon glyph): how far the save
+          //- has progressed, and whether it is night (time to sleep for triggers)
+          div.jr-clock(:class="{ 'jr-clock-night': nightNow }")
+            span.jr-clock-glyph {{ nightNow ? '☾' : '☀' }}
+            span {{ clockText }}
         //- live Guild bounties + rank (tracked from the guild system)
         div.jr-guild(v-if="activeBounties.length")
           div.jr-guild-head ⚜ {{ t('dream.guild.title') }} · {{ t('dream.guild.rank') }} {{ guildRank }}
@@ -83,6 +101,26 @@ const bountyLabel = (b: Bounty): string =>
   color: #e8b23a
   font-size: 1rem
   text-shadow: 1px 1px 0 #000
+
+.jr-clock
+  display: flex
+  align-items: center
+  gap: 0.3rem
+  font-family: 'Courier New', ui-monospace, monospace
+  font-weight: 700
+  font-size: 0.74rem
+  color: #e8d59a
+  white-space: nowrap
+  text-shadow: 1px 1px 0 #000
+.jr-clock-glyph
+  color: #f2c14a
+  font-size: 0.9rem
+  line-height: 1
+// at night the clock reads cool — a visual cue that sleeping now is on the table
+.jr-clock-night
+  color: #a9c0e6
+  .jr-clock-glyph
+    color: #cfe0ff
 
 .jr-guild
   font-family: 'Courier New', ui-monospace, monospace

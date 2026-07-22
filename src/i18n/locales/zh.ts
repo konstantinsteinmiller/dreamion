@@ -186,7 +186,7 @@ export default {
     'journal': {
       'title': '日志', 'active': '进行中', 'done': '已完成', 'notes': '笔记',
       'empty': '这里还没有内容。', 'chapter': '章', 'chapterAdvance': '章节方尖碑',
-      'chapterNow': '第 {n} 章开始了。', 'questDone': '任务完成！'
+      'chapterNow': '第 {n} 章开始了。', 'questDone': '任务完成！', 'clock': '第{day}天 · {time}'
     },
     'quest': {
       'lostRing': {
@@ -311,7 +311,35 @@ export default {
     'save': {
       'saved': '快速存档',
       'loaded': '快速读档',
-      'none': '没有快速存档'
+      'none': '没有快速存档',
+      'savedSlot': '游戏已保存',
+      'autosaved': '已自动保存',
+      'auto': '自动存档',
+      'autoBak': '自动存档（备份）',
+      'quick': '快速存档',
+      'saveGame': '保存游戏',
+      'loadGame': '读取游戏',
+      'mainMenu': '主菜单',
+      'startGame': '开始游戏',
+      'continueGame': '继续游戏',
+      'slotEmpty': '— 空 —',
+      'namePlaceholder': '为存档命名…',
+      'noSaves': '还没有存档',
+      'day': '第{d}天',
+      'level': '{l}级',
+      'locDreamis': '德雷米斯',
+      'locFloor': '地牢 — 第{f}层',
+      'deleteHint': '删除此存档',
+      'deleteConfirm': '确定？',
+      'export': '导出存档',
+      'import': '导入存档',
+      'imported': '已导入{n}个存档',
+      'importFailed': '导入失败 — 不是Dreamion存档文件',
+      'introSkip': '跳过',
+      'intro1': '旧日的王国已然消逝。留下的是德雷米斯——世界边缘的港口小城，靠贸易、渔获和公会的金币过活。',
+      'intro2': '城镇之下，大地是空的。往下一百多层，从没有人见过底。',
+      'intro3': '沉睡在下面的东西支付着这一切：公会送志愿者下去，再买下少数幸存者带上来的东西。',
+      'intro4': '你两手空空而来，名字无人知晓。剩下的，要靠自己挣。'
     },
     'dungeon': {
       'portalTown': '通往德里米斯的传送门',
@@ -671,6 +699,7 @@ export default {
       'itmi_rawSteel': '生钢', 'itmi_heatedSteel': '烧红的钢', 'itmi_roughBlade': '粗坯剑刃',
       'itfo_herb': '野草', 'itmi_flask': '空瓶', 'itfo_stew': '浓香炖菜',
       'itmi_pickaxe': '镐', 'itmi_ironOre': '铁矿石', 'itmi_goldOre': '金矿石', 'itmi_stoneChunk': '石块',
+      'itmi_charcoal': '木炭', 'itmi_sulfur': '硫磺', 'itmi_alcohol': '烈酒', 'itmi_fat': '动物油脂',
       'itmi_lumberAxe': '伐木斧', 'itmi_woodStem': '木段', 'itmi_woodStick': '木棍',
       'itfo_rice': '大米', 'itfo_berry': '浆果',
       'itfo_riceBread': '米面包', 'itfo_fruitSalad': '水果沙拉', 'itfo_meatHangover': '解酒肉',
@@ -785,6 +814,9 @@ export default {
       'dragLook': '右侧拖动：视角'
     },
     'objective': '寻找梦境碎片',
+    'intro': {
+      'skip': '跳过开场'
+    },
     'clickToLook': '点击环顾四周',
     'npcLine': '嘘……梦境正在消散。收集发光的碎片吧！',
     'complete': {

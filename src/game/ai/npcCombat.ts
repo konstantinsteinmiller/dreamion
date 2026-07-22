@@ -1,6 +1,7 @@
 import type { NpcSpot } from '@/dream/dreamisWorld'
 import type { DamageType } from '@/game/defs/ItemDef'
 import type { InvEntry } from '@/game/systems/inventory'
+import { JOB_REAGENTS } from '@/game/data/items'
 
 /**
  * NPC combat loadouts — every townsperson is armed according to their station.
@@ -162,6 +163,9 @@ export const npcDrops = (lo: NpcLoadout, id: string): NpcDrops => {
   for (let i = 0; i < nFood; i++) add(FOODS[Math.floor(hash(id + ':food' + i) * FOODS.length)]!, 1)
   if (hash(id + ':pot') < 0.35) add('itpo_potionHp', 1) // up to one weak potion
   if (hash(id + ':ingr') < 0.6) add(INGREDIENTS[Math.floor(hash(id + ':ingrK') * INGREDIENTS.length)]!, 1) // up to one ingredient
+  // a job-system crafting REAGENT, VERY rarely — a downed townsperson might be
+  // carrying charcoal/sulfur/high-proof spirit (see JOB_REAGENTS)
+  if (hash(id + ':reagent') < 0.04) add(JOB_REAGENTS[Math.floor(hash(id + ':reagentK') * JOB_REAGENTS.length)]!, 1)
   // arrows only when he actually carries a bow (primary OR the slung second one)
   if (weapons.some((w) => w === 'itrw_bowShort')) add('itmu_arrow', band(id, ':arr', 5, 14))
   return { weapons, loot }

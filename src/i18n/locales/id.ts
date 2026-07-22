@@ -186,7 +186,7 @@ export default {
     'journal': {
       'title': 'Jurnal', 'active': 'Aktif', 'done': 'Selesai', 'notes': 'Catatan',
       'empty': 'Belum ada apa-apa.', 'chapter': 'Bab', 'chapterAdvance': 'Obelisk bab',
-      'chapterNow': 'Bab {n} dimulai.', 'questDone': 'Misi selesai!'
+      'chapterNow': 'Bab {n} dimulai.', 'questDone': 'Misi selesai!', 'clock': 'Hari {day} · {time}'
     },
     'quest': {
       'lostRing': {
@@ -311,7 +311,35 @@ export default {
     'save': {
       'saved': 'Simpan cepat',
       'loaded': 'Muat cepat',
-      'none': 'Tak ada simpanan cepat'
+      'none': 'Tak ada simpanan cepat',
+      'savedSlot': 'Permainan disimpan',
+      'autosaved': 'Tersimpan otomatis',
+      'auto': 'Simpan otomatis',
+      'autoBak': 'Simpan otomatis (cadangan)',
+      'quick': 'Simpan cepat',
+      'saveGame': 'Simpan permainan',
+      'loadGame': 'Muat permainan',
+      'mainMenu': 'Menu utama',
+      'startGame': 'Mulai permainan',
+      'continueGame': 'Lanjutkan',
+      'slotEmpty': '— kosong —',
+      'namePlaceholder': 'Beri nama simpanan ini…',
+      'noSaves': 'Belum ada permainan tersimpan',
+      'day': 'Hari {d}',
+      'level': 'Lv. {l}',
+      'locDreamis': 'Dreamis',
+      'locFloor': 'Penjara bawah tanah — Lantai {f}',
+      'deleteHint': 'Hapus simpanan ini',
+      'deleteConfirm': 'Yakin?',
+      'export': 'Ekspor simpanan',
+      'import': 'Impor simpanan',
+      'imported': '{n} simpanan diimpor',
+      'importFailed': 'Impor gagal — bukan berkas simpanan Dreamion',
+      'introSkip': 'Lewati',
+      'intro1': 'Kerajaan-kerajaan lama telah tiada. Yang tersisa adalah Dreamis — kota pelabuhan di tepi dunia, hidup dari dagang, ikan, dan emas Gilda.',
+      'intro2': 'Di bawah kota, buminya berongga. Seratus lantai lebih ke bawah — dan tak seorang pun pernah melihat dasarnya.',
+      'intro3': 'Yang tertidur di bawah membayar semuanya: Gilda mengirim yang bersedia turun, lalu membeli apa yang dibawa pulang segelintir yang selamat.',
+      'intro4': 'Kau datang dengan kantong kosong dan nama yang tak dikenal. Sisanya harus kau perjuangkan.'
     },
     'dungeon': {
       'portalTown': 'Portal ke Dreamis',
@@ -671,6 +699,7 @@ export default {
       'itmi_rawSteel': 'Baja mentah', 'itmi_heatedSteel': 'Baja membara', 'itmi_roughBlade': 'Bilah kasar',
       'itfo_herb': 'Rumput padang', 'itmi_flask': 'Botol kosong', 'itfo_stew': 'Semur mengenyangkan',
       'itmi_pickaxe': 'Beliung', 'itmi_ironOre': 'Bijih Besi', 'itmi_goldOre': 'Bijih Emas', 'itmi_stoneChunk': 'Bongkah Batu',
+      'itmi_charcoal': 'Arang', 'itmi_sulfur': 'Belerang', 'itmi_alcohol': 'Alkohol keras', 'itmi_fat': 'Lemak hewan',
       'itmi_lumberAxe': 'Kapak Penebang', 'itmi_woodStem': 'Batang Kayu', 'itmi_woodStick': 'Tongkat Kayu',
       'itfo_rice': 'Beras', 'itfo_berry': 'Buah beri',
       'itfo_riceBread': 'Roti beras', 'itfo_fruitSalad': 'Salad buah', 'itfo_meatHangover': 'Pengar daging',
@@ -785,6 +814,9 @@ export default {
       'dragLook': 'Seret di kanan: melihat'
     },
     'objective': 'Temukan Pecahan Mimpi',
+    'intro': {
+      'skip': 'Lewati intro'
+    },
     'clickToLook': 'Klik untuk melihat sekeliling',
     'npcLine': 'Psst… mimpinya memudar. Kumpulkan pecahan yang bersinar!',
     'complete': {

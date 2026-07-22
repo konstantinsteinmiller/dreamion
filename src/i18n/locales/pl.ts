@@ -186,7 +186,7 @@ export default {
     'journal': {
       'title': 'Dziennik', 'active': 'Aktywne', 'done': 'Ukończone', 'notes': 'Notatki',
       'empty': 'Jeszcze nic tu nie ma.', 'chapter': 'Rozdział', 'chapterAdvance': 'Obelisk rozdziału',
-      'chapterNow': 'Zaczyna się rozdział {n}.', 'questDone': 'Zadanie ukończone!'
+      'chapterNow': 'Zaczyna się rozdział {n}.', 'questDone': 'Zadanie ukończone!', 'clock': 'Dzień {day} · {time}'
     },
     'quest': {
       'lostRing': {
@@ -311,7 +311,35 @@ export default {
     'save': {
       'saved': 'Szybki zapis',
       'loaded': 'Szybkie wczytanie',
-      'none': 'Brak szybkiego zapisu'
+      'none': 'Brak szybkiego zapisu',
+      'savedSlot': 'Gra zapisana',
+      'autosaved': 'Autozapis wykonany',
+      'auto': 'Autozapis',
+      'autoBak': 'Autozapis (kopia)',
+      'quick': 'Szybki zapis',
+      'saveGame': 'Zapisz grę',
+      'loadGame': 'Wczytaj grę',
+      'mainMenu': 'Menu główne',
+      'startGame': 'Rozpocznij grę',
+      'continueGame': 'Kontynuuj',
+      'slotEmpty': '— pusto —',
+      'namePlaceholder': 'Nazwij ten zapis…',
+      'noSaves': 'Brak zapisanych gier',
+      'day': 'Dzień {d}',
+      'level': 'Poz. {l}',
+      'locDreamis': 'Dreamis',
+      'locFloor': 'Loch — poziom {f}',
+      'deleteHint': 'Usuń ten zapis',
+      'deleteConfirm': 'Na pewno?',
+      'export': 'Eksportuj zapisy',
+      'import': 'Importuj zapisy',
+      'imported': 'Zaimportowano zapisów: {n}',
+      'importFailed': 'Import nieudany — to nie plik Dreamion',
+      'introSkip': 'Pomiń',
+      'intro1': 'Stare królestwa przeminęły. Zostało Dreamis — portowe miasto na krańcu świata, żyjące z handlu, ryb i złota Gildii.',
+      'intro2': 'Pod miastem ziemia jest pusta. Ponad sto poziomów w dół — i nikt nigdy nie ujrzał dna.',
+      'intro3': 'To, co śpi na dole, płaci za wszystko: Gildia posyła chętnych w dół i skupuje to, co nieliczni ocalali wynoszą na górę.',
+      'intro4': 'Przybywasz z pustymi kieszeniami i imieniem, którego nikt nie zna. Resztę musisz sobie wywalczyć.'
     },
     'dungeon': {
       'portalTown': 'Portal do Dreamis',
@@ -671,6 +699,7 @@ export default {
       'itmi_rawSteel': 'Surowa stal', 'itmi_heatedSteel': 'Rozgrzana stal', 'itmi_roughBlade': 'Surowe ostrze',
       'itfo_herb': 'Ziele łąkowe', 'itmi_flask': 'Pusta fiolka', 'itfo_stew': 'Sycący gulasz',
       'itmi_pickaxe': 'Kilof', 'itmi_ironOre': 'Ruda żelaza', 'itmi_goldOre': 'Ruda złota', 'itmi_stoneChunk': 'Bryła kamienia',
+      'itmi_charcoal': 'Węgiel drzewny', 'itmi_sulfur': 'Siarka', 'itmi_alcohol': 'Mocny spirytus', 'itmi_fat': 'Zwierzęcy tłuszcz',
       'itmi_lumberAxe': 'Siekiera drwala', 'itmi_woodStem': 'Kłoda drewna', 'itmi_woodStick': 'Patyki drewniane',
       'itfo_rice': 'Ryż', 'itfo_berry': 'Jagody',
       'itfo_riceBread': 'Chleb ryżowy', 'itfo_fruitSalad': 'Sałatka owocowa', 'itfo_meatHangover': 'Mięsny kac',
@@ -785,6 +814,9 @@ export default {
       'dragLook': 'Przeciągnij po prawej: rozglądanie'
     },
     'objective': 'Znajdź odłamki snu',
+    'intro': {
+      'skip': 'Pomiń intro'
+    },
     'clickToLook': 'Kliknij, aby się rozejrzeć',
     'npcLine': 'Psst… sen blaknie. Zbierz świecące odłamki!',
     'complete': {

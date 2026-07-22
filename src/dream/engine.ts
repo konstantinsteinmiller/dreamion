@@ -88,6 +88,7 @@ export class DreamEngine {
   private lookDx = 0
   private lookDy = 0
   private controlsLockedUntil = 0
+  private cinePose: { x: number; y: number; z: number; yaw: number; pitch: number } | null = null
 
   private shards: Shard[] = []
   private sparkles: Sparkle[] = []
@@ -529,6 +530,22 @@ export class DreamEngine {
     this.controlsLockedUntil = performance.now() + ms
   }
 
+  /** Scripted CUTSCENE camera. While a pose is set, render() frames the scene
+   *  from it instead of the player's eyes (sprites still billboard toward it) —
+   *  the scene drives the pose over time for camera flights. Pass null to hand
+   *  the camera back to the player. */
+  setCinematicCamera(pose: { x: number; y: number; z: number; yaw: number; pitch: number } | null): void {
+    this.cinePose = pose
+  }
+
+  /** Cutscene fog override — wide establishing shots need to see further than
+   *  the gameplay fog's 22–78 m. Pass null to restore the default range. */
+  setFog(near: number | null, far?: number): void {
+    const f = this.scene.fog as THREE.Fog
+    f.near = near ?? 22
+    f.far = near != null && far != null ? far : 78
+  }
+
   private gatherInput(): MoveInput {
     if (performance.now() < this.controlsLockedUntil) {
       return { forward: 0, strafe: 0, run: false, jump: false, sneak: this.sneaking }
@@ -656,7 +673,7 @@ export class DreamEngine {
     const lookBack = this.keys.has(this.lookBackKey)
     const viewYaw = p.yaw + (lookBack ? Math.PI : 0)
     this.camera.rotation.order = 'YXZ'
-    if (this.thirdPerson) {
+    if (this.thirdPerson && !this.cinePose) {
       const dist = 4.2
       const fx = -Math.sin(viewYaw)
       const fz = -Math.cos(viewYaw)
@@ -834,9 +851,17 @@ export class DreamEngine {
         }
       }
     } else {
-      this.camera.position.set(p.x, eyeY, p.z)
-      this.camera.rotation.y = viewYaw
-      this.camera.rotation.x = p.pitch
+      const cp = this.cinePose
+      if (cp) {
+        // scripted cutscene shot — the scene owns the camera entirely
+        this.camera.position.set(cp.x, cp.y, cp.z)
+        this.camera.rotation.y = cp.yaw
+        this.camera.rotation.x = cp.pitch
+      } else {
+        this.camera.position.set(p.x, eyeY, p.z)
+        this.camera.rotation.y = viewYaw
+        this.camera.rotation.x = p.pitch
+      }
       if (this.avatarFront) this.avatarFront.visible = false
       if (this.avatarBack) this.avatarBack.visible = false
       if (this.avatarWeapon) this.avatarWeapon.visible = false

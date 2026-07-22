@@ -186,7 +186,7 @@ export default {
     'journal': {
       'title': 'Nhật ký', 'active': 'Đang làm', 'done': 'Hoàn thành', 'notes': 'Ghi chú',
       'empty': 'Chưa có gì ở đây.', 'chapter': 'Chương', 'chapterAdvance': 'Bia đá chương',
-      'chapterNow': 'Chương {n} bắt đầu.', 'questDone': 'Nhiệm vụ hoàn thành!'
+      'chapterNow': 'Chương {n} bắt đầu.', 'questDone': 'Nhiệm vụ hoàn thành!', 'clock': 'Ngày {day} · {time}'
     },
     'quest': {
       'lostRing': {
@@ -311,7 +311,35 @@ export default {
     'save': {
       'saved': 'Lưu nhanh',
       'loaded': 'Tải nhanh',
-      'none': 'Không có bản lưu nhanh'
+      'none': 'Không có bản lưu nhanh',
+      'savedSlot': 'Đã lưu trò chơi',
+      'autosaved': 'Đã tự động lưu',
+      'auto': 'Tự động lưu',
+      'autoBak': 'Tự động lưu (bản sao)',
+      'quick': 'Lưu nhanh',
+      'saveGame': 'Lưu trò chơi',
+      'loadGame': 'Tải trò chơi',
+      'mainMenu': 'Menu chính',
+      'startGame': 'Bắt đầu chơi',
+      'continueGame': 'Tiếp tục',
+      'slotEmpty': '— trống —',
+      'namePlaceholder': 'Đặt tên bản lưu…',
+      'noSaves': 'Chưa có bản lưu nào',
+      'day': 'Ngày {d}',
+      'level': 'Cấp {l}',
+      'locDreamis': 'Dreamis',
+      'locFloor': 'Hầm ngục — Tầng {f}',
+      'deleteHint': 'Xóa bản lưu này',
+      'deleteConfirm': 'Chắc chứ?',
+      'export': 'Xuất bản lưu',
+      'import': 'Nhập bản lưu',
+      'imported': 'Đã nhập {n} bản lưu',
+      'importFailed': 'Nhập thất bại — không phải tệp lưu của Dreamion',
+      'introSkip': 'Bỏ qua',
+      'intro1': 'Các vương quốc xưa đã không còn. Còn lại là Dreamis — thị trấn cảng nơi rìa thế giới, sống nhờ buôn bán, cá và vàng của Hội.',
+      'intro2': 'Dưới thị trấn, lòng đất rỗng. Hơn trăm tầng xuống sâu — chưa ai từng thấy đáy.',
+      'intro3': 'Thứ ngủ dưới đó trả giá cho tất cả: Hội đưa người tình nguyện xuống, rồi mua lại những gì số ít kẻ sống sót mang lên.',
+      'intro4': 'Ngươi đến với túi rỗng và cái tên chẳng ai biết. Phần còn lại phải tự mình giành lấy.'
     },
     'dungeon': {
       'portalTown': 'Cổng đến Dreamis',
@@ -671,6 +699,7 @@ export default {
       'itmi_rawSteel': 'Thép thô', 'itmi_heatedSteel': 'Thép nung', 'itmi_roughBlade': 'Lưỡi thô',
       'itfo_herb': 'Cỏ đồng', 'itmi_flask': 'Lọ rỗng', 'itfo_stew': 'Món hầm no bụng',
       'itmi_pickaxe': 'Cuốc chim', 'itmi_ironOre': 'Quặng sắt', 'itmi_goldOre': 'Quặng vàng', 'itmi_stoneChunk': 'Tảng đá',
+      'itmi_charcoal': 'Than củi', 'itmi_sulfur': 'Lưu huỳnh', 'itmi_alcohol': 'Rượu mạnh', 'itmi_fat': 'Mỡ động vật',
       'itmi_lumberAxe': 'Rìu đốn gỗ', 'itmi_woodStem': 'Khúc gỗ', 'itmi_woodStick': 'Que gỗ',
       'itfo_rice': 'Gạo', 'itfo_berry': 'Quả mọng',
       'itfo_riceBread': 'Bánh mì gạo', 'itfo_fruitSalad': 'Salad trái cây', 'itfo_meatHangover': 'Thịt giã rượu',
@@ -785,6 +814,9 @@ export default {
       'dragLook': 'Kéo bên phải: nhìn'
     },
     'objective': 'Tìm những mảnh giấc mơ',
+    'intro': {
+      'skip': 'Bỏ qua phần mở đầu'
+    },
     'clickToLook': 'Nhấp để nhìn xung quanh',
     'npcLine': 'Suỵt… giấc mơ đang phai dần. Hãy thu thập những mảnh phát sáng!',
     'complete': {

@@ -186,7 +186,7 @@ export default {
     'journal': {
       'title': '일지', 'active': '진행 중', 'done': '완료', 'notes': '메모',
       'empty': '아직 아무것도 없다.', 'chapter': '장', 'chapterAdvance': '장 오벨리스크',
-      'chapterNow': '{n}장이 시작된다.', 'questDone': '퀘스트 완료!'
+      'chapterNow': '{n}장이 시작된다.', 'questDone': '퀘스트 완료!', 'clock': '{day}일차 · {time}'
     },
     'quest': {
       'lostRing': {
@@ -311,7 +311,35 @@ export default {
     'save': {
       'saved': '빠른 저장',
       'loaded': '빠른 불러오기',
-      'none': '빠른 저장 없음'
+      'none': '빠른 저장 없음',
+      'savedSlot': '게임 저장됨',
+      'autosaved': '자동 저장됨',
+      'auto': '자동 저장',
+      'autoBak': '자동 저장 (백업)',
+      'quick': '빠른 저장',
+      'saveGame': '게임 저장',
+      'loadGame': '게임 불러오기',
+      'mainMenu': '메인 메뉴',
+      'startGame': '게임 시작',
+      'continueGame': '계속하기',
+      'slotEmpty': '— 비어 있음 —',
+      'namePlaceholder': '저장 이름 입력…',
+      'noSaves': '저장된 게임이 없습니다',
+      'day': '{d}일차',
+      'level': 'Lv.{l}',
+      'locDreamis': '드레아미스',
+      'locFloor': '던전 — {f}층',
+      'deleteHint': '이 저장 삭제',
+      'deleteConfirm': '정말?',
+      'export': '저장 내보내기',
+      'import': '저장 가져오기',
+      'imported': '{n}개의 저장을 가져왔습니다',
+      'importFailed': '가져오기 실패 — Dreamion 저장 파일이 아닙니다',
+      'introSkip': '건너뛰기',
+      'intro1': '옛 왕국들은 사라졌다. 남은 것은 드레아미스 — 세계 끝자락의 항구 도시. 무역과 물고기, 길드의 금화로 살아간다.',
+      'intro2': '도시 아래 땅은 비어 있다. 지하 100층 이상 — 바닥을 본 자는 아무도 없다.',
+      'intro3': '아래 잠든 무언가가 이 모든 것을 지불한다. 길드는 지원자를 내려보내고, 살아 돌아온 소수가 가져온 것을 사들인다.',
+      'intro4': '빈 주머니와 아무도 모르는 이름으로 도착한다. 나머지는 스스로 쟁취하라.'
     },
     'dungeon': {
       'portalTown': '드리미스로 가는 관문',
@@ -671,6 +699,7 @@ export default {
       'itmi_rawSteel': '거친 강철', 'itmi_heatedSteel': '달군 강철', 'itmi_roughBlade': '거친 검신',
       'itfo_herb': '들풀', 'itmi_flask': '빈 병', 'itfo_stew': '든든한 스튜',
       'itmi_pickaxe': '곡괭이', 'itmi_ironOre': '철광석', 'itmi_goldOre': '금광석', 'itmi_stoneChunk': '돌덩이',
+      'itmi_charcoal': '숯', 'itmi_sulfur': '유황', 'itmi_alcohol': '독한 술', 'itmi_fat': '동물성 지방',
       'itmi_lumberAxe': '나무꾼 도끼', 'itmi_woodStem': '통나무', 'itmi_woodStick': '나무 막대기',
       'itfo_rice': '쌀', 'itfo_berry': '산딸기',
       'itfo_riceBread': '쌀빵', 'itfo_fruitSalad': '과일 샐러드', 'itfo_meatHangover': '해장 고기',
@@ -785,6 +814,9 @@ export default {
       'dragLook': '오른쪽 드래그: 시점'
     },
     'objective': '꿈의 조각을 찾아라',
+    'intro': {
+      'skip': '인트로 건너뛰기'
+    },
     'clickToLook': '클릭하여 둘러보기',
     'npcLine': '쉿… 꿈이 흐려지고 있어. 빛나는 조각을 모아줘!',
     'complete': {

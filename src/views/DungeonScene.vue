@@ -24,7 +24,7 @@ import { grantXp } from '@/game/systems/progression'
 import { markMonsterKilled, isMonsterKilled } from '@/game/systems/dungeonRespawn'
 import { effectiveStat, equipItem, equipped } from '@/game/systems/equipment'
 import { goldCount, addGold, addItem, countOf } from '@/game/systems/inventory'
-import { itemDef } from '@/game/data/items'
+import { itemDef, JOB_REAGENTS } from '@/game/data/items'
 import { hasTrophies, harvestTrophies, resetTrophyGuard } from '@/game/data/trophies'
 import { createPlayerCombat, type PlayerCombat, type ProjectileSpawn } from '@/game/usePlayerCombat'
 import { registerTarget, getTarget, allTargets, applyHit, clearTargets, resistOf, type TargetState, type CombatTarget, type HitOutcome } from '@/game/combat/targets'
@@ -66,6 +66,8 @@ import { createSporeCloud, type SporeCloud } from '@/dream/sporeCloudMesh'
 import { useHotbarSlot, hotbarItem, hotbarCount } from '@/game/systems/hotbar'
 import { actionForEvent, bindToken, keybinds } from '@/game/systems/keybinds'
 import { quickSave, quickLoad } from '@/game/systems/persistence'
+import { setScenePosProvider, consumePendingSpawn, writeSave } from '@/game/saves/saveSystem'
+import { startAutosave } from '@/game/saves/useAutosave'
 import { gameEvents } from '@/game/events'
 import { clockHour } from '@/game/clock'
 import { runWorldStartup, type StartupSpawnOpts } from '@/game/systems/worldStartup'
@@ -102,6 +104,7 @@ const { playSound } = useSounds()
 const router = useRouter()
 const route = useRoute()
 const floor = Math.min(MAX_FLOOR, Math.max(1, Number(route.query.f) || 1))
+let stopAutosave: (() => void) | null = null
 // the BEASTIARY (`#/beastiary`) — the monster gallery + fight arena runs in
 // this same scene so every kind fights with its real dungeon AI/loot pipeline
 const isBeastiary = route.name === 'beastiary'
@@ -515,6 +518,8 @@ const rollCorpseLoot = (id: string): InvEntry[] => {
     if (rng() < 0.3) out.push({ id: 'itpo_potionHp', count: 1 }) // an occasional weak potion
     // a lockpick, very rarely — TRUE humans only (orcs/goblins don't pick locks)
     if (MONSTER[kind!].species === 'human' && rng() < 0.15) out.push({ id: 'itmi_lockpick', count: 1 })
+    // a job-system reagent, VERY rarely — a raider might be carrying charcoal/sulfur/spirit
+    if (rng() < 0.05) out.push({ id: JOB_REAGENTS[Math.floor(rng() * JOB_REAGENTS.length)]!, count: 1 })
   } else if (isUndead) {
     // RISEN DEAD carry no flesh — grave-goods instead: a few tarnished coins and,
     // rarely, a flask still clutched from life. (Checked AFTER humanoid so the
@@ -529,6 +534,10 @@ const rollCorpseLoot = (id: string): InvEntry[] => {
     // player's talents (see `harvestTrophies` / MONSTER_TROPHIES). A delver sells
     // those in town for coin — monsters never "own" money.
     out.push({ id: 'itfo_meat', count: BIG_BEASTS.has(kind!) ? 2 : 1 })
+    // molerats are the town's steady source of rendered FAT — a job-system reagent.
+    // It drops off EVERY molerat with no skinning talent required (base loot, not a
+    // gated trophy), so the crafting jobs always have a supply to draw on.
+    if (kind === 'molerat') out.push({ id: 'itmi_fat', count: 1 + Math.floor(rng() * 2) }) // 1–2
   }
   // a floor-vault KEY carried "in the stomach" of its holder (floors 5 + 8):
   // slaying it yields the key that opens this floor's key-locked chest
@@ -819,6 +828,9 @@ const rollDungeonLoot = (id: string, valuable: boolean): InvEntry[] => {
   const out: InvEntry[] = [{ id: 'itmi_gold', count: (valuable ? 60 : 20) + Math.floor(rng() * (valuable ? 80 : 40)) }]
   out.push({ id: rng() < 0.5 ? 'itpo_potionHp' : 'itpo_potionMana', count: 1 + (valuable ? 1 : 0) })
   if (rng() < 0.6) out.push({ id: rng() < 0.5 ? 'itmu_arrow' : 'itmu_bolt', count: 5 + Math.floor(rng() * 10) }) // random arrows/bolts
+  // a job-system crafting REAGENT (charcoal/sulfur/spirit) turns up fairly often
+  // in dungeon chests — a valuable one is likelier and may hold two
+  if (rng() < (valuable ? 0.5 : 0.28)) out.push({ id: JOB_REAGENTS[Math.floor(rng() * JOB_REAGENTS.length)]!, count: 1 + (valuable && rng() < 0.4 ? 1 : 0) })
   // HIDDEN chests tucked in the deepest dead-ends reward exploration with a rune or scroll
   if (id.includes('-h')) {
     const goodies = ['itru_runeFire', 'itru_runeIce', 'itsc_scrollFireball', 'itsc_scrollFireStorm', 'itru_runeFireStorm']
@@ -1287,7 +1299,7 @@ const travelTo = (dest: 'town'): void => {
   // returning to town via the dungeon portal → spawn at the town's dungeon
   // portal (not the harbour dock); WorldScene reads this one-shot flag onMounted
   sessionStorage.setItem('dreamReturnFromDungeon', '1')
-  void router.push('/world')
+  void router.push('/dreamis')
   void dest
 }
 
@@ -1323,7 +1335,17 @@ const onCanvasClick = (): void => {
   if (document.pointerLockElement !== canvasRef.value) canvasRef.value?.requestPointerLock()
 }
 const onPointerLockChange = (): void => { isPointerLocked.value = document.pointerLockElement === canvasRef.value }
-const onExitGame = (): void => { showSettings.value = false; void router.push('/world') }
+// ESC → "Main Menu": autosave first (so Continue resumes exactly here next
+// session — skipped while dead: never trap the player in a death save), then
+// a full reboot onto '/' so the menu starts from a clean slate
+const onExitGame = async (): Promise<void> => {
+  showSettings.value = false
+  try {
+    if (!dead.value) await writeSave('auto', t('dream.save.auto'))
+  } catch { /* exit anyway — the last rotation survives */ }
+  window.location.hash = '#/'
+  window.location.reload()
+}
 
 const onPlayerDeath = (): void => {
   dead.value = true
@@ -1335,7 +1357,7 @@ const onPlayerDeath = (): void => {
   const goldLost = Math.floor(goldCount.value * 0.1)
   if (goldLost > 0) addGold(-goldLost)
   setPendingRescue(goldLost)
-  window.setTimeout(() => { playerStats.value.hp = effectiveStat('hpMax'); void router.push('/world') }, 2600)
+  window.setTimeout(() => { playerStats.value.hp = effectiveStat('hpMax'); void router.push('/dreamis') }, 2600)
 }
 
 // ── environmental hazard: standing in a hazard zone sears (lava, floor 7) or
@@ -2087,8 +2109,9 @@ const onGameKey = (e: KeyboardEvent): void => {
       toast(res.ok && res.itemId ? `${t(`dream.items.${itemDef(res.itemId)?.nameKey ?? ''}`)} ✓` : t('dream.hotbar.empty'))
       break
     }
-    case 'quickSave': quickSave(); toast(t('dream.save.saved')); break
-    case 'quickLoad': toast(quickLoad() ? t('dream.save.loaded') : t('dream.save.none')); break
+    case 'quickSave': void quickSave(t('dream.save.quick')).then(() => toast(t('dream.save.saved'))); break
+    // a successful quick-load reboots the page — only the failure toast can show
+    case 'quickLoad': void quickLoad().then((ok) => { if (!ok) toast(t('dream.save.none')) }); break
   }
 }
 
@@ -2206,6 +2229,27 @@ onMounted(() => {
   engine.player.yaw = lab ? -Math.PI / 2 : 0
   engine.player.x = world.entrance.x + -Math.sin(engine.player.yaw) * 2.5
   engine.player.z = world.entrance.z + -Math.cos(engine.player.yaw) * 2.5
+  // a just-loaded save overrides the entrance spawn with its exact position
+  const loadedSpawn = consumePendingSpawn('dungeon')
+  if (loadedSpawn) {
+    engine.player.x = loadedSpawn.x
+    engine.player.z = loadedSpawn.z
+    engine.player.yaw = loadedSpawn.yaw
+  }
+  // saves anchor here (beastiary is a gallery, not a place worth saving —
+  // its saves fall back to the town spawn); autosave pauses with the sim
+  if (!isBeastiary) {
+    setScenePosProvider(() => engine ? ({
+      route: 'dungeon', floor, ...(isChallenge ? { ch: String(route.query.ch) } : {}),
+      x: engine.player.x, z: engine.player.z, yaw: engine.player.yaw
+    }) : null)
+    stopAutosave = startAutosave({
+      isBlocked: () => !isLive.value || dead.value,
+      canSaveNow: () => !dead.value,
+      title: () => t('dream.save.auto'),
+      onSaved: () => toast(t('dream.save.autosaved'))
+    })
+  }
   combat = createPlayerCombat({
     engine: () => engine,
     playSound: (n, r, p) => playSound(n, r, p),
@@ -2318,6 +2362,8 @@ onMounted(() => {
 
 onUnmounted(() => {
   flushFog() // persist any freshly-uncovered fog before leaving the floor
+  setScenePosProvider(null)
+  stopAutosave?.()
   stopGameplay()
   stopAmbientMusic()
   clearBuffs() // a timed buff must not survive the scene that granted it
@@ -2481,7 +2527,7 @@ void mobsiState
     JournalPanel(:open="showJournal" @close="showJournal = false")
     MapOverlay(:open="showMap" :map-id="activeMapId" :pose="mapPose" :world-bounds="world?.bounds ?? null" @close="showMap = false")
     BookOverlay(:open="showBook" :book-id="activeBookId" @close="showBook = false")
-    SettingsMenu(:open="showSettings" @close="showSettings = false" @exit="onExitGame")
+    SettingsMenu(:open="showSettings" @close="showSettings = false" @exit="onExitGame" @saved="toast(t('dream.save.savedSlot'))")
     ContainerPanel(:open="showContainer" :mobsi-id="containerTarget" :loot-only="!!containerTarget && containerTarget.startsWith('corpse-')" :title-key="containerTarget && containerTarget.startsWith('corpse-') ? 'dream.dungeon.plunder' : 'dream.mobsi.chest'" :title-name="containerTitleName" @close="onContainerClose" @taken="toast")
     LockpickPanel(:open="showLockpick" :sequence="lockpickSequence" @close="showLockpick = false" @unlocked="onLockpickUnlocked" @feedback="toast")
     //- the beastiary's arena challenge board + its level-editor palette

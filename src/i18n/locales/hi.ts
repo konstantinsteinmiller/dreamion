@@ -186,7 +186,7 @@ export default {
     'journal': {
       'title': 'दैनिकी', 'active': 'सक्रिय', 'done': 'पूर्ण', 'notes': 'टिप्पणियाँ',
       'empty': 'यहाँ अभी कुछ नहीं।', 'chapter': 'अध्याय', 'chapterAdvance': 'अध्याय स्तंभ',
-      'chapterNow': 'अध्याय {n} शुरू होता है।', 'questDone': 'कार्य पूरा हुआ!'
+      'chapterNow': 'अध्याय {n} शुरू होता है।', 'questDone': 'कार्य पूरा हुआ!', 'clock': 'दिन {day} · {time}'
     },
     'quest': {
       'lostRing': {
@@ -311,7 +311,35 @@ export default {
     'save': {
       'saved': 'क्विक सेव',
       'loaded': 'क्विक लोड',
-      'none': 'कोई क्विक सेव नहीं'
+      'none': 'कोई क्विक सेव नहीं',
+      'savedSlot': 'गेम सेव हुआ',
+      'autosaved': 'ऑटोसेव हुआ',
+      'auto': 'ऑटोसेव',
+      'autoBak': 'ऑटोसेव (बैकअप)',
+      'quick': 'क्विक सेव',
+      'saveGame': 'गेम सेव करें',
+      'loadGame': 'गेम लोड करें',
+      'mainMenu': 'मुख्य मेनू',
+      'startGame': 'गेम शुरू करें',
+      'continueGame': 'जारी रखें',
+      'slotEmpty': '— खाली —',
+      'namePlaceholder': 'इस सेव का नाम रखें…',
+      'noSaves': 'अभी कोई सेव नहीं है',
+      'day': 'दिन {d}',
+      'level': 'स्तर {l}',
+      'locDreamis': 'ड्रेमिस',
+      'locFloor': 'कालकोठरी — मंज़िल {f}',
+      'deleteHint': 'यह सेव हटाएँ',
+      'deleteConfirm': 'पक्का?',
+      'export': 'सेव निर्यात करें',
+      'import': 'सेव आयात करें',
+      'imported': '{n} सेव आयात हुए',
+      'importFailed': 'आयात विफल — यह Dreamion सेव फ़ाइल नहीं है',
+      'introSkip': 'छोड़ें',
+      'intro1': 'पुराने राज्य मिट गए। बचा है ड्रेमिस — दुनिया के किनारे बसा बंदरगाह शहर, जो व्यापार, मछली और गिल्ड के सोने पर जीता है।',
+      'intro2': 'शहर के नीचे धरती खोखली है। सौ से ज़्यादा मंज़िलें नीचे — और तल किसी ने नहीं देखा।',
+      'intro3': 'जो नीचे सोया है, वही सब कुछ चुकाता है: गिल्ड इच्छुकों को नीचे भेजती है और जो थोड़े-से बचकर लौटते हैं, उनका माल खरीद लेती है।',
+      'intro4': 'तुम खाली जेब और बेनाम आये हो। बाक़ी सब तुम्हें कमाना होगा।'
     },
     'dungeon': {
       'portalTown': 'ड्रीमिस का पोर्टल',
@@ -671,6 +699,7 @@ export default {
       'itmi_rawSteel': 'कच्चा इस्पात', 'itmi_heatedSteel': 'तपाया इस्पात', 'itmi_roughBlade': 'कच्चा फल',
       'itfo_herb': 'घास की जड़ी', 'itmi_flask': 'खाली शीशी', 'itfo_stew': 'भरपूर शोरबा',
       'itmi_pickaxe': 'कुदाल', 'itmi_ironOre': 'लोहे का अयस्क', 'itmi_goldOre': 'सोने का अयस्क', 'itmi_stoneChunk': 'पत्थर का टुकड़ा',
+      'itmi_charcoal': 'लकड़ी का कोयला', 'itmi_sulfur': 'गंधक', 'itmi_alcohol': 'तेज़ शराब', 'itmi_fat': 'पशु वसा',
       'itmi_lumberAxe': 'लकड़हारे की कुल्हाड़ी', 'itmi_woodStem': 'लकड़ी का तना', 'itmi_woodStick': 'लकड़ी की छड़ें',
       'itfo_rice': 'चावल', 'itfo_berry': 'जामुन',
       'itfo_riceBread': 'चावल की रोटी', 'itfo_fruitSalad': 'फलों का सलाद', 'itfo_meatHangover': 'मांस का हैंगओवर',
@@ -785,6 +814,9 @@ export default {
       'dragLook': 'दाईं ओर खींचें: देखें'
     },
     'objective': 'सपने के टुकड़े खोजें',
+    'intro': {
+      'skip': 'परिचय छोड़ें'
+    },
     'clickToLook': 'चारों ओर देखने के लिए क्लिक करें',
     'npcLine': 'श्श… सपना धुंधला हो रहा है। चमकते टुकड़े इकट्ठा करो!',
     'complete': {

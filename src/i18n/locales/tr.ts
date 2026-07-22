@@ -186,7 +186,7 @@ export default {
     'journal': {
       'title': 'Günlük', 'active': 'Etkin', 'done': 'Tamamlanan', 'notes': 'Notlar',
       'empty': 'Henüz bir şey yok.', 'chapter': 'Bölüm', 'chapterAdvance': 'Bölüm dikilitaşı',
-      'chapterNow': 'Bölüm {n} başlıyor.', 'questDone': 'Görev tamamlandı!'
+      'chapterNow': 'Bölüm {n} başlıyor.', 'questDone': 'Görev tamamlandı!', 'clock': 'Gün {day} · {time}'
     },
     'quest': {
       'lostRing': {
@@ -311,7 +311,35 @@ export default {
     'save': {
       'saved': 'Hızlı kaydedildi',
       'loaded': 'Hızlı yüklendi',
-      'none': 'Hızlı kayıt yok'
+      'none': 'Hızlı kayıt yok',
+      'savedSlot': 'Oyun kaydedildi',
+      'autosaved': 'Otomatik kaydedildi',
+      'auto': 'Otomatik kayıt',
+      'autoBak': 'Otomatik kayıt (yedek)',
+      'quick': 'Hızlı kayıt',
+      'saveGame': 'Oyunu kaydet',
+      'loadGame': 'Oyun yükle',
+      'mainMenu': 'Ana menü',
+      'startGame': 'Oyuna başla',
+      'continueGame': 'Devam et',
+      'slotEmpty': '— boş —',
+      'namePlaceholder': 'Bu kayda bir ad ver…',
+      'noSaves': 'Henüz kayıtlı oyun yok',
+      'day': 'Gün {d}',
+      'level': 'Sv. {l}',
+      'locDreamis': 'Dreamis',
+      'locFloor': 'Zindan — Kat {f}',
+      'deleteHint': 'Bu kaydı sil',
+      'deleteConfirm': 'Emin misin?',
+      'export': 'Kayıtları dışa aktar',
+      'import': 'Kayıtları içe aktar',
+      'imported': '{n} kayıt içe aktarıldı',
+      'importFailed': 'İçe aktarma başarısız — Dreamion kayıt dosyası değil',
+      'introSkip': 'Atla',
+      'intro1': 'Eski krallıklar yok oldu. Geriye Dreamis kaldı — dünyanın kıyısında, ticaret, balık ve Loncanın altınıyla yaşayan bir liman kasabası.',
+      'intro2': 'Kasabanın altında toprak oyuk. Yüzden fazla kat aşağı — ve kimse dibi görmedi.',
+      'intro3': 'Aşağıda uyuyan şey her şeyin bedelini ödüyor: Lonca gönüllüleri aşağı yollar, hayatta kalan azınlığın çıkardıklarını satın alır.',
+      'intro4': 'Boş ceplerle ve kimsenin bilmediği bir adla geliyorsun. Gerisini kazanmak sana kalmış.'
     },
     'dungeon': {
       'portalTown': 'Dreamis’e portal',
@@ -671,6 +699,7 @@ export default {
       'itmi_rawSteel': 'Ham çelik', 'itmi_heatedSteel': 'Kızgın çelik', 'itmi_roughBlade': 'Kaba namlu',
       'itfo_herb': 'Çayır otu', 'itmi_flask': 'Boş şişe', 'itfo_stew': 'Doyurucu güveç',
       'itmi_pickaxe': 'Kazma', 'itmi_ironOre': 'Demir Cevheri', 'itmi_goldOre': 'Altın Cevheri', 'itmi_stoneChunk': 'Taş Parçası',
+      'itmi_charcoal': 'Odun kömürü', 'itmi_sulfur': 'Kükürt', 'itmi_alcohol': 'Sert alkol', 'itmi_fat': 'Hayvan yağı',
       'itmi_lumberAxe': 'Oduncu Baltası', 'itmi_woodStem': 'Odun Kütüğü', 'itmi_woodStick': 'Tahta çubuklar',
       'itfo_rice': 'Pirinç', 'itfo_berry': 'Orman meyveleri',
       'itfo_riceBread': 'Pirinç ekmeği', 'itfo_fruitSalad': 'Meyve salatası', 'itfo_meatHangover': 'Akşamdan kalma eti',
@@ -785,6 +814,9 @@ export default {
       'dragLook': 'Sağda sürükle: bak'
     },
     'objective': 'Rüya kırıklarını bul',
+    'intro': {
+      'skip': 'Girişi atla'
+    },
     'clickToLook': 'Etrafa bakmak için tıkla',
     'npcLine': 'Psst… rüya soluyor. Parlayan kırıkları topla!',
     'complete': {

@@ -218,7 +218,7 @@ export default {
     'journal': {
       'title': 'Tagebuch', 'active': 'Aktiv', 'done': 'Erledigt', 'notes': 'Notizen',
       'empty': 'Noch nichts hier.', 'chapter': 'Kapitel', 'chapterAdvance': 'Kapitel-Obelisk',
-      'chapterNow': 'Kapitel {n} beginnt.', 'questDone': 'Quest abgeschlossen!'
+      'chapterNow': 'Kapitel {n} beginnt.', 'questDone': 'Quest abgeschlossen!', 'clock': 'Tag {day} · {time}'
     },
     'quest': {
       'lostRing': {
@@ -337,7 +337,7 @@ export default {
       'none': 'Du hast keine Karte dieser Gegend.',
       'close': 'M drücken oder klicken zum Schließen',
       'town': 'Dreamis & Umland',
-      'floor1': 'Die Höhlen', 'floor2': 'Der Berg', 'floor3': 'Der Wald', 'floor4': 'Die Gruft', 'floor5': 'Der Abgrund', 'floor6': 'Die Pilztiefe', 'floor7': 'Der Vulkan', 'floor8': 'Die Frostöde', 'floor9': 'Der Faulsumpf',
+      'floor1': 'Dungeon — Die Höhlen', 'floor2': 'Dungeon — Der Berg', 'floor3': 'Dungeon — Der Wald', 'floor4': 'Dungeon — Die Gruft', 'floor5': 'Dungeon — Der Abgrund', 'floor6': 'Dungeon — Die Pilztiefe', 'floor7': 'Dungeon — Der Vulkan', 'floor8': 'Dungeon — Die Frostöde', 'floor9': 'Dungeon — Der Faulsumpf',
       'lm': { 'barracks': 'Kaserne', 'prison': 'Gefängnis', 'trader': 'Händler', 'tavern': 'Taverne', 'smithy': 'Schmiede', 'armoury': 'Waffenkammer', 'alchemist': 'Alchemist', 'huntersLodge': 'Jägerhütte', 'courthouse': 'Gerichtshaus', 'mayorManor': 'Bürgermeisterhaus', 'fineGoods': 'Feine Waren', 'estate': 'Anwesen', 'mageTower': 'Magierturm', 'guild': 'Abenteurergilde', 'farmhouse': 'Bauernhof', 'entrance': 'Eingang', 'exit': 'Abstieg', 'boss': 'Höhle' }
     },
     'books': {
@@ -353,7 +353,35 @@ export default {
     'save': {
       'saved': 'Schnellgespeichert',
       'loaded': 'Schnellgeladen',
-      'none': 'Kein Schnellspeicher'
+      'none': 'Kein Schnellspeicher',
+      'savedSlot': 'Spiel gespeichert',
+      'autosaved': 'Automatisch gespeichert',
+      'auto': 'Autospeicherung',
+      'autoBak': 'Autospeicherung (Sicherung)',
+      'quick': 'Schnellspeicherung',
+      'saveGame': 'Spiel speichern',
+      'loadGame': 'Spiel laden',
+      'mainMenu': 'Hauptmenü',
+      'startGame': 'Spiel starten',
+      'continueGame': 'Fortsetzen',
+      'slotEmpty': '— leer —',
+      'namePlaceholder': 'Spielstand benennen…',
+      'noSaves': 'Noch keine Spielstände',
+      'day': 'Tag {d}',
+      'level': 'Stufe {l}',
+      'locDreamis': 'Dreamis',
+      'locFloor': 'Dungeon — Ebene {f}',
+      'deleteHint': 'Diesen Spielstand löschen',
+      'deleteConfirm': 'Sicher?',
+      'export': 'Spielstände exportieren',
+      'import': 'Spielstände importieren',
+      'imported': '{n} Spielstand/-stände importiert',
+      'importFailed': 'Import fehlgeschlagen — keine Dreamion-Sicherung',
+      'introSkip': 'Überspringen',
+      'intro1': 'Die alten Königreiche sind dahin. Geblieben ist Dreamis — eine Hafenstadt am Rand der Welt, die von Handel, Fisch und dem Gold der Gilde lebt.',
+      'intro2': 'Unter der Stadt ist die Erde hohl. Hundert Ebenen und mehr hinab, und keiner hat je den Grund gesehen.',
+      'intro3': 'Was unten schläft, bezahlt das alles: Die Gilde schickt die Willigen hinab und kauft, was die wenigen Überlebenden heraufschaffen.',
+      'intro4': 'Du kommst mit leeren Taschen und einem Namen, den keiner kennt. Der Rest liegt an dir.'
     },
     'dungeon': {
       'portalTown': 'Portal nach Dreamis',
@@ -361,10 +389,10 @@ export default {
       'leave': 'Zurück nach Dreamis',
       'descend': 'Hinab zu Ebene 2',
       'floor2Soon': 'Der Weg nach unten ist versiegelt — Ebene 2 folgt später.',
-      'returned': 'Du trittst zurück in den Kerker.',
+      'returned': 'Du trittst zurück in den Dungeon.',
       'defeated': 'Du wurdest besiegt…',
-      'portal': 'Kerkerportal',
-      'enter': 'Kerker betreten',
+      'portal': 'Dungeonportal',
+      'enter': 'Dungeon betreten',
       'jumpAsk': 'Bring mich zu einer Ebene…',
       'jumpFloor': '▾ Ebene {floor}',
       'guideName': 'Wächterin Ksenia',
@@ -732,6 +760,7 @@ export default {
       'itmi_rawSteel': 'Rohstahl', 'itmi_heatedSteel': 'Erhitzter Stahl', 'itmi_roughBlade': 'Rohe Klinge',
       'itfo_herb': 'Wiesenkraut', 'itmi_flask': 'Leere Phiole', 'itfo_stew': 'Deftiger Eintopf',
       'itmi_pickaxe': 'Spitzhacke', 'itmi_ironOre': 'Eisenerz', 'itmi_goldOre': 'Golderz', 'itmi_stoneChunk': 'Steinbrocken',
+      'itmi_charcoal': 'Holzkohle', 'itmi_sulfur': 'Schwefel', 'itmi_alcohol': 'Hochprozentiger Alkohol', 'itmi_fat': 'Tierfett',
       'itmi_lumberAxe': 'Holzfälleraxt', 'itmi_woodStem': 'Holzstamm', 'itmi_woodStick': 'Holzstäbe',
       'itfo_rice': 'Reis', 'itfo_berry': 'Beeren',
       'itfo_riceBread': 'Reisbrot', 'itfo_fruitSalad': 'Obstsalat', 'itfo_meatHangover': 'Katerfrühstück',
@@ -847,6 +876,9 @@ export default {
       'dragLook': 'Rechts wischen: Umsehen'
     },
     'objective': 'Finde die Traumsplitter',
+    'intro': {
+      'skip': 'Intro überspringen'
+    },
     'clickToLook': 'Klicke, um dich umzusehen',
     'npcLine': 'Psst… der Traum verblasst. Sammle die leuchtenden Splitter!',
     'complete': {

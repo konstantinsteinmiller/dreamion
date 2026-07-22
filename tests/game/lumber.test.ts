@@ -5,7 +5,7 @@ import {
   defineTree, chopStep, treeState, reloadLumber, __resetLumber,
   HITS_PER_STEM, STEM_ITEM, type TreeKind
 } from '@/game/systems/lumber'
-import { quickSave, quickLoad } from '@/game/systems/persistence'
+import { quickSave, restoreQuickInPlace } from '@/game/systems/persistence'
 import { addItem, countOf, clearInventory } from '@/game/systems/inventory'
 import { MERCHANTS } from '@/game/data/merchants'
 import { ITEMS } from '@/game/data/items'
@@ -144,29 +144,29 @@ describe('lumber — persistence', () => {
    * this repo has shipped twice. DELETE `reloadLumber()` from persistence.ts and
    * this test fails; nothing else in the suite would notice.
    */
-  it('quick-load rolls the forest back to the snapshot (reloadAllGameSystems registration)', () => {
+  it('quick-load rolls the forest back to the snapshot (reloadAllGameSystems registration)', async () => {
     addItem('itmi_lumberAxe')
     defineTree({ id: 't1', kind: 'oak', stems: 1 })
-    quickSave() // snapshot: the tree is whole
+    await quickSave() // snapshot: the tree is whole
     chop('t1', chopsFor(1))
     expect(treeState('t1')?.remaining).toBe(0) // felled it
 
-    expect(quickLoad()).toBe(true)
+    expect(await restoreQuickInPlace()).toBe(true)
     // the tree must be STANDING again — if reloadLumber is not registered, the
     // in-memory store keeps remaining: 0 and this is the assertion that trips
     expect(treeState('t1')?.remaining).toBe(1)
     expect(chopStep('t1', rngPlain)).toEqual({ kind: 'progress', hits: 1, needed: HITS_PER_STEM })
   })
 
-  it('quick-load restores a forest that was saved WITH a felled tree', () => {
+  it('quick-load restores a forest that was saved WITH a felled tree', async () => {
     addItem('itmi_lumberAxe')
     defineTree({ id: 't1', kind: 'oak', stems: 1 })
     chop('t1', chopsFor(1))
-    quickSave() // snapshot: already felled
+    await quickSave() // snapshot: already felled
     __resetLumber()
     defineTree({ id: 't1', kind: 'oak', stems: 1 }) // a fresh scene mount
     expect(treeState('t1')?.remaining).toBe(1)
-    quickLoad()
+    await restoreQuickInPlace()
     expect(treeState('t1')?.remaining).toBe(0) // it stays a stump
   })
 })

@@ -2,15 +2,17 @@ import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-rou
 import { beginWorldTransition } from '@/use/useWorldTransition'
 
 const routes: RouteRecordRaw[] = [
-  // land straight in the town
-  { path: '/', redirect: '/world' },
+  // the Gothic-style main menu (Start Game / Continue / Load / Settings)
+  { path: '/', name: 'menu', component: () => import('@/views/MainMenuScene.vue') },
   { path: '/dream', name: 'main', component: () => import('@/views/DreamScene.vue') },
   // Feature Gauntlet — the Gothic-mechanics test scene. The component
   // self-gates (dev builds always; production only with the debug flag),
   // so shipping the route is safe: normal players get redirected to '/'.
   { path: '/gauntlet', name: 'gauntlet', component: () => import('@/views/GauntletScene.vue') },
-  // Dreamis — the harbour-town main world.
-  { path: '/world', name: 'world', component: () => import('@/views/WorldScene.vue') },
+  // Dreamis — the harbour-town main world. (Renamed from /world; the old
+  // path stays as a redirect so bookmarks and QA scripts keep working.)
+  { path: '/dreamis', name: 'world', component: () => import('@/views/WorldScene.vue') },
+  { path: '/world', redirect: (to) => ({ path: '/dreamis', query: to.query }) },
   // The dungeon (floor 1) — reached via the town portal / return scroll.
   { path: '/dungeon', name: 'dungeon', component: () => import('@/views/DungeonScene.vue') },
   // The Beastiary — every monster live on a huge field + the fight arena.

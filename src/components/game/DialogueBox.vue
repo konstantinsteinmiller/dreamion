@@ -16,7 +16,7 @@ import type { DialogueChoice } from '@/game/systems/dialogue'
 import type { DialogueLine } from '@/game/defs/DialogueDef'
 import { playDialogSpeech, stopDialogSpeech } from '@/game/systems/speech'
 import { translateDialogText, setDialogueLocale } from '@/game/systems/dialogueLang'
-import useUser, { DEFAULT_READ_SPEED } from '@/use/useUser'
+import useUser from '@/use/useUser'
 
 /**
  * Dialogue overlay — Gothic 2's conversation UI: black letterbox bars, a
@@ -77,45 +77,65 @@ const clearTimers = (): void => {
 // Reading pace is player-adjustable (Settings → Gameplay): `userReadSpeed`
 // characters/second, default 15 (13–60). It IS the typewriter reveal rate, and
 // also feeds the no-voice auto-advance time.
-const READ_BASE = 450 // a small fixed pause on top of the per-character time
 // typewriter reveal: exactly `userReadSpeed` chars/second (a left click hurries
 // it to the end; right-click / Esc skips the whole line — see the handlers below)
 const typeMs = (): number => Math.max(6, Math.round(1000 / userReadSpeed.value))
-// No-voice auto-advance = base + per-character time at the chosen speed. The
-// extra 30% reading slack is applied ONLY at the DEFAULT speed; a player who
-// deliberately picked a speed gets exactly that pace (no hidden slowdown).
-const readingMs = (text: string): number => {
-  const slack = userReadSpeed.value === DEFAULT_READ_SPEED ? 1.3 : 1
-  return Math.round((READ_BASE + (text.length * 1000) / userReadSpeed.value) * slack)
-}
+// A no-voice line holds READ_HOLD after the typewriter REALLY finishes (the
+// reveal interval drifts, so a precomputed length×speed estimate would eat
+// into the reading pause) — the box never vanishes mid-write and always
+// leaves a beat to finish reading. Click/Esc always cut it shorter.
+const READ_HOLD = 1500
+// no-VO bookkeeping for the CURRENT line: whether the speech lookup came back
+// voiceless, and how to schedule the post-typewriter hold (set per line below)
+let lineVoiceless = false
+let scheduleHold: ((remainingChars: number) => void) | null = null
 
 // re-run on `locale` too, so switching language mid-conversation re-renders the
 // current line's text (and reloads its localised voice-over)
 watch([currentLine, locale], ([line]) => {
   clearTimers()
   stopDialogSpeech()
+  lineVoiceless = false
+  scheduleHold = null
   if (!line) { revealed.value = ''; fullLine.value = ''; return }
   const token = ++lineToken
   const full = lineText(line)
   fullLine.value = full // reserve the final box size up-front
   revealed.value = ''
+  const advance = (): void => { if (token === lineToken && currentLine.value === line) advanceDialogue() }
+  // `remainingChars` lets a quick-finish click keep the un-hurried pace: the
+  // hold starts where the typewriter WOULD have ended, not at the click
+  scheduleHold = (remainingChars: number): void => {
+    if (token !== lineToken) return
+    if (advanceTimer != null) window.clearTimeout(advanceTimer)
+    advanceTimer = window.setTimeout(advance, remainingChars * typeMs() + READ_HOLD)
+  }
   // typewriter
   let i = 0
-  const step = typeMs()
   typeTimer = window.setInterval(() => {
-    if (i >= full.length) { if (typeTimer != null) { window.clearInterval(typeTimer); typeTimer = null } return }
+    if (i >= full.length) {
+      if (typeTimer != null) { window.clearInterval(typeTimer); typeTimer = null }
+      if (lineVoiceless) scheduleHold?.(0) // anchored to the real end of typing
+      return
+    }
     revealed.value += full[i++]
-  }, step)
+  }, typeMs())
 
-  const advance = (): void => { if (token === lineToken && currentLine.value === line) advanceDialogue() }
   // start the voice-over. If a clip is PLAYING → advance only when it FINISHES
   // ('ended' → advance); a generous safety timer (well past the clip) guards
   // against a missed 'ended' without ever cutting the audio off. If there's NO
-  // voice → advance after the reading time above.
+  // voice → the typewriter completion above schedules the READ_HOLD advance.
   void playDialogSpeech(dialogueNpcId.value, line.voiceId, advance).then((durMs) => {
     if (token !== lineToken) return
+    if (durMs == null) {
+      lineVoiceless = true
+      // a short line can finish typing before the (missing-)voice lookup
+      // resolves — the interval is gone, so start the hold from here
+      if (typeTimer == null) scheduleHold?.(0)
+      return
+    }
     if (advanceTimer != null) window.clearTimeout(advanceTimer)
-    advanceTimer = window.setTimeout(advance, durMs == null ? readingMs(full) : durMs > 0 ? durMs + 2500 : 30000)
+    advanceTimer = window.setTimeout(advance, durMs > 0 ? durMs + 2500 : 30000)
   })
 })
 
@@ -133,8 +153,13 @@ const skipLine = (): void => {
 const finishOrAdvance = (): void => {
   if (!dialogueSpeaking.value) return
   if (revealed.value.length < fullLine.value.length) {
+    const remaining = fullLine.value.length - revealed.value.length
     if (typeTimer != null) { window.clearInterval(typeTimer); typeTimer = null }
-    revealed.value = fullLine.value // show the rest instantly; auto-advance/VO still runs
+    revealed.value = fullLine.value // show the rest instantly; a VO keeps playing
+    // no voice: the killed typewriter can no longer schedule the hold — do it
+    // here, paced as if typing had run on (the reveal click buys reading time,
+    // it doesn't shorten it; a second click advances immediately)
+    if (lineVoiceless) scheduleHold?.(remaining)
   } else {
     skipLine()
   }

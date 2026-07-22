@@ -186,7 +186,7 @@ export default {
     'journal': {
       'title': 'Dagboek', 'active': 'Actief', 'done': 'Voltooid', 'notes': 'Notities',
       'empty': 'Nog niets hier.', 'chapter': 'Hoofdstuk', 'chapterAdvance': 'Hoofdstukobelisk',
-      'chapterNow': 'Hoofdstuk {n} begint.', 'questDone': 'Opdracht voltooid!'
+      'chapterNow': 'Hoofdstuk {n} begint.', 'questDone': 'Opdracht voltooid!', 'clock': 'Dag {day} · {time}'
     },
     'quest': {
       'lostRing': {
@@ -311,7 +311,35 @@ export default {
     'save': {
       'saved': 'Snel opgeslagen',
       'loaded': 'Snel geladen',
-      'none': 'Geen snelle save'
+      'none': 'Geen snelle save',
+      'savedSlot': 'Spel opgeslagen',
+      'autosaved': 'Automatisch opgeslagen',
+      'auto': 'Autosave',
+      'autoBak': 'Autosave (kopie)',
+      'quick': 'Snelle save',
+      'saveGame': 'Spel opslaan',
+      'loadGame': 'Spel laden',
+      'mainMenu': 'Hoofdmenu',
+      'startGame': 'Spel starten',
+      'continueGame': 'Doorgaan',
+      'slotEmpty': '— leeg —',
+      'namePlaceholder': 'Geef deze save een naam…',
+      'noSaves': 'Nog geen opgeslagen spellen',
+      'day': 'Dag {d}',
+      'level': 'Niv. {l}',
+      'locDreamis': 'Dreamis',
+      'locFloor': 'Kerker — verdieping {f}',
+      'deleteHint': 'Deze save verwijderen',
+      'deleteConfirm': 'Zeker?',
+      'export': 'Saves exporteren',
+      'import': 'Saves importeren',
+      'imported': '{n} save(s) geïmporteerd',
+      'importFailed': 'Import mislukt — geen Dreamion-savebestand',
+      'introSkip': 'Overslaan',
+      'intro1': 'De oude koninkrijken zijn verdwenen. Wat rest is Dreamis — een havenstad aan de rand van de wereld, levend van handel, vis en het goud van het Gilde.',
+      'intro2': 'Onder de stad is de aarde hol. Honderd verdiepingen en meer omlaag, en niemand heeft ooit de bodem gezien.',
+      'intro3': 'Wat daar beneden slaapt, betaalt dit alles: het Gilde stuurt de gewilligen omlaag en koopt wat de weinige overlevenden mee terug brengen.',
+      'intro4': 'Je komt aan met lege zakken en een naam die niemand kent. De rest moet je verdienen.'
     },
     'dungeon': {
       'portalTown': 'Portaal naar Dreamis',
@@ -671,6 +699,7 @@ export default {
       'itmi_rawSteel': 'Ruw staal', 'itmi_heatedSteel': 'Verhit staal', 'itmi_roughBlade': 'Ruw lemmet',
       'itfo_herb': 'Weidekruid', 'itmi_flask': 'Lege flacon', 'itfo_stew': 'Stevige stoofpot',
       'itmi_pickaxe': 'Houweel', 'itmi_ironOre': 'IJzererts', 'itmi_goldOre': 'Gouderts', 'itmi_stoneChunk': 'Steenbrok',
+      'itmi_charcoal': 'Houtskool', 'itmi_sulfur': 'Zwavel', 'itmi_alcohol': 'Sterke drank', 'itmi_fat': 'Dierlijk vet',
       'itmi_lumberAxe': 'Houthakkersbijl', 'itmi_woodStem': 'Houtstam', 'itmi_woodStick': 'Houtstokken',
       'itfo_rice': 'Rijst', 'itfo_berry': 'Bessen',
       'itfo_riceBread': 'Rijstbrood', 'itfo_fruitSalad': 'Fruitsalade', 'itfo_meatHangover': 'Vleeskater',
@@ -785,6 +814,9 @@ export default {
       'dragLook': 'Sleep rechts: rondkijken'
     },
     'objective': 'Vind de droomscherven',
+    'intro': {
+      'skip': 'Intro overslaan'
+    },
     'clickToLook': 'Klik om rond te kijken',
     'npcLine': 'Psst… de droom vervaagt. Verzamel de gloeiende scherven!',
     'complete': {

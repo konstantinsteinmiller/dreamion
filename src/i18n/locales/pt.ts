@@ -186,7 +186,7 @@ export default {
     'journal': {
       'title': 'Diário', 'active': 'Ativas', 'done': 'Concluídas', 'notes': 'Notas',
       'empty': 'Ainda não há nada.', 'chapter': 'Capítulo', 'chapterAdvance': 'Obelisco de capítulo',
-      'chapterNow': 'Começa o capítulo {n}.', 'questDone': 'Missão concluída!'
+      'chapterNow': 'Começa o capítulo {n}.', 'questDone': 'Missão concluída!', 'clock': 'Dia {day} · {time}'
     },
     'quest': {
       'lostRing': {
@@ -311,7 +311,35 @@ export default {
     'save': {
       'saved': 'Salvo rápido',
       'loaded': 'Carregado rápido',
-      'none': 'Sem save rápido'
+      'none': 'Sem save rápido',
+      'savedSlot': 'Jogo salvo',
+      'autosaved': 'Salvo automaticamente',
+      'auto': 'Salvamento automático',
+      'autoBak': 'Salvamento automático (cópia)',
+      'quick': 'Save rápido',
+      'saveGame': 'Salvar jogo',
+      'loadGame': 'Carregar jogo',
+      'mainMenu': 'Menu principal',
+      'startGame': 'Iniciar jogo',
+      'continueGame': 'Continuar',
+      'slotEmpty': '— vazio —',
+      'namePlaceholder': 'Dê um nome ao save…',
+      'noSaves': 'Ainda não há jogos salvos',
+      'day': 'Dia {d}',
+      'level': 'Nv. {l}',
+      'locDreamis': 'Dreamis',
+      'locFloor': 'Masmorra — Andar {f}',
+      'deleteHint': 'Apagar este save',
+      'deleteConfirm': 'Certeza?',
+      'export': 'Exportar saves',
+      'import': 'Importar saves',
+      'imported': '{n} save(s) importado(s)',
+      'importFailed': 'Falha na importação — não é um arquivo do Dreamion',
+      'introSkip': 'Pular',
+      'intro1': 'Os velhos reinos se foram. Resta Dreamis — uma cidade portuária à beira do mundo, vivendo de comércio, peixe e do ouro da Guilda.',
+      'intro2': 'Sob a cidade, a terra é oca. Cem andares ou mais para baixo, e ninguém jamais viu o fundo.',
+      'intro3': 'O que dorme lá embaixo paga por tudo: a Guilda manda os dispostos descerem e compra o que os poucos sobreviventes trazem de volta.',
+      'intro4': 'Você chega de bolsos vazios e sem um nome que valha. O resto terá de conquistar.'
     },
     'dungeon': {
       'portalTown': 'Portal para Dreamis',
@@ -671,6 +699,7 @@ export default {
       'itmi_rawSteel': 'Aço bruto', 'itmi_heatedSteel': 'Aço aquecido', 'itmi_roughBlade': 'Lâmina bruta',
       'itfo_herb': 'Erva do prado', 'itmi_flask': 'Frasco vazio', 'itfo_stew': 'Ensopado reforçado',
       'itmi_pickaxe': 'Picareta', 'itmi_ironOre': 'Minério de ferro', 'itmi_goldOre': 'Minério de ouro', 'itmi_stoneChunk': 'Bloco de pedra',
+      'itmi_charcoal': 'Carvão vegetal', 'itmi_sulfur': 'Enxofre', 'itmi_alcohol': 'Aguardente forte', 'itmi_fat': 'Gordura animal',
       'itmi_lumberAxe': 'Machado de lenhador', 'itmi_woodStem': 'Tronco de madeira', 'itmi_woodStick': 'Gravetos de madeira',
       'itfo_rice': 'Arroz', 'itfo_berry': 'Bagas',
       'itfo_riceBread': 'Pão de arroz', 'itfo_fruitSalad': 'Salada de frutas', 'itfo_meatHangover': 'Ressaca de carne',
@@ -785,6 +814,9 @@ export default {
       'dragLook': 'Arraste à direita: olhar'
     },
     'objective': 'Encontre os Fragmentos de Sonho',
+    'intro': {
+      'skip': 'Pular intro'
+    },
     'clickToLook': 'Clique para olhar ao redor',
     'npcLine': 'Psiu… o sonho está desaparecendo. Reúna os fragmentos brilhantes!',
     'complete': {

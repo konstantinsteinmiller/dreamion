@@ -2,6 +2,14 @@ import type { ItemDef } from '../defs/ItemDef'
 import { SPELLS, type SpellElement } from './spells'
 
 /**
+ * JOB-SYSTEM crafting REAGENTS that turn up as uncommon LOOT — in dungeon-floor
+ * chests, in town storage chests, and (very rarely) on a downed humanoid raider
+ * or knocked-out townsperson. `itmi_fat` is deliberately NOT here: it comes off
+ * every molerat as guaranteed base loot (see `rollCorpseLoot`) rather than as a
+ * rare find. Consumers pick one at random with their own RNG + rarity gate. */
+export const JOB_REAGENTS = ['itmi_charcoal', 'itmi_sulfur', 'itmi_alcohol'] as const
+
+/**
  * P1 starter item set — one or more items per C_ITEM category.
  *
  * Stats are taken from the ORIGINAL Daedalus sources in the modkit
@@ -749,6 +757,15 @@ const defs: ItemDef[] = [
   { id: 'ittr_scale', nameKey: 'ittr_scale', category: 'misc', value: 30, icon: 'skin', stackable: true },
   { id: 'ittr_hearth', nameKey: 'ittr_hearth', category: 'misc', value: 90, icon: 'gem', stackable: true },
   { id: 'ittr_poison', nameKey: 'ittr_poison', category: 'misc', value: 25, icon: 'flask', stackable: true },
+  // ── crafting reagents for the job system (alchemy/smithing/cooking recipes):
+  //    charcoal + sulfur are the mineral bases, high-proof spirit the solvent, and
+  //    `fat` (rendered tallow) the binder/fuel. `fat` drops off EVERY molerat kill
+  //    (base loot, no skinning talent needed — see rollCorpseLoot); the other three
+  //    are bought/found. All plain stackable misc reagents. ──
+  { id: 'itmi_charcoal', nameKey: 'itmi_charcoal', category: 'misc', value: 4, icon: 'charcoal', stackable: true },
+  { id: 'itmi_sulfur', nameKey: 'itmi_sulfur', category: 'misc', value: 6, icon: 'sulfur', stackable: true },
+  { id: 'itmi_alcohol', nameKey: 'itmi_alcohol', category: 'misc', value: 12, icon: 'alcohol', stackable: true },
+  { id: 'itmi_fat', nameKey: 'itmi_fat', category: 'misc', value: 5, icon: 'fat', stackable: true },
   // ── written documents (ITEM_KAT_DOCS) ──────────────────────────────────
   {
     id: 'itwr_map',

@@ -186,7 +186,7 @@ export default {
     'journal': {
       'title': 'اليوميات', 'active': 'نشطة', 'done': 'منجزة', 'notes': 'ملاحظات',
       'empty': 'لا شيء هنا بعد.', 'chapter': 'الفصل', 'chapterAdvance': 'مسلة الفصل',
-      'chapterNow': 'يبدأ الفصل {n}.', 'questDone': 'اكتملت المهمة!'
+      'chapterNow': 'يبدأ الفصل {n}.', 'questDone': 'اكتملت المهمة!', 'clock': 'اليوم {day} · {time}'
     },
     'quest': {
       'lostRing': {
@@ -311,7 +311,35 @@ export default {
     'save': {
       'saved': 'حفظ سريع',
       'loaded': 'تحميل سريع',
-      'none': 'لا يوجد حفظ سريع'
+      'none': 'لا يوجد حفظ سريع',
+      'savedSlot': 'تم حفظ اللعبة',
+      'autosaved': 'تم الحفظ التلقائي',
+      'auto': 'حفظ تلقائي',
+      'autoBak': 'حفظ تلقائي (نسخة احتياطية)',
+      'quick': 'حفظ سريع',
+      'saveGame': 'حفظ اللعبة',
+      'loadGame': 'تحميل اللعبة',
+      'mainMenu': 'القائمة الرئيسية',
+      'startGame': 'ابدأ اللعبة',
+      'continueGame': 'متابعة',
+      'slotEmpty': '— فارغ —',
+      'namePlaceholder': 'سمِّ هذا الحفظ…',
+      'noSaves': 'لا توجد ألعاب محفوظة بعد',
+      'day': 'اليوم {d}',
+      'level': 'مستوى {l}',
+      'locDreamis': 'دريميس',
+      'locFloor': 'الدهليز — الطابق {f}',
+      'deleteHint': 'احذف هذا الحفظ',
+      'deleteConfirm': 'متأكد؟',
+      'export': 'تصدير الحفظ',
+      'import': 'استيراد الحفظ',
+      'imported': 'تم استيراد {n} من الحفظ',
+      'importFailed': 'فشل الاستيراد — ليس ملف حفظ Dreamion',
+      'introSkip': 'تخطٍّ',
+      'intro1': 'زالت الممالك القديمة. وبقيت دريميس — مدينة ميناء على حافة العالم، تعيش على التجارة والسمك وذهب النقابة.',
+      'intro2': 'تحت المدينة أرضٌ جوفاء. أكثر من مئة طابق نزولًا، ولم يرَ أحدٌ قاعها قط.',
+      'intro3': 'ما ينام في الأسفل يدفع ثمن كل هذا: ترسل النقابة الراغبين إلى الأسفل، وتشتري ما يحمله الناجون القلائل إلى الأعلى.',
+      'intro4': 'تصل بجيوب فارغة واسم لا يعرفه أحد. والباقي عليك أن تكسبه.'
     },
     'dungeon': {
       'portalTown': 'بوابة إلى دريميس',
@@ -671,6 +699,7 @@ export default {
       'itmi_rawSteel': 'فولاذ خام', 'itmi_heatedSteel': 'فولاذ محمّى', 'itmi_roughBlade': 'نصل خشن',
       'itfo_herb': 'عشب المروج', 'itmi_flask': 'قارورة فارغة', 'itfo_stew': 'يخنة دسمة',
       'itmi_pickaxe': 'معول', 'itmi_ironOre': 'خام الحديد', 'itmi_goldOre': 'خام الذهب', 'itmi_stoneChunk': 'كتلة حجرية',
+      'itmi_charcoal': 'فحم نباتي', 'itmi_sulfur': 'كبريت', 'itmi_alcohol': 'كحول قوي', 'itmi_fat': 'دهن حيواني',
       'itmi_lumberAxe': 'فأس حطاب', 'itmi_woodStem': 'جذع خشب', 'itmi_woodStick': 'عصي خشبية',
       'itfo_rice': 'أرز', 'itfo_berry': 'توت',
       'itfo_riceBread': 'خبز الأرز', 'itfo_fruitSalad': 'سلطة فواكه', 'itfo_meatHangover': 'خمار اللحم',
@@ -785,6 +814,9 @@ export default {
       'dragLook': 'اسحب يمينًا: انظر'
     },
     'objective': 'اعثر على شظايا الحلم',
+    'intro': {
+      'skip': 'تخطي المقدمة'
+    },
     'clickToLook': 'انقر للنظر حولك',
     'npcLine': 'بسّ… الحلم يتلاشى. اجمع الشظايا المتوهجة!',
     'complete': {

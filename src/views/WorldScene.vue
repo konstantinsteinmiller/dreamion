@@ -3,11 +3,12 @@ import * as THREE from 'three'
 import { cutoutMaterial } from '@/dream/textures'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { DreamEngine } from '@/dream/engine'
 import { buildDreamisWorld, type DreamisWorld, type DreamisTree, type WorldTreeKind, type NpcSpot } from '@/dream/dreamisWorld'
 import { setSkyTime } from '@/dream/worldKit'
 import { tweenRotY, DOOR_SWING_SEC } from '@/dream/tween'
+import { buildIntroShip, INTRO_SHIP_DECK_Y, INTRO_SHIP_SINK } from '@/dream/introShip'
 import { isGamePaused } from '@/use/useGamePause'
 import { startGameplay, stopGameplay } from '@/use/useCrazyGames'
 import useSounds, { startAmbientMusic, stopAmbientMusic } from '@/use/useSound'
@@ -101,12 +102,14 @@ import ContainerPanel from '@/components/game/ContainerPanel.vue'
 import LockpickPanel from '@/components/game/LockpickPanel.vue'
 import { isDoorLocked, doorLockSequence, markDoorPicked, tickLockWindow } from '@/game/systems/doorLocks'
 import { quickSave, quickLoad } from '@/game/systems/persistence'
+import { setScenePosProvider, consumePendingSpawn, writeSave } from '@/game/saves/saveSystem'
+import { startAutosave } from '@/game/saves/useAutosave'
 import { actionForEvent, bindToken, keybinds } from '@/game/systems/keybinds'
 import { gameEvents } from '@/game/events'
 import { deepestFloor } from '@/game/systems/dungeonProgress'
 import { poisForWorld, placePoi, removePoi, type Poi } from '@/game/systems/poi'
 import { buildPoiMarker } from '@/dream/poiMarkers'
-import { runWorldStartup } from '@/game/systems/worldStartup'
+import { runWorldStartup, worldVisitCount, setWorldFlag } from '@/game/systems/worldStartup'
 import { pendingRescue } from '@/game/systems/rescue'
 import { endWorldTransition } from '@/use/useWorldTransition'
 // panels
@@ -137,6 +140,7 @@ import SettingsMenu from '@/components/game/SettingsMenu.vue'
 const { t } = useI18n()
 const { playSound } = useSounds()
 const router = useRouter()
+const route = useRoute()
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 let engine: DreamEngine | null = null
@@ -1705,6 +1709,199 @@ const projectBarks = (): void => {
   } else if (enemyBars.value.length) enemyBars.value = []
 }
 
+// ─── THE PROLOGUE — the first-arrival intro cinematic ────────────────────────
+// A scripted camera flight opens on the open sea, closes on the deck of a
+// grand merchant cog where the player and Samson (a fellow adventurer bound
+// for the guild) stand at the rail, holds for their conversation, then pulls
+// out as the ship makes for the island and cuts to a vista of Dreamis before
+// the player steps ashore at the dock. The engine stays PAUSED throughout —
+// the cinematic drives the camera, the water scroll and the ship by hand —
+// so no physics or AI runs while the camera is out at sea.
+const introActive = ref(false)
+const introBars = ref(true) // letterbox during camera shots (collapsed while the dialogue runs)
+const introFade = ref(0) // black cover: 1 during holds/cuts, 0 while shots play
+let introRunning = false
+let introSkipReq = false
+let introShip: THREE.Group | null = null
+let introSamson: THREE.Mesh | null = null
+let introHeroFig: THREE.Mesh | null = null
+let introClock = 0 // cinematic-owned time — the paused engine's clock stands still
+
+interface CamPose { x: number; y: number; z: number; yaw: number; pitch: number }
+/** A camera pose at (x,y,z) aimed at the target point. */
+const lookPose = (x: number, y: number, z: number, tx: number, ty: number, tz: number): CamPose => {
+  const dx = tx - x
+  const dz = tz - z
+  return { x, y, z, yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(ty - y, Math.hypot(dx, dz)) }
+}
+/** Smoothstep-eased blend between two poses (shortest-arc yaw). */
+const mixPose = (a: CamPose, b: CamPose, t: number): CamPose => {
+  const e = t * t * (3 - 2 * t)
+  let dy = b.yaw - a.yaw
+  while (dy > Math.PI) dy -= Math.PI * 2
+  while (dy < -Math.PI) dy += Math.PI * 2
+  return { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, z: a.z + (b.z - a.z) * e, yaw: a.yaw + dy * e, pitch: a.pitch + (b.pitch - a.pitch) * e }
+}
+
+// where the two men stand on deck — FORWARD of the mainmast so the eye-level
+// dialogue shot frames Samson clean (ship-local; the group carries them while
+// it sails)
+const SAMSON_LOCAL = { x: -0.7, z: -3.3 }
+const HERO_LOCAL = { x: 0.8, z: -2.4 }
+const INTRO_FIG_H = 1.55
+
+/** Per-frame cinematic housekeeping: hand-scrolled water (the engine is
+ *  paused), the ship's ride at anchor, and billboarding the deck figures
+ *  toward the scripted camera. */
+const introStep = (dt: number, pose: CamPose): void => {
+  introClock += dt
+  if (world?.waterTexture) {
+    world.waterTexture.offset.x += dt * 0.018
+    world.waterTexture.offset.y += dt * 0.008
+  }
+  if (introShip) {
+    introShip.position.y = INTRO_SHIP_SINK + Math.sin(introClock * 0.6) * 0.07
+    introShip.rotation.z = Math.sin(introClock * 0.45) * 0.01
+  }
+  engine?.setCinematicCamera(pose)
+  for (const fig of [introSamson, introHeroFig]) {
+    if (!fig || !fig.visible || !introShip) continue
+    fig.rotation.y = Math.atan2(pose.x - (introShip.position.x + fig.position.x), pose.z - (introShip.position.z + fig.position.z))
+  }
+}
+
+/** Run one shot: `tick(t, dt)` returns the camera pose for progress t∈[0,1].
+ *  Resolves at the end of `ms`, on skip, or once `until()` reports done. */
+const introShot = (ms: number, tick: (t: number, dt: number) => CamPose, until?: () => boolean): Promise<void> =>
+  new Promise((resolve) => {
+    let last = performance.now()
+    const start = last
+    const step = (now: number): void => {
+      if (!introRunning) { resolve(); return }
+      const dt = Math.min((now - last) / 1000, 0.05)
+      last = now
+      const t = Math.min((now - start) / ms, 1)
+      introStep(dt, tick(t, dt))
+      if ((t >= 1 && !until) || introSkipReq || (until && until())) { resolve(); return }
+      requestAnimationFrame(step)
+    }
+    requestAnimationFrame(step)
+  })
+
+const introDelay = (ms: number): Promise<void> => new Promise((r) => window.setTimeout(r, ms))
+const skipIntro = (): void => { introSkipReq = true }
+
+const runIntroCinematic = async (): Promise<void> => {
+  if (introRunning || !engine || !world) return
+  introRunning = true
+  introSkipReq = false
+  introActive.value = true // pauses the sim (isLive) — the cinematic owns the frame
+  introBars.value = true
+  introFade.value = 1
+  if (document.pointerLockElement) document.exitPointerLock()
+  setClock(9, 0) // the ship makes land in the bright of morning
+  setSkyTime(darkness.value) // the sim is paused — push the new hour to the sky mesh by hand
+  engine.setFog(30, 240) // establishing shots see the whole coast, not the 78 m gameplay veil
+  // the prologue cog + the two men at its rail
+  introShip = buildIntroShip()
+  world.group.add(introShip)
+  const mkFig = (tex: string, at: { x: number; z: number }): THREE.Mesh => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.95, INTRO_FIG_H), cutoutMaterial(tex, { doubleSide: true }))
+    m.position.set(at.x, INTRO_SHIP_DECK_Y + INTRO_FIG_H / 2, at.z)
+    introShip!.add(m)
+    return m
+  }
+  introSamson = mkFig('npc-v6', SAMSON_LOCAL)
+  introHeroFig = mkFig('npc-v2', HERO_LOCAL)
+  const sp = introShip.position
+  // the shot list — poses around the ship at anchor
+  const seaWide = lookPose(30, 8, 152, sp.x, 4, sp.z)
+  const seaNear = lookPose(17, 5.5, 133, sp.x, 4, sp.z)
+  const alongside = lookPose(5.2, 3.9, 108, sp.x + 0.4, 3.3, sp.z - 0.5)
+  const heroEye = lookPose(
+    sp.x + HERO_LOCAL.x, INTRO_SHIP_DECK_Y + 1.48, sp.z + HERO_LOCAL.z,
+    sp.x + SAMSON_LOCAL.x, INTRO_SHIP_DECK_Y + 1.35, sp.z + SAMSON_LOCAL.z
+  )
+  engine.setCinematicCamera(seaWide)
+  try {
+    await introDelay(350) // let the first frame settle behind black
+    introFade.value = 0 // fade up on the open sea
+    await introShot(4600, (t) => mixPose(seaWide, seaNear, t)) // Shot 1 — the sea, the ship a silhouette
+    if (!introSkipReq) await introShot(5400, (t) => mixPose(seaNear, alongside, t)) // Shot 2 — closing on the cog
+    if (!introSkipReq) await introShot(2600, (t) => mixPose(alongside, heroEye, t)) // Shot 3 — onto the deck, into the player's eyes
+    if (!introSkipReq) {
+      // the deck conversation — the camera IS the player now; the standing
+      // hero figure gives way to first person
+      if (introHeroFig) introHeroFig.visible = false
+      introBars.value = false
+      const opened = startDialogue({ npcId: 'samson', npcName: 'Samson' })
+      if (opened) await introShot(600000, () => heroEye, () => !dialogueActive.value)
+      introBars.value = true
+      await introShot(900, () => heroEye) // a beat at the rail before the pull-out
+    }
+    if (!introSkipReq) {
+      // Shot 4 — pull up and away while the cog gets under way for the harbour
+      await introShot(6200, (t, dt) => {
+        if (introShip) introShip.position.z -= dt * 2.3
+        const to = lookPose(11, 8.5, 118, sp.x, 3.2, introShip?.position.z ?? sp.z)
+        return mixPose(heroEye, to, Math.min(t * 2.2, 1))
+      })
+    }
+    if (!introSkipReq) {
+      // Shot 5 — hard cut: Dreamis from the water, the town climbing to the castle
+      const vistaA = lookPose(34, 13, 78, 0, 5, -4)
+      const vistaB = lookPose(26, 10.5, 62, 0, 5, -10)
+      await introShot(5400, (t) => {
+        if (t > 0.72) introFade.value = 1 // fade down over the last beat
+        return mixPose(vistaA, vistaB, t)
+      })
+    }
+    if (introSkipReq) {
+      introFade.value = 1 // skipping mid-shot: fade out before the set is struck
+      await introDelay(700)
+    }
+  } finally {
+    finishIntro()
+  }
+}
+
+/** Land the player: strike the prologue set, hand the camera back, and have
+ *  Carlson receive him on the dock. Runs once, completed or skipped. */
+const finishIntro = (): void => {
+  if (!introRunning) return
+  introRunning = false
+  introFade.value = 1
+  if (introShip && world) world.group.remove(introShip)
+  introShip = null
+  introSamson = null
+  introHeroFig = null
+  if (engine) {
+    engine.setCinematicCamera(null)
+    engine.setFog(null) // back to the gameplay veil
+    engine.player.x = 0
+    engine.player.z = 40.5
+    engine.player.yaw = 0 // facing the Harbour Gate — the town rises ahead
+    engine.player.pitch = 0
+  }
+  setWorldFlag('intro_played', 1)
+  introActive.value = false
+  window.setTimeout(() => { introFade.value = 0 }, 250) // fade in on the dock
+  // Carlson receives the new arrival — he turns to the player and speaks up.
+  // Face each other from LIVE positions at greet time (his routine may have
+  // walked him a few steps across the dock since the world unpaused).
+  window.setTimeout(() => {
+    const c = agentManager.get('carlson')
+    if (c && engine) {
+      talkingAgent = c
+      c.clearQueue()
+      c.setState(getAiState('ZS_Talk')!)
+      c.yaw = Math.atan2(-(engine.player.x - c.x), -(engine.player.z - c.z))
+      engine.player.yaw = Math.atan2(-(c.x - engine.player.x), -(c.z - engine.player.z))
+    }
+    startDialogue({ npcId: 'carlson', npcName: 'Carlson' })
+  }, 1400)
+}
+
 const anyPanelOpen = computed(() =>
   showInventory.value || showSheet.value || showJournal.value || showSettings.value || showMap.value || showBook.value ||
   dialogueActive.value || tradeActive.value || chapterCard.value.visible || !!poiInput.value || showContainer.value ||
@@ -1894,7 +2091,14 @@ const onCanvasClick = (): void => {
 }
 const onPointerLockChange = (): void => { isPointerLocked.value = document.pointerLockElement === canvasRef.value }
 
-const onExitGame = (): void => { showSettings.value = false; window.location.reload() }
+// ESC → "Main Menu": autosave first (so Continue resumes exactly here next
+// session), then a full reboot onto '/' so the menu starts from a clean slate
+const onExitGame = async (): Promise<void> => {
+  showSettings.value = false
+  try { await writeSave('auto', t('dream.save.auto')) } catch { /* exit anyway — the last rotation survives */ }
+  window.location.hash = '#/'
+  window.location.reload()
+}
 
 /** ESC closes the top-most open panel (highest overlay first) instead of opening
  *  the settings menu over it. Mirrors `anyPanelOpen` minus showSettings (the
@@ -1925,6 +2129,9 @@ const closeEscTopPanel = (): boolean => {
 const onGameKey = (e: KeyboardEvent): void => {
   const tgt = e.target
   if (tgt instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tgt.tagName)) return
+  // the prologue cinematic swallows every scene shortcut (the DialogueBox keeps
+  // its own key handling for the deck conversation)
+  if (introActive.value) return
   // a panel's own capture-phase Escape handler (inventory/dialogue/container/…)
   // already closed it this keypress — stopPropagation() can't stop OTHER window
   // listeners, so without this guard the same press would reopen settings on top
@@ -1998,12 +2205,13 @@ const onGameKey = (e: KeyboardEvent): void => {
       toast(res.ok && res.itemId ? `${t(`dream.items.${itemDef(res.itemId)?.nameKey ?? ''}`)} ✓` : t('dream.hotbar.empty'))
       break
     }
-    case 'quickSave': quickSave(); toast(t('dream.save.saved')); break
-    case 'quickLoad': toast(quickLoad() ? t('dream.save.loaded') : t('dream.save.none')); break
+    case 'quickSave': void quickSave(t('dream.save.quick')).then(() => toast(t('dream.save.saved'))); break
+    // a successful quick-load reboots the page — only the failure toast can show
+    case 'quickLoad': void quickLoad().then((ok) => { if (!ok) toast(t('dream.save.none')) }); break
   }
 }
 
-const isLive = computed(() => !isGamePaused.value && !anyPanelOpen.value)
+const isLive = computed(() => !isGamePaused.value && !anyPanelOpen.value && !introActive.value)
 watch(isLive, (live) => { engine?.setPaused(!live); if (live) startGameplay(); else stopGameplay() })
 watch(detailLevel, () => engine?.resize())
 watch(keybinds, () => engine?.setCameraKeys(bindToken('camera'), bindToken('lookBack'), [bindToken('sprint')]), { deep: true })
@@ -2017,6 +2225,8 @@ watch(dialogueActive, (active) => {
 // DEV-only: remember the player's live position ACROSS a hot-reload so testing
 // across town isn't reset to the harbour spawn on every code edit. Session-scoped
 // (per-tab, cleared when the tab closes) so it never leaks into the real save.
+let stopAutosave: (() => void) | null = null
+
 const DEV_RESUME_KEY = 'dream_dev_resume_world'
 interface DevResume { x: number; z: number; yaw: number }
 const readDevResumePos = (): DevResume | null => {
@@ -2137,7 +2347,18 @@ onMounted(() => {
   // spawn the player: normally at the harbour dock, but just in front of the
   // town's dungeon portal when returning up from the dungeon (one-shot flag)
   const devResume = import.meta.env.DEV ? readDevResumePos() : null
-  if (pendingRescue() !== null) {
+  const loadedSpawn = consumePendingSpawn('dreamis')
+  // PROLOGUE gate: the intro cinematic plays on the FIRST-ever town entry (and
+  // on demand via ?intro=1 for QA) — never over a loaded save or a return trip
+  const introArrival = !loadedSpawn && pendingRescue() === null && !sessionStorage.getItem('dreamReturnFromDungeon') &&
+    (worldVisitCount('dreamis') === 0 || route.query.intro === '1')
+  if (loadedSpawn) {
+    // a save was just loaded — restore the exact position it was written at
+    // (highest priority: a load reboot supersedes every other spawn flow)
+    engine.player.x = loadedSpawn.x
+    engine.player.z = loadedSpawn.z
+    engine.player.yaw = loadedSpawn.yaw
+  } else if (pendingRescue() !== null) {
     // GUILD RESCUE: pulled out of the dungeon before the monsters finished you —
     // arrive at the receptionist desk, facing Guildmistress Aria for her word on
     // the toll (see her rescue info in townDialogues + the trigger below).
@@ -2151,6 +2372,12 @@ onMounted(() => {
     engine.player.x = world.dungeonPortal.x
     engine.player.z = world.dungeonPortal.z + 2.5
     engine.player.yaw = 0 // face away from the portal, into the plaza
+  } else if (introArrival) {
+    // PROLOGUE: the voyage ends at the harbour dock — the cinematic plays over
+    // this position and hands control back here when the player steps ashore
+    engine.player.x = 0
+    engine.player.z = 40.5
+    engine.player.yaw = 0 // facing the Harbour Gate — the town rises ahead
   } else if (devResume) {
     // DEV: a hot-reload (a .vue edit reloads the page) used to yank the player
     // back to the harbour spawn every time — maddening while testing something
@@ -2167,6 +2394,14 @@ onMounted(() => {
   engine.start()
   engine.setCameraKeys(bindToken('camera'), bindToken('lookBack'), [bindToken('sprint')])
   ;(window as unknown as Record<string, unknown>).__dreamEngine = engine
+  // saves anchor to the live position; the background autosave runs while the
+  // sim is live (skipped whenever a panel/menu pauses play)
+  setScenePosProvider(() => engine ? ({ route: 'dreamis', x: engine.player.x, z: engine.player.z, yaw: engine.player.yaw }) : null)
+  stopAutosave = startAutosave({
+    isBlocked: () => !isLive.value,
+    title: () => t('dream.save.auto'),
+    onSaved: () => toast(t('dream.save.autosaved'))
+  })
   // DEV housing QA: place a house/sign programmatically, buy/furnish/sell without
   // the editor UI dance, so headless smoke scripts can prove the full loop.
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__dreamHousing = {
@@ -2190,6 +2425,9 @@ onMounted(() => {
     editorOpen: () => housingEditorActive.value
   }
   ;(window as unknown as Record<string, unknown>).__town = {
+    // QA: replay the prologue cinematic on demand (also: /world#/?intro=1)
+    intro: () => { void runIntroCinematic() },
+    introState: () => ({ active: introActive.value, running: introRunning, fade: introFade.value, bars: introBars.value }),
     agents: () => npcAgents.map((a) => ({ id: a.id, x: a.x, z: a.z, yaw: a.yaw, anim: a.anim, state: a.currentStateId, wp: a.routineWp })),
     setHour: (h: number) => setClock(h, 5),
     freeze: () => { clockSpeed.value = 0 },
@@ -2254,6 +2492,8 @@ onMounted(() => {
     toast
   })
   endWorldTransition() // clear the between-worlds loading cover — the town is built
+  // PROLOGUE: the first-ever arrival sails in on the merchant cog (skippable)
+  if (introArrival) void runIntroCinematic()
   // guild dungeon-rescue: the instant the town is live, open Aria's dialogue so she
   // comments on the toll (her rescue info auto-runs; it clears the pending rescue).
   if (pendingRescue() !== null) {
@@ -2262,8 +2502,14 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  // a mid-prologue scene swap: stop the shot loops cold; finishIntro's guard
+  // then no-ops so nothing touches the disposed engine (the intro will simply
+  // replay on the next fresh arrival)
+  introRunning = false
   saveDevResumePos() // SPA nav away — remember where we were (dev-only, no-op in prod)
   if (import.meta.env.DEV) window.removeEventListener('beforeunload', saveDevResumePos)
+  setScenePosProvider(null)
+  stopAutosave?.()
   stopGameplay()
   stopAmbientMusic()
   clearBuffs() // a timed buff must not survive the scene that granted it
@@ -2332,8 +2578,8 @@ onUnmounted(() => {
     div.absolute.inset-0.pointer-events-none(class="mix-blend-multiply transition-opacity duration-1000" :style="nightStyle")
     div.torch-glow.absolute.inset-0.pointer-events-none(class="transition-opacity duration-300" :style="torchGlowStyle")
 
-    //- HUD
-    div.absolute.inset-0.pointer-events-none
+    //- HUD (hidden while the prologue cinematic owns the frame)
+    div.absolute.inset-0.pointer-events-none(v-if="!introActive")
       div.dream-crosshair.absolute(class="left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2")
 
       //- title
@@ -2407,6 +2653,18 @@ onUnmounted(() => {
         div.dg-drawpocket(v-if="drawingItem")
           img.dg-drawpocket-img(:src="prependBaseUrl(`/images/dream/item-${drawingItem}${detailAssetSuffix}.png`)" alt="")
 
+    //- PROLOGUE cinematic: click shield + letterbox bars + skip button. The
+    //- shield keeps canvas clicks from grabbing pointer lock mid-shot; both it
+    //- and the skip give way while the deck dialogue runs (DialogueBox drives).
+    template(v-if="introActive")
+      div.absolute.inset-0.pointer-events-auto(v-if="!dialogueActive" class="z-[60]")
+      div.intro-bar.intro-bar-top(:class="{ 'intro-bar-hidden': !introBars }")
+      div.intro-bar.intro-bar-bottom(:class="{ 'intro-bar-hidden': !introBars }")
+      button.intro-skip.pointer-events-auto(v-if="!dialogueActive" @click="skipIntro") {{ t('dream.intro.skip') }}
+    //- the prologue's black cover — kept mounted after the intro so the dock
+    //- fade-in still plays once introActive drops
+    div.intro-fade.absolute.inset-0.pointer-events-none(:style="{ opacity: introFade }")
+
     //- panels
     InventoryPanel(:open="showInventory" @close="showInventory = false")
     CharacterSheet(:open="showSheet" @close="showSheet = false")
@@ -2414,7 +2672,7 @@ onUnmounted(() => {
     JournalPanel(:open="showJournal" @close="showJournal = false")
     MapOverlay(:open="showMap" :map-id="activeMapId" :pose="mapPose" @close="showMap = false")
     BookOverlay(:open="showBook" :book-id="activeBookId" @close="showBook = false")
-    SettingsMenu(:open="showSettings" @close="showSettings = false" @exit="onExitGame")
+    SettingsMenu(:open="showSettings" @close="showSettings = false" @exit="onExitGame" @saved="toast(t('dream.save.savedSlot'))")
     DialogueBox
     SvmSubtitle
     TradePanel
@@ -2449,7 +2707,7 @@ onUnmounted(() => {
     //- interact button (touch)
     button.world-interact.absolute.pointer-events-auto(v-if="isTouch && focusScreen.visible" style="bottom:calc(9rem + env(safe-area-inset-bottom,0px));right:calc(0.75rem + env(safe-area-inset-right,0px))" @click="engine && engine.interact()") E
 
-    TouchControls(v-if="isTouch" :jump-label="t('dream.hints.jumpTouch')" @move="(x, y) => engine && engine.setTouchMove(x, y)" @look="(dx, dy) => engine && engine.addTouchLook(dx, dy)" @jump="engine && engine.pressJump()")
+    TouchControls(v-if="isTouch && !introActive" :jump-label="t('dream.hints.jumpTouch')" @move="(x, y) => engine && engine.setTouchMove(x, y)" @look="(dx, dy) => engine && engine.addTouchLook(dx, dy)" @jump="engine && engine.pressJump()")
 
     div.absolute.pointer-events-auto(style="bottom:calc(1rem + env(safe-area-inset-bottom,0px));right:calc(0.75rem + env(safe-area-inset-right,0px))")
       FMuteButton
@@ -2458,6 +2716,42 @@ onUnmounted(() => {
 <style scoped lang="sass">
 .world-canvas
   image-rendering: pixelated
+
+// ── the prologue cinematic overlays ──
+.intro-bar
+  position: absolute
+  left: 0
+  right: 0
+  height: 11vh
+  background: #000
+  z-index: 65
+  transition: transform 0.8s ease
+.intro-bar-top
+  top: 0
+  &.intro-bar-hidden
+    transform: translateY(-101%)
+.intro-bar-bottom
+  bottom: 0
+  &.intro-bar-hidden
+    transform: translateY(101%)
+.intro-skip
+  position: absolute
+  right: calc(1.2rem + env(safe-area-inset-right, 0px))
+  bottom: calc(2.6vh + env(safe-area-inset-bottom, 0px))
+  z-index: 70
+  padding: 0.35rem 0.9rem
+  font-family: 'Courier New', ui-monospace, monospace
+  font-size: 0.85rem
+  color: #f3e4c0
+  background: rgba(10, 8, 4, 0.55)
+  border: 1px solid rgba(243, 228, 192, 0.4)
+  cursor: pointer
+  &:hover
+    background: rgba(40, 32, 16, 0.75)
+.intro-fade
+  background: #000
+  z-index: 130
+  transition: opacity 0.95s ease
 
 // ── first-person combat viewmodels (shared look with the dungeon) ──
 .dg-weapon

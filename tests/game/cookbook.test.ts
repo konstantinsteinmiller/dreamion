@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { __resetEpicState, reloadEpicState, flushPersist } from '@/use/useEpicState'
 import { knownRecipes, knowsRecipe, learnRecipe, reloadCookbook, __resetCookbook } from '@/game/systems/cookbook'
 import { canCraft, craft } from '@/game/systems/crafting'
-import { quickSave, quickLoad } from '@/game/systems/persistence'
+import { quickSave, restoreQuickInPlace } from '@/game/systems/persistence'
 import { RECIPES, type RecipeDef } from '@/game/data/recipes'
 import { ITEMS } from '@/game/data/items'
 import type { ItemDef } from '@/game/defs/ItemDef'
@@ -154,20 +154,20 @@ describe('cookbook — persistence', () => {
    * in-memory ref is not, and the player silently keeps the newer state. This
    * asserts a quick-load actually ROLLS BACK the cookbook.
    */
-  it('quick-load rolls the cookbook back to the snapshot (reloadAllGameSystems registration)', () => {
-    quickSave() // snapshot: nothing learned
+  it('quick-load rolls the cookbook back to the snapshot (reloadAllGameSystems registration)', async () => {
+    await quickSave() // snapshot: nothing learned
     learnRecipe(TEST_RECIPE)
     expect(knowsRecipe(TEST_RECIPE)).toBe(true)
-    expect(quickLoad()).toBe(true)
+    expect(await restoreQuickInPlace()).toBe(true)
     expect(knowsRecipe(TEST_RECIPE)).toBe(false)
   })
 
-  it('quick-load restores a cookbook that was saved WITH a recipe', () => {
+  it('quick-load restores a cookbook that was saved WITH a recipe', async () => {
     learnRecipe(TEST_RECIPE)
-    quickSave()
+    await quickSave()
     __resetCookbook()
     expect(knowsRecipe(TEST_RECIPE)).toBe(false)
-    quickLoad()
+    await restoreQuickInPlace()
     expect(knowsRecipe(TEST_RECIPE)).toBe(true)
   })
 })

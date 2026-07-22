@@ -2020,8 +2020,9 @@ const onInventoryKey = (e: KeyboardEvent): void => {
       toast(res.ok && res.itemId ? `${t(`dream.items.${itemDef(res.itemId)?.nameKey ?? ''}`)} ✓` : t('dream.hotbar.empty'))
       break
     }
-    case 'quickSave': quickSave(); toast(t('dream.save.saved')); break
-    case 'quickLoad': toast(quickLoad() ? t('dream.save.loaded') : t('dream.save.none')); break
+    case 'quickSave': void quickSave(t('dream.save.quick')).then(() => toast(t('dream.save.saved'))); break
+    // a successful quick-load reboots the page — only the failure toast can show
+    case 'quickLoad': void quickLoad().then((ok) => { if (!ok) toast(t('dream.save.none')) }); break
   }
 }
 

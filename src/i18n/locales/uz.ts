@@ -186,7 +186,7 @@ export default {
     'journal': {
       'title': 'Kundalik', 'active': 'Faol', 'done': 'Bajarilgan', 'notes': 'Eslatmalar',
       'empty': 'Bu yerda hali hech narsa yoʻq.', 'chapter': 'Bob', 'chapterAdvance': 'Bob obeliski',
-      'chapterNow': '{n}-bob boshlanadi.', 'questDone': 'Vazifa bajarildi!'
+      'chapterNow': '{n}-bob boshlanadi.', 'questDone': 'Vazifa bajarildi!', 'clock': '{day}-kun · {time}'
     },
     'quest': {
       'lostRing': {
@@ -311,7 +311,35 @@ export default {
     'save': {
       'saved': 'Tez saqlash',
       'loaded': 'Tez yuklash',
-      'none': 'Tez saqlash yoʻq'
+      'none': 'Tez saqlash yoʻq',
+      'savedSlot': 'Oʻyin saqlandi',
+      'autosaved': 'Avtomatik saqlandi',
+      'auto': 'Avtosaqlash',
+      'autoBak': 'Avtosaqlash (zaxira)',
+      'quick': 'Tez saqlash',
+      'saveGame': 'Oʻyinni saqlash',
+      'loadGame': 'Oʻyinni yuklash',
+      'mainMenu': 'Bosh menyu',
+      'startGame': 'Oʻyinni boshlash',
+      'continueGame': 'Davom etish',
+      'slotEmpty': '— boʻsh —',
+      'namePlaceholder': 'Saqlashga nom bering…',
+      'noSaves': 'Hozircha saqlangan oʻyin yoʻq',
+      'day': '{d}-kun',
+      'level': '{l}-daraja',
+      'locDreamis': 'Dreamis',
+      'locFloor': 'Zindon — {f}-qavat',
+      'deleteHint': 'Bu saqlashni oʻchirish',
+      'deleteConfirm': 'Ishonchingiz komilmi?',
+      'export': 'Saqlashlarni eksport qilish',
+      'import': 'Saqlashlarni import qilish',
+      'imported': '{n} ta saqlash import qilindi',
+      'importFailed': 'Import muvaffaqiyatsiz — bu Dreamion saqlash fayli emas',
+      'introSkip': 'Oʻtkazib yuborish',
+      'intro1': 'Qadimgi qirolliklar yoʻq boʻldi. Qolgani — Dreamis, dunyo chekkasidagi port shahri. U savdo, baliq va Gildiya oltini bilan yashaydi.',
+      'intro2': 'Shahar ostidagi yer kovak. Pastga yuzdan ortiq qavat — tubini hech kim koʻrmagan.',
+      'intro3': 'Pastda uxlayotgan narsa hammasini toʻlaydi: Gildiya ixtiyoriylarni pastga yuboradi va omon qolgan ozchilik olib chiqqanini sotib oladi.',
+      'intro4': 'Sen boʻsh choʻntak va hech kim bilmaydigan nom bilan kelasan. Qolganini oʻzing qoʻlga kiritishing kerak.'
     },
     'dungeon': {
       'portalTown': 'Dreamisga portal',
@@ -671,6 +699,7 @@ export default {
       'itmi_rawSteel': 'Xom poʻlat', 'itmi_heatedSteel': 'Qizdirilgan poʻlat', 'itmi_roughBlade': 'Dagʻal tigʻ',
       'itfo_herb': 'O\'tloq o\'ti', 'itmi_flask': 'Boʻsh kolba', 'itfo_stew': 'Toʻyimli shoʻorva',
       'itmi_pickaxe': 'Kirka', 'itmi_ironOre': 'Temir rudasi', 'itmi_goldOre': 'Oltin rudasi', 'itmi_stoneChunk': 'Tosh boʻlagi',
+      'itmi_charcoal': 'Yog\'och ko\'mir', 'itmi_sulfur': 'Oltingugurt', 'itmi_alcohol': 'Kuchli spirt', 'itmi_fat': 'Hayvon yog\'i',
       'itmi_lumberAxe': 'Oʻtin boltasi', 'itmi_woodStem': 'Yogʻoch gʻoʻlasi', 'itmi_woodStick': 'Yogʻoch tayoqchalar',
       'itfo_rice': 'Guruch', 'itfo_berry': 'Rezavor mevalar',
       'itfo_riceBread': 'Guruchli non', 'itfo_fruitSalad': 'Meva salati', 'itfo_meatHangover': 'Goʻshtli xumor',
@@ -785,6 +814,9 @@ export default {
       'dragLook': 'Oʻngda suring: qarash'
     },
     'objective': 'Tush parchalarini top',
+    'intro': {
+      'skip': 'Introni oʻtkazib yuborish'
+    },
     'clickToLook': 'Atrofga qarash uchun bosing',
     'npcLine': 'Tss… tush xiralashmoqda. Porlayotgan parchalarni yigʻ!',
     'complete': {

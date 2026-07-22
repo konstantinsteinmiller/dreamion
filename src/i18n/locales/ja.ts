@@ -186,7 +186,7 @@ export default {
     'journal': {
       'title': '日誌', 'active': '進行中', 'done': '完了', 'notes': 'メモ',
       'empty': 'まだ何もない。', 'chapter': '章', 'chapterAdvance': '章のオベリスク',
-      'chapterNow': '第{n}章が始まる。', 'questDone': 'クエスト完了!'
+      'chapterNow': '第{n}章が始まる。', 'questDone': 'クエスト完了!', 'clock': '{day}日目 · {time}'
     },
     'quest': {
       'lostRing': {
@@ -311,7 +311,35 @@ export default {
     'save': {
       'saved': 'クイックセーブ',
       'loaded': 'クイックロード',
-      'none': 'クイックセーブがない'
+      'none': 'クイックセーブがない',
+      'savedSlot': 'セーブしました',
+      'autosaved': 'オートセーブ完了',
+      'auto': 'オートセーブ',
+      'autoBak': 'オートセーブ（バックアップ）',
+      'quick': 'クイックセーブ',
+      'saveGame': 'セーブ',
+      'loadGame': 'ロード',
+      'mainMenu': 'メインメニュー',
+      'startGame': 'ゲーム開始',
+      'continueGame': '続きから',
+      'slotEmpty': '— 空き —',
+      'namePlaceholder': 'セーブ名を入力…',
+      'noSaves': 'セーブデータがありません',
+      'day': '{d}日目',
+      'level': 'Lv.{l}',
+      'locDreamis': 'ドレアミス',
+      'locFloor': 'ダンジョン — 地下{f}階',
+      'deleteHint': 'このセーブを削除',
+      'deleteConfirm': '本当に？',
+      'export': 'セーブをエクスポート',
+      'import': 'セーブをインポート',
+      'imported': '{n}件のセーブを取り込みました',
+      'importFailed': 'インポート失敗 — Dreamionのセーブファイルではありません',
+      'introSkip': 'スキップ',
+      'intro1': '古い王国は滅びた。残ったのはドレアミス——世界の果ての港町。交易と魚と、ギルドの金で生きている。',
+      'intro2': '町の下、大地は空洞だ。地下百階を超える。底を見た者はいない。',
+      'intro3': '下に眠る何かがすべての金を生む。ギルドは志願者を下へ送り、生き残った者の持ち帰る品を買い取る。',
+      'intro4': '空の財布と、誰も知らぬ名前。ここから先は、自分で勝ち取れ。'
     },
     'dungeon': {
       'portalTown': 'ドリーミスへの門',
@@ -671,6 +699,7 @@ export default {
       'itmi_rawSteel': '粗鋼', 'itmi_heatedSteel': '熱した鋼', 'itmi_roughBlade': '荒身',
       'itfo_herb': '野の草', 'itmi_flask': '空の瓶', 'itfo_stew': '具だくさんのシチュー',
       'itmi_pickaxe': 'つるはし', 'itmi_ironOre': '鉄鉱石', 'itmi_goldOre': '金鉱石', 'itmi_stoneChunk': '石塊',
+      'itmi_charcoal': '木炭', 'itmi_sulfur': '硫黄', 'itmi_alcohol': '強い酒', 'itmi_fat': '動物性脂肪',
       'itmi_lumberAxe': '木こりの斧', 'itmi_woodStem': '丸太', 'itmi_woodStick': '木の棒',
       'itfo_rice': '米', 'itfo_berry': 'ベリー',
       'itfo_riceBread': '米のパン', 'itfo_fruitSalad': 'フルーツサラダ', 'itfo_meatHangover': '二日酔い肉',
@@ -785,6 +814,9 @@ export default {
       'dragLook': '右側をドラッグ：視点'
     },
     'objective': '夢のかけらを見つけよう',
+    'intro': {
+      'skip': 'イントロをスキップ'
+    },
     'clickToLook': 'クリックして見回す',
     'npcLine': 'シーッ…夢が消えかけている。光るかけらを集めて！',
     'complete': {

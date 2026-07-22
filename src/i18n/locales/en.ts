@@ -226,7 +226,7 @@ export default {
     'journal': {
       'title': 'Journal', 'active': 'Active', 'done': 'Done', 'notes': 'Notes',
       'empty': 'Nothing here yet.', 'chapter': 'Chapter', 'chapterAdvance': 'Chapter Obelisk',
-      'chapterNow': 'Chapter {n} begins.', 'questDone': 'Quest complete!'
+      'chapterNow': 'Chapter {n} begins.', 'questDone': 'Quest complete!', 'clock': 'Day {day} · {time}'
     },
     'quest': {
       'lostRing': {
@@ -389,7 +389,35 @@ export default {
     'save': {
       'saved': 'Quick-saved',
       'loaded': 'Quick-loaded',
-      'none': 'No quick save'
+      'none': 'No quick save',
+      'savedSlot': 'Game saved',
+      'autosaved': 'Autosaved',
+      'auto': 'Autosave',
+      'autoBak': 'Autosave (backup)',
+      'quick': 'Quick save',
+      'saveGame': 'Save Game',
+      'loadGame': 'Load Game',
+      'mainMenu': 'Main Menu',
+      'startGame': 'Start Game',
+      'continueGame': 'Continue',
+      'slotEmpty': '— empty —',
+      'namePlaceholder': 'Name this save…',
+      'noSaves': 'No saved games yet',
+      'day': 'Day {d}',
+      'level': 'Lv. {l}',
+      'locDreamis': 'Dreamis',
+      'locFloor': 'Dungeon — Floor {f}',
+      'deleteHint': 'Delete this save',
+      'deleteConfirm': 'Sure?',
+      'export': 'Export saves',
+      'import': 'Import saves',
+      'imported': '{n} save(s) imported',
+      'importFailed': 'Import failed — not a Dreamion save file',
+      'introSkip': 'Skip',
+      'intro1': 'The old kingdoms are gone. What remains is Dreamis — a harbour town at the edge of the world, living on trade, fish and the Guild\'s coin.',
+      'intro2': 'Beneath the town the earth is hollow. A hundred floors and more down, and no one has ever seen the bottom.',
+      'intro3': 'Whatever sleeps below pays for it all: the Guild sends the willing down, and buys what the few survivors carry back up.',
+      'intro4': 'You arrive with empty pockets and no name worth speaking. The rest is yours to earn.'
     },
     'dungeon': {
       'portalTown': 'Portal to Dreamis',
@@ -770,6 +798,7 @@ export default {
       'itmi_rawSteel': 'Raw Steel', 'itmi_heatedSteel': 'Heated Steel', 'itmi_roughBlade': 'Rough Blade',
       'itfo_herb': 'Meadow Herb', 'itmi_flask': 'Empty Flask', 'itfo_stew': 'Hearty Stew',
       'itmi_pickaxe': 'Pickaxe', 'itmi_ironOre': 'Iron Ore', 'itmi_goldOre': 'Gold Ore', 'itmi_stoneChunk': 'Stone Chunk',
+      'itmi_charcoal': 'Charcoal', 'itmi_sulfur': 'Sulfur', 'itmi_alcohol': 'Strong Spirit', 'itmi_fat': 'Animal Fat',
       'itmi_lumberAxe': 'Lumber Axe', 'itmi_woodStem': 'Wood Stem', 'itmi_woodStick': 'Wood Sticks',
       'itfo_rice': 'Rice', 'itfo_berry': 'Berries',
       'itfo_riceBread': 'Rice Bread', 'itfo_fruitSalad': 'Fruit Salad', 'itfo_meatHangover': 'Meat Hangover',
@@ -886,6 +915,9 @@ export default {
       'dragLook': 'Drag right side: Look'
     },
     'objective': 'Find the Dream Shards',
+    'intro': {
+      'skip': 'Skip intro'
+    },
     'clickToLook': 'Click to look around',
     'npcLine': 'Psst… the dream is fading. Gather the glowing shards!',
     'complete': {

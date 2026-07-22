@@ -11,6 +11,7 @@ wavedash.toml
 wavedash-dist
 itch-dist
 dist_electron
+video
 __electron
 electron/dist
 electron/dist-demo

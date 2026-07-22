@@ -1,4 +1,4 @@
-import { dreamionState, getState, setState, flushPersist } from '@/use/useEpicState'
+import { writeSave, loadSave, getSave, applySaveData } from '../saves/saveSystem'
 import { reloadPlayerStats } from '../stats'
 import { reloadInventory } from './inventory'
 import { reloadEquipment } from './equipment'
@@ -17,17 +17,50 @@ import { reloadApprentice } from './apprentice'
 import { reloadPickpocket } from './pickpocket'
 import { reloadChapter } from './chapter'
 import { reloadClock } from '../clock'
+import { reloadBooksRead } from './booksRead'
+import { reloadDungeonProgress } from './dungeonProgress'
+import { reloadGuild } from './guild'
+import { reloadHousing } from './housing'
+import { reloadNpcLooks } from './npcLooks'
+import { reloadPois } from './poi'
+import { reloadSpellSlots } from './spellbook'
+import { reloadTownArms } from './townArms'
+import { reloadTownDead } from './townDead'
 
 /**
- * Quick save / quick load — snapshots the whole `dreamion_state` blob into a
- * dedicated slot (F5) and restores it (F9), re-hydrating every gameplay
- * system. Distinct from the auto-persisted live state so a quick save is a
- * deliberate checkpoint the player can roll back to.
+ * Quick save / quick load (F9 / F12) — thin wrappers over the slot-based
+ * save system (see saves/saveSystem.ts). A quick save is the `quick` slot;
+ * a quick load goes through the same full-reboot load path as the menu
+ * loads, so position, floor and every system ref restore identically.
  */
 
-const QUICKSAVE_KEY = 'dream_quicksave'
+/** Snapshot the live game into the quick slot. */
+export const quickSave = async (title = 'Quick save'): Promise<void> => {
+  await writeSave('quick', title)
+}
 
-/** Re-read every persisted system from the (current) blob. */
+export const hasQuickSave = async (): Promise<boolean> => (await getSave('quick')) !== null
+
+/** Restore the quick save (full reboot). Resolves false if none exists. */
+export const quickLoad = (): Promise<boolean> => loadSave('quick')
+
+/** In-place quick-slot restore: swap the blob and rehydrate every system ref
+ *  WITHOUT a page reboot. The gameplay path is `quickLoad` (reboot — it also
+ *  restores position/floor); this exists for the unit tests that pin the
+ *  reloadAllGameSystems registration contract, and mirrors what a cloud
+ *  hydrate does to the live blob. */
+export const restoreQuickInPlace = async (): Promise<boolean> => {
+  const rec = await getSave('quick')
+  if (!rec) return false
+  applySaveData(rec.data)
+  reloadAllGameSystems()
+  return true
+}
+
+/** Re-read every persisted system from the (current) blob. Loading a save is
+ *  a full page reboot and does not need this — it exists for in-place blob
+ *  swaps (cloud hydrate) and as a safety net. Keep it COMPLETE: a missing
+ *  reloader here means that system silently keeps stale pre-swap values. */
 export const reloadAllGameSystems = (): void => {
   reloadPlayerStats()
   reloadInventory()
@@ -49,27 +82,13 @@ export const reloadAllGameSystems = (): void => {
   reloadPickpocket()
   reloadChapter()
   reloadClock()
-}
-
-/** Snapshot the live game state into the quick-save slot. */
-export const quickSave = (): void => {
-  const blob: Record<string, unknown> = { ...dreamionState.value }
-  delete blob[QUICKSAVE_KEY] // never nest the snapshot inside itself
-  setState(QUICKSAVE_KEY, blob)
-  flushPersist()
-}
-
-export const hasQuickSave = (): boolean => getState<unknown>(QUICKSAVE_KEY, null) !== null
-
-/** Restore the quick-save snapshot and re-hydrate all systems. */
-export const quickLoad = (): boolean => {
-  const snap = getState<Record<string, unknown> | null>(QUICKSAVE_KEY, null)
-  if (!snap || typeof snap !== 'object') return false
-  for (const [k, v] of Object.entries(snap)) {
-    if (k === QUICKSAVE_KEY) continue
-    setState(k, v)
-  }
-  flushPersist()
-  reloadAllGameSystems()
-  return true
+  reloadBooksRead()
+  reloadDungeonProgress()
+  reloadGuild()
+  reloadHousing()
+  reloadNpcLooks()
+  reloadPois()
+  reloadSpellSlots()
+  reloadTownArms()
+  reloadTownDead()
 }

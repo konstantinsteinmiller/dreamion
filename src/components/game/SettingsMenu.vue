@@ -8,6 +8,7 @@ import useUser, { MIN_READ_SPEED, MAX_READ_SPEED } from '@/use/useUser'
 import {
   keybinds, BIND_ORDER, rebind, resetBinds, tokenLabel, type BindAction
 } from '@/game/systems/keybinds'
+import SaveSlotsList from '@/components/game/SaveSlotsList.vue'
 
 /**
  * Settings menu — the ESC modal. The main list (Continue / Settings / Exit)
@@ -16,13 +17,22 @@ import {
  * open. Key rebinding captures the next keypress.
  */
 
-const props = defineProps<{ open: boolean }>()
-const emit = defineEmits<{ close: []; exit: [] }>()
+const props = defineProps<{
+  open: boolean
+  /** Main-menu mode: opens straight in the Settings submenu (no Continue/
+   *  Save/Load/Exit — the main menu owns those) and Back closes the modal. */
+  standalone?: boolean
+}>()
+const emit = defineEmits<{ close: []; exit: []; saved: [] }>()
 const { t } = useI18n()
 const { userSoundVolume, userMusicVolume, userVoiceVolume, userSvmVolume, userReadSpeed, userLanguage, setSettingValue } = useUser()
 
-type Panel = 'main' | 'settings' | 'graphics' | 'audio' | 'keyboard' | 'gameplay' | 'language' | 'other'
+type Panel = 'main' | 'save' | 'load' | 'settings' | 'graphics' | 'audio' | 'keyboard' | 'gameplay' | 'language' | 'other'
 const panel = ref<Panel>('main')
+const backFromSettings = (): void => {
+  if (props.standalone) emit('close')
+  else panel.value = 'main'
+}
 
 const detailKeys: Record<DetailLevel, string> = { low: 'low', medium: 'med', high: 'high' }
 
@@ -74,8 +84,8 @@ const onRebindKey = (e: KeyboardEvent): void => {
 }
 onMounted(() => window.addEventListener('keydown', onRebindKey, { capture: true }))
 onUnmounted(() => window.removeEventListener('keydown', onRebindKey, { capture: true }))
-// always reopen at the top-level list
-watch(() => props.open, (o) => { if (o) { panel.value = 'main'; rebinding.value = null } })
+// always reopen at the top-level list (standalone mode goes straight to settings)
+watch(() => props.open, (o) => { if (o) { panel.value = props.standalone ? 'settings' : 'main'; rebinding.value = null } })
 
 // reuse existing translated names where they already exist; only the rest
 // get dedicated settings keys
@@ -114,13 +124,27 @@ const bindLabel = (a: BindAction): string => {
   Transition(name="set-fade")
     div.fixed.inset-0.flex.items-center.justify-center.p-4(v-if="open" class="z-[120] bg-black/70")
       div.set-panel.flex.flex-col.gap-2.px-5.py-4(class="w-full max-w-md max-h-[92vh]")
-        div.set-title {{ t('dream.settings.title') }}
+        div.set-title {{ t(panel === 'save' ? 'dream.save.saveGame' : panel === 'load' ? 'dream.save.loadGame' : 'dream.settings.title') }}
 
         //- MAIN
         template(v-if="panel === 'main'")
           button.set-btn(@click="emit('close')") {{ t('dream.settings.continue') }}
+          button.set-btn(@click="panel = 'save'") {{ t('dream.save.saveGame') }}
+          button.set-btn(@click="panel = 'load'") {{ t('dream.save.loadGame') }}
           button.set-btn(@click="panel = 'settings'") {{ t('dream.settings.title') }}
-          button.set-btn.set-btn-danger(@click="emit('exit')") {{ t('dream.settings.exit') }}
+          button.set-btn.set-btn-danger(@click="emit('exit')") {{ t('dream.save.mainMenu') }}
+
+        //- SAVE GAME (10 slots)
+        template(v-else-if="panel === 'save'")
+          div.flex-1.overflow-y-auto.pr-1(class="max-h-[62vh]")
+            SaveSlotsList(mode="save" @saved="emit('saved'); panel = 'main'")
+          button.set-btn.mt-2(@click="panel = 'main'") {{ t('dream.settings.back') }}
+
+        //- LOAD GAME
+        template(v-else-if="panel === 'load'")
+          div.flex-1.overflow-y-auto.pr-1(class="max-h-[62vh]")
+            SaveSlotsList(mode="load")
+          button.set-btn.mt-2(@click="panel = 'main'") {{ t('dream.settings.back') }}
 
         //- SETTINGS submenu
         template(v-else-if="panel === 'settings'")
@@ -130,7 +154,7 @@ const bindLabel = (a: BindAction): string => {
           button.set-btn(@click="panel = 'gameplay'") {{ t('dream.settings.gameplay') }}
           button.set-btn(@click="panel = 'language'") {{ t('dream.settings.language') }}
           button.set-btn(@click="panel = 'other'") {{ t('dream.settings.other') }}
-          button.set-btn.mt-2(@click="panel = 'main'") {{ t('dream.settings.back') }}
+          button.set-btn.mt-2(@click="backFromSettings()") {{ t('dream.settings.back') }}
 
         //- GRAPHICS
         template(v-else-if="panel === 'graphics'")

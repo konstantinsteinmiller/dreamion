@@ -22,6 +22,8 @@ import { DIA_QUEEN } from './DIA_QUEEN'
 import { DIA_PRINCESS } from './DIA_PRINCESS'
 import { DIA_TOWN_GUARD } from './DIA_TOWN_GUARD'
 import { DIA_HOSTAGE } from './DIA_HOSTAGE'
+import { DIA_SAMSON } from './DIA_SAMSON'
+import { DIA_CARLSON } from './DIA_CARLSON'
 
 // Translation tables (parallel scripts) — a bare side-effect import registers
 // each locale's `{ ID: text }` map with the dialogue translation registry. Add a
@@ -42,6 +44,8 @@ import './DIA_QUEEN.de'
 import './DIA_PRINCESS.de'
 import './DIA_TOWN_GUARD.de'
 import './DIA_HOSTAGE.de'
+import './DIA_SAMSON.de'
+import './DIA_CARLSON.de'
 
 /**
  * Registry of the hand-authored, voice-over-ready NPC dialogs (Gothic-2 inline
@@ -93,5 +97,9 @@ export const NPC_DIALOGS: DialogueDef[] = [
   ...DIA_TOWN_GUARD,
   // the floor-3 caged hostage (registered again by DungeonScene, which doesn't
   // load this town list); here so the VO tooling + i18n discover her lines
-  ...DIA_HOSTAGE
+  ...DIA_HOSTAGE,
+  // the PROLOGUE pair — Samson's deck conversation on the intro ship, and
+  // Carlson the harbour hand who receives the player at the dock
+  ...DIA_SAMSON,
+  ...DIA_CARLSON
 ]

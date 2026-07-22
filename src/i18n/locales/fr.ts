@@ -186,7 +186,7 @@ export default {
     'journal': {
       'title': 'Journal', 'active': 'En cours', 'done': 'Terminées', 'notes': 'Notes',
       'empty': 'Rien pour l’instant.', 'chapter': 'Chapitre', 'chapterAdvance': 'Obélisque de chapitre',
-      'chapterNow': 'Le chapitre {n} commence.', 'questDone': 'Quête terminée !'
+      'chapterNow': 'Le chapitre {n} commence.', 'questDone': 'Quête terminée !', 'clock': 'Jour {day} · {time}'
     },
     'quest': {
       'lostRing': {
@@ -311,7 +311,35 @@ export default {
     'save': {
       'saved': 'Sauvegarde rapide',
       'loaded': 'Chargement rapide',
-      'none': 'Aucune sauvegarde rapide'
+      'none': 'Aucune sauvegarde rapide',
+      'savedSlot': 'Partie sauvegardée',
+      'autosaved': 'Sauvegarde auto',
+      'auto': 'Sauvegarde auto',
+      'autoBak': 'Sauvegarde auto (copie)',
+      'quick': 'Sauvegarde rapide',
+      'saveGame': 'Sauvegarder',
+      'loadGame': 'Charger une partie',
+      'mainMenu': 'Menu principal',
+      'startGame': 'Nouvelle partie',
+      'continueGame': 'Continuer',
+      'slotEmpty': '— vide —',
+      'namePlaceholder': 'Nommer cette sauvegarde…',
+      'noSaves': 'Aucune sauvegarde pour l\'instant',
+      'day': 'Jour {d}',
+      'level': 'Niv. {l}',
+      'locDreamis': 'Dreamis',
+      'locFloor': 'Donjon — Étage {f}',
+      'deleteHint': 'Supprimer cette sauvegarde',
+      'deleteConfirm': 'Sûr ?',
+      'export': 'Exporter les sauvegardes',
+      'import': 'Importer des sauvegardes',
+      'imported': '{n} sauvegarde(s) importée(s)',
+      'importFailed': 'Échec de l\'import — fichier Dreamion invalide',
+      'introSkip': 'Passer',
+      'intro1': 'Les vieux royaumes ne sont plus. Reste Dreamis — une ville portuaire au bord du monde, qui vit du commerce, du poisson et de l\'or de la Guilde.',
+      'intro2': 'Sous la ville, la terre est creuse. Cent étages et plus vers le bas, et nul n\'en a jamais vu le fond.',
+      'intro3': 'Ce qui dort en bas paie tout cela : la Guilde envoie les volontaires descendre, et achète ce que les rares survivants remontent.',
+      'intro4': 'Tu arrives les poches vides, sans nom qui compte. Le reste, il faudra le gagner.'
     },
     'dungeon': {
       'portalTown': 'Portail vers Dreamis',
@@ -671,6 +699,7 @@ export default {
       'itmi_rawSteel': 'Acier brut', 'itmi_heatedSteel': 'Acier chauffé', 'itmi_roughBlade': 'Lame brute',
       'itfo_herb': 'Herbe des prés', 'itmi_flask': 'Fiole vide', 'itfo_stew': 'Ragoût nourrissant',
       'itmi_pickaxe': 'Pioche', 'itmi_ironOre': 'Minerai de fer', 'itmi_goldOre': 'Minerai d’or', 'itmi_stoneChunk': 'Bloc de pierre',
+      'itmi_charcoal': 'Charbon de bois', 'itmi_sulfur': 'Soufre', 'itmi_alcohol': 'Alcool fort', 'itmi_fat': 'Graisse animale',
       'itmi_lumberAxe': 'Hache de bûcheron', 'itmi_woodStem': 'Rondin de bois', 'itmi_woodStick': 'Bâtons de bois',
       'itfo_rice': 'Riz', 'itfo_berry': 'Baies',
       'itfo_riceBread': 'Pain de riz', 'itfo_fruitSalad': 'Salade de fruits', 'itfo_meatHangover': 'Remède de gueule de bois',
@@ -785,6 +814,9 @@ export default {
       'dragLook': 'Glisser à droite : regarder'
     },
     'objective': 'Trouve les éclats de rêve',
+    'intro': {
+      'skip': 'Passer l\'intro'
+    },
     'clickToLook': 'Clique pour regarder autour de toi',
     'npcLine': 'Psst… le rêve s’estompe. Rassemble les éclats lumineux !',
     'complete': {

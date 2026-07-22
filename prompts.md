@@ -434,20 +434,24 @@ plus a great boss challenge enemy~~
 - [ ] Job Recipes and the Actual Items.
 
 - [ ] Trailer with claude
-  ~~I need you to create a stunning trailer that makes people want to play the game really hard. For this matter please make a lot of camera flights through the city, showing off the city and their NPC routines:
- , The Priest, The Castle, The rich Houses, the adventurers guild from inside and outside.
-  Then switch to the dungeon, showing each of the dungeon floors in a three-second camera flight, showing off the unique dungeon designs, and finish with the Cyclops Battle.
+  I need you to create a stunning trailer that makes people want to play the game really hard. 
+  For this matter please make a lot of camera flights through the city (from a players view perspective, not from the air, in third person camera showing the player character model), 
+  showing off the city and their NPC routines:
+  The Castle, the adventurers guild from inside. If a scene appears a second time in the final trailer, shoot an evening scene for a more atmospheric visual.
+  Then switch to the dungeon, showing each of the dungeon floors in a three-second camera flight while the player is fighting monsters with different weapon types(this is important, as the trailer needs to be a gameplay trailer of real gameplay interactions most of the trailer length)
+  , this is essential to give the viewer the feel, that player decisions matter, showing off the unique dungeon designs, and finish with the Cyclops battle in ThirdPersonCamera using bow shots to hit his weakpoint in the eye.
   After you have collected all these camera flight footage scenes, assemble a full-fledged trailer that is worthy of a master expert video editor so that it has beautiful and perfectly
   arranged music according to the scenes in the trailer and also has real nice transitions between each of the scenes that you assemble.
   This is really an important task. You've got to amaze me and really do your absolute fucking best as it decides about the future of this game and how many people want to play it .
-  The dungeon will have 100 floors in the final game, dont mention that its only 11 right now.~~
+  The dungeon will have 100 floors in the final game, don't mention that its only 11 right now.
+  
 
 - [ ] Mining skill increases, mining skill output up to 2x. Tree cutting skill increases tree cutting output by up to 2x.
 
 - [x] Review all challenge dungeon floors for the adventurers guild regarding their monster placement, its levels and the monster design uniqueness like for the normal dungeon. Update all monster ultra-HD designs of summoned monsters, they should all have a unique desiqn for destinction.
 
-- [ ] Full fledged Save system like in Gothic 2
-  A full-fledged save and loading system Similarly to how it is implemented in Gothic with 10 dedicated slots of save space.
+- [x] Full fledged Save system like in Gothic 2
+  ~~A full-fledged save and loading system Similarly to how it is implemented in Gothic with 10 dedicated slots of save space.
   This is mainly to allow players to try different ways of play style, to choose different jobs, and so on so that they can reload their save.
   Additionally add an automatic save system every 2.5 minutes. 
   This save should be non-interrupting and safe while the player is playing and be in the background. 
@@ -466,17 +470,17 @@ plus a great boss challenge enemy~~
   NPCs states, current NPC position in the current world, current routine, current aggro state, all quest states, journal state etc.,
   the full player inventory etc., I think you have the general idea. The save system should be robust 
   and not prone to corruption, and should be able to handle large amounts of data without slowing down the game. 
-  The save files should be stored in a dedicated folder in the user's documents or appdata folder, and should be easily accessible for backup or transfer purposes(if thats possible for a browser game).
+  The save files should be stored in a dedicated folder in the user's documents or appdata folder, and should be easily accessible for backup or transfer purposes(if thats possible for a browser game).~~
 
 - [ ] Prolog
-  In order to introduce the town of Dramis to the player in a short sequence, 
+  ~~In order to introduce the town of Dreamis to the player in a short sequence, 
   I would like to create an intro scene where the player is sailing on a very fancy and big merchants ship. This scene 
   begins with a look on the sea and then the camera zooms in on the ship and goes to the two men Standing on the deck.
   The player here is one of these two men and the other one is a fellow adventurer who is seeking to join the Adventurers Guild in Dreamis. He introduces 
   the player to the concept and also shows his excitement for the upcoming adventure to delve into the  
   dungeon and find the biggest loot that he can come across in the whole world of Dreamion.
   The intro is a scripted event. As soon as the camera has come back to the player and the fellow adventurer, 
-  a dialogue starts between the both and the fellow adventurer, who is called Samson First introduces himsels to the 
+  a dialogue starts between the both and the fellow adventurer, who is called Samson First introduces himself to the 
   player as an Adventurer from Triantos, a distance kingdom. Samson has already explored a small dungeon in 
   his hometown with only 15 floors until the dungeon was completed, now he seeks a greater challenge on the 
   island of Dreamis in the same called town of Dreamis. He introduces the player to the concept of the dungeon
@@ -485,8 +489,28 @@ plus a great boss challenge enemy~~
   After that scene, the camera zooms out and shows the ship sailing towards the island of Dreamis, and then the camera cuts to a view of the island from a distance, 
   showing the town of Dreamis and the surrounding landscape and the Intro ends. 
   The player lands in the harbor of Dreamis after the long voyage and has to find his way, but is greeted by an NPC "Carlson" (important dialog, welcoming the player to dreamis and mentioning the 100+ floor dungeon, which is a bit attraction in Dreamis.),
-  The player can ask Carlson about where to find the Adventurers guild and he will give the player directions to the guild. The player can then make his way to the guild and start his adventure.
+  The player can ask Carlson about where to find the Adventurers guild and he will give the player directions to the guild. The player can then make his way to the guild and start his adventure.~~
 
+- [ ] more ingredients
+      in order for the job system to have enough versatile ingredients, add charcoal, sulfur, alcohol(high percentage), fat(harvestable from molerats at all time) as new items itmi_ 
+
+- [ ] Armourer job system and recipes
+      In order for the armourer apprentice to have something to strive for, Dorn needs to offer
+      Armor recipes (1 LP per recipe, 2 LP for the second last stronger recipe and 3 LP for the last and strongest recipe.
+      In general, I think there should be the 3 leather armor recipes, light - normal - hardened, 3 adventurer armors, light - normal - professional, and a heroes armor line like heroes knights armor, heroes leather armor(for bow users) and a "heroes mage robe" )
+      Find appropriate resource requirements for each of the recipes and make sure that the player can craft them at a smithy or forge.
+      I added a forge interactable in front of Dorns house and a tanning rack. Please increase the tanning rack design quality to ultra-HD and improve its structural consistency.
+
+- [ ] Smithing job system and recipes
+      In order for the smith apprentice to have something to strive for, Gorlan needs to offer
+      Sword and Axe and Mace recipes (1 LP per recipe, 2 LP for the second last stronger recipe and 3 LP for the last and strongest recipe.
+      In general, I think there should be the 5 sword recipes, 5 axe recipes, and 3 Lance recipes. Recipes range from common, uncommon, rare, epic and legendary. 
+      Find appropriate resource requirements for each of the recipes and make sure that the player can craft them at a smithing stone interactable.)
+      I added a Blacksmith's anvil interactable in front of Gorlan's house. 
+      Please increase the Blacksmith's anvil design quality to ultra-HD and improve its structural consistency.
+      The player needs first to heat up 3 iron ore into an iron bar at the forge, then he can use the iron bar to craft a sword or axe or lance at the Blacksmith's anvil.
+      and shrek the weapon in the water at the shreking interactable, then he can grind the weapon at the grindstone to make it sharp.
+ 
 
 give me an ETA, estimated time      
 needed upfront, but don't limit yourself by this time estimation
